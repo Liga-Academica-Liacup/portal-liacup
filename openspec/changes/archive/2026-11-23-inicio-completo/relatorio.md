@@ -721,12 +721,26 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
 ## Líder técnico — registros pedidos pela passagem 3 do `revisor`
 
 **R1, RP-12: verificações novas que ninguém viu falhar.** Declaradas aqui, item por item, como **não
-demonstradas**: `src/features/processo-seletivo/conteudo.test.ts:50-53` (o rótulo do botão vazio;
-também não passa por `regras.ts` nem tem caso inventado, como o resto do arquivo);
-`src/features/contato/conteudo.test.ts:46-64`; `src/componentes/padroes/ListaDeContatos.test.tsx:120-151`;
-as linhas `claro` do `Botao.test.tsx:105-107` e `:131-147` (o Vitest não enxerga a classe CSS, Q13
-(a)); e os e2e `tests/e2e/pagina-inicial.spec.ts:819`, `:876`, `:1620`, `:1710` e `:1742`, que a
-lista do D7 não cobre. Levado ao Gabriel no Portão 2.
+demonstradas**. Levado ao Gabriel no Portão 2, que decidiu a Q18 (a), 23/11/2026: elas ficam
+declaradas e são vistas falhando na `homologacao-r1`, junto com o enxugamento do spec da Q17 (a).
+São 9 itens, e o item 4 junta as duas faixas de linhas `claro` do mesmo arquivo:
+
+1. `src/features/processo-seletivo/conteudo.test.ts:50-53` (o rótulo do botão vazio; também não
+   passa por `regras.ts` nem tem caso inventado, como o resto do arquivo) · **destino:
+   `homologacao-r1` (Q18 (a))**
+2. `src/features/contato/conteudo.test.ts:46-64` · **destino: `homologacao-r1` (Q18 (a))**
+3. `src/componentes/padroes/ListaDeContatos.test.tsx:120-151` · **destino: `homologacao-r1` (Q18
+   (a))**
+4. as linhas `claro` do `Botao.test.tsx:105-107` e `:131-147` (o Vitest não enxerga a classe CSS,
+   Q13 (a)) · **destino: `homologacao-r1` (Q18 (a))**
+5. `tests/e2e/pagina-inicial.spec.ts:819`, que a lista do D7 não cobre · **destino:
+   `homologacao-r1` (Q18 (a))**
+6. `tests/e2e/pagina-inicial.spec.ts:876`, idem · **destino: `homologacao-r1` (Q18 (a))**
+7. `tests/e2e/pagina-inicial.spec.ts:1620`, idem · **destino: `homologacao-r1` (Q18 (a))**
+8. `tests/e2e/pagina-inicial.spec.ts:1710`, idem · **destino: `homologacao-r1` (Q18 (a))**
+9. `tests/e2e/pagina-inicial.spec.ts:1742`, idem · **destino: `homologacao-r1` (Q18 (a))**
+
+Os números de linha são os do commit `6a6032b`; o enxugamento da Q17 vai mudá-los.
 
 **R2, saídas das tarefas marcadas.** 2.1, `wc -l` dos arquivos novos, medido pelo líder técnico:
 ```
@@ -873,3 +887,66 @@ docs/conteudo-institucional.md openspec/specs` com código 0. Busca para o guard
 `git diff -G 'process\.env|NEXT_PUBLIC_' --name-only main` só acha `design.md` e `tasks.md` da
 change (o texto das tarefas cita o padrão); nos não rastreados de `src/` e `tests/e2e/`,
 `git grep -c --untracked` com código 1 (nada).
+
+## Decisões do Gabriel no Portão 2, 23/11/2026 (literal)
+
+> Decisões do Portão 2:
+> Q15 (a): aprovo os 10 prints. A linha do SEGURANCA.md §7 passa a dizer "Aprovados pelo
+> Gabriel na Q15 (a)", como pede a I1.
+> Q16 (a). Q19 (a).
+> Q17 (a) e Q18 (a): o destino é a homologacao-r1, que vai mexer no pagina-inicial.spec.ts
+> por causa da foto do hero. Lá o spec é enxugado e as 9 verificações declaradas são vistas
+> falhando. Escreva esse destino no relatório, ao lado de cada uma das 9.
+>
+> Rode o P23 em / na prévia, registre no relatório junto com estas decisões e me dê os
+> comandos do segundo commit. O merge só acontece depois desse commit no remoto.
+
+O que cada uma fez:
+- **Q15 (a):** a linha da change no `SEGURANCA.md` §7 passou a dizer "Aprovados pelo Gabriel na
+  Q15 (a), 23/11/2026" (I1 do `guardiao-appsec`). O total de 115 e o número de arquivos (10) não
+  mudam.
+- **Q16 (a):** as asserções `:131` e `:186` do `pagina-inicial.spec.ts` ficam restritas ao hero,
+  como estão.
+- **Q17 (a) e Q18 (a):** o destino `homologacao-r1` foi escrito ao lado de cada uma das 9, no R1 da
+  seção "Líder técnico — registros pedidos pela passagem 3 do `revisor`", acima.
+- **Q19 (a):** o `revisor` não roda uma quarta vez. Depois da passagem 3 só mudaram registros: este
+  relatório, o archive, o `## Purpose` de `openspec/specs/pagina-inicial/spec.md`, a linha da §7 e
+  a tarefa 4.5.
+
+## P23 (tarefa 4.5)
+
+Registrado pelo líder técnico antes do merge, 24/11/2026, 01:40:31 UTC (23/11, 22:40 em
+Brasília), no terminal Bash do Windows, com `MSYS_NO_PATHCONV=1`.
+
+**Confirmado pelo Gabriel no painel da Vercel, literal (antes do `curl`):**
+
+> Prévia da Vercel, conferida no painel pelo Gabriel:
+> - domínio: portal-liacup-git-feat-inicio-completo-liacup1.vercel.app
+> - commit: https://github.com/Liga-Academica-Liacup/portal-liacup/commit/6a6032b97d96f83ecb7867cea7720b96aee99117
+
+| Comando | Código | Resultado |
+| --- | --- | --- |
+| Host montado pela regra da §5, contra o painel | — | `portal-liacup-git-feat-inicio-completo-liacup1.vercel.app` nos dois, `IGUAL` pela comparação de texto; 46 caracteres antes de `.vercel.app`, todos em `[a-z0-9-]` |
+| Commit da prévia contra a branch | — | `6a6032b97d96f83ecb7867cea7720b96aee99117` = `rev-parse HEAD` = `ls-remote origin feat/inicio-completo`; `status --porcelain` vazio; índice vazio; `rev-list --all`: 126 |
+| `curl --version` | 0 | `curl 8.7.1` (o `-H @-` existe desde a 7.55) |
+| Forma da linha do `.env`, só por contagem | — | `grep -c '^VERCEL_AUTOMATION_BYPASS_SECRET=' .env`: 1 · fora da forma (depois de `tr -d '\r'`, valor vazio, aspas, `#`, espaço ou tab logo depois do `=`, ou espaço ou tab no fim): 0 |
+| `conferir-ambiente-local --change inicio-completo` | 0 | 20 comparados · 20 iguais · 0 diferentes · 18 chaves do `.git/config`, 0 fora da lista · ganchos do Claude Code ligados |
+| `rev-parse main` e `ls-remote origin refs/heads/main` | — | `6bcc393cbee6be66191a18fcf18c51347ffcfdfb` nos dois; `main..HEAD`: `6a6032b` e `28848c9` |
+| P23, forma com o segredo, em `/` | 0 | `HTTP/1.1 200 OK`, sem `Location`, `X-Matched-Path: /`, `X-Robots-Tag: noindex`, `X-Vercel-Cache: HIT`, `X-Nextjs-Prerender: 1`; 20 linhas de cabeçalho, 0 `Location`, 0 `set-cookie` |
+| Forma 2, `<rev>` = `28848c9` | 1 | saída vazia |
+| Forma 2, `<rev>` = `6a6032b` | 1 | saída vazia |
+| Forma 3, segredo na árvore de trabalho | 1 | saída vazia |
+| Forma 4, segredo no índice | 1 | saída vazia |
+| Nome da variável fora dos quatro caminhos (`git grep -c --untracked`) | 1 | saída vazia |
+| Produção, `curl -I https://www.liacup.com.br/` | 0 | `200`, `X-Matched-Path: /em-construcao` |
+| Produção, `curl -I https://www.liacup.com.br/contato` | 0 | `307`, `Location: /` |
+
+Cabeçalhos do P23 que não identificam nada, literais: `Cache-Control: public, max-age=0,
+must-revalidate` · `Content-Type: text/html; charset=utf-8` · `Content-Length: 43081` · `Server:
+Vercel` · `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. `Etag`, `Age`,
+`Date` e `X-Vercel-Id` não são transcritos: mudam a cada pedido e não são critério.
+
+- **AS-15 da prévia:** a resposta de `/` traz `X-Robots-Tag: noindex`. Os cabeçalhos de segurança
+  da produção continuam sob o LB-07, para a `lancamento-r1`.
+- **`X-Matched-Path: /`** quer dizer que a prévia, com o site publicado, serve a página inicial
+  completa, e não a `/em-construcao`. A produção segue com a página "Portal em construção".

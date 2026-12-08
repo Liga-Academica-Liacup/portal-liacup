@@ -158,7 +158,7 @@ Q10 (a), decidida no mesmo dia (quatro arquivos de `ui/` no diff).
       da tabela da R1, Q8 (a), tarefa 1.3). Verificar: nenhum arquivo da lista fora da lista de
       tela, fora esses dois; a busca vazia; o veredito de cada um no relatório; nenhum BLOQUEADO
       aberto; `git status` igual antes e depois das duas passagens.
-- [ ] 4.5 **Depois do push, antes do merge:** o P23 (D9) em
+- [x] 4.5 **Depois do push, antes do merge:** o P23 (D9) em
       `https://portal-liacup-git-feat-inicio-completo-liacup1.vercel.app/`, pelas formas da
       `SEGURANCA.md` §5. Verificar: a confirmação do Gabriel do host, letra por letra, e do commit no
       painel, registrada antes do `curl`; a resposta com `200`, sem `Location` e com
