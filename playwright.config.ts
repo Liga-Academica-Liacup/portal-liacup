@@ -15,6 +15,16 @@ export const LARGURAS = [360, 390, 430, 480, 768, 1024, 1280] as const
 export const ORIGEM_PUBLICADO = 'http://localhost:3000'
 export const ORIGEM_NAO_PUBLICADO = 'http://localhost:3001'
 
+/*
+ * O motor de todo navegador do iPhone e o WebKit, e nao o Chromium (Q1 (c) da
+ * homologacao-r1, design.md, D4). Ele roda em duas larguras so, 390 e 1280, e
+ * so no spec dele: os outros specs continuam medindo as sete LARGURAS no
+ * Chromium, e quem conta "em quantas larguras" (o menu-por-teclado.spec.ts)
+ * continua contando 7. Por isso o LARGURAS nao muda, e os projetos do Chromium
+ * ignoram este spec.
+ */
+const SPEC_DO_WEBKIT = '**/navegadores.spec.ts'
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -25,10 +35,29 @@ export default defineConfig({
     baseURL: ORIGEM_PUBLICADO,
     trace: 'on-first-retry',
   },
-  projects: LARGURAS.map((largura) => ({
-    name: `largura-${largura}`,
-    use: { ...devices['Desktop Chrome'], viewport: { width: largura, height: 900 } },
-  })),
+  projects: [
+    ...LARGURAS.map((largura) => ({
+      name: `largura-${largura}`,
+      testIgnore: SPEC_DO_WEBKIT,
+      use: { ...devices['Desktop Chrome'], viewport: { width: largura, height: 900 } },
+    })),
+    /*
+     * 390 px pelo dispositivo de iPhone do Playwright: viewport de celular, toque
+     * e escala de tela do aparelho, e nao so a largura. O iPhone 14 e um dos que
+     * tem exatamente 390 px de largura.
+     */
+    {
+      name: 'webkit-390',
+      testMatch: SPEC_DO_WEBKIT,
+      use: { ...devices['iPhone 14'] },
+    },
+    /* 1280 px pelo Safari de computador, com a mesma altura dos projetos do Chromium. */
+    {
+      name: 'webkit-1280',
+      testMatch: SPEC_DO_WEBKIT,
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 900 } },
+    },
+  ],
   /*
    * Roda contra a versao COMPILADA, nunca contra o servidor de desenvolvimento:
    * em modo dev nao ha minificacao nem otimizacao de imagem, e o numero que sai

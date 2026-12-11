@@ -74,7 +74,7 @@ Em três meses foram quatro features e nenhuma página com conteúdo que a liga 
 **Decidido: um interruptor por variável de ambiente**, `SITE_PUBLICADO`.
 
 - Em produção ele fica desligado e toda rota responde a página em construção.
-- Nas prévias da Vercel ele fica ligado, e a liga vê o site real pelo link de prévia.
+- Nas prévias da Vercel ele fica ligado. A liga vê o site real pelo link compartilhável da Vercel sobre a prévia da branch `release/1.0.0`, o ambiente de homologação, que o Gabriel atualiza a partir da `main` com `merge --no-ff`. O motivo: no plano Hobby, a Standard Protection protege com login tudo menos o domínio de produção, e um domínio próprio de homologação também pediria login. O limite: um link compartilhável por conta (conferido pelo gestor na tabela de preços da Deployment Protection da Vercel, 10/12/2026); que criar outro revoga o anterior veio do briefing e não foi conferido. Decisão do Gabriel, 10/12/2026, na `homologacao-r1`.
 - Todo trabalho entra na `main` em pedaços pequenos, sem branch de longa duração.
 - Lançar a R1 é ligar a variável em produção. Voltar atrás é desligar.
 
@@ -114,7 +114,7 @@ Conteúdo fixo, vindo do `conteudo-institucional.md`. Nenhum banco, nenhum formu
 | 7 | `pagina-projetos` | As quatro frentes de trabalho |
 | 8 | `pagina-contato` | E-mail, Instagram e sede, sem formulário |
 | 9 | `inicio-completo` | Números, faixa do processo seletivo e bloco de contato; as chamadas para as outras páginas são os botões do hero e da faixa (Gabriel, 23/11/2026, Q8 (a) da inicio-completo) |
-| 10 | `homologacao-r1` | O site da R1 inteiro num endereço próprio, só para a liga: valida textos e telas, dá o aceite e entrega o conteúdo que falta (foto do hero, foto do Sobre, fotos da diretoria e das orientadoras, texto da Secretaria, acréscimo do FAQ 1; Gabriel, 07/12/2026, respostas-da-liga). O endereço não é indexado por buscadores. Decisão do Gabriel, 20/11 |
+| 10 | `homologacao-r1` | A liga revisa o site da R1 inteiro pelo link compartilhável da Vercel sobre a prévia da branch `release/1.0.0` (§6), valida textos e telas e manda as respostas e o conteúdo que falta (foto do hero, foto do Sobre, fotos da diretoria e das orientadoras, texto da Secretaria, acréscimo do FAQ 1), que entram na `lancamento-r1`. A change entrega o spec da inicial enxuto e as 9 verificações do RP-12 vistas falhando, o WebKit no CI, a conferência de 320 px e do zoom de 200%, o roteiro de leitor de tela e teclado e o P23 nas seis rotas da homologação. A homologação não é indexada por buscadores. Decisão do Gabriel, 20/11; link compartilhável e respostas na `lancamento-r1`, Gabriel, 10/12/2026 (Q5 (a) da `homologacao-r1`) |
 | 11 | `lancamento-r1` | Aplica o que a liga mandou na homologação, os 6 achados da auditoria para a R1 (inclusive cabeçalhos de segurança), metadados, `sitemap.xml`, 404, nota de privacidade, auditoria completa do guardião e o interruptor ligado em produção. Também a pasta `.agents/` no AS-17 e na conferência do ambiente, versionada, apagada ou comparada (E-A2 da `endurecer-agentes-e-git-local`, Q7 (b) da `completar-ci-do-novo-fluxo`, Gabriel, 23/11/2026) |
 
 Ficam para depois, na página inicial: próximos eventos e notícias (R2) e conteúdo educativo (R5).
@@ -170,7 +170,7 @@ Materiais, conteúdo educativo e recomendações de leitura, galeria (Julho Verd
 Uma change está pronta quando:
 
 1. os critérios de aceite da proposta passam;
-2. o CI está verde, com todas as verificações que ele já tem: tipos, lint, formatação, tokens, unidade, e2e (zero violações do axe e sem rolagem horizontal em 360, 390, 768, 1024 e 1280 px) e Lighthouse;
+2. o CI está verde, com todas as verificações que ele já tem: tipos, lint, formatação, tokens, unidade, e2e (zero violações do axe e sem rolagem horizontal em 360, 390, 430, 480, 768, 1024 e 1280 px no Chromium, e no WebKit em 390 e 1280 px; Q6 (a) da `homologacao-r1`) e Lighthouse;
 3. o PR traz os prints do protótipo e do site lado a lado em 390 e 1280 px, com as diferenças listadas e aceitas pelo Gabriel;
 4. todo texto vem do `conteudo-institucional.md`, e nada foi inventado;
 5. alvos de toque têm pelo menos 44 px, campos usam fonte de 16 px, os pares de cor seguem o ADR-0003 e cada controle mostra os estados interativos do ADR-0006;

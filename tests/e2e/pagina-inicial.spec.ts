@@ -418,53 +418,37 @@ test(`o lema sai em ${TOKEN_DO_LEMA}, com contraste de pelo menos 4,5:1 sobre a 
   await abrirRaiz(page)
   const lema = page.getByRole('main').getByText(TEXTO.lema, { exact: true })
   const medida = await lema.evaluate((elemento, nomeDoToken) => {
-    const paraRgb = (cor: string) => {
+    const opaco = (cor: string) => {
       const tela = document.createElement('canvas').getContext('2d')
-      if (!tela) return [0, 0, 0, 0]
+      if (!tela) return false
       tela.fillStyle = cor
       tela.fillRect(0, 0, 1, 1)
-      return Array.from(tela.getImageData(0, 0, 1, 1).data)
+      return tela.getImageData(0, 0, 1, 1).data[3] === 255
     }
-    const token = getComputedStyle(document.documentElement).getPropertyValue(nomeDoToken).trim()
+    /* A superfície: o primeiro ancestral com fundo opaco; anota imagem de fundo no caminho. */
     let superficie: Element | null = elemento
-    let fundo = 'rgba(0, 0, 0, 0)'
     let imagemDeFundo = 'none'
-    while (superficie) {
+    for (; superficie; superficie = superficie.parentElement) {
       const estilo = getComputedStyle(superficie)
       if (estilo.backgroundImage !== 'none') imagemDeFundo = estilo.backgroundImage
-      if (paraRgb(estilo.backgroundColor)[3] === 255) {
-        fundo = estilo.backgroundColor
-        break
-      }
-      superficie = superficie.parentElement
+      if (opaco(estilo.backgroundColor)) break
     }
-    const nomeDaSuperficie = superficie
-      ? `<${superficie.tagName.toLowerCase()}${superficie.className ? ` class="${String(superficie.className)}"` : ''}>`
-      : 'nenhuma'
+    const classe = superficie?.className ? ` class="${String(superficie.className)}"` : ''
     return {
       cor: getComputedStyle(elemento).color,
-      corRgb: paraRgb(getComputedStyle(elemento).color),
-      token,
-      tokenRgb: paraRgb(token),
-      fundo,
-      fundoRgb: paraRgb(fundo),
+      token: getComputedStyle(document.documentElement).getPropertyValue(nomeDoToken).trim(),
+      fundo: superficie ? getComputedStyle(superficie).backgroundColor : 'rgba(0, 0, 0, 0)',
       imagemDeFundo,
-      superficie: nomeDaSuperficie,
+      superficie: superficie ? `<${superficie.tagName.toLowerCase()}${classe}>` : 'nenhuma',
       tamanho: getComputedStyle(elemento).fontSize,
     }
   }, TOKEN_DO_LEMA)
-
-  const luminancia = ([r = 0, g = 0, b = 0]: number[]) => {
-    const canal = (valor: number) => {
-      const c = valor / 255
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-    }
-    return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
-  }
-  const [clara, escura] = [luminancia(medida.corRgb), luminancia(medida.fundoRgb)].sort(
-    (a, b) => b - a
-  )
-  const contraste = ((clara ?? 0) + 0.05) / ((escura ?? 0) + 0.05)
+  const [cor, token, fundo] = [
+    await compor(page, [medida.cor]),
+    await compor(page, [medida.token]),
+    await compor(page, [medida.fundo]),
+  ]
+  const contraste = contrasteEntre(cor, fundo)
 
   console.log(
     `[${informacoes.project.name}] lema ${medida.cor} (${TOKEN_DO_LEMA} ${medida.token}, ${medida.tamanho})` +
@@ -472,9 +456,7 @@ test(`o lema sai em ${TOKEN_DO_LEMA}, com contraste de pelo menos 4,5:1 sobre a 
       ` · imagem de fundo no caminho: ${medida.imagemDeFundo}`
   )
   /* soft: a cor e o contraste falham cada um com a sua mensagem; um não esconde o outro. */
-  expect
-    .soft(medida.corRgb.slice(0, 3), `o lema não está em ${TOKEN_DO_LEMA}`)
-    .toEqual(medida.tokenRgb.slice(0, 3))
+  expect.soft(cor, `o lema não está em ${TOKEN_DO_LEMA}`).toEqual(token)
   expect
     .soft(medida.imagemDeFundo, 'gradiente ou imagem atrás do lema: contraste não medível assim')
     .toBe('none')
@@ -514,6 +496,11 @@ const AVISO_DOS_DADOS = (() => {
 })()
 
 type Trecho = { nome: string; esperado: string; recebido: string }
+
+/* Um trecho comparado; o que falta na página sai como "(ausente)". */
+function trecho(nome: string, esperado: string | undefined, recebido: string | undefined): Trecho {
+  return { nome, esperado: esperado ?? '', recebido: recebido ?? '(ausente)' }
+}
 
 /* A primeira palavra diferente, o esperado e o recebido inteiros. */
 function diferencaDoTrecho(trecho: Trecho, fonte: string): string | null {
@@ -585,6 +572,7 @@ async function lerRaiz(page: Page) {
         (link) => link !== linkDoAviso
       )
       const h2DoContato = h2De(contato)
+      const blocos = [hero, numeros, faixa, contato]
       const folhasVisiveis = (raiz: Element) =>
         Array.from(raiz.querySelectorAll('span, p'))
           .filter(
@@ -606,16 +594,7 @@ async function lerRaiz(page: Page) {
               textoVisivel(secao)
             )
           ),
-          bloco:
-            secao === hero
-              ? 'hero'
-              : secao === numeros
-                ? 'números'
-                : secao === faixa
-                  ? 'faixa'
-                  : secao === contato
-                    ? 'contato'
-                    : 'outro',
+          bloco: ['hero', 'números', 'faixa', 'contato'][blocos.indexOf(secao)] ?? 'outro',
         })),
         numeros: {
           achado: Boolean(numeros),
@@ -665,105 +644,64 @@ test('o texto dos números, da faixa e do contato é o do documento e da §7, pa
     if (!achado) falhas.push(`bloco ${bloco} não achado no <main>`)
 
   /* Contra o documento e a §7. */
+  const { itens } = lido.numeros
+  const { quadros } = lido.contato
   const doDocumento: Trecho[] = [
-    ...DOC.numeros.flatMap((numero, indice) => [
-      {
-        nome: `número ${indice + 1} (§9)`,
-        esperado: numero,
-        recebido: lido.numeros.itens[indice]?.valor ?? '(ausente)',
-      },
-      {
-        nome: `rótulo do número ${indice + 1} (§7)`,
-        esperado: REF.rotulos[indice] ?? '',
-        recebido: lido.numeros.itens[indice]?.rotulo ?? '(ausente)',
-      },
+    ...DOC.numeros.flatMap((numero, i) => [
+      trecho(`número ${i + 1} (§9)`, numero, itens[i]?.valor),
+      trecho(`rótulo do número ${i + 1} (§7)`, REF.rotulos[i], itens[i]?.rotulo),
     ]),
-    { nome: 'selo da faixa (§7)', esperado: REF.faixa.selo, recebido: lido.faixa.selo },
-    { nome: 'título da faixa (§7)', esperado: REF.faixa.titulo, recebido: lido.faixa.titulo },
-    { nome: 'aviso da faixa (§5.1)', esperado: DOC.aviso, recebido: lido.faixa.aviso },
-    {
-      nome: 'texto do link do aviso (§1)',
-      esperado: DOC.instagram,
-      recebido: lido.faixa.textoDoLink,
-    },
-    {
-      nome: 'sobretítulo do contato (§7)',
-      esperado: REF.contato.sobretitulo,
-      recebido: lido.contato.sobretitulo,
-    },
-    {
-      nome: 'título do contato (§7)',
-      esperado: REF.contato.titulo,
-      recebido: lido.contato.titulo,
-    },
-    ...REF.contato.quadros.flatMap((rotulo, indice) => [
-      {
-        nome: `rótulo do quadro ${indice + 1} (§7)`,
-        esperado: rotulo,
-        recebido: lido.contato.quadros[indice]?.[0] ?? '(ausente)',
-      },
-      {
-        nome: `dado do quadro ${indice + 1} (§1)`,
-        esperado: [DOC.instagram, DOC.email][indice] ?? '',
-        recebido: lido.contato.quadros[indice]?.[1] ?? '(ausente)',
-      },
+    trecho('selo da faixa (§7)', REF.faixa.selo, lido.faixa.selo),
+    trecho('título da faixa (§7)', REF.faixa.titulo, lido.faixa.titulo),
+    trecho('aviso da faixa (§5.1)', DOC.aviso, lido.faixa.aviso),
+    trecho('texto do link do aviso (§1)', DOC.instagram, lido.faixa.textoDoLink),
+    trecho('sobretítulo do contato (§7)', REF.contato.sobretitulo, lido.contato.sobretitulo),
+    trecho('título do contato (§7)', REF.contato.titulo, lido.contato.titulo),
+    ...REF.contato.quadros.flatMap((rotulo, i) => [
+      trecho(`rótulo do quadro ${i + 1} (§7)`, rotulo, quadros[i]?.[0]),
+      trecho(`dado do quadro ${i + 1} (§1)`, [DOC.instagram, DOC.email][i], quadros[i]?.[1]),
     ]),
   ]
+  const botoesDaFaixa = lido.faixa.botoes.join(' | ') || '(ausente)'
   if (BOTAO_DA_FAIXA_NA_LISTA)
-    doDocumento.push({
-      nome: 'rótulo do botão da faixa (§7)',
-      esperado: REF.faixa.rotuloDoBotao,
-      recebido: lido.faixa.botoes.join(' | ') || '(ausente)',
-    })
-  for (const trecho of doDocumento) {
-    const diferenca = diferencaDoTrecho(trecho, 'do documento')
-    if (diferenca) falhas.push(diferenca)
-  }
-  if (lido.numeros.itens.length !== DOC.numeros.length)
-    falhas.push(`${lido.numeros.itens.length} números na página, e não ${DOC.numeros.length}`)
-  if (lido.contato.quadros.length !== REF.contato.quadros.length)
-    falhas.push(
-      `${lido.contato.quadros.length} quadros no contato, e não ${REF.contato.quadros.length}`
+    doDocumento.push(
+      trecho('rótulo do botão da faixa (§7)', REF.faixa.rotuloDoBotao, botoesDaFaixa)
     )
+  falhas.push(...doDocumento.flatMap((t) => diferencaDoTrecho(t, 'do documento') ?? []))
+  if (itens.length !== DOC.numeros.length)
+    falhas.push(`${itens.length} números na página, e não ${DOC.numeros.length}`)
+  if (quadros.length !== REF.contato.quadros.length)
+    falhas.push(`${quadros.length} quadros no contato, e não ${REF.contato.quadros.length}`)
 
   /* Contra os arquivos de dados: a página desenha o que eles têm, e não uma cópia. */
+  const ps = CONTEUDO_DO_PROCESSO_SELETIVO
+  const topo = CONTEUDO_DO_CONTATO.blocoDaInicial
   const dosDados: Trecho[] = [
-    ...NUMEROS_DA_LIGA.map((numero, indice) => ({
-      nome: `número ${indice + 1} (numeros-da-liga/conteudo.ts)`,
-      esperado: `${numero.valor} ${numero.rotulo}`,
-      recebido: `${lido.numeros.itens[indice]?.valor ?? ''} ${lido.numeros.itens[indice]?.rotulo ?? ''}`,
-    })),
-    {
-      nome: 'selo (processo-seletivo/conteudo.ts)',
-      esperado: CONTEUDO_DO_PROCESSO_SELETIVO.inscricoes.selo,
-      recebido: lido.faixa.selo,
-    },
-    {
-      nome: 'título (processo-seletivo/conteudo.ts)',
-      esperado: CONTEUDO_DO_PROCESSO_SELETIVO.titulo,
-      recebido: lido.faixa.titulo,
-    },
-    {
-      nome: 'aviso (processo-seletivo/conteudo.ts)',
-      esperado: AVISO_DOS_DADOS,
-      recebido: lido.faixa.aviso,
-    },
-    {
-      nome: 'topo do contato (contato/conteudo.ts)',
-      esperado: `${CONTEUDO_DO_CONTATO.blocoDaInicial.sobretitulo} ${CONTEUDO_DO_CONTATO.blocoDaInicial.titulo}`,
-      recebido: `${lido.contato.sobretitulo} ${lido.contato.titulo}`,
-    },
+    ...NUMEROS_DA_LIGA.map((numero, i) =>
+      trecho(
+        `número ${i + 1} (numeros-da-liga/conteudo.ts)`,
+        `${numero.valor} ${numero.rotulo}`,
+        `${itens[i]?.valor ?? ''} ${itens[i]?.rotulo ?? ''}`
+      )
+    ),
+    trecho('selo (processo-seletivo/conteudo.ts)', ps.inscricoes.selo, lido.faixa.selo),
+    trecho('título (processo-seletivo/conteudo.ts)', ps.titulo, lido.faixa.titulo),
+    trecho('aviso (processo-seletivo/conteudo.ts)', AVISO_DOS_DADOS, lido.faixa.aviso),
+    trecho(
+      'topo do contato (contato/conteudo.ts)',
+      `${topo.sobretitulo} ${topo.titulo}`,
+      `${lido.contato.sobretitulo} ${lido.contato.titulo}`
+    ),
   ]
   if (BOTAO_DA_FAIXA_NA_LISTA)
-    dosDados.push({
-      nome: 'rótulo do botão (processo-seletivo/conteudo.ts)',
-      esperado: CONTEUDO_DO_PROCESSO_SELETIVO.chamadaDaInicial.rotuloDoBotao,
-      recebido: lido.faixa.botoes.join(' | ') || '(ausente)',
-    })
-  for (const trecho of dosDados) {
-    const diferenca = diferencaDoTrecho(trecho, 'do arquivo de dados')
-    if (diferenca) falhas.push(diferenca)
-  }
+    dosDados.push(
+      trecho(
+        'rótulo do botão (processo-seletivo/conteudo.ts)',
+        ps.chamadaDaInicial.rotuloDoBotao,
+        botoesDaFaixa
+      )
+    )
+  falhas.push(...dosDados.flatMap((t) => diferencaDoTrecho(t, 'do arquivo de dados') ?? []))
 
   /* Nada a mais: o texto visível de cada bloco, tirados os trechos conferidos. */
   const sobras = [
@@ -1132,16 +1070,20 @@ async function superficiesDaFaixa(page: Page) {
   }
 }
 
-/* Pressiona sem soltar em cima: solta longe, para não seguir o link. */
-async function pressionado<T>(page: Page, alvo: Locator, ler: () => Promise<T>): Promise<T> {
+/*
+ * Repouso, hover e pressionado de um elemento, com o mouse longe antes. O
+ * pressionado não solta em cima: solta longe, para não seguir o link.
+ */
+async function estadosDe(page: Page, alvo: Locator) {
+  await page.mouse.move(0, 0)
+  const lidos = [{ estado: 'repouso', cores: await coresDe(alvo) }]
   await alvo.hover()
+  lidos.push({ estado: 'hover', cores: await coresDe(alvo) })
   await page.mouse.down()
-  try {
-    return await ler()
-  } finally {
-    await page.mouse.move(0, 0)
-    await page.mouse.up()
-  }
+  lidos.push({ estado: 'pressionado', cores: await coresDe(alvo) })
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  return lidos
 }
 
 /* Tab, do começo da página, até `alvo` ter o foco. null se o Tab não chega. */
@@ -1212,33 +1154,16 @@ test('a faixa é legível: cada par do D4, sobre o cartão e sobre o círculo, e
 
   /* O link do aviso nos três estados: o fundo do estado composto sobre o cartão e sobre o círculo. */
   const link = linkDoAvisoDe(page)
-  const estadosDoLink: { estado: string; cores: CoresDoElemento }[] = [
-    { estado: 'repouso', cores: await coresDe(link) },
-  ]
-  await link.hover()
-  estadosDoLink.push({ estado: 'hover', cores: await coresDe(link) })
-  estadosDoLink.push({
-    estado: 'pressionado',
-    cores: await pressionado(page, link, () => coresDe(link)),
-  })
+  const estadosDoLink = await estadosDe(page, link)
   for (const { estado, cores } of estadosDoLink) {
     const frente = await compor(page, [cores.cor])
     const sobreCartao = await compor(page, [superficie.cartao, cores.fundo])
     const sobreCirculo = await compor(page, [superficie.cartao, superficie.circulo, cores.fundo])
-    medir(
-      `link, ${estado}`,
-      frente,
-      sobreCartao,
-      `${cartao} com o fundo do estado, ${hex(sobreCartao)}`,
-      4.5
-    )
-    medir(
-      `link, ${estado}`,
-      frente,
-      sobreCirculo,
-      `o círculo com o fundo do estado, ${hex(sobreCirculo)}`,
-      4.5
-    )
+    for (const [fundo, onde] of [
+      [sobreCartao, `${cartao} com o fundo do estado`],
+      [sobreCirculo, 'o círculo com o fundo do estado'],
+    ] as const)
+      medir(`link, ${estado}`, frente, fundo, `${onde}, ${hex(fundo)}`, 4.5)
   }
   const fundosDoLink = estadosDoLink.map((e) => e.cores.fundo)
   if (new Set(fundosDoLink).size !== 3)
@@ -1247,16 +1172,7 @@ test('a faixa é legível: cada par do D4, sobre o cartão e sobre o círculo, e
   /* O botão nos quatro estados: o texto sobre o fundo dele, o fundo contra o cartão e o círculo. */
   const botao = botaoDaFaixaDe(page)
   if ((await botao.count()) === 1) {
-    await page.mouse.move(0, 0)
-    const estadosDoBotao: { estado: string; cores: CoresDoElemento }[] = [
-      { estado: 'repouso', cores: await coresDe(botao) },
-    ]
-    await botao.hover()
-    estadosDoBotao.push({ estado: 'hover', cores: await coresDe(botao) })
-    estadosDoBotao.push({
-      estado: 'pressionado',
-      cores: await pressionado(page, botao, () => coresDe(botao)),
-    })
+    const estadosDoBotao = await estadosDe(page, botao)
     const teclas = await tabAte(page, botao)
     if (teclas === null) falhas.push('o Tab não chega ao botão da faixa')
     else estadosDoBotao.push({ estado: 'foco', cores: await coresDe(botao) })
@@ -1284,22 +1200,7 @@ test('a faixa é legível: cada par do D4, sobre o cartão e sobre o círculo, e
     falhas.push('o botão da faixa não foi achado')
   }
 
-  /* O anel de foco do link e do botão contra o cartão e o círculo (o e2e do anel, abaixo, confere a cor). */
-  for (const [nome, alvo] of [
-    ['link', link],
-    ['botão', botao],
-  ] as const) {
-    if ((await alvo.count()) !== 1) continue
-    const teclas = await tabAte(page, alvo)
-    if (teclas === null) {
-      falhas.push(`o Tab não chega ao ${nome} da faixa`)
-      continue
-    }
-    const cores = await coresDe(alvo)
-    const anel = await compor(page, [cores.anel.replace(/^\S+\s/, '')])
-    medir(`anel do ${nome}`, anel, superficie.cartaoRgb, cartao, 3)
-    medir(`anel do ${nome}`, anel, superficie.circuloRgb, circulo, 3)
-  }
+  /* O anel de foco do link e do botão contra o cartão e o círculo: no teste do anel, abaixo. */
 
   console.log(
     `[${informacoes.project.name}] contraste da faixa: ${medidas} medidas · abaixo do mínimo: ${falhas.length}` +
@@ -1314,92 +1215,6 @@ test('a faixa é legível: cada par do D4, sobre o cartão e sobre o círculo, e
 /* ------------------------------------------------------------------------ */
 /* 7. O anel de foco da faixa (Q9 (a), acréscimo do Gabriel)                 */
 /* ------------------------------------------------------------------------ */
-
-/*
- * O anel no pixel: três capturas da caixa do elemento com folga, o anel creme,
- * o anel trocado por verde puro só para a medida, e sem foco. O anel são os
- * pixels que mudam entre as duas primeiras; os que ficam sobre algo a menos
- * de 3:1 do creme (o texto creme das linhas de cima e de baixo, no link) são
- * contados à parte. É registro, não asserção: o achado é do dev-frontend, e a
- * decisão sobre ele não é deste teste.
- */
-async function anelNoPixel(page: Page, alvo: Locator, corDoAnel: Rgb) {
-  await alvo.evaluate((elemento) => elemento.scrollIntoView({ block: 'center' }))
-  const caixa = await alvo.boundingBox()
-  const vista = page.viewportSize()
-  if (!caixa || !vista) return null
-  const folga = 8
-  const x = Math.max(0, Math.floor(caixa.x - folga))
-  const y = Math.max(0, Math.floor(caixa.y - folga))
-  const clip = {
-    x,
-    y,
-    width: Math.min(vista.width - x, Math.ceil(caixa.width + 2 * folga)),
-    height: Math.min(vista.height - y, Math.ceil(caixa.height + 2 * folga)),
-  }
-  const comAnel = await page.screenshot({ clip })
-  await alvo.evaluate((elemento) =>
-    (elemento as HTMLElement).style.setProperty('outline-color', 'rgb(0, 255, 0)', 'important')
-  )
-  const anelVerde = await page.screenshot({ clip })
-  await alvo.evaluate((elemento) => (elemento as HTMLElement).style.removeProperty('outline-color'))
-  await alvo.evaluate((elemento) => (elemento as HTMLElement).blur())
-  const semAnel = await page.screenshot({ clip })
-  const leitor = await page.context().newPage()
-  try {
-    return await leitor.evaluate(
-      async ({ imagens, anel }) => {
-        const pixels = async (base64: string) => {
-          const imagem = new Image()
-          imagem.src = `data:image/png;base64,${base64}`
-          await imagem.decode()
-          const tela = document.createElement('canvas')
-          tela.width = imagem.width
-          tela.height = imagem.height
-          const contexto = tela.getContext('2d')
-          contexto?.drawImage(imagem, 0, 0)
-          return (
-            contexto?.getImageData(0, 0, imagem.width, imagem.height).data ??
-            new Uint8ClampedArray()
-          )
-        }
-        const [a, b, c] = await Promise.all(imagens.map(pixels))
-        const canal = (valor: number) => {
-          const v = valor / 255
-          return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-        }
-        const lum = (r: number, g: number, bl: number) =>
-          0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(bl)
-        const lumDoAnel = lum(anel[0] ?? 0, anel[1] ?? 0, anel[2] ?? 0)
-        let doAnel = 0
-        let sobreClaro = 0
-        let quaseIgual = 0
-        if (!a || !b || !c) return { doAnel, sobreClaro, quaseIgual }
-        for (let i = 0; i < a.length; i += 4) {
-          const muda = Math.max(
-            Math.abs((a[i] ?? 0) - (b[i] ?? 0)),
-            Math.abs((a[i + 1] ?? 0) - (b[i + 1] ?? 0)),
-            Math.abs((a[i + 2] ?? 0) - (b[i + 2] ?? 0))
-          )
-          if (muda <= 24) continue
-          doAnel += 1
-          const embaixo = lum(c[i] ?? 0, c[i + 1] ?? 0, c[i + 2] ?? 0)
-          const [clara, escura] = [lumDoAnel, embaixo].sort((p, q) => q - p)
-          const razaoDoPixel = ((clara ?? 0) + 0.05) / ((escura ?? 0) + 0.05)
-          if (razaoDoPixel < 3) sobreClaro += 1
-          if (razaoDoPixel < 1.5) quaseIgual += 1
-        }
-        return { doAnel, sobreClaro, quaseIgual }
-      },
-      {
-        imagens: [comAnel, anelVerde, semAnel].map((imagem) => imagem.toString('base64')),
-        anel: [...corDoAnel],
-      }
-    )
-  } finally {
-    await leitor.close()
-  }
-}
 
 test('o anel de foco da faixa: o Tab chega ao link do aviso e ao botão, e cada um mostra o anel em --color-bg #f5ead8, e não o anel do site', async ({
   page,
@@ -1466,14 +1281,19 @@ test('o anel de foco da faixa: o Tab chega ao link do aviso e ao botão, e cada 
       )
     if (anelDoSite && hex(cor) === hex(anelDoSite))
       falhas.push(`${nome}: o anel é o do site, ${nomeDaCor(anelDoSite)}`)
-    const pixel = await anelNoPixel(page, alvo, cor)
+    /* O anel contra o cartão e o círculo (RP-09), mínimo 3:1; antes medido também no teste de contraste. */
+    const contra = { cartão: superficie.cartaoRgb, círculo: superficie.circuloRgb }
+    for (const [onde, fundo] of Object.entries(contra))
+      if (contrasteEntre(cor, fundo) < 3)
+        falhas.push(
+          `${nome}: anel ${nomeDaCor(cor)} sobre o ${onde} ${hex(fundo)} mede ${razao(contrasteEntre(cor, fundo))}, abaixo de 3:1`
+        )
     if (falhas.length === antes) conferidos += 1
     linhas.push(
       `${nome}: foco na tecla ${teclas} desde o começo da página · anel ${anel.estilo} ${anel.largura} px, deslocamento ${anel.deslocamento}` +
         ` · cor ${nomeDaCor(cor, REF.faixa.tokenDoAnel)} (esperada ${REF.faixa.tokenDoAnel} ${hex(esperado)})` +
-        ` · contra o cartão ${nomeDaCor(superficie.cartaoRgb)}: ${razao(contrasteEntre(cor, superficie.cartaoRgb))}` +
-        ` · contra o círculo ${hex(superficie.circuloRgb)}: ${razao(contrasteEntre(cor, superficie.circuloRgb))}` +
-        `\n    no pixel: ${pixel ? `${pixel.doAnel} pixels de anel; sobre cor a menos de 3:1 do anel (creme sobre creme): ${pixel.sobreClaro}; a menos de 1,5:1: ${pixel.quaseIgual}` : 'não medido (sem caixa)'}`
+        ` · contra o cartão ${nomeDaCor(superficie.cartaoRgb)}: ${razao(contrasteEntre(cor, superficie.cartaoRgb))} (mín. 3)` +
+        ` · contra o círculo ${hex(superficie.circuloRgb)}: ${razao(contrasteEntre(cor, superficie.circuloRgb))} (mín. 3)`
     )
   }
 
@@ -1632,9 +1452,20 @@ test('o contato: lista anunciada de 2, cada cartão é um link inteiro, com dest
 /* 9. A ordem dos blocos, os títulos e a ordem de foco, nas 7 larguras       */
 /* ------------------------------------------------------------------------ */
 
+/*
+ * O laço percorre as 7 larguras num só projeto, o da primeira (homologacao-r1,
+ * D2, item 2): 7 aberturas, e não 49. As 7 leituras ficam no mesmo teste, para
+ * comparar a ordem de foco entre as larguras. Nos outros seis, pulado com o motivo.
+ */
+const PROJETO_DA_ORDEM = `largura-${LARGURAS[0]}`
+
 test('a ordem dos blocos, um h1 e dois h2 sem salto, e a ordem de foco no conteúdo igual à de leitura nas 7 larguras', async ({
   page,
 }, informacoes) => {
+  const motivo = `as ${LARGURAS.length} larguras são medidas no projeto ${PROJETO_DA_ORDEM}`
+  if (informacoes.project.name !== PROJETO_DA_ORDEM)
+    console.log(`[${informacoes.project.name}] ordem e títulos: pulado, porque ${motivo}`)
+  test.skip(informacoes.project.name !== PROJETO_DA_ORDEM, motivo)
   const falhas: string[] = []
   const linhas: string[] = []
   const ordens = new Set<string>()

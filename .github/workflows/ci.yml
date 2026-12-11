@@ -127,8 +127,12 @@ jobs:
 
       # A maquina do CI vem sem navegador. Esquecer este passo e a causa mais
       # comum de primeiro CI vermelho, com erro que nao tem nada a ver com o codigo.
+      # Dois motores no mesmo passo: o Chromium, para as sete larguras, e o
+      # WebKit, o motor de todo navegador do iPhone, para os projetos webkit-390
+      # e webkit-1280 (homologacao-r1, Q1 (c), design.md D4). O nome do passo
+      # fica, para nao mudar o que ja se le nos tempos das execucoes anteriores.
       - name: Instalar o navegador do Playwright
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Testes de ponta a ponta
         run: npx playwright test

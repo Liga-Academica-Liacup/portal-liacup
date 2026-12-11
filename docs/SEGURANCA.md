@@ -1,6 +1,10 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.6 · 10 de dezembro de 2026** · change `respostas-da-liga`: na §5, o parágrafo do
+**Versão 3.7 · 10 de dezembro de 2026** · change `homologacao-r1`: na §3, a linha da homologação
+(a prévia da `release/1.0.0` pelo link compartilhável, o P23 nas seis rotas e o WebKit no CI); na
+§5, a regra do `<host>` e o `<endereço>` valendo também para a homologação, com os caracteres fora
+de `[a-z0-9-]` tirados como a Vercel faz (Q2 (a)); na §7, os binários fora do repositório, com o
+WebKit (Portão 1). A versão 3.6, também de 10/12, veio da change `respostas-da-liga`: na §5, o parágrafo do
 `prototipo/Portal-LIACUP.html` relido na exportação de 07/12/2026; na §7, a linha de origem dos 12
 prints da change e o total de 127. A versão 3.5, de 23/11, veio da change `inicio-completo`: na §7,
 a linha de origem dos 10 prints da change e o total de 115. A versão 3.4, também de 23/11, veio da change `pagina-contato`:
@@ -83,6 +87,14 @@ release atualiza a seção da release dela, na seção 3.
   público por 1 dia; um job no ambiente `segredos-da-main` recebe só o PAT do Supabase; e um job no
   ambiente `chave-de-servico-da-main` recebe só a chave de serviço, sem instalar dependência, e lê o
   build pela ação nova de baixar anexo, presa por sha (AS-09).
+  Desde a `homologacao-r1` (10/12/2026): a homologação, prévia da branch `release/1.0.0`, que o
+  Gabriel atualiza a partir da `main`, com o site publicado e `noindex`. Quem tem o link
+  compartilhável da Vercel vê essa prévia sem login; sem o link, a Standard Protection pede login, e
+  a produção segue com a página em construção (AS-02). Que o link vale até ser trocado, e que
+  trocar revoga o anterior, veio do briefing e não foi conferido. O link é tratado como segredo (§5,
+  "Segredo nunca é transcrito"): vai à liga fora do repositório. O P23 nas seis rotas da homologação, com a forma do `curl` com o segredo emendada na
+  §5 (AS-15). O WebKit do Playwright instalado no job `Verificacoes`, ao lado do Chromium, pelo
+  mesmo passo e sem segredo (AS-09), com a origem na §7.
 - **Pode dar errado:** página escondida alcançável por endereço técnico (AS-02); redirecionamento
   para fora (AS-05); link externo inseguro (AS-04); requisição a terceiro (AS-07); dependência
   vulnerável (AS-08); CI com permissão larga ou segredo no log (AS-09); cabeçalhos ausentes (AS-15).
@@ -379,7 +391,11 @@ tabela.
 - **O commit da prévia.** Antes da primeira forma, a do `curl`, que é a única das quatro que usa a
   prévia, quem confere que a prévia serve o commit certo da change é o Gabriel, no painel da Vercel,
   junto com o host. As três buscas no Git não dependem da prévia e não esperam essa conferência.
-  O líder técnico pede essa
+  Na homologação, o commit certo é o que a `release/1.0.0` tem no remoto (`git ls-remote origin
+  refs/heads/release/1.0.0`), e ele precisa ter o conteúdo da `main`: o líder técnico confere que
+  `git rev-parse main` é igual ao sha de `git ls-remote origin refs/heads/main` e que
+  `git diff --stat main..<commit>` sai vazio, antes do `curl` (`homologacao-r1`, achado A2 do
+  guardião). O líder técnico pede essa
   conferência e registra a resposta dele no `relatorio.md` antes da forma do `curl`. Nenhum agente
   consulta o commit da prévia por linha de comando: o `gh` é recusado a agente pela barreira do Git.
 
@@ -392,11 +408,14 @@ tabela.
   `x-vercel-set-bypass-cookie`, então a resposta não traz cookie de acesso. A saída passa pelo
   mascaramento desta seção como qualquer outra.
 - `<host>`: **exatamente** `portal-liacup-git-<branch>-liacup1.vercel.app`, em que `<branch>` é o
-  nome da branch da change em minúsculas, com `/` trocado por `-`, e `liacup1` é o identificador do
-  time na Vercel (Gabriel, Q8 (b)). A parte antes de `.vercel.app` só tem letras minúsculas sem
-  acento, números e `-`, com até 63 caracteres; fora disso, o pedido é recusado antes de qualquer
-  outra conferência. Na `pagina-processo-seletivo`:
-  `portal-liacup-git-feat-pagina-processo-seletivo-liacup1.vercel.app`. O líder técnico monta o
+  nome da branch da change ou, na homologação, o da branch `release/1.0.0`, em minúsculas, com `/`
+  trocado por `-` e todo caractere fora de letras minúsculas sem acento, números e `-` tirado, como a
+  Vercel faz; e `liacup1` é o identificador do time na Vercel (Gabriel, Q8 (b); a homologação e a
+  retirada dos caracteres, Q2 (a) da `homologacao-r1`, 10/12/2026). A parte antes de `.vercel.app`
+  só tem letras minúsculas sem acento, números e `-`, com até 63 caracteres; fora disso, o pedido é
+  recusado antes de qualquer outra conferência. Na `pagina-processo-seletivo`:
+  `portal-liacup-git-feat-pagina-processo-seletivo-liacup1.vercel.app`; na homologação
+  (`release/1.0.0`): `portal-liacup-git-release-100-liacup1.vercel.app`. O líder técnico monta o
   host pela regra e o compara, **letra por letra**, com o que o painel da Vercel mostra para a
   branch, **antes** de ler o segredo. Se a parte antes de `.vercel.app` passar de 63 caracteres, a
   Vercel corta o rótulo, a comparação recusa, o pedido para, e o líder técnico pede ao Gabriel o
@@ -452,8 +471,9 @@ tabela.
     - `scripts/medir-desempenho.mjs:82`, o Lighthouse, que sobe o `iniciar-servidor.mjs`;
     - `scripts/prints-do-site.mjs:130`, que sobe o `iniciar-servidor.mjs`, e
       `scripts/prints-do-site.mjs:78`, o `taskkill` que o derruba, só no Windows;
-    - `scripts/verificar-navegador.mjs:10` e `scripts/verificar-artefatos.mjs:95`, um `node -e`
-      fixo e o `git ls-files`;
+    - `scripts/verificar-navegador.mjs:22` (desde a `homologacao-r1`, roda uma vez por navegador,
+      Chromium e WebKit) e `scripts/verificar-artefatos.mjs:95`, um `node -e` fixo e o
+      `git ls-files`;
     - nos testes, os `spawnSync` de `tests/barreiras/acoes-presas.test.mjs:41`,
       `tests/barreiras/ambiente-local.test.mjs:450` e `tests/barreiras/git-de-escrita.test.mjs:243`
       e `:283`, que rodam scripts do próprio projeto.
@@ -499,7 +519,8 @@ As lacunas:
 - `<número>`: de 1 a 200.
 - `<endereço>`: o **líder técnico** monta, a partir de `https://liacup.com.br`,
   `https://www.liacup.com.br` (a produção de fato, porque o primeiro responde 308 para ele),
-  `https://portal-liacup.vercel.app` ou da prévia da change. O host da prévia é o que o painel da
+  `https://portal-liacup.vercel.app`, da prévia da change ou da prévia da `release/1.0.0`, a
+  homologação (Q2 (a) da `homologacao-r1`). O host da prévia é o que o painel da
   Vercel do projeto mostra para a branch, e começa com `portal-liacup-`; link de prévia colado num
   comentário do PR não vale. O pedido escolhe só a rota, no padrão da lacuna `<rota>`, e ela precisa passar nas duas
   conferências: **o padrão**, que é `/` sozinho ou `/` seguido de trechos de letras minúsculas sem
@@ -508,7 +529,7 @@ As lacunas:
   escrita como o visitante a vê, sem os grupos entre parênteses (`src/app/(site)/em-construcao`
   vira `/em-construcao`). Pasta com `[` no nome (rota dinâmica) é recusada, porque o código da
   change poderia repassar o trecho do pedido para fora. O endereço vai entre aspas simples. Antes
-  de rodar, o líder técnico confere que o host do endereço montado é exatamente um dos quatro.
+  de rodar, o líder técnico confere que o host do endereço montado é exatamente um dos cinco.
 
 **A prévia ainda não existe quando o guardião audita**: ele roda antes do archive e do PR. Por isso,
 um pedido de AS-15 sobre o que a change muda fica **não verificado**, com esse motivo, e o líder
@@ -673,10 +694,22 @@ Git Bash troca um `<texto>` que começa com `/` por um caminho do Windows antes 
 **Segredo nunca é transcrito.** A saída volta literal e com o código de saída, sem resumo, **com uma
 exceção**: valor que pareça chave, token, senha ou cadeia de conexão é trocado por
 `[MASCARADO · <n> caracteres · arquivo:linha]`, tanto na saída de comando quanto no relatório do
-guardião. O `relatorio.md` vai para um repositório público. Antes de entregar a change, o líder
-técnico pede ao guardião a busca de segredo no `relatorio.md` pela forma `git grep --untracked`, e
-o mascaramento é conferido de novo nessa saída. Segredo real encontrado é achado
+guardião. **O link compartilhável da Vercel também é segredo** (`homologacao-r1`, achado A1 do
+guardião, 11/12/2026): o endereço com o parâmetro de acesso `_vercel_share`, seguido do sinal de
+igual e do valor, abre a homologação sem login. Ele vai ao Gabriel e à liga fora do repositório, nunca entra em arquivo, commit, PR ou
+mensagem de commit, e o `relatorio.md` registra só que foi usado; se aparecer, é mascarado como os
+outros. O `relatorio.md` vai para um repositório público. Antes de entregar a change, o líder
+técnico pede ao guardião a busca de segredo no `relatorio.md` pela forma `git grep --untracked`,
+buscando também, em toda change que toca a homologação, o parâmetro do link seguido do sinal de
+igual e de uma letra, número, `_` ou `-` (só o link real o tem; a citação do nome, como nesta
+seção, não), e o
+mascaramento é conferido de novo nessa saída. Segredo real encontrado é achado
 bloqueante de AS-01, e o líder técnico avisa o Gabriel para trocar a chave antes de qualquer commit.
+O link, além disso, não fica só fora do relatório: em toda change que toca a homologação, antes do
+Portão 2 e de novo na seção 6 da entrega, antes do `add`, a busca na árvore inteira
+`git grep -c -a --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- .` sai com código 1 e saída vazia,
+e a saída vai literal ao relatório (`homologacao-r1`, achado A1 da segunda passagem do guardião). O
+roteiro preenchido, por exemplo, é arquivo da change e entra no commit.
 
 ## 6. Riscos aceitos em aberto
 
@@ -767,3 +800,12 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`. Total: 127 arquivos.
+
+**Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
+origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total
+acima, mas rodam na máquina e no CI:
+
+| Binário | Onde fica | Origem |
+| --- | --- | --- |
+| WebKit 26.5 do Playwright (revisão `2336`) | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelo passo "Instalar o navegador do Playwright", a cada execução. Muda de revisão quando o `@playwright/test` muda de versão |
+| Chromium do Playwright | A mesma pasta | Baixado pelo Playwright do mesmo jeito, desde a F00. Registrado aqui junto com o WebKit, sem data de origem conhecida na máquina |

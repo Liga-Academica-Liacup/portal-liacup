@@ -37,12 +37,29 @@ SHALL responder dizendo ao buscador que não a indexe.
 ### Requirement: Quem mantém sabe atualizar a homologação
 
 O guia do projeto SHALL explicar, sem exigir leitura de código, como a homologação é atualizada a
-partir da versão principal, como se gera o link compartilhável que a liga usa, que existe um link
-por conta e que gerar outro revoga o anterior.
+partir da versão principal, como se gera o link compartilhável que a liga usa e que existe um link
+por conta. Que gerar outro link revoga o anterior SHALL aparecer como informação recebida e não
+conferida, com o que fazer se for assim.
 
 #### Scenario: A diretoria do ano seguinte abre uma homologação
 
 - **WHEN** uma pessoa sem formação em tecnologia lê o guia do projeto
 - **THEN** encontra como trazer a versão principal para o ramo de homologação, sem apagar o que já
   estava nele
-- **AND** encontra como gerar o link compartilhável e que gerar um novo invalida o anterior
+- **AND** encontra como gerar o link compartilhável e que existe um link por conta
+- **AND** encontra que não foi conferido se gerar um novo invalida o anterior, e que, se invalidar,
+  quem já recebeu o link antigo precisa do novo
+
+### Requirement: O link compartilhável da homologação é tratado como segredo
+
+O guia do projeto SHALL tratar o link compartilhável como segredo: dizer que quem o tem vê o site
+antes do lançamento sem login, que ele vai à liga por mensagem direta, fora do repositório, e o que
+fazer se ele vazar.
+
+#### Scenario: O link compartilhável é tratado como segredo
+
+- **WHEN** quem mantém vai mandar o link compartilhável à liga
+- **THEN** o guia diz que o link dá acesso ao site antes do lançamento sem login, e que ele vai por
+  mensagem direta, nunca num arquivo do repositório, num commit, num pedido de incorporação ou no
+  relatório de uma change
+- **AND** o guia diz o que fazer se ele vazar, e declara que o modo de desligá-lo não foi conferido

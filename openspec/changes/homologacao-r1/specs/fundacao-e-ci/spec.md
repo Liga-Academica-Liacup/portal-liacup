@@ -28,6 +28,9 @@ navegador que todo navegador do iPhone usa, em 390 e 1280 px.
 - **WHEN** uma página passa a ter rolagem horizontal ou violação de acessibilidade no motor do
   iPhone
 - **THEN** o job `Verificacoes` fica vermelho, nomeando a página, a largura e o motor
+- **AND** se o defeito estiver registrado como exceção, pela página, pela largura, pelo motor e pelo
+  elemento, com o destino de correção, só ele deixa de reprovar, e a saída o imprime com o destino
+- **AND** qualquer outro defeito, inclusive na mesma página e no mesmo motor, reprova
 
 ## ADDED Requirements
 
@@ -60,6 +63,7 @@ sobreposição de texto, com o menu lateral fechado e aberto, e a saída SHALL d
 - **WHEN** um texto de uma página passa a transbordar de um elemento que esconde o excesso, em 320
   px ou com o zoom de 200%
 - **THEN** o teste fica vermelho, nomeando a página, a largura, o estado do menu e o elemento
+- **AND** um texto cortado nunca é registrado como defeito conhecido: ele reprova sempre
 
 #### Scenario: Um defeito conhecido tem destino
 

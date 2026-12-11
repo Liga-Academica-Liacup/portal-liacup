@@ -59,7 +59,11 @@ npm test
 npm run test:e2e
 ```
 
-Na primeira vez, o teste de ponta a ponta pede que voce instale o navegador. Ele diz o comando.
+Na primeira vez, o teste de ponta a ponta pede que voce instale os navegadores. Ele diz o comando:
+`npx playwright install chromium webkit`. O Chromium roda as sete larguras; o WebKit, que é o motor
+de todo navegador do iPhone, roda as páginas em 390 e 1280 px (`homologacao-r1`). A mesma
+conferência roda antes de `npm run prints:site` e `npm run prints:prototipo`, que só usam o
+Chromium: eles também pedem o WebKit (cerca de 60 MiB, baixado uma vez).
 
 O teste de ponta a ponta compila o site uma vez e sobe dois servidores, um em cada modo do
 interruptor `SITE_PUBLICADO`: a porta 3000 publicada e a 3001 não publicada. Antes de rodar, as
@@ -83,7 +87,7 @@ e pode passar testando uma versão antiga do código.
 | `npm run verificar:specs`  | Valida specs e changes com o OpenSpec do projeto, sem telemetria                   |
 | `npm test`                 | Testes de unidade                                                                  |
 | `npm run test:watch`       | Testes de unidade, reexecutando ao salvar                                          |
-| `npm run test:e2e`         | Testes de ponta a ponta, nas 7 larguras                                            |
+| `npm run test:e2e`         | Ponta a ponta: 7 larguras no Chromium, WebKit em 390 e 1280, janelas de 320 e 640  |
 | `npm run test:desempenho`  | Lighthouse contra a versao compilada                                               |
 | `npm run prints:site`      | Prints das paginas da lista unica em 390 e 1280 px, depois do `build`              |
 
@@ -168,7 +172,7 @@ quase sempre uma imagem grande demais. Corrija a causa.
 
 ## Como publicar
 
-Nao ha passo manual. O que entra na `main` vai para o ar sozinho, e toda alteracao proposta ganha
+Nao ha passo manual para a producao. O que entra na `main` vai para o ar sozinho, e toda alteracao proposta ganha
 um endereco de pre-visualizacao proprio. Ate o lancamento da R1, o que vai para o ar fica atras do
 interruptor `SITE_PUBLICADO`: o publico ve so a pagina em construcao (ver "Variaveis de ambiente").
 
@@ -194,6 +198,60 @@ change; o ADR-0005 é anterior ao guardião e não se edita.
 
 > A F00 foi desenvolvida direto na `main`, como excecao de arranque: nao havia CI nem protecao a
 > respeitar ainda, e o primeiro CI precisa rodar uma vez para que as verificacoes passem a existir.
+
+### A homologação: o site que a liga revisa antes do lançamento
+
+Este é o único passo manual de publicação, e é do responsável do projeto. A liga revisa o site
+publicado pelo **link compartilhável** da Vercel sobre a prévia da branch `release/1.0.0`, o ambiente
+de homologação. A prévia responde `noindex`, e a produção continua mostrando a página em construção.
+
+**Por que um link compartilhável, e não um domínio próprio:** no plano Hobby da Vercel, a Standard
+Protection pede login em tudo, menos no domínio de produção; um domínio de homologação também
+pediria login, e a liga não tem conta na Vercel.
+
+**Para atualizar a homologação** com o que está na `main`, no Git Bash, com o GitHub Desktop
+fechado:
+
+```bash
+git switch main
+git pull --ff-only
+git switch release/1.0.0
+git pull --ff-only
+git merge --no-ff -m "chore: atualiza a homologacao com a main" main
+git push
+git switch main
+```
+
+O `pull` da `main` vem primeiro porque o merge do PR acontece no GitHub, e a `main` local fica
+atrás: sem ele, a homologação receberia a versão antiga.
+
+A Vercel gera a prévia nova sozinha. Que o link compartilhável continua o mesmo depois da
+atualização não foi conferido nesta change: na primeira atualização, abra o link numa janela
+anônima e confira que ele mostra a versão nova sem pedir login.
+
+Ninguém faz commit direto na `release/1.0.0`: ela só recebe a `main`. **Antes de mandar o link à
+liga**, depois de cada atualização e antes de cada rodada de revisão da liga, confira que a
+homologação tem só o que está na `main`:
+
+```bash
+git fetch origin
+git diff --stat origin/main origin/release/1.0.0
+```
+
+Saída vazia: a homologação é igual à `main`. Qualquer linha quer dizer que a `release/1.0.0` mudou
+sem passar pela `main`: não mande o link e avise o líder técnico.
+
+**Para gerar o link:** no painel da Vercel, abra a implantação da `release/1.0.0` e use a opção de
+compartilhar (_Share_; o nome pode mudar com a interface da Vercel) para copiar o link. **Limite:** um link compartilhável por conta (conferido na tabela de preços da
+Deployment Protection da Vercel em 10/12/2026). Criar outro revoga o anterior: isso veio do briefing
+da `homologacao-r1` e não foi conferido em documentação da Vercel. Se for assim, quem já recebeu o
+link antigo precisa do novo.
+
+**O link é como uma senha:** quem o tem vê o site antes do lançamento, sem login. Mande-o à liga
+por mensagem direta, e nunca o escreva num arquivo do repositório, num commit, num PR ou no
+relatório de uma change. Se ele vazar, desligue-o no mesmo painel em que o gerou e abra o endereço
+antigo numa janela anônima: ele precisa pedir login. Como desligar não foi conferido nesta change;
+se o endereço antigo continuar abrindo, avise o líder técnico.
 
 ### Configuracao inicial — feita uma vez, pelo responsavel do projeto
 

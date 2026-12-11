@@ -10,7 +10,8 @@ Motivação e escopo em `proposal.md`. O estado que molda o desenho:
   no Chromium, contra dois servidores: 3000 publicado e 3001 não publicado. O CI instala só o
   Chromium (`npx playwright install --with-deps chromium`), e `scripts/verificar-navegador.mjs`
   confere só ele.
-- Tempos da execução 48686598946 (PR da `respostas-da-liga`, 11/12/2026): `Verificacoes` 11,1 min;
+- Tempos da execução 48686598946 (PR da `respostas-da-liga`, 11/12/2026, 01:01 UTC (10/12 em
+  Brasília)): `Verificacoes` 11,1 min;
   e2e 4,7; instalar o Chromium 0,4; Lighthouse 4,2; instalar dependências 1,0.
 - `tests/e2e/pagina-inicial.spec.ts` tem 1.802 linhas; `leitura-da-inicial.ts`, 338; `apoio.ts`, 62
   (medidos pelo líder técnico com `wc -l`; soma 2.202). O
@@ -33,10 +34,10 @@ alterado.
 
 ### D1. Escopo dos agentes
 
-| Agente | Escreve | Exceção a aprovar no Portão 1 |
+| Agente | Escreve | Exceção aprovada no Portão 1, 10/12/2026 |
 | --- | --- | --- |
 | `qa-acessibilidade` | `tests/e2e/` | os 4 arquivos de teste de `src/` das verificações 1 a 4, só se uma precisar ser reescrita; alterações temporárias em `src/` para as demonstrações; `openspec/changes/homologacao-r1/roteiro-manual.md` e `garantias-da-inicial.md` |
-| `dev-frontend` (Q1 (a) ou (c)) | — | `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/verificar-navegador.mjs`; nada em `src/` |
+| `dev-frontend` | — | `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/verificar-navegador.mjs`; nada em `src/` |
 | `guardiao-visual` | nada no repositório | prints no scratchpad da sessão |
 | Líder técnico | `docs/PLANO-DE-DESENVOLVIMENTO.md`, `docs/SEGURANCA.md`, `README.md`, o `relatorio.md` | — |
 
@@ -44,7 +45,7 @@ Motivo: o `qa-acessibilidade` é quem escreve teste, e quatro das nove verifica�
 mudar dono de cada arquivo custaria uma passagem a mais de agente por arquivo. As demonstrações do
 RP-12 mexem em `src/` por minutos, com a mesma salvaguarda da `inicio-completo` (D3). A
 configuração e o CI ficam com o `dev-frontend`, como na `interruptor-em-construcao` e na
-`ajustar-ci-ao-novo-fluxo`. Com a Q1 (b), o `dev-frontend` não entra.
+`ajustar-ci-ao-novo-fluxo`.
 
 ### D2. O enxugamento do spec da inicial
 
@@ -70,9 +71,6 @@ configuração e o CI ficam com o `dev-frontend`, como na `interruptor-em-constr
    lista "antes" tem lugar na lista "depois", e o `revisor` confere uma por uma.
 7. **As asserções `:131` e `:186`** ficam como a Q16 (a) decidiu, restritas ao hero, com o texto
    igual (conferido por `git diff`).
-
-Com a Q4 (b), o item 3 não se aplica e a meta cai para o que o item 4 render, declarado em número no
-relatório.
 
 ### D3. RP-12: as 9 verificações vistas falhando
 
@@ -121,19 +119,22 @@ apagar a classe do CSS não basta no Vitest; a violação que o item 4 enxerga �
   passo novo, nenhuma ação nova, nenhum segredo.
 - **`scripts/verificar-navegador.mjs`** confere também o WebKit e, se faltar, imprime o comando de
   instalar os dois. Quem clona e roda `npm run test:e2e` recebe a instrução em vez do erro cru.
-- **Download na máquina:** `npx playwright install webkit` é download; o agente pede ao Gabriel, que
-  autoriza ou roda.
+- **Download na máquina:** `npx playwright install webkit`, feito pelo líder técnico antes da
+  passagem do `dev-frontend`, autorizado pelo Gabriel no Portão 1 (10/12/2026). O navegador fica
+  fora do repositório, na pasta de navegadores do Playwright, na máquina e no CI. O líder técnico
+  anota a versão do `@playwright/test` do `package-lock.json` e a revisão do WebKit que o download
+  imprime (ou que `npx playwright install --dry-run webkit` mostra), para o parágrafo da §7 do D9.
+- **Destino do defeito, pela mesma regra do D5** (a Q3 decidida já citava o WebKit): defeito que
+  impede ler ou usar uma página (conteúdo que não se alcança pelo teclado ou pelo leitor de tela, por
+  exemplo) para a tarefa e vai ao Gabriel como Qn na hora; na dúvida, também. O resto vira achado
+  com destino `lancamento-r1`, no relatório e numa lista de **exceção nominal** no próprio spec,
+  cada item com a página, a largura, o motor, o seletor do elemento (e, no axe, a regra) e o
+  destino. Só aquele defeito deixa de reprovar, e a saída o imprime com o destino; nunca a página
+  inteira, nunca o motor inteiro.
 - **RP-12:** o spec novo é visto vermelho com uma violação real e de volta ao verde, rodando só os
   dois projetos do WebKit; e o `verificar-navegador.mjs` é visto com código 1, nomeando o WebKit,
   com `PLAYWRIGHT_BROWSERS_PATH` apontando para uma pasta vazia no scratchpad, e com código 0 sem
   ela.
-
-**Com a Q1 (a):** um terceiro e um quarto projeto, `firefox-390` e `firefox-1280`, no mesmo spec;
-o CI instala `chromium firefox webkit`. **Com a Q1 (b):** nada disso entra no repositório. O
-`qa-acessibilidade` roda o primeiro teste do `paginas-publicas.spec.ts` no WebKit e no Firefox, em
-390 e 1280 px, por uma configuração temporária no scratchpad, e o resultado vai ao relatório; a
-tarefa 3.1 sai, a 3.2 vira essa execução, e a spec delta de `fundacao-e-ci` perde o parágrafo e os
-dois cenários do motor do iPhone.
 
 ### D5. 320 px e zoom de 200%
 
@@ -156,10 +157,18 @@ dois cenários do motor do iPhone.
 - **O que fica de fora da medida**, contado e impresso, nunca em silêncio: texto só para leitor de
   tela (caixa de até 1 × 1 px ou recortado), texto dentro de `aria-hidden` e elemento com
   `display: none` ou `visibility: hidden`.
-- **Exceção nominal (Q3 (a)):** uma lista no próprio spec, cada item com a página, a largura, o
-  seletor do elemento e o destino (`lancamento-r1`). Só aquele defeito deixa de reprovar, e a saída
-  o imprime. Com a Q3 (b) ou (c), a lista não existe e o cenário "Um defeito conhecido tem destino"
-  sai da spec delta.
+- **Destino do defeito (Q3 (a), com a exceção do Gabriel, 10/12/2026):**
+  - **Defeito que impede ler ou usar uma página** (texto cortado, conteúdo que não se alcança pelo
+    teclado ou pelo leitor de tela) **para a tarefa**: o agente que achou para, e o líder técnico
+    traz como Qn ao Gabriel na hora, sem esperar o Portão 2. Na dúvida se o defeito impede ler ou
+    usar, ele é tratado como impeditivo e vai como Qn: a dúvida não se resolve por agente.
+  - **O resto** vira achado com destino `lancamento-r1`, no relatório e numa lista de **exceção
+    nominal** no próprio spec, cada item com a página, a largura, o estado do menu, o seletor do
+    elemento e o destino. Só aquele defeito deixa de reprovar, e a saída o imprime; nunca a página
+    inteira.
+  - **Consequência para a medida de texto cortado:** achado de corte **nunca entra na lista de
+    exceção nominal**. Ele reprova sempre, e para a tarefa como acima. A lista só pode ter itens de
+    rolagem horizontal e de sobreposição que não impeçam ler nem usar a página.
 - **RP-12, três demonstrações:** um elemento temporário mais largo que a janela (rolagem), um texto
   com `white-space: nowrap` num pai com `overflow: hidden` (corte) e uma margem negativa que põe um
   texto sobre outro (sobreposição). Cada uma vermelha, nomeando página, largura e elemento, e de
@@ -172,8 +181,10 @@ dois cenários do motor do iPhone.
 
 `openspec/changes/homologacao-r1/roteiro-manual.md`, de uma tela, escrito pelo
 `qa-acessibilidade`. Passos numerados, cada um com o que fazer, o que se espera ouvir ou ver e uma
-caixa de resultado ("ok" ou "problema: ..."). O Gabriel usa o link compartilhável da homologação,
-porque é o que a liga vê. Cobre:
+caixa de resultado ("ok", "problema: ..." ou "problema que impede ler ou usar: ..."). O Gabriel usa
+o link compartilhável da homologação,
+porque é o que a liga vê; o link é segredo e fica fora do repositório, nunca escrito no roteiro.
+Cobre:
 
 1. VoiceOver no iPhone (ou TalkBack no Android): o menu lateral (abrir, percorrer, fechar), as
    perguntas frequentes do Processo seletivo (abrir e fechar, ouvir o estado) e os quadros de contato
@@ -186,7 +197,13 @@ porque é o que a liga vê. Cobre:
 5. o que o D5 não automatizar.
 
 O Gabriel devolve o arquivo preenchido, ou a resposta no chat, e o líder técnico transcreve literal no
-relatório **antes do Portão 2**. Defeito achado segue a Q3.
+relatório **antes do Portão 2**, com o link mascarado, se aparecer (achado A1 do guardião). O arquivo
+preenchido entra no commit e passa pela mesma busca do link da tarefa 5.3, na árvore inteira. Defeito achado segue a regra do D5: o que impede ler ou usar uma
+página (texto cortado, conteúdo que não se alcança pelo teclado ou pelo leitor de tela) para, e o
+líder técnico traz
+como Qn ao Gabriel na hora, na mesma entrega em que transcreve o resultado; o resto vira achado com
+destino `lancamento-r1`. O roteiro diz isso no topo, para o Gabriel marcar o problema como "impede
+ler ou usar" quando for o caso.
 
 ### D7. Nenhuma tela muda
 
@@ -198,9 +215,11 @@ relatório **antes do Portão 2**. Defeito achado segue a Q3.
   pelo mesmo procedimento do D2 da `respostas-da-liga`; a raiz não publicada com
   `raiz-nao-publicada-{390,1280}.png` da mesma pasta, inteira. Registra as dimensões e a contagem de
   pixels diferentes (`0 de N`).
-- **Os prints novos ficam fora do repositório**, no scratchpad da sessão: nenhum binário novo, e a
-  §7 do `SEGURANCA.md` não muda. Se a contagem não der 0, o `guardiao-visual` diz onde e quanto, e o
-  líder técnico leva ao Gabriel; ninguém ajusta tela nesta change.
+- **Os prints novos ficam fora do repositório**, no scratchpad da sessão: nenhum binário rastreado
+  novo. A §7 do `SEGURANCA.md` muda só pelo parágrafo dos binários fora do repositório, com a origem
+  do WebKit (D4 e D9); a tabela e o total de 127 ficam iguais. Se a contagem não der 0, o
+  `guardiao-visual` diz onde e quanto, e o líder técnico leva ao Gabriel; ninguém ajusta tela nesta
+  change.
 
 ### D8. O P23 na homologação e o custo real da Q1
 
@@ -229,9 +248,6 @@ arquivado da `respostas-da-liga`, com as formas da §5 do `SEGURANCA.md` emendad
   da execução 48686598946.
 - O registro é **commitado antes do merge**, num segundo commit, como na `respostas-da-liga`.
 
-Com a Q2 (c), o Gabriel roda os `curl` e o líder técnico só transcreve; com a Q2 (b), este item sai
-e o critério 7 fica não cumprido, com essas palavras.
-
 ### D9. Os documentos
 
 Feitos pelo líder técnico, depois do Portão 1, antes do `revisor`:
@@ -241,27 +257,34 @@ Feitos pelo líder técnico, depois do Portão 1, antes do `revisor`:
   sobre a prévia da branch `release/1.0.0`, o ambiente de homologação, que o Gabriel atualiza a
   partir da `main` com `merge --no-ff`; porque, no plano Hobby, a Standard Protection protege tudo
   menos o domínio de produção, e um domínio de homologação também pediria login; com o limite de um
-  link por conta, em que criar outro revoga o anterior.
+  link por conta, em que criar outro revoga o anterior (do briefing, sem conferência). Fonte do
+  limite: "um link por conta" foi conferido pelo gestor na tabela de preços da Deployment Protection
+  da Vercel (Hobby: Shareable Links, um por conta), 10/12/2026; "criar outro revoga o anterior"
+  continua como veio do briefing, sem fonte conferida por esta change.
 - **Linha 10 da R1 (Q5 (a)):** o que esta change entrega (os itens 1 a 6 da proposta, em uma frase),
   e que a liga revisa pelo link compartilhável e manda as respostas e o conteúdo que falta, que
   entram na `lancamento-r1`. Sai "num endereço próprio". Fica "não é indexado por buscadores".
-- **§10, item 2 (Q6 (a)):** as 7 larguras do RP-05 e, com a Q1 (c), "e no WebKit em 390 e 1280 px".
+- **§10, item 2 (Q6 (a)):** as 7 larguras do RP-05 e "e no WebKit em 390 e 1280 px".
 - **`README.md` (Q7 (a)):** um parágrafo na seção de publicação, com a atualização da homologação, o
-  link compartilhável e o limite; e, com a Q1 (c), o comando de instalar o WebKit ao lado do que já
-  instala o Chromium.
-- **`SEGURANCA.md` (Q2 (a)):** na §5, a regra do `<host>` passa a tirar o que não for `[a-z0-9-]`, e
-  as formas com e sem segredo passam a valer também para a prévia da `release/1.0.0`; na §3 da R1, a
-  linha "Desde a `homologacao-r1`" (quem tem o link compartilhável vê a prévia com o site publicado;
-  a produção segue em construção; o P23 nas seis rotas; e, com a Q1 (c), o WebKit instalado no CI).
-  O cabeçalho de versão ganha a linha da change.
+  link compartilhável e o limite; e o comando de instalar o WebKit ao lado do que já instala o
+  Chromium.
+- **`SEGURANCA.md` (Q2 (a) e o download autorizado):** na §5, a regra do `<host>` passa a tirar o
+  que não for `[a-z0-9-]`, e as formas com e sem segredo passam a valer também para a prévia da
+  `release/1.0.0`; na §3 da R1, a linha "Desde a `homologacao-r1`" (quem tem o link compartilhável
+  vê a prévia com o site publicado; a produção segue em construção; o P23 nas seis rotas; e o WebKit
+  instalado no CI); na §7, **só** um parágrafo abaixo da tabela, de binários fora do repositório,
+  com a origem do WebKit (baixado pelo Playwright, na versão do `@playwright/test` do
+  `package-lock.json`, com a revisão do WebKit anotada no D4; fica na pasta de navegadores do
+  Playwright, na máquina e no CI, e não é rastreado). A tabela da §7 e o "Total: 127 arquivos" não
+  mudam, porque nenhum binário rastreado entra. O cabeçalho de versão ganha a linha da change.
 
 Nenhuma outra linha desses documentos muda; cada tarefa confere isso por `git diff`.
 
 ### D10. A revisão e o guardião
 
 - **Guardião, checklist inteiro**, pelo passo 1 da conferência proporcional: o
-  `PLANO-DE-DESENVOLVIMENTO.md` e o `SEGURANCA.md` estão na lista do gatilho, e também, com a Q1 (c),
-  `.github/` e `scripts/`, e as duas specs delta (`publicacao-do-site`, `fundacao-e-ci`).
+  `PLANO-DE-DESENVOLVIMENTO.md` e o `SEGURANCA.md` estão na lista do gatilho, e também `.github/` e
+  `scripts/`, e as duas specs delta (`publicacao-do-site`, `fundacao-e-ci`).
 - **O `revisor`** confere a lista de garantias antes e depois, uma por uma (D2), e as 9
   demonstrações (D3).
 - Depois de **toda** correção feita depois da revisão do diff, o `revisor` e o `guardiao-appsec`
@@ -273,7 +296,8 @@ Nenhuma outra linha desses documentos muda; cada tarefa confere isso por `git di
   dispositivo de iPhone do Playwright; o que a emulação não alcança fica no roteiro (D6), com o
   iPhone de verdade.
 - [Falha intermitente no WebKit] → o CI já repete uma vez (`retries: 1`); falha que se repete é
-  defeito e segue a Q3, e nenhum projeto se desliga para passar.
+  defeito e segue a regra do D5: se impede ler ou usar a página, para e vai ao Gabriel como Qn na
+  hora; se não, vira achado para a `lancamento-r1`. Nenhum projeto se desliga para passar.
 - [O tempo do CI cresce mais que o estimado] → medido no PR e registrado (D8); se passar de +2,5
   min, o líder técnico leva o número ao Gabriel no Portão 2.
 - [A medida de sobreposição acusa o que não é defeito, como o foco ou o texto escondido] → as
@@ -286,8 +310,14 @@ Nenhuma outra linha desses documentos muda; cada tarefa confere isso por `git di
   Gabriel.
 - [O Gabriel atualiza a `release/1.0.0` entre a confirmação e o `curl`] → a confirmação do commit é
   pedida logo antes, e o `ls-remote` é lido na mesma hora.
-- [O roteiro volta com defeito perto do Portão 2] → segue a Q3 (a): achado com destino, sem tela
-  nesta change.
+- [O roteiro volta com defeito perto do Portão 2] → segue a regra do D5: o que impede ler ou usar
+  uma página vira Qn ao Gabriel na mesma entrega, e a change não chega ao Portão 2 sem a decisão; o
+  resto é achado com destino `lancamento-r1`, sem tela nesta change.
+- [Um defeito de 320 px ou do zoom é registrado como exceção para não parar a tarefa] → texto
+  cortado nunca entra na lista de exceção nominal (D5); na dúvida se um defeito impede ler ou usar,
+  ele vai como Qn, e o `revisor` confere que cada item da lista é de rolagem ou de sobreposição.
+- [Uma Qn de defeito impeditivo pede correção de tela] → a correção não cabe nesta change sem tela;
+  o Gabriel decide na Qn se a change espera, se divide, ou se o defeito vai para a `lancamento-r1`.
 
 ## Plano de implantação
 
@@ -297,4 +327,5 @@ o merge.
 
 ## Questões em aberto
 
-Nenhuma que possa esperar: as sete decisões estão na proposta, Q1 a Q7, para o Portão 1.
+Nenhuma: as sete, Q1 a Q7, foram decididas pelo Gabriel no Portão 1, 10/12/2026, e ficam como
+registro na proposta. Defeito impeditivo achado no apply vira Qn nova, na hora (D5).
