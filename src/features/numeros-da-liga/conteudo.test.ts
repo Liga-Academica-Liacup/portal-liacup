@@ -37,7 +37,7 @@ describe('números da liga', () => {
       return numero
     })
     expect(problemasDosNumeros(numeros)).toEqual([
-      'item 2 ("cursos representados") sem número',
+      'item 2 ("eventos gratuitos") sem número',
       'item 4 ("2026") sem rótulo',
     ])
   })

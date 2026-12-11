@@ -8,9 +8,14 @@
  * estes mesmos tipos.
  */
 
-/** Um cargo da diretoria: o nome do cargo e a linha que o resume (seção 4.3). */
+/**
+ * Um cargo da diretoria: o nome do cargo, quem o ocupa e a linha que o resume
+ * (seção 4.3). A mesma pessoa pode ocupar dois cargos.
+ */
 export type CargoDaDiretoria = {
   readonly cargo: string
+  /** O nome completo de quem ocupa o cargo, da lista "Quem ocupa cada cargo". */
+  readonly ocupante: string
   readonly linha: string
 }
 
@@ -30,13 +35,10 @@ export type ConteudoDaEquipe = {
   /** Os títulos dos blocos, rótulos de interface (Q4 (a)). */
   readonly titulos: {
     readonly diretoria: string
-    readonly fundadores: string
     readonly docentes: string
   }
   /** Os seis cargos da seção 4.3, na ordem do documento. */
   readonly cargos: readonly CargoDaDiretoria[]
-  /** Os cinco fundadores discentes da seção 4.2, na ordem do documento. */
-  readonly fundadores: readonly string[]
   /** As duas docentes da seção 4.1, na ordem do documento. */
   readonly docentes: readonly Docente[]
 }

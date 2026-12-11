@@ -14,15 +14,23 @@ export type ItemDosObjetivos = {
   readonly paragrafos: readonly string[]
 }
 
-export type ConteudoDoSobre = {
-  /** O título principal, rótulo de interface (Q2 (b)). */
+/** A faixa do topo: sobretítulo, título principal e a frase abaixo dele. */
+export type TextoDaFaixaDoSobre = {
+  /** "Sobre a LIACUP", rótulo de interface (REFERENCIA-VISUAL.md, seção 7). */
+  readonly sobretitulo: string
+  /** O título principal, seção 2.7. */
   readonly titulo: string
-  /** A apresentação, seção 2.1. */
-  readonly apresentacao: string
+  /** A frase logo abaixo do título, seção 2.7. */
+  readonly frase: string
+}
+
+export type ConteudoDoSobre = {
+  /** A faixa do topo, como no protótipo (Q5 (a) da respostas-da-liga). */
+  readonly faixa: TextoDaFaixaDoSobre
   readonly historia: {
     readonly secao: TextoDoTituloDeSecao
-    /** A história, seção 2.2. */
-    readonly texto: string
+    /** A apresentação, seção 2.1, e depois a história, seção 2.2 (Q5 (a)). */
+    readonly paragrafos: readonly string[]
   }
   readonly objetivos: {
     readonly secao: TextoDoTituloDeSecao

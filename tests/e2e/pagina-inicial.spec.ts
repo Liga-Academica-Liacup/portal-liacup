@@ -1000,6 +1000,8 @@ test('a raiz não traz o exemplo da faixa, o que saiu do contato nem os blocos f
         ...new Set([...PROTOTIPO_DA_INICIAL.termosForaDaR1, DOC.semEvento, DOC.apoioDaAgenda]),
       ],
     },
+    /* Os rótulos que saíram dos números em 07/12/2026 (REFERENCIA-VISUAL.md §1; respostas-da-liga, D8, item 4). */
+    { nome: 'rótulos que saíram dos números', termos: [...new Set(REF.rotulosQueSairam)] },
   ]
   const textoDoConteudo = lido.secoes.map((secao) => secao.texto).join(' ')
   const achados: string[] = []
@@ -1010,6 +1012,18 @@ test('a raiz não traz o exemplo da faixa, o que saiu do contato nem os blocos f
         .map((secao) => `seção ${secao.indice + 1} (${secao.bloco}, "${secao.titulo}")`)
       achados.push(`${grupo.nome}: "${termo}" em ${onde.join(', ') || 'texto entre seções'}`)
     }
+  /* Os rótulos que saíram, também fora do <main>: o texto visível da raiz inteira. */
+  const textoDaRaiz = await page.evaluate(() => {
+    const partes: string[] = []
+    const caminho = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let no = caminho.nextNode(); no; no = caminho.nextNode()) {
+      if (no.parentElement?.closest('script, style, noscript, template, main')) continue
+      partes.push(no.textContent ?? '')
+    }
+    return partes.join(' ').replace(/\s+/g, ' ')
+  })
+  for (const termo of REF.rotulosQueSairam.filter((rotulo) => acha(rotulo, textoDaRaiz)))
+    achados.push(`rótulos que saíram dos números: "${termo}" fora do <main>`)
   /* Datas na faixa, no formato dd/mm; travessão no contato. */
   const datas = lido.faixa.texto.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g) ?? []
   for (const data of datas) achados.push(`data "${data}" na faixa`)
@@ -1022,6 +1036,7 @@ test('a raiz não traz o exemplo da faixa, o que saiu do contato nem os blocos f
   console.log(
     `[${informacoes.project.name}] termos proibidos procurados: ${procurados}` +
       ` (${grupos.map((g) => `${g.nome} ${g.termos.length}`).join(', ')}, mais datas dd/mm na faixa e travessão no contato)` +
+      ` · rótulos que saíram, procurados no <main> e fora dele (${textoDaRaiz.length} caracteres): ${REF.rotulosQueSairam.map((rotulo) => `"${rotulo}"`).join(', ')}` +
       ` · blocos fora da R1 lidos do protótipo: ${PROTOTIPO_DA_INICIAL.blocosForaDaR1.map((b) => `"${b.titulo}"`).join(', ')}` +
       ` · seções lidas: ${lido.secoes.length} · caracteres lidos: ${textoDoConteudo.length} · achados: ${achados.length}`
   )

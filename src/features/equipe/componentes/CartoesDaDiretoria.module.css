@@ -1,8 +1,10 @@
 /* "Diretoria". Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css,
    com a origem de cada token no protótipo.
 
-   Sobre --color-bg #f5ead8 (RP-09): cargo --color-accent-800 #4e3260,
-   9,05:1; linha --color-accent-700 #683f74, 6,91:1. */
+   Sobre o fundo do cartão, --color-bg #f5ead8 (RP-09): cargo
+   --color-accent-800 #4e3260, 9,05:1; nome de quem ocupa o cargo,
+   --color-accent-700 #683f74, 6,91:1; linha --color-accent-700 #683f74,
+   6,91:1. */
 
 .secao {
   padding: 0 var(--space-6) var(--espaco-fim-da-diretoria);
@@ -31,6 +33,18 @@
   margin: 0 0 var(--space-1);
   font-size: var(--font-size-nome-do-cargo);
   color: var(--color-accent-800);
+}
+
+/* O nome de quem ocupa o cargo: na fonte do texto (Figtree), com a altura de
+   linha do texto e sem o espaçamento de letra dos títulos, na cor
+   --color-accent-700, menor que o <h3> do cargo (Q10 (b) do Gabriel,
+   08/12/2026; design.md da respostas-da-liga, D3). */
+.ocupante {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--font-size-nome-do-ocupante);
+  line-height: var(--line-height-body);
+  color: var(--color-accent-700);
 }
 
 .linha {

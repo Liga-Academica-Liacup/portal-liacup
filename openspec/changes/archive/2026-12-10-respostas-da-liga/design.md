@@ -152,9 +152,11 @@ mudar, muda aqui antes. Nada mais muda nos documentos.
 
 O tachado segue o precedente da linha "~~Arquivo do protótipo~~" da mesma tabela.
 
-**`prototipo/README.md`** (Q1 (a)), linha 3: "(...) e está aqui como foi aprovado, sem nenhuma
-alteração; a exportação de 07/12/2026 traz a troca de dois números da inicial, aprovada pela liga
-(`docs/REFERENCIA-VISUAL.md` §1)."
+**`prototipo/README.md`** (Q1 (a), com o limite escrito pelo Gabriel no Portão 1), linha 3: o
+"sem nenhuma alteração" sai, e entra a regra: o protótipo só muda com o aval da liga e a
+autorização do Gabriel, e só no conteúdo; o desenho continua não mudando. Cita a troca de
+07/12/2026 (os dois números da inicial, aprovada pela liga, pelo Christian) e aponta para a
+`docs/REFERENCIA-VISUAL.md` §1, que traz a mesma regra no parágrafo da exportação nova.
 
 ### D2 — O protótipo e o gabarito
 
@@ -191,7 +193,10 @@ alteração; a exportação de 07/12/2026 traz a troca de dois números da inici
   §4.3 depois. A letra do nome segue a do nome no cartão do protótipo (fonte dos títulos, cor
   `--color-accent-800`), em tamanho a medir pelo dev, sem passar o do `h3`; se pedir token novo,
   ele é acrescentado, com a origem. Contraste do nome contra o fundo do cartão, medido e nomeado.
-  Sem círculo.
+  Sem círculo. **Mudado no apply (Gabriel, 08/12/2026, Q10 (b)):** o nome vai na fonte do texto
+  (Figtree), em `--color-accent-700`, no mesmo tamanho (`--font-size-nome-do-ocupante`, 15,5 px);
+  o cargo continua o título do cartão. Em 390 px, na fonte e na cor dos títulos, o nome se lia como
+  parte do cargo.
 - **Q7 (a):** os títulos dos cargos ficam os do Estatuto, como hoje.
 - **Grade:** não muda: 2 colunas até 1024 px e 4 acima (`data-resp4`), 4 + 2 com seis cartões.
 - **A rota** da Equipe compõe faixa, diretoria e docentes.

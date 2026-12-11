@@ -3,12 +3,14 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { TAGS_DO_AXE } from './apoio'
 import {
+  CONTAGEM_DA_EQUIPE,
   DOC,
   PROTOTIPO_DE_EXEMPLO,
   ROTULOS,
   compararTrechos,
   iniciaisPelaRegraDoD6,
   lerPagina,
+  medirContrasteDeTextos,
   medirIniciais,
   sobraDoTexto,
   textoVisivelDaPagina,
@@ -17,14 +19,18 @@ import type { Trecho } from './sobre-e-equipe'
 
 /*
  * A PÁGINA EQUIPE PUBLICADA (pagina-sobre-e-equipe, design.md D5, D6 e D9,
- * item 1; spec pagina-equipe). Roda com o site publicado (a 3000, `baseURL`),
- * em cada uma das sete larguras.
+ * item 1; respostas-da-liga, design.md D3 e D8, item 1; spec pagina-equipe).
+ * Roda com o site publicado (a 3000, `baseURL`), em cada uma das sete
+ * larguras.
  *
  * O texto NÃO está escrito aqui: os seis cargos e as linhas vêm do
- * docs/conteudo-institucional.md §4.3 (colunas "Cargo" e "Em uma linha"), os
- * fundadores do §4.2, os docentes do §4.1, e os rótulos da
- * REFERENCIA-VISUAL.md §7, lidos pelo sobre-e-equipe.ts. O que o protótipo
- * tinha de exemplo (os oito diretores inventados) é lido do protótipo.
+ * docs/conteudo-institucional.md §4.3 (colunas "Cargo" e "Em uma linha"), quem
+ * ocupa cada cargo da lista "Quem ocupa cada cargo" do mesmo §4.3, os docentes
+ * do §4.1, e os rótulos da REFERENCIA-VISUAL.md §7, lidos pelo
+ * sobre-e-equipe.ts. O §4.2 (fundadores) não vai à tela desde 07/12/2026: o
+ * título dele precisa faltar, e os cinco nomes só aparecem nos cartões, tantas
+ * vezes quantos cartões a pessoa tem, na página inteira. O que o protótipo tinha de exemplo (os oito diretores inventados) é
+ * lido do protótipo.
  *
  * Cada medida diz quanto mediu (RP-12).
  */
@@ -96,8 +102,12 @@ test('o texto da página é o do conteudo-institucional.md, cargo por cargo, e n
 }, informacoes) => {
   await abrirPagina(page)
   const lido = await lerPagina(page)
-  const [diretoria, fundadores, docentes] = lido.blocos
+  const [diretoria, docentes] = lido.blocos
 
+  /*
+   * Cada cartão: o cargo no <h3>, logo abaixo (o elemento seguinte ao <h3>) o
+   * nome de quem o ocupa, e depois a linha (Q6 (a) da respostas-da-liga).
+   */
   const trechos: Trecho[] = [
     ...DOC.cargos.flatMap((cargo, indice) => [
       {
@@ -106,16 +116,16 @@ test('o texto da página é o do conteudo-institucional.md, cargo por cargo, e n
         recebido: diretoria?.itens[indice]?.titulo ?? '(ausente)',
       },
       {
-        nome: `§4.3, linha de "${cargo.cargo}"`,
-        esperado: cargo.linha,
+        nome: `§4.3, quem ocupa "${cargo.cargo}", logo abaixo do título do cargo`,
+        esperado: cargo.ocupante,
+        recebido: diretoria?.itens[indice]?.depoisDoTitulo ?? '(ausente)',
+      },
+      {
+        nome: `§4.3, nome e linha de "${cargo.cargo}", nessa ordem`,
+        esperado: `${cargo.ocupante} | ${cargo.linha}`,
         recebido: diretoria?.itens[indice]?.paragrafos.join(' | ') ?? '(ausente)',
       },
     ]),
-    ...DOC.fundadores.map((nome, indice) => ({
-      nome: `§4.2, fundador ${indice + 1}`,
-      esperado: nome,
-      recebido: fundadores?.itens[indice]?.texto ?? '(ausente)',
-    })),
     ...DOC.docentes.flatMap((docente, indice) => [
       {
         nome: `§4.1, docente ${indice + 1}, nome`,
@@ -158,12 +168,6 @@ test('o texto da página é o do conteudo-institucional.md, cargo por cargo, e n
         recebido: lido.blocos[indice]?.sobretitulo ?? '(ausente)',
       },
     ]),
-    /* O título do bloco dos fundadores é o do §4.2 (Q8 (a)). */
-    {
-      nome: 'título do bloco dos fundadores igual ao do §4.2',
-      esperado: DOC.tituloDosFundadores,
-      recebido: fundadores?.titulo ?? '(ausente)',
-    },
   ]
   const iniciais = DOC.docentes.map((docente) => iniciaisPelaRegraDoD6(docente.nome))
   const decorativos: Trecho[] = iniciais.map((par, indice) => ({
@@ -175,13 +179,16 @@ test('o texto da página é o do conteudo-institucional.md, cargo por cargo, e n
   const falhas = compararTrechos([...trechos, ...rotulos, ...decorativos])
   const contagem = {
     cargos: diretoria?.itens.length ?? 0,
-    fundadores: fundadores?.itens.length ?? 0,
+    ocupantes: (diretoria?.itens ?? []).filter((item) => (item.depoisDoTitulo ?? '') !== '').length,
+    pessoas: new Set((diretoria?.itens ?? []).map((item) => item.depoisDoTitulo ?? '')).size,
     docentes: docentes?.itens.length ?? 0,
   }
   if (contagem.cargos !== DOC.cargos.length)
     falhas.push(`a página tem ${contagem.cargos} cargos, e o §4.3 ${DOC.cargos.length}`)
-  if (contagem.fundadores !== DOC.fundadores.length)
-    falhas.push(`a página tem ${contagem.fundadores} fundadores, e o §4.2 ${DOC.fundadores.length}`)
+  if (contagem.ocupantes !== DOC.cargos.length)
+    falhas.push(
+      `a página tem ${contagem.ocupantes} cartões com o nome logo abaixo do cargo, e não ${DOC.cargos.length}`
+    )
   if (contagem.docentes !== DOC.docentes.length)
     falhas.push(`a página tem ${contagem.docentes} docentes, e o §4.1 ${DOC.docentes.length}`)
   if (lido.titulosPrincipais.length !== 1)
@@ -192,12 +199,6 @@ test('o texto da página é o do conteudo-institucional.md, cargo por cargo, e n
     falhas.push(
       `a página tem ${lido.blocos.length} blocos com h2, e não ${ROTULOS.equipe.blocos.length}`
     )
-  /* Os fundadores são uma lista, sem foto, círculo nem curso: só o nome em cada item. */
-  for (const [posicao, item] of (fundadores?.itens ?? []).entries()) {
-    if (item.titulo !== null || item.paragrafos.length > 0 || item.decorativos.length > 0)
-      falhas.push(`fundador ${posicao + 1} tem mais que o nome: "${item.texto}"`)
-  }
-
   const sobra = sobraDoTexto(lido.textoDoConteudo, [
     ...trechos.flatMap((trecho) => trecho.esperado.split(' | ')),
     ...rotulos.map((rotulo) => rotulo.esperado),
@@ -210,12 +211,12 @@ test('o texto da página é o do conteudo-institucional.md, cargo por cargo, e n
 
   console.log(
     `[${informacoes.project.name}] trechos do conteudo-institucional.md conferidos: ${trechos.length}` +
-      ` (§4.3 ${DOC.cargos.length * 2} · §4.2 ${DOC.fundadores.length} · §4.1 ${DOC.docentes.length * 2})` +
+      ` (§4.3 ${DOC.cargos.length * 3} · §4.1 ${DOC.docentes.length * 2})` +
       ` · rótulos de interface conferidos: ${rotulos.length}` +
       ` · com divergência: ${falhas.filter((falha) => falha.startsWith('trecho')).length}\n` +
-      `[${informacoes.project.name}] lidos do documento: cargos: ${DOC.cargos.length} · fundadores: ${DOC.fundadores.length} · docentes: ${DOC.docentes.length}` +
-      ` · na página: cargos: ${contagem.cargos} · fundadores: ${contagem.fundadores} · docentes: ${contagem.docentes}` +
-      ` · texto fora do documento: ${sobra.length} caracteres`
+      `[${informacoes.project.name}] lidos do documento: ${CONTAGEM_DA_EQUIPE}` +
+      ` · na página: cargos: ${contagem.cargos} · ocupantes logo abaixo do cargo: ${contagem.ocupantes} (${contagem.pessoas} pessoas)` +
+      ` · docentes: ${contagem.docentes} · texto fora do documento: ${sobra.length} caracteres`
   )
   expect(falhas, `a página diverge do documento:\n${falhas.join('\n')}`).toEqual([])
 })
@@ -234,6 +235,103 @@ test('a página não traz o que o protótipo tinha de exemplo nem marcador de pe
     ...CARGOS_PROIBIDOS_NO_TEXTO,
   ]
   const achados = procurados.filter((termo) => texto.includes(termo))
+
+  /*
+   * O bloco dos fundadores saiu (respostas-da-liga, D3): o título do §4.2, que
+   * é também o bloco que a §7 diz que saiu, não aparece em lugar nenhum do
+   * texto visível.
+   *
+   * E os cinco nomes do §4.2 só aparecem nos cartões da diretoria (cenário "Os
+   * fundadores discentes" da spec pagina-equipe; Q11 (a), 10/12/2026): no
+   * texto visível da página INTEIRA, <main> e fora dele, cabeçalho e rodapé
+   * incluídos, cada nome aparece exatamente tantas vezes quanto o número de
+   * cartões da pessoa, contado da lista "Quem ocupa cada cargo" do §4.3; e
+   * todas essas vezes estão dentro dos cartões (os <li> da lista do primeiro
+   * bloco com <h2> do <main>). Conta o texto, em qualquer elemento, e não só
+   * <li> de texto igual. Cada ocorrência diz onde está.
+   */
+  const tituloQueSaiu = DOC.tituloDosFundadores
+  const esperadoPorNome = DOC.fundadores.map((nome) => ({
+    nome,
+    cartoes: DOC.cargos.filter((cargo) => cargo.ocupante === nome).length,
+  }))
+  const doBlocoQueSaiu = await page.evaluate(
+    ({ titulo, nomes }) => {
+      const limpar = (valor: string | null | undefined) => (valor ?? '').replace(/\s+/g, ' ').trim()
+      const onde = (elemento: Element) => {
+        const secao = elemento.closest('section')
+        const tituloDaSecao = limpar(secao?.querySelector('h1, h2')?.textContent)
+        const regiao = elemento.closest('main')
+          ? ''
+          : elemento.closest('footer')
+            ? ', no <footer>, fora do <main>'
+            : elemento.closest('header')
+              ? ', no <header>, fora do <main>'
+              : ', fora do <main>'
+        return `<${elemento.tagName.toLowerCase()}>${secao ? ` na <section> "${tituloDaSecao}"` : ' fora de <section>'}${regiao}`
+      }
+      /* Os elementos mais internos cujo texto tem o termo: um por lugar onde ele aparece. */
+      const ondeAparece = (termo: string) =>
+        Array.from(document.body.querySelectorAll('*')).filter(
+          (elemento) =>
+            !elemento.closest('script, style, noscript, template') &&
+            limpar(elemento.textContent).includes(termo) &&
+            !Array.from(elemento.children).some((filho) =>
+              limpar(filho.textContent).includes(termo)
+            )
+        )
+      const comOTitulo = ondeAparece(titulo).map((elemento) => `"${titulo}" em ${onde(elemento)}`)
+
+      /* O texto de um nó, como o textoVisivelDaPagina: nós de texto, fora de script e afins. */
+      const textoDe = (raiz: Node | null | undefined) => {
+        if (!raiz) return ''
+        const partes: string[] = []
+        const caminho = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT)
+        for (let noDeTexto = caminho.nextNode(); noDeTexto; noDeTexto = caminho.nextNode()) {
+          if (noDeTexto.parentElement?.closest('script, style, noscript, template')) continue
+          partes.push(noDeTexto.textContent ?? '')
+        }
+        return partes.join(' ').replace(/\s+/g, ' ')
+      }
+      const contar = (texto: string, termo: string) => texto.split(termo).length - 1
+      const lista = document
+        .querySelector('main')
+        ?.querySelectorAll('h2')[0]
+        ?.closest('section')
+        ?.querySelector('ul, ol')
+      const cartoes = Array.from(lista?.children ?? []).filter((filho) => filho.tagName === 'LI')
+      const textoDaPagina = textoDe(document.body)
+      const textoDosCartoes = cartoes.map((cartao) => textoDe(cartao)).join(' | ')
+      const porNome = nomes.map((nome) => ({
+        nome,
+        naPagina: contar(textoDaPagina, nome),
+        nosCartoes: contar(textoDosCartoes, nome),
+        lugares: ondeAparece(nome).map(
+          (elemento) =>
+            `${onde(elemento)}${cartoes.some((cartao) => cartao.contains(elemento)) ? ' (cartão)' : ' (FORA DOS CARTÕES)'}`
+        ),
+      }))
+      return {
+        comOTitulo,
+        porNome,
+        cartoesLidos: cartoes.length,
+        caracteresDaPagina: textoDaPagina.length,
+        noRodape: document.querySelectorAll('footer').length,
+      }
+    },
+    { titulo: tituloQueSaiu, nomes: DOC.fundadores }
+  )
+  achados.push(...doBlocoQueSaiu.comOTitulo)
+  const nomesForaDaConta: string[] = []
+  for (const { nome, cartoes } of esperadoPorNome) {
+    const medido = doBlocoQueSaiu.porNome.find((item) => item.nome === nome)
+    if (!medido || medido.naPagina !== cartoes || medido.nosCartoes !== cartoes)
+      nomesForaDaConta.push(
+        `"${nome}": ${medido?.naPagina ?? 0} vez(es) no texto da página inteira, ${medido?.nosCartoes ?? 0} nos cartões,` +
+          ` e a pessoa tem ${cartoes} cartão(ões) no §4.3 · onde: ${medido?.lugares.join(' · ') || 'em lugar nenhum'}`
+      )
+  }
+
   /* Q11: a intenção do cenário, nos títulos. Todo título da página, de qualquer nível. */
   const titulos = await page.evaluate(() =>
     Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')).map(
@@ -247,6 +345,19 @@ test('a página não traz o que o protótipo tinha de exemplo nem marcador de pe
       ` (${PROIBIDOS_NO_TEXTO.length} da spec · 1 frase da faixa do protótipo` +
       ` · ${exemplos.length} nomes, ${exemplos.length} cursos e ${CARGOS_PROIBIDOS_NO_TEXTO.length} cargos de exemplo do protótipo) · achados: ${achados.length}` +
       ` · caracteres lidos: ${texto.length}\n` +
+      `[${informacoes.project.name}] bloco que saiu: "${tituloQueSaiu}" (título do §4.2 e da §7) procurado no texto visível` +
+      ` · achados: ${doBlocoQueSaiu.comOTitulo.length}\n` +
+      `[${informacoes.project.name}] ${DOC.fundadores.length} nomes do §4.2 contados no texto da página inteira` +
+      ` (${doBlocoQueSaiu.caracteresDaPagina} caracteres, <main> e fora dele, ${doBlocoQueSaiu.noRodape} <footer>)` +
+      ` e nos ${doBlocoQueSaiu.cartoesLidos} cartões: ` +
+      doBlocoQueSaiu.porNome
+        .map(
+          (item) =>
+            `${item.nome.split(' ')[0]} ${item.naPagina} na página / ${item.nosCartoes} nos cartões / ` +
+            `${esperadoPorNome.find((esperado) => esperado.nome === item.nome)?.cartoes ?? 0} esperado(s)`
+        )
+        .join(' · ') +
+      ` · fora da conta: ${nomesForaDaConta.length}\n` +
       `[${informacoes.project.name}] títulos da página conferidos contra os ${CARGOS_DE_EXEMPLO.length} cargos de exemplo do protótipo (Q11): ${titulos.length}` +
       ` · iguais a um cargo de exemplo: ${titulosDeExemplo.length}\n` +
       `[${informacoes.project.name}] cargos de exemplo procurados no texto visível: ${CARGOS_PROIBIDOS_NO_TEXTO.join(', ')}` +
@@ -254,7 +365,15 @@ test('a página não traz o que o protótipo tinha de exemplo nem marcador de pe
   )
   expect(texto.length, 'o teste precisa ter lido texto').toBeGreaterThan(0)
   expect(titulos.length, 'o teste precisa ter lido títulos').toBeGreaterThan(0)
-  expect(achados, `a página mostra: ${achados.join(' | ')}`).toEqual([])
+  expect(achados, `a página mostra:\n${achados.join('\n')}`).toEqual([])
+  expect(
+    esperadoPorNome.reduce((soma, item) => soma + item.cartoes, 0),
+    'os cinco nomes do §4.2 somam os seis cartões do §4.3'
+  ).toBe(DOC.cargos.length)
+  expect(
+    nomesForaDaConta,
+    `nomes do §4.2 fora dos cartões ou em número diferente do de cartões:\n${nomesForaDaConta.join('\n')}`
+  ).toEqual([])
   expect(
     titulosDeExemplo,
     `títulos que são cargos de exemplo do protótipo: ${titulosDeExemplo.join(' | ')}`
@@ -335,45 +454,41 @@ test('os seis cartões de cargo não têm círculo, borboleta nem imagem, e a gr
 })
 
 /*
- * Os fundadores: 5 colunas acima de 1024 px, os cinco nomes numa linha só
- * (Gabriel, Q13 (b), 22/11/2026), e 2 colunas até 1024 px, o corte do
- * protótipo que a grade dos ligantes tinha.
+ * O nome de quem ocupa cada cargo, contra o fundo do cartão (respostas-da-liga,
+ * D3 e D8, item 1; RP-09): uma medida por cartão, com as duas cores nomeadas.
+ * O bloco dos fundadores, que tinha a grade de 5 colunas, saiu da página em
+ * 07/12/2026; a ausência dele é conferida no teste do que a página não traz.
  */
-test('os fundadores ficam numa linha de 5 colunas no desktop e em 2 colunas até 1024 px', async ({
+test('o nome de quem ocupa cada cargo é legível: contraste medido contra o fundo do cartão, com as cores nomeadas', async ({
   page,
 }, informacoes) => {
   await abrirPagina(page)
-  const largura = page.viewportSize()?.width ?? 0
-  const medida = await page.getByRole('main').evaluate((main) => {
-    const lista = main.querySelectorAll('h2')[1]?.closest('section')?.querySelector('ul, ol')
-    const topos = Array.from(lista?.children ?? [])
-      .filter((filho) => filho.tagName === 'LI')
-      .map((nome) => Math.round(nome.getBoundingClientRect().top))
-    const linhas = [...new Set(topos)]
-    return {
-      nomes: topos.length,
-      linhas: linhas.length,
-      naPrimeiraLinha: topos.filter((topo) => topo === linhas[0]).length,
-    }
-  })
-  const colunasEsperadas = largura > 1024 ? 5 : 2
-  const falhas: string[] = []
-  if (medida.nomes !== DOC.fundadores.length)
-    falhas.push(`${medida.nomes} fundadores na grade, e não ${DOC.fundadores.length}`)
-  if (medida.naPrimeiraLinha !== colunasEsperadas)
-    falhas.push(
-      `a grade dos fundadores tem ${medida.naPrimeiraLinha} colunas em ${largura} px, e não ${colunasEsperadas}`
-    )
-  if (largura > 1024 && medida.linhas !== 1)
-    falhas.push(`os fundadores ocupam ${medida.linhas} linhas em ${largura} px, e não 1`)
-
-  console.log(
-    `[${informacoes.project.name}] fundadores medidos: ${medida.nomes}` +
-      ` · colunas dos fundadores: ${medida.naPrimeiraLinha} (esperadas ${colunasEsperadas} em ${largura} px)` +
-      ` · linhas: ${medida.linhas}`
+  const cartoes = page
+    .getByRole('main')
+    .getByRole('heading', { level: 2, name: ROTULOS.equipe.blocos[0]?.titulo ?? '' })
+    .locator('xpath=ancestor::section[1]')
+    .getByRole('listitem')
+  const quantos = await cartoes.count()
+  const alvos = await Promise.all(
+    Array.from({ length: quantos }, async (_, indice) => {
+      const cartao = cartoes.nth(indice)
+      const cargo = ((await cartao.getByRole('heading', { level: 3 }).textContent()) ?? '').trim()
+      return {
+        nome: `nome no cartão "${cargo}"`,
+        alvo: cartao.getByRole('heading', { level: 3 }).locator('xpath=following-sibling::*[1]'),
+      }
+    })
   )
-  expect(medida.nomes, 'o teste precisa ter medido os nomes').toBeGreaterThan(0)
-  expect(falhas, falhas.join('\n')).toEqual([])
+  const { medidas, falhas } = await medirContrasteDeTextos(alvos)
+  if (quantos !== DOC.cargos.length)
+    falhas.push(`${quantos} cartões de cargo medidos, e não ${DOC.cargos.length}`)
+  const projeto = informacoes.project.name
+  console.log(
+    `[${projeto}] nomes medidos nos cartões: ${medidas.length} · abaixo do mínimo: ${falhas.length}\n` +
+      medidas.map((medida) => `[${projeto}] contraste do ${medida.linha}`).join('\n')
+  )
+  expect(falhas, `nome na Equipe:\n${falhas.join('\n')}`).toEqual([])
+  expect(medidas).toHaveLength(DOC.cargos.length)
 })
 
 test('as iniciais dos docentes aparecem, ficam fora da árvore de acessibilidade e têm contraste medido; nenhuma imagem de pessoa', async ({

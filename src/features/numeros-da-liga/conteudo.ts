@@ -8,13 +8,14 @@
  * Revisar estes números faz parte da passagem de gestão
  * (docs/conteudo-institucional.md, seção 9). Na R3, o painel assume este lugar.
  *
- * De onde vem cada parte (design.md da change inicio-completo, "Fontes do
+ * De onde vem cada parte (design.md da change respostas-da-liga, "Fontes do
  * texto que vai ao ar"):
- *   - "21", "7", "4" e "2026": docs/conteudo-institucional.md, seção 9, na
- *     ordem da frase "Os indicadores aprovados (...)";
- *   - os rótulos: os do protótipo aprovado, rótulos de interface
- *     (REFERENCIA-VISUAL.md, seção 7, linha "Inicial, números"; Q1 (a) do
- *     Gabriel, 23/11/2026).
+ *   - "4", "100%", "4" e "2026": docs/conteudo-institucional.md, seção 9, de
+ *     07/12/2026, na ordem da frase "Os indicadores aprovados (...)". Um valor
+ *     pode ser número ou porcentagem, com o sinal;
+ *   - os rótulos: os do protótipo exportado em 07/12/2026, rótulos de
+ *     interface (REFERENCIA-VISUAL.md, seção 7, linha "Inicial, números";
+ *     Gabriel, 07/12/2026, respostas-da-liga).
  *
  * Quem confere este arquivo é o `conteudo.test.ts`: quantidade diferente de
  * quatro, número vazio ou rótulo vazio deixam `npm test` vermelho, nomeando o
@@ -24,8 +25,8 @@
 import type { NumerosDaLiga } from './tipos'
 
 export const NUMEROS_DA_LIGA: NumerosDaLiga = [
-  { valor: '21', rotulo: 'membros ativos' },
-  { valor: '7', rotulo: 'cursos representados' },
+  { valor: '4', rotulo: 'frentes de trabalho' },
+  { valor: '100%', rotulo: 'eventos gratuitos' },
   { valor: '4', rotulo: 'ações realizadas' },
   { valor: '2026', rotulo: 'ano de fundação' },
 ]

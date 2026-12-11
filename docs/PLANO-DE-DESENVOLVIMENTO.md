@@ -114,7 +114,7 @@ Conteúdo fixo, vindo do `conteudo-institucional.md`. Nenhum banco, nenhum formu
 | 7 | `pagina-projetos` | As quatro frentes de trabalho |
 | 8 | `pagina-contato` | E-mail, Instagram e sede, sem formulário |
 | 9 | `inicio-completo` | Números, faixa do processo seletivo e bloco de contato; as chamadas para as outras páginas são os botões do hero e da faixa (Gabriel, 23/11/2026, Q8 (a) da inicio-completo) |
-| 10 | `homologacao-r1` | O site da R1 inteiro num endereço próprio, só para a liga: valida textos e telas, dá o aceite e entrega o conteúdo que falta (foto do hero, texto da Secretaria, acréscimo do FAQ 1, números atualizados, fotos dos ligantes). O endereço não é indexado por buscadores. Decisão do Gabriel, 20/11 |
+| 10 | `homologacao-r1` | O site da R1 inteiro num endereço próprio, só para a liga: valida textos e telas, dá o aceite e entrega o conteúdo que falta (foto do hero, foto do Sobre, fotos da diretoria e das orientadoras, texto da Secretaria, acréscimo do FAQ 1; Gabriel, 07/12/2026, respostas-da-liga). O endereço não é indexado por buscadores. Decisão do Gabriel, 20/11 |
 | 11 | `lancamento-r1` | Aplica o que a liga mandou na homologação, os 6 achados da auditoria para a R1 (inclusive cabeçalhos de segurança), metadados, `sitemap.xml`, 404, nota de privacidade, auditoria completa do guardião e o interruptor ligado em produção. Também a pasta `.agents/` no AS-17 e na conferência do ambiente, versionada, apagada ou comparada (E-A2 da `endurecer-agentes-e-git-local`, Q7 (b) da `completar-ci-do-novo-fluxo`, Gabriel, 23/11/2026) |
 
 Ficam para depois, na página inicial: próximos eventos e notícias (R2) e conteúdo educativo (R5).
@@ -188,9 +188,9 @@ Uma change está pronta quando:
 | ~~Arquivo do protótipo~~ | **Recebido em 18/11**, com a rodada mobile v3 aplicada |
 | Texto da frente Secretaria | Vai o texto provisório do `conteudo-institucional.md` §3 |
 | Acréscimo do FAQ item 1 | Vai a resposta atual |
-| Números da home | Vão os aprovados: 21 membros, 7 cursos, 4 ações, fundação em 2026 |
-| Confirmação do uso do nome e da marca UnB | A R1 é mostrada à liga antes; o ajuste vem depois |
-| Fotos dos ligantes | A R1 sai sem elas |
+| ~~Números da home~~ | **Resolvido em 07/12/2026**: 4 frentes de trabalho, 100% de eventos gratuitos, 4 ações e fundação em 2026 (`respostas-da-liga`) |
+| ~~Confirmação do uso do nome e da marca UnB~~ | **Liberado pela liga em 07/12/2026**; entra nos dados estruturados na `lancamento-r1` |
+| ~~Fotos dos ligantes~~ | **Encerrado em 07/12/2026**: a liga não quer os ligantes no site. Ficam para a homologação as fotos da diretoria e das orientadoras, a da inicial e a do Sobre |
 | Notícias: quadros 2 e 3 com a mesma descrição | Decidir na R2 |
 | Definição da seção Materiais e fotos do Julho Verde | R5 |
 | Licença do repositório | Não bloqueia |

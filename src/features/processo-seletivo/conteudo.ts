@@ -60,7 +60,11 @@ export const CONTEUDO_DO_PROCESSO_SELETIVO: ConteudoDoProcessoSeletivo = {
   chamadaDaInicial: { rotuloDoBotao: 'Quero participar' },
   etapas: [
     { nome: 'Inscrição por formulário', carater: 'Etapa eliminatória.' },
-    { nome: 'Análise do produto', carater: 'Etapa eliminatória.' },
+    {
+      nome: 'Análise do produto',
+      carater:
+        'Etapa eliminatória. Produto é a produção subjetiva e individual de um material que nós solicitamos durante a etapa de inscrição.',
+    },
     { nome: 'Entrevista online via Meet', carater: 'Etapa classificatória, para os convocados.' },
     { nome: 'Resultado', carater: 'Divulgação no Instagram da Liga.' },
     { nome: 'Integração', carater: 'Encontro de boas-vindas.' },

@@ -35,7 +35,7 @@ export function NumerosDaLiga({ numeros }: PropsDosNumerosDaLiga) {
         {numeros.map((numero) => (
           <li key={numero.rotulo} className={estilos.cartao}>
             {/* O espaço não aparece (cada um é uma linha), mas separa o número
-                do rótulo no que o leitor de tela anuncia: "21 membros ativos". */}
+                do rótulo no que o leitor de tela anuncia: "4 frentes de trabalho". */}
             <span className={estilos.valor}>{numero.valor}</span>{' '}
             <span className={estilos.rotulo}>{numero.rotulo}</span>
           </li>

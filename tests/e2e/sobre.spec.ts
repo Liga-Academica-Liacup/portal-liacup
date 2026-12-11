@@ -9,6 +9,7 @@ import {
   compararTrechos,
   iniciaisPelaRegraDoD6,
   lerPagina,
+  medirContrasteDeTextos,
   medirIniciais,
   sobraDoTexto,
   textoVisivelDaPagina,
@@ -21,8 +22,10 @@ import type { Trecho } from './sobre-e-equipe'
  * em cada uma das sete larguras.
  *
  * O texto NÃO está escrito aqui: vem do docs/conteudo-institucional.md (§2.1
- * a §2.6 e §4.1) e os rótulos da REFERENCIA-VISUAL.md §7, lidos pelo
- * sobre-e-equipe.ts. A nota de fonte do fim do §2.4, "(Estatuto, Art. 2º)",
+ * a §2.7 e §4.1) e os rótulos da REFERENCIA-VISUAL.md §7, lidos pelo
+ * sobre-e-equipe.ts. Desde a respostas-da-liga (Q5 (a), 07/12/2026), a faixa
+ * do topo tem o sobretítulo da §7, o título e a frase do §2.7, e a
+ * apresentação do §2.1 é o primeiro parágrafo de "Como a Liga começou". A nota de fonte do fim do §2.4, "(Estatuto, Art. 2º)",
  * fica fora da página e da comparação (Q10 (a)). Se uma palavra da página
  * diferir do documento, o spec fica vermelho com o trecho, o esperado e o
  * recebido.
@@ -34,9 +37,9 @@ const ENDERECO = '/sobre'
 
 /*
  * O que a spec pagina-sobre manda não aparecer ("Nada pendente nem de
- * demonstração"). São marcas do protótipo, e não texto da liga. O título e a
- * frase da faixa do protótipo e os cinco objetivos de exemplo são lidos da
- * REFERENCIA-VISUAL.md §7 e do protótipo.
+ * demonstração"). São marcas do protótipo, e não texto da liga. Os cinco
+ * objetivos de exemplo são lidos do protótipo. O título e a frase da faixa do
+ * protótipo saíram desta lista em 07/12/2026: são texto do §2.7.
  */
 const PROIBIDOS_DA_SPEC = [
   'Pendente',
@@ -66,17 +69,28 @@ test('o texto da página é o do conteudo-institucional.md, sem a nota de fonte 
   const lido = await lerPagina(page)
   const [historia, objetivos, docentes] = lido.blocos
 
+  /* A história: os parágrafos do §2.1 e, depois, os do §2.2 (Q5 (a)). */
+  const paragrafosDaHistoria = [...DOC.apresentacao.paragrafos, ...DOC.historia.paragrafos]
+  const recebidosDaHistoria = historia?.paragrafos ?? []
   const trechos: Trecho[] = [
     {
-      nome: '§2.1, apresentação',
-      esperado: DOC.apresentacao.paragrafos.join(' | '),
-      recebido: lido.paragrafosDaFaixa.join(' | '),
+      nome: '§2.7, título principal (h1)',
+      esperado: DOC.faixaDoSobre.titulo,
+      recebido: lido.titulosPrincipais.join(' | '),
     },
     {
-      nome: '§2.2, história',
-      esperado: DOC.historia.paragrafos.join(' | '),
-      recebido: historia?.paragrafos.join(' | ') ?? '(ausente)',
+      nome: '§2.7, frase logo abaixo do título',
+      esperado: DOC.faixaDoSobre.frase,
+      recebido: lido.paragrafosDaFaixa.join(' | '),
     },
+    ...paragrafosDaHistoria.map((paragrafo, indice) => ({
+      nome:
+        indice < DOC.apresentacao.paragrafos.length
+          ? `§2.1, apresentação, parágrafo ${indice + 1} de "Como a Liga começou"`
+          : `§2.2, história, parágrafo ${indice + 1} de "Como a Liga começou"`,
+      esperado: paragrafo,
+      recebido: recebidosDaHistoria[indice] ?? '(ausente)',
+    })),
     ...DOC.itens.flatMap((item, indice) => [
       {
         nome: `§${item.numero}, nome do item ${numeroDoItem(indice)}`,
@@ -102,14 +116,13 @@ test('o texto da página é o do conteudo-institucional.md, sem a nota de fonte 
       },
     ]),
   ]
-  /* Rótulos de interface: REFERENCIA-VISUAL.md §7 (Q2 (b) e Q4 (a)). */
+  /* Rótulos de interface: REFERENCIA-VISUAL.md §7 (Q4 (a) e Q5 (a)). */
   const rotulos: Trecho[] = [
     {
-      nome: 'título principal',
-      esperado: ROTULOS.sobre.tituloPrincipal,
-      recebido: lido.titulosPrincipais.join(' | '),
+      nome: 'sobretítulo da faixa',
+      esperado: ROTULOS.sobre.sobretitulo,
+      recebido: lido.sobretituloDaFaixa,
     },
-    { nome: 'sobretítulo da faixa (nenhum)', esperado: '', recebido: lido.sobretituloDaFaixa },
     ...ROTULOS.sobre.blocos.flatMap((bloco, indice) => [
       {
         nome: `bloco ${indice + 1}, título`,
@@ -140,6 +153,19 @@ test('o texto da página é o do conteudo-institucional.md, sem a nota de fonte 
   ]
 
   const falhas = compararTrechos([...trechos, ...rotulos, ...decorativos])
+  /* O lugar da apresentação, dito com essas palavras (design.md da respostas-da-liga, D8, item 2). */
+  const apresentacao = DOC.apresentacao.paragrafos[0] ?? ''
+  if (recebidosDaHistoria[0] !== apresentacao)
+    falhas.push(
+      `a apresentação do §2.1 não é o primeiro parágrafo da história ("${historia?.titulo ?? '(ausente)'}"):` +
+        ` o primeiro é "${(recebidosDaHistoria[0] ?? '(nenhum)').slice(0, 80)}"`
+    )
+  if (lido.paragrafosDaFaixa.includes(apresentacao))
+    falhas.push('a apresentação do §2.1 está na faixa do topo, e não na história')
+  if (recebidosDaHistoria.length !== paragrafosDaHistoria.length)
+    falhas.push(
+      `a história tem ${recebidosDaHistoria.length} parágrafos, e o §2.1 e o §2.2 somam ${paragrafosDaHistoria.length}`
+    )
   if (lido.titulosPrincipais.length !== 1)
     falhas.push(
       `a página tem ${lido.titulosPrincipais.length} títulos de nível 1: ${lido.titulosPrincipais.join(' | ')}`
@@ -182,12 +208,20 @@ test('o texto da página é o do conteudo-institucional.md, sem a nota de fonte 
   const notas = [DOC.apresentacao, DOC.historia, ...DOC.itens].flatMap((secao) =>
     secao.notas.map((nota) => `${nota} do §${secao.numero}`)
   )
+  const divergentes = (prefixo: string) =>
+    trechos.filter(
+      (trecho) => trecho.nome.startsWith(prefixo) && trecho.recebido !== trecho.esperado
+    ).length
   console.log(
-    `[${projeto}] trechos do conteudo-institucional.md conferidos: ${trechos.length}` +
-      ` (§2.1 1 · §2.2 1 · §2.3 a §2.6 ${DOC.itens.reduce((soma, item) => soma + 1 + item.paragrafos.length, 0)} · §4.1 ${DOC.docentes.length * 2})` +
+    `[${projeto}] trechos do Sobre conferidos com a §2.7: título principal "${DOC.faixaDoSobre.titulo}"` +
+      ` (h1 na página: ${lido.titulosPrincipais.length}) · frase de ${DOC.faixaDoSobre.frase.split(' ').length} palavras` +
+      ` · sobretítulo da §7 "${ROTULOS.sobre.sobretitulo}" · com divergência: ${divergentes('§2.7')}` +
+      ` · apresentação do §2.1 como 1º parágrafo da história: ${recebidosDaHistoria[0] === apresentacao ? 'sim' : 'não'}\n` +
+      `[${projeto}] trechos do conteudo-institucional.md conferidos: ${trechos.length}` +
+      ` (§2.7 2 · §2.1 1 · §2.2 1 · §2.3 a §2.6 ${DOC.itens.reduce((soma, item) => soma + 1 + item.paragrafos.length, 0)} · §4.1 ${DOC.docentes.length * 2})` +
       ` · rótulos de interface conferidos: ${rotulos.length} · decorativos conferidos: ${decorativos.length}` +
       ` · com divergência: ${falhas.filter((falha) => falha.startsWith('trecho')).length}\n` +
-      `[${projeto}] parágrafos lidos por seção: ${paragrafosPorSecao}` +
+      `[${projeto}] parágrafos lidos por seção: ${paragrafosPorSecao} · §2.7 itens ${DOC.faixaDoSobre.itens}` +
       ` · itens: ${DOC.itens.length} · parágrafos dos itens: ${DOC.itens.reduce((soma, item) => soma + item.paragrafos.length, 0)}\n` +
       `[${projeto}] notas de fonte tiradas da comparação: ${notas.length} (${notas.join(', ') || 'nenhuma'})` +
       ` · texto fora do documento: ${sobra.length} caracteres\n` +
@@ -209,8 +243,6 @@ test('a página não traz nota de fonte, marcador de pendente nem o que o protó
   const notas = [DOC.apresentacao, DOC.historia, ...DOC.itens].flatMap((secao) => secao.notas)
   const procurados = [
     ...PROIBIDOS_DA_SPEC,
-    ROTULOS.sobre.tituloDoPrototipo,
-    PROTOTIPO_DE_EXEMPLO.fraseDaMetamorfose,
     ...PROTOTIPO_DE_EXEMPLO.objetivos,
     ...notas,
     /* Q10 (a): nenhuma nota de fonte, nem outra que não a do §2.4. */
@@ -221,7 +253,7 @@ test('a página não traz nota de fonte, marcador de pendente nem o que o protó
   const kerolynSemGarcia = (texto.match(/Kerolyn Ramos(?! Garcia)/g) ?? []).length
   console.log(
     `[${informacoes.project.name}] termos proibidos procurados: ${procurados.length}` +
-      ` (${PROIBIDOS_DA_SPEC.length} da spec · 1 título e 1 frase da faixa do protótipo` +
+      ` (${PROIBIDOS_DA_SPEC.length} da spec` +
       ` · ${PROTOTIPO_DE_EXEMPLO.objetivos.length} objetivos de exemplo do protótipo` +
       ` · ${notas.length + 1} de nota de fonte) · achados: ${achados.length}` +
       ` · "Kerolyn Ramos" sem "Garcia": ${kerolynSemGarcia} · caracteres lidos: ${texto.length}`
@@ -273,7 +305,15 @@ test('o quadro da história e as borboletas são decorativos e não ficam por ci
     const quadro = Array.from(
       historia?.querySelectorAll<HTMLElement>('[aria-hidden="true"]') ?? []
     ).find((elemento) => elemento.tagName === 'DIV')
-    const texto = historia?.querySelector('h2 ~ p')
+    /*
+     * Todos os parágrafos da história (o §2.1 e o §2.2), e não só o primeiro:
+     * o cenário diz "ao lado dos dois parágrafos, no desktop, e abaixo deles,
+     * no celular". A caixa que junta os dois pega o quadro entre eles.
+     */
+    const paragrafosDaHistoria = Array.from(historia?.querySelectorAll('h2 ~ p') ?? [])
+    const caixasDosParagrafos = paragrafosDaHistoria.map((paragrafo) =>
+      paragrafo.getBoundingClientRect()
+    )
     const linhas: { texto: string; caixa: DOMRect }[] = []
     const percurso = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
     for (let noDeTexto = percurso.nextNode(); noDeTexto; noDeTexto = percurso.nextNode()) {
@@ -308,8 +348,17 @@ test('o quadro da história e as borboletas são decorativos e não ficam por ci
       }
     }
     const caixaDoQuadro = quadro?.getBoundingClientRect()
-    const caixaDoTexto = texto?.getBoundingClientRect()
+    const caixaDoTexto =
+      caixasDosParagrafos.length > 0
+        ? {
+            left: Math.min(...caixasDosParagrafos.map((caixa) => caixa.left)),
+            right: Math.max(...caixasDosParagrafos.map((caixa) => caixa.right)),
+            top: Math.min(...caixasDosParagrafos.map((caixa) => caixa.top)),
+            bottom: Math.max(...caixasDosParagrafos.map((caixa) => caixa.bottom)),
+          }
+        : undefined
     return {
+      paragrafosMedidos: paragrafosDaHistoria.length,
       desenhos: desenhos.length,
       foraDoLeitor: desenhos.filter((desenho) => desenho.closest('[aria-hidden="true"]')).length,
       quadro: quadro
@@ -326,7 +375,7 @@ test('o quadro da história e as borboletas são decorativos e não ficam por ci
                 caixaDoQuadro.left >= caixaDoTexto.right - 1 &&
                 caixaDoQuadro.top < caixaDoTexto.bottom,
               abaixo: caixaDoQuadro.top >= caixaDoTexto.bottom - 1,
-              texto: `texto x ${Math.round(caixaDoTexto.left)}-${Math.round(caixaDoTexto.right)} y ${Math.round(caixaDoTexto.top)}-${Math.round(caixaDoTexto.bottom)}`,
+              texto: `${paragrafosDaHistoria.length} parágrafos x ${Math.round(caixaDoTexto.left)}-${Math.round(caixaDoTexto.right)} y ${Math.round(caixaDoTexto.top)}-${Math.round(caixaDoTexto.bottom)}`,
               quadro: `quadro x ${Math.round(caixaDoQuadro.left)}-${Math.round(caixaDoQuadro.right)} y ${Math.round(caixaDoQuadro.top)}-${Math.round(caixaDoQuadro.bottom)}`,
             }
           : null,
@@ -347,7 +396,15 @@ test('o quadro da história e as borboletas são decorativos e não ficam por ci
     if (medida.quadro.borboletas === 0) falhas.push('o quadro está sem a borboleta da liga')
     if (medida.quadro.focaveis > 0) falhas.push('controle focável dentro do quadro decorativo')
   }
-  /* No gabarito: lado a lado em 1280 e empilhado em 390 (design.md, D4). */
+  const paragrafosEsperados = DOC.apresentacao.paragrafos.length + DOC.historia.paragrafos.length
+  if (medida.paragrafosMedidos !== paragrafosEsperados)
+    falhas.push(
+      `a posição do quadro mediu ${medida.paragrafosMedidos} parágrafos da história, e o §2.1 e o §2.2 têm ${paragrafosEsperados}`
+    )
+  /*
+   * No gabarito: lado a lado em 1280 e empilhado em 390 (design.md, D4).
+   * "Abaixo" é abaixo do último parágrafo, e "ao lado" é à direita de todos.
+   */
   if (largura === 1280 && !medida.posicao?.aoLado)
     falhas.push(
       `em 1280 px o quadro não está ao lado do texto: ${medida.posicao?.texto} · ${medida.posicao?.quadro}`
@@ -361,12 +418,55 @@ test('o quadro da história e as borboletas são decorativos e não ficam por ci
     `[${informacoes.project.name}] desenhos: ${medida.desenhos} · fora do leitor de tela: ${medida.foraDoLeitor}` +
       ` · quadro: ${medida.quadro ? `${medida.quadro.borboletas} borboleta(s), ${medida.quadro.texto.length} caracteres de texto` : 'ausente'}` +
       ` · posição: ${medida.posicao ? (medida.posicao.aoLado ? 'ao lado' : medida.posicao.abaixo ? 'abaixo' : 'outra') : 'não medida'}` +
+      ` · parágrafos da história medidos: ${medida.paragrafosMedidos} de ${paragrafosEsperados}` +
       ` (${medida.posicao?.texto} · ${medida.posicao?.quadro})` +
       `\n[${informacoes.project.name}] caixas decorativas: ${medida.caixas} · linhas de texto: ${medida.linhas}` +
       ` · comparações: ${medida.comparacoes} · por cima de texto: ${medida.sobreposicoes.length}`
   )
   expect(medida.linhas).toBeGreaterThan(0)
   expect(falhas, falhas.join('\n')).toEqual([])
+})
+
+/*
+ * A faixa do topo sobre o roxo (respostas-da-liga, D4 e D8, item 2): o
+ * sobretítulo, o título e a frase, cada um com as duas cores nomeadas. O
+ * cenário "A faixa é legível" da spec pagina-sobre exige pelo menos 4,5:1 em
+ * cada um dos três, o título incluído, sem a folga de 3:1 do texto grande
+ * (Q11 (a), 10/12/2026).
+ */
+const MINIMO_DA_FAIXA = 4.5
+
+test('a faixa do topo é legível: sobretítulo, título e frase medidos sobre o fundo da faixa, com as cores nomeadas', async ({
+  page,
+}, informacoes) => {
+  await abrirPagina(page)
+  const titulo = page.getByRole('main').getByRole('heading', { level: 1 })
+  const faixa = page
+    .getByRole('main')
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 1 }) })
+  const { medidas, falhas } = await medirContrasteDeTextos(
+    [
+      { nome: 'sobretítulo', alvo: titulo.locator('xpath=preceding-sibling::p[1]') },
+      { nome: 'título', alvo: titulo },
+      { nome: 'frase', alvo: titulo.locator('xpath=following-sibling::p[1]') },
+    ],
+    MINIMO_DA_FAIXA
+  )
+  const projeto = informacoes.project.name
+  console.log(
+    `[${projeto}] faixa do Sobre, pares medidos: ${medidas.length} · mínimo exigido: 4,5:1 nos três · abaixo do mínimo: ${falhas.length}\n` +
+      medidas
+        .map((medida) => `[${projeto}] contraste na faixa do Sobre: ${medida.linha}`)
+        .join('\n')
+  )
+  expect(await faixa.count(), 'a faixa do topo, a <section> com o h1').toBe(1)
+  expect(falhas, `faixa do Sobre:\n${falhas.join('\n')}`).toEqual([])
+  expect(medidas).toHaveLength(3)
+  expect(
+    medidas.map((medida) => medida.minimo),
+    'o mínimo aplicado a cada um dos três textos'
+  ).toEqual([MINIMO_DA_FAIXA, MINIMO_DA_FAIXA, MINIMO_DA_FAIXA])
 })
 
 /* ------------------------------------------------------------------------ */

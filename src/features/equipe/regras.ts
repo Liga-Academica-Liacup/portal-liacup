@@ -10,9 +10,6 @@ import type { ConteudoDaEquipe } from './tipos'
 /** Os seis cargos da seção 4.3 (Estatuto, Art. 11º). */
 export const NUMERO_DE_CARGOS = 6
 
-/** Os cinco fundadores discentes da seção 4.2. */
-export const NUMERO_DE_FUNDADORES = 5
-
 /** As duas docentes da seção 4.1. */
 export const NUMERO_DE_DOCENTES = 2
 
@@ -64,7 +61,7 @@ function problemaDoTamanho(nome: string, tamanho: number, esperado: number, seca
  * Lista vazia quer dizer conteúdo válido.
  */
 export function problemasDoConteudo(conteudo: ConteudoDaEquipe): string[] {
-  const { faixa, titulos, cargos, fundadores, docentes } = conteudo
+  const { faixa, titulos, cargos, docentes } = conteudo
   const problemas: string[] = []
 
   if (vazio(faixa.sobretitulo)) problemas.push('sobretítulo da faixa vazio')
@@ -80,12 +77,12 @@ export function problemasDoConteudo(conteudo: ConteudoDaEquipe): string[] {
       cargos.map((item) => item.cargo)
     )
   )
+  /* O ocupante pode repetir: a mesma pessoa ocupa dois cargos (seção 4.3). */
   cargos.forEach((item) => {
-    if (!vazio(item.cargo) && vazio(item.linha)) problemas.push(`cargo "${item.cargo}" sem a linha`)
+    if (vazio(item.cargo)) return
+    if (vazio(item.ocupante)) problemas.push(`cargo "${item.cargo}" sem ocupante`)
+    if (vazio(item.linha)) problemas.push(`cargo "${item.cargo}" sem a linha`)
   })
-
-  problemas.push(...problemaDoTamanho('fundadores', fundadores.length, NUMERO_DE_FUNDADORES, '4.2'))
-  problemas.push(...problemasDaLista('fundador', fundadores))
 
   problemas.push(...problemaDoTamanho('docentes', docentes.length, NUMERO_DE_DOCENTES, '4.1'))
   problemas.push(

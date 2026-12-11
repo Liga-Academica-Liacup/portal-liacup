@@ -9,7 +9,7 @@ do Gabriel mudar, muda aqui antes do apply.
 
 ## 1. Documentos
 
-- [ ] 1.1 **Líder técnico, depois do Portão 1:** no `docs/conteudo-institucional.md`, as onze edições
+- [x] 1.1 **Líder técnico, depois do Portão 1:** no `docs/conteudo-institucional.md`, as onze edições
       do `design.md`, D1, com as decisões do Gabriel. Verificar:
       - `grep -c -F` dá 1 para cada um: `Os indicadores aprovados (`, `### 2.7 Faixa do topo`,
         `**Quem ocupa cada cargo**`, `Produto é a produção subjetiva e individual de um material que
@@ -21,7 +21,7 @@ do Gabriel mudar, muda aqui antes do apply.
       - o placar do §8 recontado pelas linhas da tabela, com o número no relatório;
       - `npx playwright test tests/e2e/projetos.spec.ts tests/e2e/contato.spec.ts` com código 0 (a
         nota do §3 não muda o que Projetos lê).
-- [ ] 1.2 **Líder técnico, depois do Portão 1 (Q1 (a) e Q8):** na `docs/REFERENCIA-VISUAL.md`, a §1
+- [x] 1.2 **Líder técnico, depois do Portão 1 (Q1 (a) e Q8):** na `docs/REFERENCIA-VISUAL.md`, a §1
       e as linhas "Sobre, faixa do topo", "Sobre e Equipe, títulos de seção", "Sobre e Equipe,
       círculo da foto" e "Inicial, números" da §7, com o texto do D1. Verificar:
       - `grep -c -F 'rótulos do protótipo: "frentes de trabalho", "eventos gratuitos", "ações
@@ -32,7 +32,7 @@ do Gabriel mudar, muda aqui antes do apply.
       - `grep -c -F 'dd5655d2e1c8761340a8b18bff41a3a6' docs/REFERENCIA-VISUAL.md` dá 1;
       - `git diff --word-diff main -- docs/REFERENCIA-VISUAL.md` mostrando mudança só na §1 e nas
         quatro linhas da §7, e nenhuma outra linha.
-- [ ] 1.3 **Líder técnico, depois do Portão 1, só com a Q8 (b):** no
+- [x] 1.3 **Líder técnico, depois do Portão 1, só com a Q8 (b):** no
       `docs/PLANO-DE-DESENVOLVIMENTO.md`, a linha da `homologacao-r1` e as linhas 191 a 193 da §11,
       com o texto do D1. Nada mais muda no plano. Verificar: `git diff --numstat main --
       docs/PLANO-DE-DESENVOLVIMENTO.md` dá `4	4`; `grep -c -F 'números atualizados, fotos dos
@@ -41,7 +41,7 @@ do Gabriel mudar, muda aqui antes do apply.
 
 ## 2. Protótipo e gabarito
 
-- [ ] 2.1 **Líder técnico (Q1 (a)):** o protótipo novo e os prints (D2), e a linha 3 do
+- [x] 2.1 **Líder técnico (Q1 (a)):** o protótipo novo e os prints (D2), e a linha 3 do
       `prototipo/README.md` (D1). Verificar:
       - `md5sum /c/Projetos/prototipo-2026-12-07.html prototipo/Portal-LIACUP.html`, depois da cópia,
         dá `dd5655d2e1c8761340a8b18bff41a3a6` nas duas linhas;
@@ -55,20 +55,20 @@ do Gabriel mudar, muda aqui antes do apply.
 
 ## 3. As telas
 
-- [ ] 3.1 **dev-frontend:** a Equipe (D3), com a Q6 (a) e a Q7 (a), e a D7 no
+- [x] 3.1 **dev-frontend:** a Equipe (D3), com a Q6 (a) e a Q7 (a), e a D7 no
       `src/features/equipe/conteudo.test.ts`. Verificar: `npm test` com código 0, imprimindo
       `Equipe · cargos: 6 · ocupantes: 6 (5 pessoas) · docentes: 2`; `npm run lint` e `npm run
       verificar:tokens` com código 0; `git status --porcelain -- src/features/equipe` mostra
       `FundadoresDiscentes.tsx` e `.module.css` apagados; `grep -r -c -F 'Fundadores discentes' src`
       sem nenhum arquivo acima de 0; `wc -l` de cada arquivo mudado com até 150 linhas; no
       relatório, o contraste do nome contra o cartão, com as duas cores (RP-09).
-- [ ] 3.2 **dev-frontend:** o Sobre (D4), com a Q5 (a). Verificar: `npm test` com código 0; `grep -c
+- [x] 3.2 **dev-frontend:** o Sobre (D4), com a Q5 (a). Verificar: `npm test` com código 0; `grep -c
       -F 'A borboleta não é enfeite' src/features/sobre/conteudo.ts` dá 1; `npm run lint` e `npm run
       verificar:tokens` com código 0; `git diff --numstat main -- src/estilos/tokens.css` com 0
       linhas removidas; no relatório, o sobretítulo, o título e a frase medidos no pixel sobre
       `--color-accent-800` (6,76:1, 9,05:1 e 8,52:1 calculados) e a borboleta fora do texto nas 7
       larguras. Par abaixo do mínimo: para e reporta.
-- [ ] 3.3 **dev-frontend:** os números e a descrição da Equipe (D6), a etapa 2 (D5) e a D7 no
+- [x] 3.3 **dev-frontend:** os números e a descrição da Equipe (D6), a etapa 2 (D5) e a D7 no
       `src/lib/utils/paginas-publicas.test.ts`. Verificar: `npm test` com código 0, imprimindo
       `números: 4`; `git diff --numstat main -- src/features/processo-seletivo/conteudo.ts
       src/lib/utils/paginas-publicas.json` dá `1	1` em cada um; `git diff --exit-code main --
@@ -78,7 +78,7 @@ do Gabriel mudar, muda aqui antes do apply.
 
 ## 4. Verificações
 
-- [ ] 4.1 **qa-acessibilidade:** os leitores e specs do e2e (D8, itens 1 a 5). Verificar: `npx
+- [x] 4.1 **qa-acessibilidade:** os leitores e specs do e2e (D8, itens 1 a 5). Verificar: `npx
       playwright test` inteiro com código 0, nos dois modos e nas 7 larguras, imprimindo `cargos
       lidos: 6 · ocupantes: 6 (5 pessoas) · docentes: 2`, os trechos conferidos do Sobre com a §2.7,
       `números lidos do documento: 4`, os termos proibidos procurados e os achados (0), as medidas de
@@ -86,14 +86,14 @@ do Gabriel mudar, muda aqui antes do apply.
       de 6` e `Violacoes de acessibilidade: 0`; `git diff --exit-code main --
       tests/e2e/interruptor.spec.ts tests/e2e/contato.spec.ts tests/e2e/projetos.spec.ts
       playwright.config.ts` com código 0.
-- [ ] 4.2 **qa-acessibilidade:** RP-12, as nove demonstrações do D8, cada uma com a saída vermelha e
+- [x] 4.2 **qa-acessibilidade:** RP-12, as nove demonstrações do D8, cada uma com a saída vermelha e
       a verde no relatório. Verificar: depois delas, `git status --porcelain` igual ao de antes,
       `sha256sum -c` com OK nos arquivos tocados e `git grep -c --untracked DEMO-RP12 -- src
       tests/e2e` com código 1.
 
 ## 5. Conferência
 
-- [ ] 5.1 **Guardião visual:** lado a lado de `/`, `/equipe`, `/sobre` e `/processo-seletivo` em 390
+- [x] 5.1 **Guardião visual:** lado a lado de `/`, `/equipe`, `/sobre` e `/processo-seletivo` em 390
       e 1280 px contra os prints novos do gabarito, com cada diferença classificada; a inicial contra
       o recorte do site nos prints arquivados da `inicio-completo`, por bloco (D2); a raiz não
       publicada contra
@@ -102,14 +102,14 @@ do Gabriel mudar, muda aqui antes do apply.
       com veredito; na inicial, nenhuma diferença fora dos dois cartões, com o deslocamento em 390 px
       medido, se houver; na raiz não publicada, as mesmas dimensões e **0 pixel diferente**, com a
       contagem (`0 de N`).
-- [ ] 5.2 **Líder técnico, antes do revisor e do guardião:** no `docs/SEGURANCA.md`, o parágrafo da
+- [x] 5.2 **Líder técnico, antes do revisor e do guardião:** no `docs/SEGURANCA.md`, o parágrafo da
       §5 sobre o `prototipo/Portal-LIACUP.html` (linha do manifesto, caracteres, entradas e tipos,
       relidos no arquivo novo, com a data) e, na §7, a linha de origem dos PNG do `guardiao-visual`
       (no caminho do archive), o total novo e a versão com o nome da change. Verificar: os comandos
       da releitura e a saída deles no relatório; `grep -c -F '1.192.346' docs/SEGURANCA.md` dá 0;
       `git diff --numstat main -- docs/SEGURANCA.md` mostrando só o cabeçalho, a §5 e a §7; o total
       igual à soma da coluna "Arquivos"; `npm run verificar:artefatos` com código 0.
-- [ ] 5.3 `npm run verificar` e `npm run build && npm run test:desempenho` com código 0, e o HTML por
+- [x] 5.3 `npm run verificar` e `npm run build && npm run test:desempenho` com código 0, e o HTML por
       `curl -s`, com a 3000 publicada e a 3001 não publicada. Verificar:
       - `páginas medidas: 6` no publicado e `1` no não publicado; desempenho ≥ 90, acessibilidade ≥
         95 e SEO ≥ 95 em `/`, `/equipe`, `/sobre` e `/processo-seletivo`;
@@ -121,7 +121,7 @@ do Gabriel mudar, muda aqui antes do apply.
       - `git diff --exit-code main -- package.json package-lock.json src/proxy.ts lighthouserc.json
         playwright.config.ts .github/ scripts/ docs/PADROES-DE-CODIGO.md docs/constitution.md
         openspec/specs src/componentes` com código 0.
-- [ ] 5.4 `revisor` sobre o diff e `guardiao-appsec` pela conferência proporcional (D9). O líder
+- [x] 5.4 `revisor` sobre o diff e `guardiao-appsec` pela conferência proporcional (D9). O líder
       técnico manda ao guardião a lista do diff (`git diff --name-only main...HEAD` mais `git status
       --porcelain --untracked-files=all`), a busca `git diff -G 'process\.env|NEXT_PUBLIC_'
       --name-only main...HEAD` (e `git grep -c --untracked` nos não rastreados) e a classificação:

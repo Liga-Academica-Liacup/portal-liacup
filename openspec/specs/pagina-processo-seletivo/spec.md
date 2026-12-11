@@ -13,7 +13,8 @@ inscrições estão fechadas para ninguém chegar numa página vazia. Nasceu na 
 Com o site publicado, `/processo-seletivo` SHALL mostrar, na ordem do protótipo aprovado, a faixa
 do topo, a coluna das etapas, o quadro de quem pode se inscrever e as perguntas frequentes. Fora
 de edital, a faixa do topo SHALL anunciar que as inscrições estão fechadas e convidar a acompanhar a
-liga no Instagram, sem botão de inscrição nem link de edital.
+liga no Instagram, sem botão de inscrição, sem link de edital e sem data ou previsão do próximo
+processo seletivo. A etapa da análise do produto SHALL dizer o que é o produto, com o texto da liga.
 
 #### Scenario: A faixa do topo
 
@@ -28,14 +29,24 @@ liga no Instagram, sem botão de inscrição nem link de edital.
   diz o destino e contém o texto visível do link
 - **AND** não aparecem "Fazer inscrição" nem "Baixar o edital"
 
+#### Scenario: Sem previsão do próximo processo seletivo
+
+- **WHEN** alguém lê a página inteira, com todas as perguntas abertas
+- **THEN** não aparece "Começo do semestre", nem nenhuma data ou previsão de quando abre o próximo
+  processo seletivo (os semestres citados na apresentação, nos requisitos e nas respostas não são
+  previsão e continuam)
+- **AND** o único convite sobre o próximo processo é o aviso da seção 5.1
+
 #### Scenario: As etapas
 
 - **WHEN** alguém lê a coluna das etapas
 - **THEN** vê as cinco etapas da seção 5.5 do documento de conteúdo, na ordem dele: "Inscrição por
   formulário", "Análise do produto", "Entrevista online via Meet", "Resultado" e "Integração"
-- **AND** cada etapa mostra o nome e, separado dele, o resto da linha do documento ("Etapa
-  eliminatória.", "Etapa eliminatória.", "Etapa classificatória, para os convocados.", "Divulgação
-  no Instagram da Liga." e "Encontro de boas-vindas."), palavra por palavra
+- **AND** cada etapa mostra o nome e, separado dele, num parágrafo só, o resto da linha do documento
+  ("Etapa eliminatória.", "Etapa eliminatória. Produto é a produção subjetiva e individual de um
+  material que nós solicitamos durante a etapa de inscrição.", "Etapa classificatória, para os
+  convocados.", "Divulgação no Instagram da Liga." e "Encontro de boas-vindas."), palavra por
+  palavra
 - **AND** nenhuma data aparece na coluna
 
 #### Scenario: Quem pode se inscrever

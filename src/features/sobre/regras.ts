@@ -12,6 +12,9 @@ export const NUMERO_DE_ITENS_DOS_OBJETIVOS = 4
 /** A seção 2.3 tem dois parágrafos, e cada uma das outras três, um. */
 export const NUMERO_DE_PARAGRAFOS_DOS_OBJETIVOS = 5
 
+/** "Como a Liga começou": a apresentação, seção 2.1, e a história, seção 2.2 (Q5 (a)). */
+export const NUMERO_DE_PARAGRAFOS_DA_HISTORIA = 2
+
 /*
  * A nota de fonte em itálico do fim de uma seção do documento, como
  * "(Estatuto, Art. 2º)", não vai ao ar (Q10 (a)). Um parágrafo que termina
@@ -34,12 +37,23 @@ export function contarParagrafos(conteudo: ConteudoDoSobre): number {
 export function problemasDoConteudo(conteudo: ConteudoDoSobre): string[] {
   const problemas: string[] = []
 
-  if (vazio(conteudo.titulo)) problemas.push('título vazio')
-  if (vazio(conteudo.apresentacao)) problemas.push('apresentação vazia')
-  if (vazio(conteudo.historia.texto)) problemas.push('história vazia')
+  const { faixa, historia } = conteudo
+  if (vazio(faixa.sobretitulo)) problemas.push('sobretítulo da faixa vazio')
+  if (vazio(faixa.titulo)) problemas.push('título da faixa vazio')
+  if (vazio(faixa.frase)) problemas.push('frase da faixa vazia')
+
+  if (historia.paragrafos.length !== NUMERO_DE_PARAGRAFOS_DA_HISTORIA) {
+    problemas.push(
+      `${historia.paragrafos.length} parágrafos em "Como a Liga começou"; as seções 2.1 e 2.2 ` +
+        `são ${NUMERO_DE_PARAGRAFOS_DA_HISTORIA}`
+    )
+  }
+  historia.paragrafos.forEach((paragrafo, posicao) => {
+    if (vazio(paragrafo)) problemas.push(`parágrafo ${posicao + 1} da história vazio`)
+  })
 
   const secoes = {
-    história: conteudo.historia.secao,
+    história: historia.secao,
     objetivos: conteudo.objetivos.secao,
     docentes: conteudo.secaoDosDocentes,
   }
