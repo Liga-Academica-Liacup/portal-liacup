@@ -5,13 +5,16 @@
  * NENHUM TEXTO DA INICIAL ESTÁ ESCRITO AQUI. Tudo é lido:
  *
  *   - do docs/conteudo-institucional.md: os quatro números do §9, lidos entre
- *     os parênteses da frase "Os indicadores aprovados (...)"; o aviso de
+ *     os parênteses da frase "Os indicadores aprovados (...)", com o sinal de
+ *     porcentagem quando houver ("100%", respostas-da-liga); o aviso de
  *     inscrições fechadas do §5.1; o @ e o e-mail da tabela do §1; e, do §2.0,
  *     o texto de apoio da agenda e a mensagem de quando não há evento, que são
  *     da R2 e não podem aparecer;
  *   - da docs/REFERENCIA-VISUAL.md §7, linhas "Inicial, números", "Inicial,
  *     faixa do processo seletivo" e "Inicial, bloco de contato": os rótulos
- *     entre aspas, as cores nomeadas e o texto de exemplo que não vai;
+ *     entre aspas, as cores nomeadas e o texto de exemplo que não vai; e, da
+ *     §1, os rótulos que saíram dos números em 07/12/2026 ("... viraram ..."),
+ *     que não podem voltar à raiz;
  *   - do prototipo/Portal-LIACUP.html, página HOME: os blocos que ficam fora
  *     da R1, o texto de exemplo da faixa e o que o bloco de contato tinha e
  *     não vai ao ar, para provar que não foram sem copiá-los aqui;
@@ -62,8 +65,9 @@ function lerDocumento() {
   const s9 = secaoDoDocumento('## 9.')
   const parentese = ler(/Os indicadores aprovados \(([^)]+)\)/, s9, 'o parêntese do §9')
   const partes = parentese.split(/,\s*/)
+  /* O número com o sinal de porcentagem, se tiver: "100%" é comparado inteiro (respostas-da-liga, D6). */
   const numeros = partes.map((parte) => {
-    const numero = /\d+/.exec(parte)?.[0]
+    const numero = /\d+%?/.exec(parte)?.[0]
     if (!numero) throw new Error(`§9: a parte "${parte}" do parêntese não tem número`)
     return numero
   })
@@ -134,8 +138,40 @@ function lerReferencia() {
   if (!topo || !quadros || !quadrosDaPagina)
     throw new Error('§7: topo, quadros da inicial ou quadros da página Contato não achados')
 
+  /*
+   * Os rótulos que saíram dos números em 07/12/2026, lidos da §1, frase da
+   * exportação nova: 'os números da inicial "21 · membros ativos" e "7 ·
+   * cursos representados" viraram "4 · frentes de trabalho" e "100% · eventos
+   * gratuitos"'. Os de depois de "viraram" precisam ser rótulos e números da
+   * linha "Inicial, números" e do §9; senão o documento se contradiz e o spec
+   * para.
+   */
+  const trocas = [...REFERENCIA.matchAll(/os números da inicial (.+?) viraram (.+?)\. /g)]
+  if (trocas.length !== 1)
+    throw new Error(
+      `REFERENCIA-VISUAL.md: ${trocas.length} frases "os números da inicial ... viraram", e não 1`
+    )
+  const pares = (trecho: string) =>
+    aspas(trecho).map((par) => {
+      const [numero = '', rotulo = ''] = par.split(' · ').map(normalizar)
+      return { numero, rotulo }
+    })
+  const antes = pares(trocas[0]?.[1] ?? '')
+  const depois = pares(trocas[0]?.[2] ?? '')
+  if (antes.length !== 2 || depois.length !== 2 || antes.some((par) => !par.rotulo))
+    throw new Error(
+      `REFERENCIA-VISUAL.md §1: ${antes.length} números antes e ${depois.length} depois da troca, e não 2 e 2`
+    )
+  const foraDa7 = depois.filter((par) => !rotulos.includes(par.rotulo))
+  if (foraDa7.length > 0)
+    throw new Error(
+      `REFERENCIA-VISUAL.md §1: rótulos novos fora da linha "Inicial, números": ${foraDa7.map((par) => par.rotulo).join(', ')}`
+    )
+
   return {
     rotulos,
+    rotulosQueSairam: antes.map((par) => par.rotulo),
+    numerosDaTroca: depois.map((par) => par.numero),
     faixa: {
       selo: ler(/o selo "([^"]+)"/, faixa, 'o selo'),
       titulo: ler(/o título "([^"]+)"/, faixa, 'o título'),
@@ -245,6 +281,11 @@ function lerPrototipo(tituloDaFaixa: string, tituloDoContato: string, valoresCer
 
 export const DOC = lerDocumento()
 export const REF = lerReferencia()
+const numerosForaDo9 = REF.numerosDaTroca.filter((numero) => !DOC.numeros.includes(numero))
+if (numerosForaDo9.length > 0)
+  throw new Error(
+    `REFERENCIA-VISUAL.md §1: números novos fora do parêntese do §9: ${numerosForaDo9.join(', ')}`
+  )
 export const PROTOTIPO_DA_INICIAL = lerPrototipo(REF.faixa.titulo, REF.contato.titulo, [
   DOC.instagram,
   DOC.email,

@@ -15,8 +15,8 @@ import estilos from './page.module.css'
  * raiz, que mostra a página em construção. Esta página só aparece com o site
  * publicado: nas prévias da Vercel e, depois da lancamento-r1, em produção.
  *
- * A rota só compõe, na ordem do protótipo: a faixa do topo, a história ao lado
- * do quadro da foto, o que a Liga se propõe a fazer e os docentes
+ * A rota só compõe, na ordem do protótipo: a faixa do topo, a apresentação e
+ * a história ao lado do quadro da foto, o que a Liga se propõe a fazer e os docentes
  * orientadores. O texto mora em src/features/sobre/conteudo.ts; os docentes,
  * em src/features/equipe/conteudo.ts, porque a Equipe mostra os mesmos (Q5
  * (a)). As duas features não se importam uma da outra: quem as junta é esta
@@ -32,8 +32,8 @@ export default function PaginaSobre() {
 
   return (
     <>
-      <FaixaDoSobre titulo={conteudo.titulo} apresentacao={conteudo.apresentacao} />
-      <HistoriaDaLiga titulo={conteudo.historia.secao} texto={conteudo.historia.texto} />
+      <FaixaDoSobre texto={conteudo.faixa} />
+      <HistoriaDaLiga titulo={conteudo.historia.secao} paragrafos={conteudo.historia.paragrafos} />
       <ObjetivosDaLiga titulo={conteudo.objetivos.secao} itens={conteudo.objetivos.itens} />
 
       {/* Sem docente, o bloco inteiro some, título incluído, como os outros

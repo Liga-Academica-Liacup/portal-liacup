@@ -600,9 +600,10 @@ test('nesta entrega, a lista tem Início, Sobre, Projetos, Equipe, Contato e Pro
   page,
 }, informacoes) => {
   const falhas: string[] = []
-  const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const igual = (primeiro: unknown, segundo: unknown) =>
+    JSON.stringify(primeiro) === JSON.stringify(segundo)
 
-  const enderecos = [...PAGINAS_PUBLICAS.map((p) => p.endereco)].sort()
+  const enderecos = [...PAGINAS_PUBLICAS.map((pagina) => pagina.endereco)].sort()
   if (!igual(enderecos, [...ENTREGA.enderecos].sort()))
     falhas.push(
       `a lista tem ${JSON.stringify(enderecos)}, e não ${JSON.stringify(ENTREGA.enderecos)}`
@@ -610,8 +611,8 @@ test('nesta entrega, a lista tem Início, Sobre, Projetos, Equipe, Contato e Pro
 
   await page.goto('/')
   const rotulosDe = async (locator: Locator) =>
-    (await locator.getByRole('link', { includeHidden: true }).allTextContents()).map((t) =>
-      t.trim()
+    (await locator.getByRole('link', { includeHidden: true }).allTextContents()).map((texto) =>
+      texto.trim()
     )
   const vistos = {
     'links em linha': await rotulosDe(

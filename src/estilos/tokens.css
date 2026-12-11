@@ -498,4 +498,12 @@
   --line-height-titulo-do-cartao-da-faixa: 1.06; /* protótipo: h2 do .cta-box */
   --font-size-texto-do-cartao-da-faixa: 16px; /* protótipo: parágrafo e botão do .cta-box */
   --largura-texto-do-cartao-da-faixa: 52ch; /* protótipo: parágrafo do .cta-box */
+
+  /* ── Tokens da change respostas-da-liga (R1, 07/12/2026) ───────────────────
+     Nenhum token existente foi alterado. "Protótipo" é prototipo/Portal-LIACUP.html,
+     exportado em 07/12/2026. */
+
+  /* Cartão de cargo da Equipe: o nome de quem ocupa o cargo, abaixo do h3 do
+     cargo (D3; Q6 (a) do Gabriel, 07/12/2026) */
+  --font-size-nome-do-ocupante: 15.5px; /* protótipo: h3 do nome de cada ligante na Equipe, a letra de nome de pessoa abaixo dos 18 px do h3 do cartão */
 }

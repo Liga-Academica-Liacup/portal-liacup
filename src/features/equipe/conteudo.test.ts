@@ -5,7 +5,8 @@ import type { ConteudoDaEquipe } from './tipos'
 
 /*
  * Confere o conteúdo da página Equipe e a regra das iniciais dos docentes
- * (design.md da change pagina-sobre-e-equipe, D6 e D8).
+ * (design.md da change pagina-sobre-e-equipe, D6 e D8, e da respostas-da-liga,
+ * D3).
  *
  * O primeiro teste é o que importa: ele lê o conteúdo de verdade e fica
  * vermelho nomeando o item errado. Os outros mostram que a conferência pega
@@ -19,7 +20,7 @@ import type { ConteudoDaEquipe } from './tipos'
  * "nada foi conferido" dão a mesma saída (RP-12).
  */
 const conteudo = CONTEUDO_DA_EQUIPE
-let contagens = { cargos: 0, fundadores: 0, docentes: 0 }
+let contagens = { cargos: 0, ocupantes: 0, pessoas: 0, docentes: 0 }
 let iniciais: string[] = []
 
 /** Uma cópia do conteúdo de verdade com uma parte trocada. */
@@ -30,9 +31,11 @@ function com(parte: Partial<ConteudoDaEquipe>): ConteudoDaEquipe {
 describe('conteúdo da Equipe', () => {
   it('o conteúdo da página não tem nenhum problema', () => {
     const problemas = problemasDoConteudo(conteudo)
+    const ocupantes = conteudo.cargos.map((item) => item.ocupante).filter((nome) => nome.trim())
     contagens = {
       cargos: conteudo.cargos.length,
-      fundadores: conteudo.fundadores.length,
+      ocupantes: ocupantes.length,
+      pessoas: new Set(ocupantes).size,
       docentes: conteudo.docentes.length,
     }
     expect(problemas, `Problemas no conteúdo: ${problemas.join('; ')}`).toEqual([])
@@ -55,17 +58,38 @@ describe('conteúdo da Equipe', () => {
     ])
   })
 
-  it('acusa fundador repetido e a contagem a mais', () => {
-    const fundadores = [...conteudo.fundadores, conteudo.fundadores[0]!]
-    expect(problemasDoConteudo(com({ fundadores }))).toEqual([
-      '6 fundadores; a seção 4.2 tem 5',
-      'fundador "Ágata Heloisa Pereira da Conceição" repetido',
+  /*
+   * A estrutura, e não os nomes: quem confere os nomes contra a seção 4.3 é o
+   * teste de ponta a ponta. Assim, trocar a diretoria não pede mudar este
+   * teste, só se mudar quantas pessoas ocupam os seis cargos.
+   */
+  it('cada cargo tem quem o ocupa, e uma pessoa ocupa dois, de propósito', () => {
+    const ocupantes = conteudo.cargos.map((item) => item.ocupante.trim())
+    const vazios = conteudo.cargos.filter((item) => item.ocupante.trim() === '')
+    expect(ocupantes, 'ocupantes, um por cargo').toHaveLength(6)
+    expect(
+      vazios.map((item) => item.cargo),
+      'cargos sem ocupante'
+    ).toEqual([])
+    expect(new Set(ocupantes).size, 'pessoas distintas nos seis cargos').toBe(5)
+  })
+
+  it('acusa cargo sem ocupante, nomeando o cargo', () => {
+    const cargos = conteudo.cargos.map((item, indice) =>
+      indice === 4 ? { ...item, ocupante: ' ' } : item
+    )
+    expect(problemasDoConteudo(com({ cargos }))).toEqual([
+      'cargo "Diretor(a) de ensino e extensão" sem ocupante',
     ])
   })
 
   it('acusa cargo sem a linha e docente sem formação', () => {
-    const cargos = conteudo.cargos.map((item, i) => (i === 3 ? { ...item, linha: ' ' } : item))
-    const docentes = conteudo.docentes.map((d, i) => (i === 1 ? { ...d, formacao: '' } : d))
+    const cargos = conteudo.cargos.map((item, indice) =>
+      indice === 3 ? { ...item, linha: ' ' } : item
+    )
+    const docentes = conteudo.docentes.map((docente, indice) =>
+      indice === 1 ? { ...docente, formacao: '' } : docente
+    )
     expect(problemasDoConteudo(com({ cargos, docentes }))).toEqual([
       'cargo "Secretário(a)-Geral" sem a linha',
       'docente "Profa. Dra. Kerolyn Ramos Garcia" sem formação',
@@ -101,8 +125,8 @@ describe('iniciais do círculo dos docentes', () => {
    */
   afterAll(() => {
     process.stdout.write(
-      `Equipe · cargos: ${contagens.cargos} · fundadores: ${contagens.fundadores} · ` +
-        `docentes: ${contagens.docentes}\n` +
+      `Equipe · cargos: ${contagens.cargos} · ocupantes: ${contagens.ocupantes} ` +
+        `(${contagens.pessoas} pessoas) · docentes: ${contagens.docentes}\n` +
         `Equipe · iniciais: ${iniciais.join(', ')}\n`
     )
   })

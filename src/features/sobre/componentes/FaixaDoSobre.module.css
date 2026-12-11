@@ -2,8 +2,9 @@
    src/estilos/tokens.css, com a origem de cada token no protótipo.
 
    Contraste sobre o roxo --color-accent-800 #4e3260 (RP-09):
+   - sobretítulo, --color-accent-300 #dcc5e8: 6,76:1 (texto pequeno, mínimo 4,5);
    - título, --color-bg #f5ead8: 9,05:1;
-   - apresentação, --color-accent-200 #eee0f4: 8,52:1.
+   - frase, --color-accent-200 #eee0f4: 8,52:1.
    A borboleta do canto fica fora da área do texto, em toda largura. */
 
 .faixa {
@@ -30,6 +31,17 @@
   margin: 0 auto;
 }
 
+/* A letra do sobretítulo do protótipo (12 px, maiúsculas, .16em), com os
+   tokens do sobretítulo da faixa da Equipe; 14 px abaixo no protótipo, no
+   degrau --space-3 (13,2 px). */
+.sobretitulo {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sobretitulo);
+  letter-spacing: var(--letter-spacing-sobretitulo);
+  text-transform: uppercase;
+  color: var(--color-accent-300);
+}
+
 .titulo {
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-titulo-da-faixa-do-sobre);
@@ -37,7 +49,7 @@
   color: var(--color-bg);
 }
 
-.apresentacao {
+.frase {
   max-width: var(--largura-texto-da-faixa-do-sobre);
   margin: 0;
   font-size: var(--font-size-apresentacao);

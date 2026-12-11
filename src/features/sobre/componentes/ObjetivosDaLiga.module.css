@@ -37,7 +37,7 @@
   gap: var(--space-4);
   align-items: baseline;
   /* 20 px no protótipo; o degrau mais perto é a soma de --space-2 e
-     --space-3 (22 px), como nos fundadores da Equipe. */
+     --space-3 (22 px). */
   padding: calc(var(--space-2) + var(--space-3)) 0;
   border-top: var(--largura-borda) solid var(--color-divider);
 }

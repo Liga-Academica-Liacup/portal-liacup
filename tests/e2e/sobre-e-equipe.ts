@@ -4,14 +4,20 @@
  *
  * NENHUM TEXTO DAS PÁGINAS ESTÁ ESCRITO AQUI. Tudo é lido:
  *
- *   - do docs/conteudo-institucional.md: §2.1 a §2.6 (Sobre) e §4.1 a §4.3
- *     (docentes, fundadores e cargos), como o processo-seletivo.spec.ts faz;
+ *   - do docs/conteudo-institucional.md: §2.1 a §2.6 (Sobre), §2.7 (título e
+ *     frase da faixa do Sobre, respostas-da-liga) e §4.1 a §4.3 (docentes,
+ *     fundadores, cargos e a lista "Quem ocupa cada cargo"), como o
+ *     processo-seletivo.spec.ts faz. O §4.2 não vai à tela desde 07/12/2026:
+ *     ele é lido para o teste provar que o título e os cinco nomes como lista
+ *     própria não aparecem;
  *   - do docs/REFERENCIA-VISUAL.md §7: os rótulos de interface que o Gabriel
- *     registrou (Q2 (b) e Q4 (a)) e o que a faixa do protótipo tinha e não vai
- *     ao ar;
+ *     registrou (Q2 (b) e Q4 (a) da pagina-sobre-e-equipe, Q5 (a) da
+ *     respostas-da-liga) e o bloco da Equipe que saiu;
  *   - do prototipo/Portal-LIACUP.html: o que o protótipo tinha de exemplo (os
- *     oito diretores inventados, os cinco objetivos e a frase da metamorfose),
- *     para o teste provar que nada disso foi ao ar sem copiar a lista aqui.
+ *     oito diretores inventados e os cinco objetivos), para o teste provar que
+ *     nada disso foi ao ar sem copiar a lista aqui;
+ *   - do src/estilos/tokens.css: o nome de cada cor medida, para o registro de
+ *     contraste nomear as duas cores (RP-09).
  *
  * Se o documento mudar, os specs acompanham. Se a leitura achar menos do que o
  * documento tem, o spec para com a contagem, em vez de conferir nada e ficar
@@ -19,12 +25,13 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 const raiz = process.cwd()
 const DOCUMENTO = readFileSync(join(raiz, 'docs', 'conteudo-institucional.md'), 'utf8')
 const REFERENCIA = readFileSync(join(raiz, 'docs', 'REFERENCIA-VISUAL.md'), 'utf8')
 const PROTOTIPO = readFileSync(join(raiz, 'prototipo', 'Portal-LIACUP.html'), 'utf8')
+const TOKENS = readFileSync(join(raiz, 'src', 'estilos', 'tokens.css'), 'utf8')
 
 export const normalizar = (texto: string) => texto.replace(/\s+/g, ' ').trim()
 
@@ -83,6 +90,31 @@ function lerSecaoDoSobre(numero: string): SecaoDoSobre {
   return { numero, nome, paragrafos, notas }
 }
 
+export type FaixaDoSobre = { titulo: string; frase: string }
+
+/*
+ * §2.7, a faixa do topo do Sobre (respostas-da-liga, D1, item 2): dois itens
+ * de lista, "- **Título:** ..." e "- **Frase, logo abaixo do título:** ...".
+ * O nome do cabeçalho tem a mesma forma das outras seções do §2.
+ */
+function lerFaixaDoSobre(): FaixaDoSobre & { nome: string; itens: number } {
+  const secao = secaoDoDocumento('### 2.7')
+  const cabecalho = secao.split('\n')[0] ?? ''
+  const nome = normalizar(/^### [\d.]+\s+(.+?)\s+—\s+\*\*Sobre\*\*\s*$/.exec(cabecalho)?.[1] ?? '')
+  const itens = [...secao.matchAll(/^- \*\*(.+?):\*\*\s*(.+)$/gm)].map((achado) => ({
+    rotulo: normalizar(achado[1] ?? ''),
+    texto: normalizar(achado[2] ?? ''),
+  }))
+  const titulo = itens.find((item) => item.rotulo === 'Título')?.texto ?? ''
+  const frase = itens.find((item) => item.rotulo.startsWith('Frase'))?.texto ?? ''
+  if (!nome || itens.length !== 2 || !titulo || !frase)
+    throw new Error(
+      `§2.7: nome "${nome}", ${itens.length} itens, título ${titulo ? 'achado' : 'não achado'}` +
+        ` e frase ${frase ? 'achada' : 'não achada'}, e não 2 itens com título e frase`
+    )
+  return { nome, titulo, frase, itens: itens.length }
+}
+
 export type Docente = { nome: string; cargo: string; formacao: string }
 
 /*
@@ -134,7 +166,18 @@ function lerReferencia() {
   const faixaDaEquipe = linhaDaReferencia('Equipe, faixa do topo')
   const titulos = linhaDaReferencia('Sobre e Equipe, títulos de seção')
   const sobre = ler(/Sobre: (.+?)\. Equipe:/, titulos, 'os títulos do Sobre na §7')
-  const equipe = ler(/Equipe: (.+?)\. Títulos do protótipo/, titulos, 'os títulos da Equipe na §7')
+  const equipeComNota = ler(
+    /Equipe: (.+?)\. Títulos do protótipo/,
+    titulos,
+    'os títulos da Equipe na §7'
+  )
+  /* O bloco que saiu vem entre parênteses: "(o bloco "..." saiu em 07/12/2026, ...)". */
+  const blocoQueSaiu = ler(
+    /o bloco "([^"]+)" saiu/,
+    equipeComNota,
+    'o bloco que saiu da Equipe na §7'
+  )
+  const equipe = normalizar(equipeComNota.replace(/\([^)]*\)/g, ' '))
   const blocosDoSobre: TituloDeBloco[] = [
     ...sobre.matchAll(/"([^"]+)" \((?:sobretítulo )?"([^"]+)"\)/g),
   ].map((achado) => ({ titulo: achado[1] ?? '', sobretitulo: achado[2] ?? '' }))
@@ -142,19 +185,24 @@ function lerReferencia() {
     titulo: achado[1] ?? '',
     sobretitulo: '',
   }))
-  if (blocosDoSobre.length !== 3 || blocosDaEquipe.length !== 3) {
+  if (blocosDoSobre.length !== 3 || blocosDaEquipe.length !== 2) {
     throw new Error(
-      `REFERENCIA-VISUAL.md §7: ${blocosDoSobre.length} títulos do Sobre e ${blocosDaEquipe.length} da Equipe, e não 3 e 3`
+      `REFERENCIA-VISUAL.md §7: ${blocosDoSobre.length} títulos do Sobre e ${blocosDaEquipe.length} da Equipe, e não 3 e 2`
     )
   }
   return {
     sobre: {
+      /* "Sobretítulo "Sobre a LIACUP", título principal "..." e, abaixo, a frase" (Q5 (a)). */
+      sobretitulo: ler(
+        /^\| [^|]+\| Sobretítulo "([^"]+)"/,
+        faixaDoSobre,
+        'o sobretítulo do Sobre na §7'
+      ),
       tituloPrincipal: ler(
-        /Título principal "([^"]+)"/,
+        /título principal "([^"]+)"/,
         faixaDoSobre,
         'o título principal do Sobre na §7'
       ),
-      tituloDoPrototipo: ler(/O título "([^"]+)"/, faixaDoSobre, 'o título do protótipo na §7'),
       blocos: blocosDoSobre,
     },
     equipe: {
@@ -166,6 +214,7 @@ function lerReferencia() {
       ),
       fraseDoPrototipo: ler(/sem a frase "([^"]+)"/, faixaDaEquipe, 'a frase da Equipe na §7'),
       blocos: blocosDaEquipe,
+      blocoQueSaiu,
     },
   }
 }
@@ -174,9 +223,11 @@ export type DiretorDeExemplo = { nome: string; cargo: string; curso: string }
 
 /*
  * O que o protótipo tinha de exemplo, lido dele. O arquivo traz os dados num
- * JSON com as aspas escapadas com barra invertida e a barra como "u002F".
+ * JSON com as aspas escapadas com barra invertida e a barra como "u002F". A
+ * frase da metamorfose da faixa não é mais exemplo: desde 07/12/2026 ela é
+ * texto do §2.7 e vai ao ar (respostas-da-liga, Q5 (a)).
  */
-function lerPrototipo(tituloAntigo: string) {
+function lerPrototipo() {
   const diretoria: DiretorDeExemplo[] = [
     ...PROTOTIPO.matchAll(
       /tipo: \\"Diretoria\\", nome: \\"([^"\\]+)\\", cargo: \\"([^"\\]+)\\", curso: \\"([^"\\]+)\\"/g
@@ -186,25 +237,42 @@ function lerPrototipo(tituloAntigo: string) {
   const objetivos = [...blocoDosObjetivos.matchAll(/texto: \\"([^"\\]+)\\"/g)].map(
     (achado) => achado[1] ?? ''
   )
-  const titulo = tituloAntigo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const frase = new RegExp(`>${titulo}<\\\\u002Fh1>\\\\n\\s*<p[^>]*>([^<]+)<\\\\u002Fp>`).exec(
-    PROTOTIPO
-  )?.[1]
-  if (diretoria.length !== 8 || objetivos.length !== 5 || !frase) {
+  if (diretoria.length !== 8 || objetivos.length !== 5) {
     throw new Error(
-      `protótipo: ${diretoria.length} diretores de exemplo, ${objetivos.length} objetivos e frase` +
-        ` da faixa ${frase ? 'achada' : 'não achada'}, e não 8, 5 e achada`
+      `protótipo: ${diretoria.length} diretores de exemplo e ${objetivos.length} objetivos, e não 8 e 5`
     )
   }
-  return { diretoria, objetivos, fraseDaMetamorfose: normalizar(frase) }
+  return { diretoria, objetivos }
 }
 
-export type Cargo = { cargo: string; linha: string }
+export type Cargo = { cargo: string; linha: string; ocupante: string }
+
+/*
+ * §4.3, a lista "**Quem ocupa cada cargo**" (respostas-da-liga, D1, item 7):
+ * "- Cargo: Nome completo", da linha do marcador até a primeira linha que não
+ * é item de lista. A tabela do Estatuto, acima, continua lida pelas três
+ * colunas; a lista não é coluna nova dela.
+ */
+function lerOcupantes(secao: string): { cargo: string; ocupante: string }[] {
+  const marcador = '**Quem ocupa cada cargo**'
+  const comeco = secao.indexOf(marcador)
+  if (comeco === -1) throw new Error(`§4.3 sem a lista ${marcador}`)
+  const linhas = secao.slice(comeco).split('\n').slice(1)
+  const ocupantes: { cargo: string; ocupante: string }[] = []
+  for (const linha of linhas) {
+    if (linha.trim() === '' && ocupantes.length === 0) continue
+    const item = /^- (.+?): (.+)$/.exec(linha)
+    if (!item) break
+    ocupantes.push({ cargo: normalizar(item[1] ?? ''), ocupante: normalizar(item[2] ?? '') })
+  }
+  return ocupantes
+}
 
 function lerDocumento() {
   const sobre = ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6'].map(lerSecaoDoSobre)
   const [apresentacao, historia, ...itens] = sobre
   if (!apresentacao || !historia || itens.length !== 4) throw new Error('§2.1 a §2.6 incompletas')
+  const faixaDoSobre = lerFaixaDoSobre()
 
   const docentes = lerDocentes()
   const secaoDosFundadores = secaoDoDocumento('### 4.2')
@@ -215,21 +283,76 @@ function lerDocumento() {
       .slice(1)
       .find((linhaDaSecao) => linhaDaSecao.trim() !== '' && !linhaDaSecao.startsWith('#')) ?? ''
   const fundadores = linhaDosFundadores.split(' · ').map(normalizar).filter(Boolean)
+  const secaoDosCargos = secaoDoDocumento('### 4.3')
+  const ocupantes = lerOcupantes(secaoDosCargos)
   const cargos: Cargo[] = [
-    ...secaoDoDocumento('### 4.3').matchAll(/^\|\s*[IVX]+\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|$/gm),
-  ].map((achado) => ({ cargo: normalizar(achado[1] ?? ''), linha: normalizar(achado[2] ?? '') }))
-
-  if (docentes.length !== 2 || fundadores.length !== 5 || cargos.length !== 6) {
+    ...secaoDosCargos.matchAll(/^\|\s*[IVX]+\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|$/gm),
+  ].map((achado) => {
+    const cargo = normalizar(achado[1] ?? '')
+    const doCargo = ocupantes.filter((item) => item.cargo === cargo)
+    if (doCargo.length !== 1)
+      throw new Error(
+        `§4.3: o cargo "${cargo}" da tabela aparece ${doCargo.length} vezes na lista "Quem ocupa cada cargo", e não 1`
+      )
+    return { cargo, linha: normalizar(achado[2] ?? ''), ocupante: doCargo[0]?.ocupante ?? '' }
+  })
+  /* O mesmo cargo, na mesma ordem, nas duas listas do §4.3. */
+  const ordemDosOcupantes = ocupantes.map((item) => item.cargo).join(' | ')
+  const ordemDosCargos = cargos.map((item) => item.cargo).join(' | ')
+  if (ordemDosOcupantes !== ordemDosCargos)
     throw new Error(
-      `§4: ${docentes.length} docentes, ${fundadores.length} fundadores e ${cargos.length} cargos lidos, e não 2, 5 e 6`
+      `§4.3: a lista "Quem ocupa cada cargo" tem os cargos "${ordemDosOcupantes}", e a tabela "${ordemDosCargos}"`
+    )
+  const pessoas = new Set(cargos.map((item) => item.ocupante))
+
+  if (
+    docentes.length !== 2 ||
+    fundadores.length !== 5 ||
+    cargos.length !== 6 ||
+    ocupantes.length !== 6 ||
+    cargos.some((item) => item.ocupante === '')
+  ) {
+    throw new Error(
+      `§4: ${docentes.length} docentes, ${fundadores.length} fundadores, ${cargos.length} cargos e` +
+        ` ${ocupantes.length} ocupantes lidos, e não 2, 5, 6 e 6, cada cargo com ocupante`
     )
   }
-  return { apresentacao, historia, itens, docentes, tituloDosFundadores, fundadores, cargos }
+  return {
+    apresentacao,
+    historia,
+    itens,
+    faixaDoSobre,
+    docentes,
+    tituloDosFundadores,
+    fundadores,
+    cargos,
+    /* Quantos itens a lista "Quem ocupa cada cargo" do §4.3 tem, lidos dela. */
+    ocupantes: ocupantes.length,
+    pessoas: pessoas.size,
+  }
 }
 
 export const DOC = lerDocumento()
 export const ROTULOS = lerReferencia()
-export const PROTOTIPO_DE_EXEMPLO = lerPrototipo(ROTULOS.sobre.tituloDoPrototipo)
+export const PROTOTIPO_DE_EXEMPLO = lerPrototipo()
+
+/*
+ * O §7 e o §2.7 dizem o mesmo título; o bloco que saiu da Equipe é o título do
+ * §4.2. Se divergirem, o documento se contradiz: o spec para, e não escolhe.
+ */
+if (ROTULOS.sobre.tituloPrincipal !== DOC.faixaDoSobre.titulo)
+  throw new Error(
+    `o título principal do Sobre é "${ROTULOS.sobre.tituloPrincipal}" na REFERENCIA-VISUAL.md §7 e "${DOC.faixaDoSobre.titulo}" no §2.7`
+  )
+if (ROTULOS.equipe.blocoQueSaiu !== DOC.tituloDosFundadores)
+  throw new Error(
+    `o bloco que saiu da Equipe é "${ROTULOS.equipe.blocoQueSaiu}" na §7 e "${DOC.tituloDosFundadores}" no §4.2`
+  )
+
+/* O registro de contagem da Equipe, igual ao do teste de unidade (design.md, D3). */
+export const CONTAGEM_DA_EQUIPE =
+  `cargos lidos: ${DOC.cargos.length} · ocupantes: ${DOC.ocupantes} (${DOC.pessoas} pessoas)` +
+  ` · docentes: ${DOC.docentes.length}`
 
 /* ------------------------------------------------------------------------ */
 /* A página                                                                  */
@@ -237,6 +360,8 @@ export const PROTOTIPO_DE_EXEMPLO = lerPrototipo(ROTULOS.sobre.tituloDoPrototipo
 
 export type ItemLido = {
   titulo: string | null
+  /* O texto do elemento logo depois do <h3> do item, ou null sem h3 ou sem irmão. */
+  depoisDoTitulo: string | null
   paragrafos: string[]
   decorativos: string[]
   texto: string
@@ -284,6 +409,9 @@ export async function lerPagina(page: Page) {
           .map((itemDaLista) => ({
             titulo: itemDaLista.querySelector('h3')
               ? limpar(itemDaLista.querySelector('h3')?.textContent)
+              : null,
+            depoisDoTitulo: itemDaLista.querySelector('h3')?.nextElementSibling
+              ? limpar(itemDaLista.querySelector('h3')?.nextElementSibling?.textContent)
               : null,
             paragrafos: Array.from(itemDaLista.querySelectorAll('p')).map((paragrafo) =>
               limpar(paragrafo.textContent)
@@ -525,4 +653,132 @@ export async function medirIniciais(page: Page, iniciais: string[]): Promise<Med
     medida.falhas.push(`iniciais na árvore de acessibilidade: ${achado}`)
   }
   return medida
+}
+
+/* ------------------------------------------------------------------------ */
+/* Contraste de texto, com as cores nomeadas (RP-09)                         */
+/* ------------------------------------------------------------------------ */
+
+/* Os tokens de cor do tokens.css escritos em hexadecimal, pelo valor. */
+const NOMES_DAS_CORES = new Map<string, string[]>()
+for (const [, nome, valor] of TOKENS.matchAll(/(--color-[\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)) {
+  const chave = (valor ?? '').toLowerCase()
+  NOMES_DAS_CORES.set(chave, [...(NOMES_DAS_CORES.get(chave) ?? []), nome ?? ''])
+}
+if (NOMES_DAS_CORES.size < 10) throw new Error('tokens.css: menos de 10 cores lidas')
+
+const hexDe = (cor: number[]) =>
+  `#${cor
+    .slice(0, 3)
+    .map((canal) => Math.round(canal).toString(16).padStart(2, '0'))
+    .join('')}`
+
+/* "--color-accent-800 #4e3260"; sem token com esse valor, só o hexadecimal. */
+export function nomeDaCor(cor: number[]): string {
+  const valor = hexDe(cor)
+  const nomes = NOMES_DAS_CORES.get(valor) ?? []
+  return nomes.length > 0 ? `${nomes.join(' = ')} ${valor}` : valor
+}
+
+/* Arredondado para baixo, com vírgula, como as tabelas do design.md. */
+const razao = (valor: number) => `${(Math.floor(valor * 100) / 100).toFixed(2).replace('.', ',')}:1`
+
+export type MedidaDeContraste = {
+  nome: string
+  linha: string
+  razao: number
+  minimo: number
+  corDoTexto: string
+  corDoFundo: string
+}
+
+/*
+ * A cor do texto de cada alvo contra o fundo que ele tem de fato: as camadas
+ * de fundo do elemento para cima, compostas a partir da primeira opaca, e a
+ * cor do texto composta por cima delas, se tiver transparência. O mínimo é
+ * 4,5:1; 3:1 só com 24 px, ou 18,66 px em negrito (texto grande). Cada linha
+ * nomeia as duas cores pelos tokens do tokens.css.
+ *
+ * `minimoFixo` troca a regra do texto grande por um mínimo só, para todo alvo,
+ * qualquer que seja o tamanho: a faixa do Sobre passa 4,5, porque o cenário
+ * "A faixa é legível" da spec pagina-sobre exige 4,5:1 nos três textos, o
+ * título incluído (Q11 (a), 10/12/2026). Sem ele, vale a regra acima.
+ */
+export async function medirContrasteDeTextos(
+  alvos: { nome: string; alvo: Locator }[],
+  minimoFixo?: number
+): Promise<{ medidas: MedidaDeContraste[]; falhas: string[] }> {
+  const medidas: MedidaDeContraste[] = []
+  const falhas: string[] = []
+  for (const { nome, alvo } of alvos) {
+    const quantos = await alvo.count()
+    if (quantos !== 1) {
+      falhas.push(`${nome}: ${quantos} elementos achados, e não 1`)
+      continue
+    }
+    const lido = await alvo.evaluate((elemento) => {
+      const cor = (texto: string) => {
+        const achado = /rgba?\(([^)]+)\)/.exec(texto)
+        const partes = (achado?.[1] ?? '')
+          .split(/[\s,/]+/)
+          .filter(Boolean)
+          .map(Number)
+        return [partes[0] ?? 0, partes[1] ?? 0, partes[2] ?? 0, partes[3] ?? 1]
+      }
+      const camadas: { cor: number[]; onde: string }[] = []
+      for (let atual: Element | null = elemento; atual; atual = atual.parentElement) {
+        const fundo = cor(getComputedStyle(atual).backgroundColor)
+        if ((fundo[3] ?? 0) === 0) continue
+        camadas.push({ cor: fundo, onde: `<${atual.tagName.toLowerCase()}>` })
+        if ((fundo[3] ?? 0) >= 1) break
+      }
+      const estilo = getComputedStyle(elemento)
+      return {
+        texto: (elemento.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        cor: cor(estilo.color),
+        tamanho: parseFloat(estilo.fontSize),
+        peso: Number(estilo.fontWeight) || 400,
+        camadas,
+      }
+    })
+    const camadas = [...lido.camadas].reverse()
+    const base = camadas[0]
+    if (!base || (base.cor[3] ?? 0) < 1) {
+      falhas.push(`${nome}: nenhuma superfície opaca abaixo do texto`)
+      continue
+    }
+    const compor = (abaixo: number[], acima: number[]) => {
+      const alfa = acima[3] ?? 1
+      return abaixo
+        .slice(0, 3)
+        .map((canal, indice) => alfa * (acima[indice] ?? 0) + (1 - alfa) * canal)
+    }
+    let fundo = base.cor.slice(0, 3)
+    for (const camada of camadas.slice(1)) fundo = compor(fundo, camada.cor)
+    const corDoTexto = compor(fundo, lido.cor)
+    const valor = contraste(corDoTexto, fundo)
+    const grande = lido.tamanho >= 24 || (lido.tamanho >= 18.66 && lido.peso >= 700)
+    const minimo = minimoFixo ?? (grande ? 3 : 4.5)
+    const regra =
+      minimoFixo !== undefined
+        ? `mínimo ${String(minimoFixo).replace('.', ',')}:1 para todo texto, pela spec`
+        : grande
+          ? 'texto grande, mínimo 3:1'
+          : 'texto normal, mínimo 4,5:1'
+    const linha =
+      `${nome} ("${lido.texto.slice(0, 40)}", ${lido.tamanho}px peso ${lido.peso}, ` +
+      `${regra}): ` +
+      `${nomeDaCor(corDoTexto)} sobre ${nomeDaCor(fundo)}` +
+      ` (superfície ${base.onde}${camadas.length > 1 ? ` + ${camadas.length - 1} camada(s)` : ''}): ${razao(valor)}`
+    medidas.push({
+      nome,
+      linha,
+      razao: valor,
+      minimo,
+      corDoTexto: nomeDaCor(corDoTexto),
+      corDoFundo: nomeDaCor(fundo),
+    })
+    if (valor < minimo) falhas.push(`contraste abaixo de ${minimo}:1 · ${linha}`)
+  }
+  return { medidas, falhas }
 }

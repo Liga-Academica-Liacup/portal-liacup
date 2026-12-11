@@ -2,11 +2,11 @@
  * "Diretoria": os seis cargos da seção 4.3 do documento, na grade do
  * protótipo (quatro colunas no desktop, duas no celular).
  *
- * Sem nome de pessoa, curso nem semestre: o documento não diz quem ocupa cada
- * cargo. E sem círculo de foto, borboleta ou imagem: não há pessoa para
- * mostrar (Q7 do Gabriel, 22/11/2026). Cada cartão tem o cargo em <h3>, no
- * lugar do nome, e a linha do cargo, no lugar de "cargo · curso". Os círculos
- * voltam quando a liga mandar nomes e fotos, numa change própria.
+ * Cada cartão tem o cargo em <h3>, logo abaixo o nome completo de quem o
+ * ocupa e, depois, a linha do cargo (Q6 (a) do Gabriel, 07/12/2026). O
+ * Christian ocupa dois cargos e aparece nos dois. Sem curso nem semestre, e
+ * sem círculo de foto, borboleta ou imagem: a liga ainda não mandou as fotos.
+ * Os círculos voltam com as fotos, numa change própria.
  *
  * Carregando, erro e vazio: o vazio é impossível hoje, porque o dado é
  * estático e o teste de unidade do conteúdo exige os seis cargos. Os três
@@ -35,6 +35,7 @@ export function CartoesDaDiretoria({ titulo, cargos }: PropsDosCartoesDaDiretori
           {cargos.map((item) => (
             <li key={item.cargo} className={estilos.cartao}>
               <h3 className={estilos.cargo}>{item.cargo}</h3>
+              <p className={estilos.ocupante}>{item.ocupante}</p>
               <p className={estilos.linha}>{item.linha}</p>
             </li>
           ))}

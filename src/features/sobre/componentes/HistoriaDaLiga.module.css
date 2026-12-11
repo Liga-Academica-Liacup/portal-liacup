@@ -24,6 +24,12 @@
   color: var(--color-neutral-800);
 }
 
+/* A apresentação e a história, um parágrafo cada (Q5 (a)): o protótipo tem
+   um só, e o espaço entre os dois é o dos parágrafos de "Objetivos". */
+.texto + .texto {
+  margin-top: var(--space-3);
+}
+
 .quadro {
   height: var(--altura-quadro-da-historia);
 }

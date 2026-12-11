@@ -34,6 +34,7 @@ Fontes desta versão, em ordem de autoridade:
 | Coordenação          | Profas. Dras. Mariana Sodário Cruz e Kerolyn Ramos Garcia                                         | Estatuto, Art. 7º                  |
 | Reuniões             | Quinzenais                                                                                        | Estatuto, Art. 6º, I               |
 | Mandato da diretoria | 1 ano, com eleições anuais                                                                        | Estatuto, Art. 11º § 4º e Art. 25º |
+| Nome e marca da UnB  | Uso autorizado no site                                                                            | Liga, pelo Christian, 07/12/2026 ("Pode") |
 
 ⚠️ **O protótipo diz "Faculdade de Medicina · Campus Darcy Ribeiro". Está errado** — foi exemplo inventado. O correto é FCTS, Campus Ceilândia.
 
@@ -84,6 +85,13 @@ Fontes desta versão, em ordem de autoridade:
 
 > Com a permissão da coordenadora do projeto, a maioria das atividades são organizadas pelos estudantes, desde a escolha do profissional e do tema para as aulas e debates, até a produção de eventos (como a Jornada do Julho Verde), o que nos ajuda a desenvolver diferentes aspectos para nossas futuras profissões, como a maturidade para lidar com temas delicados, a valorização de evidências científicas fortes, formação de networking, entre outros.
 
+### 2.7 Faixa do topo — **Sobre**
+
+_Fonte: protótipo aprovado. A liga confirmou em 07/12/2026, pelo Christian: "Não foi a gente que fez esse título / Mas pode deixar / É bom a explicação / Relacionado com o cp" (cp: cuidados paliativos)._
+
+- **Título:** A borboleta não é enfeite
+- **Frase, logo abaixo do título:** A metamorfose das borboletas é simbolicamente associada às transformações radicais que os seres humanos passam em suas vidas.
+
 ---
 
 ## 3. Projetos — as quatro frentes de trabalho
@@ -116,15 +124,19 @@ O Estatuto não descreve Secretaria como frente de atuação, e sim como cargo (
 
 **Continua pendente de confirmação.** Se a frente que a liga chama de Secretaria for na verdade a área de **mídia e comunicação** — o formulário de inscrição fala em "secretaria de Mídia/Pesquisa" —, o texto é outro, e sairia do Art. 17º: divulgação das atividades, gestão das mídias sociais e visibilidade do retorno social da liga.
 
+**Nome confirmado** _(liga, pelo Christian, 07/12/2026)_: é "Secretaria mesmo". A hipótese de mídia e comunicação, acima, fica descartada. O texto continua provisório: a resposta confirmou o nome, não o texto.
+
 ### Como o texto provisório aparece no site
 
 As quatro frentes vão ao ar com o texto acima, **sem marcação visível de rascunho para o visitante** — texto meio-pronto com aviso de "em construção" passa uma imagem pior que texto enxuto e correto. O controle fica do nosso lado: os quatro blocos ficam registrados como pendência no painel e no `PLANO-DE-DESENVOLVIMENTO.md` até a liga confirmar ou reescrever.
 
 ## 4. Equipe
 
-**Descrição da página Equipe para buscadores** _(decisão do Gabriel, 22/11/2026, Q9 da pagina-sobre-e-equipe)_:
+**Descrição da página Equipe para buscadores** _(decisão do Gabriel, 07/12/2026, Q2 da respostas-da-liga; substitui a de 22/11/2026, que citava os fundadores)_:
 
-> Diretoria, docentes orientadoras e fundadores da Liga Acadêmica Multiprofissional de Cuidados Paliativos (LIACUP).
+> Diretoria e docentes orientadoras da Liga Acadêmica Multiprofissional de Cuidados Paliativos (LIACUP).
+
+**Ligantes** _(liga, pelo Christian, 07/12/2026: "Não"; decisão do Gabriel, 07/12/2026)_: o site não mostra os ligantes, nem nome, nem foto, nem número.
 
 ### 4.1 Fundadoras e orientadoras _(Estatuto, Art. 7º)_
 
@@ -139,6 +151,8 @@ As quatro frentes vão ao ar com o texto acima, **sem marcação visível de ras
 
 Ágata Heloisa Pereira da Conceição · Carlos Gabriel Moreira Novais · Christian Lisboa de Souza · Eloah Pires de Almeida · Helena de Souza Fernandes
 
+_Não vai para a tela desde 07/12/2026: a página Equipe mostra só a diretoria (decisão do Gabriel). Fica aqui como registro do Estatuto._
+
 ### 4.3 Estrutura da diretoria _(Estatuto, Art. 11º)_
 
 Seis cargos — e são estes que a página Equipe deve mostrar:
@@ -151,6 +165,17 @@ Seis cargos — e são estes que a página Equipe deve mostrar:
 | IV  | Secretário(a)-Geral             | Atas, comunicação da liga, arquivo e cadastro dos membros                                                |
 | V   | Diretor(a) de ensino e extensão | Calendário de atividades, palestrantes, material didático e ações de extensão                            |
 | VI  | Diretor(a) de pesquisa e mídia  | Projetos de pesquisa, apoio a trabalhos científicos, divulgação e mídias sociais                         |
+
+**Confirmado pela liga** _(pelo Christian, 07/12/2026)_: "Tudo certo igual foi colocado mas a diretoria de mídia é junto da pesquisa".
+
+**Quem ocupa cada cargo** _(liga, pelo Christian, 07/12/2026: "Eloah - presidente / Christian - vice e financeiro / Carlos - mídia e pesquisa / Ágata - extensão / Helena - secretaria"; nomes completos do §4.2, decisão do Gabriel, 07/12/2026)_:
+
+- Presidente: Eloah Pires de Almeida
+- Vice-presidente: Christian Lisboa de Souza
+- Diretor(a) financeiro(a): Christian Lisboa de Souza
+- Secretário(a)-Geral: Helena de Souza Fernandes
+- Diretor(a) de ensino e extensão: Ágata Heloisa Pereira da Conceição
+- Diretor(a) de pesquisa e mídia: Carlos Gabriel Moreira Novais
 
 ⚠️ O protótipo mostra 8 cargos inventados. Ver **D4**.
 
@@ -177,6 +202,8 @@ Quando não houver processo seletivo aberto, a página não some: ela mostra os 
 **Aviso de inscrições fechadas** _(decisão do Gabriel em 21/11, Q1 da pagina-processo-seletivo)_:
 
 > As inscrições estão fechadas. Acompanhe a Liga no Instagram @liacup.unb para saber quando abre o próximo processo seletivo.
+
+**Próximo processo seletivo** _(liga, pelo Christian, 07/12/2026: "Começo do semestre"; decisão do Gabriel, 07/12/2026)_: não vai ter processo seletivo por agora. A página fica no estado fechado, com o aviso acima, sem data nem previsão do próximo.
 
 ### 5.2 Apresentação
 
@@ -210,10 +237,12 @@ _Na página, os pré-requisitos estão na lista do §5.3, "Texto da página". Es
 ### 5.5 Etapas _(decisão do Gabriel, 21/11/2026)_
 
 1. Inscrição por formulário · Etapa eliminatória.
-2. Análise do produto · Etapa eliminatória.
+2. Análise do produto · Etapa eliminatória. Produto é a produção subjetiva e individual de um material que nós solicitamos durante a etapa de inscrição.
 3. Entrevista online via Meet · Etapa classificatória, para os convocados.
 4. Resultado · Divulgação no Instagram da Liga.
 5. Integração · Encontro de boas-vindas.
+
+_Explicação do produto na etapa 2: liga, pelo Christian, 07/12/2026; o ponto final foi acrescentado (decisão do Gabriel, 07/12/2026, Q3 da respostas-da-liga)._
 
 ### 5.6 Cronograma — Edital 02/2026
 
@@ -292,16 +321,26 @@ Não. Nenhum serviço prestado na liga é remunerado. _(Estatuto, Art. 20º)_
 | FAQ                                    | **Resolvido** — texto final na seção 6                                                           |
 | Foto de perfil do Instagram            | **Resolvido** — é a mesma logo                                                                   |
 | Fotos do Julho Verde                   | Pendente                                                                                         |
-| Fotos dos ligantes                     | Pendente                                                                                         |
+| Fotos dos ligantes                     | **Encerrado** — a liga não quer os ligantes no site _(liga, pelo Christian, 07/12/2026)_         |
 | Definição da seção Materiais           | Pendente                                                                                         |
 | Notícias — quadros 2 e 3 idênticos     | Pendente — provável erro de digitação                                                            |
-| Etapas do processo seletivo (§5.5)     | Pendente — a liga descreve o "produto" da etapa 2 em uma linha · na R3, quando o painel publicar resultados, a etapa 4 passa a citar "no portal" _(decisão do Gabriel, 21/11/2026, Portão 2 da pagina-processo-seletivo)_ |
-| Nomes da diretoria atual               | Pendente                                                                                         |
+| Etapas do processo seletivo (§5.5)     | **Resolvido** — o produto da etapa 2, no §5.5 _(liga, pelo Christian, 07/12/2026)_ · na R3, quando o painel publicar resultados, a etapa 4 passa a citar "no portal" _(decisão do Gabriel, 21/11/2026, Portão 2 da pagina-processo-seletivo)_ |
+| Nomes da diretoria atual               | **Resolvido** — §4.3, "Quem ocupa cada cargo" _(07/12/2026)_                                    |
+| Nome da frente Secretaria              | **Resolvido** — "Secretaria mesmo", §3 _(liga, pelo Christian, 07/12/2026)_; o texto continua provisório |
+| Números da home                        | **Resolvido** — §9 _(decisão do Gabriel, 07/12/2026)_                                            |
+| Nome e marca da UnB                    | **Resolvido** — uso autorizado, §1 _(liga, pelo Christian, 07/12/2026)_                          |
+| Fotos da diretoria e das orientadoras  | Pendente — "Sim, depois envio certinho" _(liga, pelo Christian, 07/12/2026)_                     |
+| Foto da inicial                        | Pendente — "Vou procurar" _(liga, pelo Christian, 07/12/2026)_                                   |
+| Foto de atividade para o Sobre         | Pendente — "Vou procurar" _(liga, pelo Christian, 07/12/2026)_                                   |
 
-**Placar: de 16 itens, 9 resolvidos.** Restam 7, e dois deles são fotos.
+**Placar: de 22 itens, 14 resolvidos e 1 encerrado.** Restam 7, e quatro deles são fotos.
 
 ---
 
 ## 9. Sobre os números da home
 
-Os indicadores aprovados (21 membros, 7 cursos, 4 ações, fundação em 2026) mudam com este processo seletivo: entram mais 4 ligantes. Isso não é problema — é justamente o tipo de dado que o painel administrativo existe para atualizar. Vale só combinar com a diretoria que **revisar esses números faz parte da passagem de gestão**, senão em dois anos o site vai anunciar 21 membros para uma liga com 40.
+**Indicadores da home** _(decisão do Gabriel, 07/12/2026; a liga, pelo Christian, respondeu que os números antigos "Não, vai mudar", e não quer número de ligantes no site)_:
+
+Os indicadores aprovados (4 frentes de trabalho, 100% de eventos gratuitos, 4 ações realizadas, fundação em 2026) são os que a home mostra. As frentes são as quatro do §3; "eventos gratuitos" vem da resposta "Os eventos são gratuitos" (§6). Revisar esses números faz parte da passagem de gestão.
+
+_Até 07/12/2026, os indicadores eram 21 membros, 7 cursos, 4 ações e fundação em 2026._

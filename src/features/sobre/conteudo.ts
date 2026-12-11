@@ -11,32 +11,40 @@
  * Nada é reescrito, resumido nem inventado. Um teste de ponta a ponta compara a
  * página publicada com o documento, lendo o documento.
  *
- * De onde vem cada parte (design.md da change pagina-sobre-e-equipe, "Fontes
- * do texto que vai ao ar"):
- *   - título "Sobre a LIACUP": rótulo de interface (REFERENCIA-VISUAL.md,
- *     seção 7; Q2 (b) do Gabriel, 22/11/2026);
- *   - apresentação: seção 2.1;
- *   - história: seção 2.2;
+ * De onde vem cada parte (design.md das changes pagina-sobre-e-equipe e
+ * respostas-da-liga, "Fontes do texto que vai ao ar"):
+ *   - faixa do topo: o sobretítulo "Sobre a LIACUP" é rótulo de interface
+ *     (REFERENCIA-VISUAL.md, seção 7); o título principal e a frase abaixo
+ *     dele, seção 2.7, confirmados pela liga em 07/12/2026 (Q5 (a) do Gabriel,
+ *     07/12/2026);
+ *   - "Como a Liga começou": primeiro a apresentação, seção 2.1, e depois a
+ *     história, seção 2.2, um parágrafo cada (Q5 (a));
  *   - o que a Liga se propõe a fazer: seções 2.3 a 2.6, inteiras, com o título
  *     de cada seção sem o "— Sobre" (Q3 (a)). A nota de fonte do fim da 2.4,
  *     "(Estatuto, Art. 2º)", não vai ao ar (Q10 (a));
  *   - títulos e sobretítulos das seções: rótulos do protótipo
  *     (REFERENCIA-VISUAL.md, seção 7; Q4 (a)).
  *
- * Quem confere este arquivo é o `conteudo.test.ts`: item sem nome ou sem
- * parágrafo, item repetido, nota de fonte copiada junto ou número de itens
- * diferente de quatro deixam `npm test` vermelho, nomeando o item.
+ * Quem confere este arquivo é o `conteudo.test.ts`: faixa com texto vazio,
+ * história sem os dois parágrafos, item sem nome ou sem parágrafo, item
+ * repetido, nota de fonte copiada junto ou número de itens diferente de quatro
+ * deixam `npm test` vermelho, nomeando o item.
  */
 import type { ConteudoDoSobre } from './tipos'
 
 export const CONTEUDO_DO_SOBRE: ConteudoDoSobre = {
-  titulo: 'Sobre a LIACUP',
-  apresentacao:
-    'A Liga Acadêmica Multiprofissional de Cuidados Paliativos (LIACUP) é um projeto que une o ensino, pesquisa e extensão para dar enfoque a importância dos cuidados paliativos como uma abordagem cujo acesso e conhecimento deve abranger não só a comunidade acadêmica, como a população em geral.',
+  faixa: {
+    sobretitulo: 'Sobre a LIACUP',
+    titulo: 'A borboleta não é enfeite',
+    frase:
+      'A metamorfose das borboletas é simbolicamente associada às transformações radicais que os seres humanos passam em suas vidas.',
+  },
   historia: {
     secao: { sobretitulo: 'Nossa história', titulo: 'Como a Liga começou' },
-    texto:
+    paragrafos: [
+      'A Liga Acadêmica Multiprofissional de Cuidados Paliativos (LIACUP) é um projeto que une o ensino, pesquisa e extensão para dar enfoque a importância dos cuidados paliativos como uma abordagem cujo acesso e conhecimento deve abranger não só a comunidade acadêmica, como a população em geral.',
       'A liga surge a partir do interesse de um grupo de discentes ao terem contato com o tema através de uma matéria ministrada pela professora Mariana Sodário. Um dos fatores que mais intrigou os estudantes, além da escassez de disciplinas que centralizasse os cuidados paliativos, refletindo a falta de difusão do tema até mesmo dentro do campo acadêmico, foi a ausência de políticas públicas consolidadas e difusas entre a população, haja vista o grande impacto positivo que esta abordagem possui, trazendo conforto àqueles que possuem uma condição que ameace sua vida.',
+    ],
   },
   objetivos: {
     secao: { sobretitulo: 'Objetivos', titulo: 'O que a Liga se propõe a fazer' },

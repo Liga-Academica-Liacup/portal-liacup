@@ -72,8 +72,8 @@ test('toda lista sem marcador visível declara role="list", em cada página da l
         }
       })
     )
-    const daPagina = listas.filter((l) => l.semMarcador)
-    const semPapel = daPagina.filter((l) => !l.comPapel)
+    const daPagina = listas.filter((lista) => lista.semMarcador)
+    const semPapel = daPagina.filter((lista) => !lista.comPapel)
     for (const lista of semPapel)
       falhas.push(`${endereco}: lista sem marcador e sem role="list": ${lista.descricao}`)
     total += listas.length

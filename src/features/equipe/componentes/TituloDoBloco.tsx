@@ -1,8 +1,7 @@
 /*
- * O título de um bloco da página Equipe ("Diretoria", "Fundadores
- * discentes", "Docentes orientadores"): um <h2> sem sobretítulo, como no
- * protótipo. O `id` serve para a seção se nomear pelo título, com
- * aria-labelledby.
+ * O título de um bloco da página Equipe ("Diretoria" e "Docentes
+ * orientadores"): um <h2> sem sobretítulo, como no protótipo. O `id` serve
+ * para a seção se nomear pelo título, com aria-labelledby.
  */
 import estilos from './TituloDoBloco.module.css'
 

@@ -147,6 +147,16 @@ function lerDocumento() {
     s51,
     'o aviso de inscrições fechadas no §5.1'
   )
+  /*
+   * A resposta da liga sobre o próximo processo seletivo, citada na nota do
+   * §5.1 (respostas-da-liga, D5 e D8, item 3): a decisão do Gabriel é não
+   * mostrar data nem previsão, e a resposta citada não vai ao ar.
+   */
+  const respostaSobreOProximo = ler(
+    /\*\*Próximo processo seletivo\*\*\s*_\([^)]*?: "([^"]+)"/,
+    s51,
+    'a resposta da liga na nota "Próximo processo seletivo" do §5.1'
+  )
   const apresentacao = ler(/^>\s*(.+)$/m, s52, 'a apresentação do §5.2')
   const s53pagina = secaoDoDocumento(TEXTO_DA_PAGINA, s53, '§5.3')
   const s53edital = secaoDoDocumento(TEXTO_DO_EDITAL, s53, '§5.3')
@@ -233,6 +243,7 @@ function lerDocumento() {
     enderecoDoInstagram: `https://www.instagram.com/${instagram.slice(1)}/`,
     titulo,
     aviso,
+    respostaSobreOProximo,
     apresentacao,
     quemPode,
     etapas,
@@ -542,11 +553,18 @@ test('a página não traz o que a liga deixou de fora nem o texto do edital, com
    * ao ar: nem inteiro, nem pelas marcas que o "Texto da página" trocou.
    */
   const doEdital = [...DOC.textoDoEdital, ...MARCAS_DO_EDITAL]
-  const procurados = [...PROIBIDOS, ...DOC.datas, ...doEdital, ...LINHA_SEM_FONTE]
+  const procurados = [
+    ...PROIBIDOS,
+    ...DOC.datas,
+    ...doEdital,
+    ...LINHA_SEM_FONTE,
+    DOC.respostaSobreOProximo,
+  ]
   const achados = procurados.filter((termo) => texto.includes(termo))
   console.log(
     `[${informacoes.project.name}] termos proibidos procurados: ${procurados.length}` +
-      ` (${PROIBIDOS.length} da spec · ${DOC.datas.length} datas do §5.6` +
+      ` (${PROIBIDOS.length} da spec · 1 resposta da liga do §5.1, "${DOC.respostaSobreOProximo}"` +
+      ` · ${DOC.datas.length} datas do §5.6` +
       ` · ${doEdital.length} do texto do edital: ${DOC.textoDoEdital.length} trechos inteiros do §5.3 e do §5.4` +
       ` e ${MARCAS_DO_EDITAL.length} marcas` +
       ` · ${LINHA_SEM_FONTE.length} da linha sem fonte do protótipo)` +

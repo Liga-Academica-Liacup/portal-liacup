@@ -107,7 +107,9 @@ describe('lista de páginas públicas', () => {
   })
 
   it('os títulos desta entrega são os da Q6 (a) e do D3 da pagina-sobre-e-equipe, da pagina-projetos e da pagina-contato', () => {
-    const titulos = Object.fromEntries(PAGINAS_PUBLICAS.map((p) => [p.endereco, p.titulo]))
+    const titulos = Object.fromEntries(
+      PAGINAS_PUBLICAS.map((pagina) => [pagina.endereco, pagina.titulo])
+    )
     expect(titulos['/']).toBe('Liga Acadêmica Multiprofissional de Cuidados Paliativos · LIACUP')
     expect(titulos['/sobre']).toBe('Sobre · LIACUP')
     expect(titulos['/processo-seletivo']).toBe('Processo seletivo · LIACUP')
@@ -117,7 +119,8 @@ describe('lista de páginas públicas', () => {
   })
 
   it('o menu e o rodapé seguem a ordem do protótipo: Início, Sobre, Projetos, Equipe e Contato', () => {
-    const rotulos = (paginas: readonly { rotulo: string }[]) => paginas.map((p) => p.rotulo)
+    const rotulos = (paginas: readonly { rotulo: string }[]) =>
+      paginas.map((pagina) => pagina.rotulo)
     expect(rotulos(paginasDoMenu())).toEqual(['Início', 'Sobre', 'Projetos', 'Equipe', 'Contato'])
     expect(rotulos(paginasDaColuna('Portal'))).toEqual(['Início', 'Sobre'])
     expect(rotulos(paginasDaColuna('Conteúdo'))).toEqual(['Projetos', 'Equipe', 'Contato'])
@@ -138,7 +141,9 @@ describe('lista de páginas públicas', () => {
     descricoesAchadas = ENTRADAS_DA_LISTA.length - fora.length
     expect(fora, 'descrições que não estão no conteudo-institucional.md').toEqual([])
 
-    const descricoes = Object.fromEntries(PAGINAS_PUBLICAS.map((p) => [p.endereco, p.descricao]))
+    const descricoes = Object.fromEntries(
+      PAGINAS_PUBLICAS.map((pagina) => [pagina.endereco, pagina.descricao])
+    )
     expect(descricoes['/'], 'a da "/" é a primeira frase do §2.0').toBe(
       primeiraFraseDaApresentacao(documento, '2.0')
     )
