@@ -129,7 +129,7 @@ do Gabriel mudar, muda aqui antes do apply.
       `docs/PLANO-DE-DESENVOLVIMENTO.md`), com o `prototipo/` fora da lista de tela. Verificar: a
       busca vazia; o veredito de cada um no relatório; nenhum BLOQUEADO aberto; `git status` igual
       antes e depois das duas passagens.
-- [ ] 5.5 **Depois do push, antes do merge:** o P23 (D10) em `/`, `/equipe`, `/sobre` e
+- [x] 5.5 **Depois do push, antes do merge:** o P23 (D10) em `/`, `/equipe`, `/sobre` e
       `/processo-seletivo`, pelas formas da `SEGURANCA.md` §5. Verificar: a confirmação do Gabriel do
       host, letra por letra, e do commit no painel, registrada antes do `curl`; em cada rota, `200`,
       sem `Location`, com o `X-Matched-Path` da própria rota, literal e mascarado no relatório; as

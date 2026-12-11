@@ -857,3 +857,45 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
 - **Desvios registrados sem decisão (só registro):** o comentário de
   `ObjetivosDaLiga.module.css:40` e a linha 141 de `paginas-publicas.test.ts`. `tokens.css` (509
   linhas) e `paginas-publicas.test.ts` (337) já passavam de 150 linhas antes da change.
+
+## P23 (tarefa 5.5)
+
+Registrado pelo líder técnico antes do merge, 11/12/2026, 00:55 UTC (10/12, 21:55 em Brasília), no
+terminal Bash do Windows, com `MSYS_NO_PATHCONV=1`.
+
+**Confirmado pelo Gabriel no painel da Vercel, literal (antes do `curl`):**
+
+> portal-liacup-git-feat-respostas-da-liga-liacup1.vercel.app
+> https://github.com/Liga-Academica-Liacup/portal-liacup/commit/0f2dd6a3f8a4db2581b1bbe2c53dde07bf8298f4
+
+| Comando | Código | Resultado |
+| --- | --- | --- |
+| Host montado pela regra da §5, contra o painel | — | `portal-liacup-git-feat-respostas-da-liga-liacup1.vercel.app` nos dois, `IGUAL` pela comparação de texto; 48 caracteres antes de `.vercel.app`, 0 fora de `[a-z0-9-]` |
+| Commit da prévia contra a branch | — | `0f2dd6a3f8a4db2581b1bbe2c53dde07bf8298f4` = `rev-parse HEAD` = `ls-remote origin refs/heads/feat/respostas-da-liga`; índice vazio; `rev-list --all`: 130; `status --porcelain`: 1 (este relatório) |
+| `curl --version` | 0 | `curl 8.7.1` (o `-H @-` existe desde a 7.55) |
+| Forma da linha do `.env`, só por contagem | — | `grep -c '^VERCEL_AUTOMATION_BYPASS_SECRET='` depois de `tr -d '\r'`: 1 · fora da forma (valor vazio, aspas, `#`, espaço ou tab logo depois do `=`, ou espaço ou tab no fim): 0 |
+| `conferir-ambiente-local --change respostas-da-liga` | 0 | 20 comparados · 20 iguais · 0 diferentes · 18 chaves do `.git/config`, 0 fora da lista · ganchos do Claude Code ligados |
+| `rev-parse main` e `ls-remote origin refs/heads/main` | — | `616a4dce0d6953ee599fc08a091abe42ed82e2fa` nos dois; `main..HEAD`: `0f2dd6a` e `e2dccb7` |
+| P23, forma com o segredo, em `/` | 0 | `HTTP/1.1 200 OK`, sem `Location`, `X-Matched-Path: /`, `X-Robots-Tag: noindex`, `X-Vercel-Cache: HIT`, `X-Nextjs-Prerender: 1`; 19 linhas de cabeçalho, 0 `Location`, 0 `set-cookie` |
+| P23, forma com o segredo, em `/equipe` | 0 | `HTTP/1.1 200 OK`, sem `Location`, `X-Matched-Path: /equipe`, `X-Robots-Tag: noindex`, `X-Vercel-Cache: PRERENDER`, `X-Nextjs-Prerender: 1`; 19 linhas, 0 `Location`, 0 `set-cookie` |
+| P23, forma com o segredo, em `/sobre` | 0 | `HTTP/1.1 200 OK`, sem `Location`, `X-Matched-Path: /sobre`, `X-Robots-Tag: noindex`, `X-Vercel-Cache: PRERENDER`, `X-Nextjs-Prerender: 1`; 19 linhas, 0 `Location`, 0 `set-cookie` |
+| P23, forma com o segredo, em `/processo-seletivo` | 0 | `HTTP/1.1 200 OK`, sem `Location`, `X-Matched-Path: /processo-seletivo`, `X-Robots-Tag: noindex`, `X-Vercel-Cache: PRERENDER`, `X-Nextjs-Prerender: 1`; 19 linhas, 0 `Location`, 0 `set-cookie` |
+| Forma 2, `<rev>` = `0f2dd6a` | 1 | saída vazia |
+| Forma 2, `<rev>` = `e2dccb7` | 1 | saída vazia |
+| Forma 3, segredo na árvore de trabalho | 1 | saída vazia |
+| Forma 4, segredo no índice | 1 | saída vazia |
+| Nome da variável fora dos quatro caminhos (`git grep -c --untracked`) | 1 | saída vazia |
+| Produção, `curl -I https://www.liacup.com.br/` | 0 | `200`, `X-Matched-Path: /em-construcao` |
+| Produção, `curl -I https://www.liacup.com.br/equipe` | 0 | `307`, `Location: /` |
+
+Cabeçalhos do P23 que não identificam nada, literais, iguais nas quatro rotas: `Cache-Control:
+public, max-age=0, must-revalidate` · `Content-Type: text/html; charset=utf-8` · `Server: Vercel` ·
+`Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. `Content-Length`: 43092
+(`/`), 36764 (`/equipe`), 48934 (`/sobre`) e 43892 (`/processo-seletivo`). `Etag`, `Age`, `Date` e
+`X-Vercel-Id` não são transcritos: mudam a cada pedido e não são critério.
+
+- **AS-15 da prévia:** as quatro respostas trazem `X-Robots-Tag: noindex`. Os cabeçalhos de
+  segurança da produção continuam sob o LB-07, para a `lancamento-r1`.
+- **`X-Matched-Path` da própria rota** nas quatro quer dizer que a prévia, com o site publicado,
+  serve cada página, e não a `/em-construcao`. A produção segue com a página "Portal em
+  construção", e `/equipe` lá responde 307 para `/`.
