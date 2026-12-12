@@ -32,7 +32,10 @@ link de prévia".
    commitado antes do merge.
 6. **Documentos.** O `PLANO-DE-DESENVOLVIMENTO.md` §6 troca o "link de prévia" pelo link
    compartilhável sobre a `release/1.0.0`, com o motivo (no plano Hobby, a Standard Protection protege
-   tudo menos o domínio de produção, e um domínio de homologação também pediria login) e o limite (um
+   tudo menos o domínio de produção, e um domínio de homologação também pediria login; fonte:
+   documentação da Vercel, Deployment Protection,
+   https://vercel.com/docs/security/deployment-protection, conferida pelo gestor em 10/12/2026: a
+   Standard Protection protege todos os domínios, exceto os de produção) e o limite (um
    link por conta, conferido pelo gestor na tabela de preços da Deployment Protection da Vercel em
    10/12/2026; "criar outro revoga o anterior" veio do briefing, sem conferência). Pelas
    decisões do Portão 1: a linha 10 da R1 (Q5), o §10 (Q6), o `README.md` (Q7), o `SEGURANCA.md` §3

@@ -15,8 +15,10 @@ import { esperarAnimacoes, primeiraLinha } from './apoio'
  * motivo, para não medir sete vezes a mesma coisa.
  *
  * Páginas: as da lista única, com o site publicado, e a raiz com o site não
- * publicado. Estados: menu fechado e, onde o botão do menu existe, menu aberto;
- * com o menu aberto, mede-se só dentro dele, que cobre a página por desenho.
+ * publicado. Estados: menu fechado nas 7 páginas e menu aberto nas 6 da lista
+ * (a raiz não publicada não tem botão); se faltar o botão numa das 6, o teste
+ * reprova. Com o menu aberto, mede-se só dentro dele, que cobre a página por
+ * desenho.
  *
  * Três medidas, cada uma com contador:
  * - rolagem horizontal: scrollWidth do documento maior que clientWidth;
@@ -363,6 +365,8 @@ for (const janela of JANELAS) {
     const rolagens: string[] = []
     const estados: string[] = []
     const escondemSemCortar: string[] = []
+    /* As páginas em que o menu aberto foi medido: sem isso, um rótulo trocado some com as medidas em silêncio. */
+    const comMenuAberto: string[] = []
     let paginasMedidas = 0
     let estadosMedidos = 0
     let textos = 0
@@ -453,6 +457,7 @@ for (const janela of JANELAS) {
           await esperarAnimacoes(page, 'dialog[open]')
           registrar(pagina.nome, 'menu aberto', await medir(page, 'dialog[open]'))
           comMenu.push('aberto')
+          comMenuAberto.push(pagina.nome)
           await page.keyboard.press('Escape')
           await expect(page.locator('dialog[open]')).toHaveCount(0)
         } else {
@@ -472,10 +477,15 @@ for (const janela of JANELAS) {
             (e) =>
               `${e.pagina} · ${e.janela} · ${e.estado} · ${e.medida} · ${e.seletor} · destino ${e.destino}`
           ).join(' | ')
+    const faltouMenuAberto = PAGINAS_PUBLICAS.map(({ endereco }) => endereco).filter(
+      (endereco) => !comMenuAberto.includes(endereco)
+    )
     console.log(
       `${rotulo} páginas medidas: ${paginasMedidas} de ${PAGINAS.length}` +
         ` (${PAGINAS_PUBLICAS.length} da lista, publicadas, e a raiz não publicada)\n` +
         `${rotulo} estados do menu medidos: ${estadosMedidos} · ${estados.join(' · ')}\n` +
+        `${rotulo} menu aberto medido em ${comMenuAberto.length} de ${PAGINAS_PUBLICAS.length} páginas da lista` +
+        ` (a raiz não publicada não tem botão) · faltaram: ${faltouMenuAberto.join(', ') || 'nenhuma'}\n` +
         `${rotulo} textos medidos: ${textos} · pares de textos comparados: ${pares}\n` +
         `${rotulo} deixados de fora: só para leitor de tela ${deFora.soParaLeitorDeTela}` +
         ` · dentro de aria-hidden ${deFora.ariaHidden}` +
@@ -492,6 +502,12 @@ for (const janela of JANELAS) {
     )
     expect(falhas, `defeitos de reflow em ${janela.nome}:\n${falhas.join('\n')}`).toEqual([])
     expect(paginasMedidas).toBe(PAGINAS.length)
+    expect(
+      comMenuAberto.length,
+      `em ${janela.nome}, o menu aberto precisa ter sido medido nas ${PAGINAS_PUBLICAS.length}` +
+        ` páginas da lista (a raiz não publicada não tem botão); medido em: ` +
+        `${comMenuAberto.join(', ') || 'nenhuma'}; faltaram: ${faltouMenuAberto.join(', ') || 'nenhuma'}`
+    ).toBe(PAGINAS_PUBLICAS.length)
     expect(textos, 'o teste precisa ter medido algum texto').toBeGreaterThan(0)
     expect(pares, 'o teste precisa ter comparado algum par').toBeGreaterThan(0)
   })

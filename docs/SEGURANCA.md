@@ -89,10 +89,15 @@ release atualiza a seção da release dela, na seção 3.
   build pela ação nova de baixar anexo, presa por sha (AS-09).
   Desde a `homologacao-r1` (10/12/2026): a homologação, prévia da branch `release/1.0.0`, que o
   Gabriel atualiza a partir da `main`, com o site publicado e `noindex`. Quem tem o link
-  compartilhável da Vercel vê essa prévia sem login; sem o link, a Standard Protection pede login, e
+  compartilhável da Vercel vê essa prévia sem login; sem o link, a Standard Protection pede login
+  (ela protege todos os domínios, exceto os de produção: documentação da Vercel, Deployment
+  Protection, https://vercel.com/docs/security/deployment-protection, conferida pelo gestor em
+  10/12/2026), e
   a produção segue com a página em construção (AS-02). Que o link vale até ser trocado, e que
   trocar revoga o anterior, veio do briefing e não foi conferido. O link é tratado como segredo (§5,
-  "Segredo nunca é transcrito"): vai à liga fora do repositório. O P23 nas seis rotas da homologação, com a forma do `curl` com o segredo emendada na
+  "Segredo nunca é transcrito"): vai à liga fora do repositório. A `release/1.0.0` não tem regra
+  de proteção no GitHub (Gabriel, 11/12/2026): a comparação com a `main` antes de cada rodada de
+  revisão da liga, no README, é obrigatória (A2 do guardião). O P23 nas seis rotas da homologação, com a forma do `curl` com o segredo emendada na
   §5 (AS-15). O WebKit do Playwright instalado no job `Verificacoes`, ao lado do Chromium, pelo
   mesmo passo e sem segredo (AS-09), com a origem na §7.
 - **Pode dar errado:** página escondida alcançável por endereço técnico (AS-02); redirecionamento
@@ -807,5 +812,5 @@ acima, mas rodam na máquina e no CI:
 
 | Binário | Onde fica | Origem |
 | --- | --- | --- |
-| WebKit 26.5 do Playwright (revisão `2336`) | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelo passo "Instalar o navegador do Playwright", a cada execução. Muda de revisão quando o `@playwright/test` muda de versão |
+| WebKit 26.5 do Playwright (revisão `2336`) | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelo passo "Instalar o navegador do Playwright", a cada execução (a origem no CI não foi conferida: o endereço foi visto só no download da máquina, no Windows). Muda de revisão quando o `@playwright/test` muda de versão |
 | Chromium do Playwright | A mesma pasta | Baixado pelo Playwright do mesmo jeito, desde a F00. Registrado aqui junto com o WebKit, sem data de origem conhecida na máquina |

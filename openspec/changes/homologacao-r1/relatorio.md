@@ -26,6 +26,52 @@ número. Incompleto declarado incompleto.
 > O CI vermelho da main (Tipos do banco) fica fora desta change; o Gabriel está vendo.
 > Não mexa nele.
 
+## Decisões do Gabriel na entrega intermediária, 11/12/2026 (literal)
+
+> Commit de fim de dia enviado.
+>
+> Q8 (a), com rodada limitada: o qa-acessibilidade acrescenta ao reflow a asserção de que
+> o menu aberto foi medido nas 6 páginas e a vê falhar, sem mexer em src/; as outras
+> ressalvas viram declarações no relatório e nos documentos. A fonte da frase "um domínio
+> de homologação também pediria login" é a documentação da Vercel, Deployment Protection
+> (https://vercel.com/docs/security/deployment-protection): a Standard Protection protege
+> todos os domínios exceto os de produção; cite-a onde a frase aparece. Autorizo a quarta
+> passagem do revisor e a decisão do guardiao-appsec, só sobre o diff desta rodada. Se
+> algum dos dois pedir outra correção, pare e traga ao Gabriel.
+>
+> Q9 (a): o "na dúvida" fica.
+>
+> Proteção da release/1.0.0: <o Gabriel responde aqui: "não tem" ou a regra que criou>.
+>
+> O roteiro manual está com o Gabriel; o resultado volta antes da 5.3.
+
+A linha da proteção da `release/1.0.0` veio com o espaço reservado sem preencher: **resposta
+pendente**, não registrada como "não tem" nem como regra. Commit de fim de dia: `ede5c7a` ("test:
+mede WebKit, 320 px e zoom e enxuga o spec da inicial"), igual ao `ls-remote origin
+refs/heads/feat/homologacao-r1`; `rev-list --all` 135; árvore limpa; conferência do ambiente 0.
+Linha de base da rodada limitada: `HEAD` `ede5c7a`.
+
+## Decisões do Gabriel sobre a Q10, 11/12/2026 (literal)
+
+> Q10: complete as duas frases (design.md D5 e relatório, com as duas condições da medida
+> de corte) e o "onde o botão do menu existe". Sem quinta passagem do revisor nem nova do
+> guardiao-appsec: é correção só de texto, e o gestor confere essas linhas no disco no
+> Portão 2 (decisão do Gabriel, exceção à regra de rodar de novo depois de correção, só
+> para texto de documento da change).
+>
+> A fonte da Vercel (https://vercel.com/docs/security/deployment-protection, a Standard
+> Protection protege todos os domínios exceto os de produção) foi conferida pelo gestor em
+> 10/12/2026; registre assim, não como "não aberta".
+>
+> Proteção da release/1.0.0: nao tem.
+>
+> O roteiro manual continua com o Gabriel; depois dele vêm a 5.3, a 5.5 e o archive.
+
+Registrado: a `release/1.0.0` não tem regra de proteção; por isso a comparação com a `main` antes de
+cada rodada de revisão da liga (README) continua obrigatória (critério do A2 do guardião). As
+correções de texto da Q10 não têm nova passagem do `revisor` nem do `guardiao-appsec`, por essa
+decisão; o gestor confere as linhas no Portão 2.
+
 Commit da proposta: `67da3bf` ("docs: propõe a homologacao-r1"), igual ao `ls-remote origin
 refs/heads/feat/homologacao-r1`. Linha de base do apply: `HEAD` `67da3bf`, `rev-list --all` 134,
 índice vazio, conferência do ambiente com código 0 (20 de 20 iguais).
@@ -119,6 +165,24 @@ refs/heads/feat/homologacao-r1`. Linha de base do apply: `HEAD` `67da3bf`, `rev-
   e de novo na seção 6 da entrega, antes do `git add`. O D6 e o topo do roteiro dizem que o arquivo
   preenchido passa pela mesma busca; o roteiro continua com 58 linhas. Totais iguais: 14 tarefas, 5
   requisitos, 13 cenários.
+- **Passagem 7, 11/12/2026 (Q8 (a) do Gabriel), sobre `ede5c7a` com a árvore de trabalho:**
+  `proposal.md` item 6 e `design.md` D9, a fonte de "um domínio de homologação também pediria login"
+  (documentação da Vercel, Deployment Protection, indicada pelo Gabriel em 11/12/2026), nos dois
+  únicos lugares em que a frase aparece. `design.md` D5, a nota "Na implementação": a leitura do
+  corte (o ancestral transborda e o texto passa da caixa dele) é declarada como desvio decidido
+  pelo agente, com os 4 ancestrais de decoração `aria-hidden` contados e impressos; a decisão do D5
+  não mudou. A nota diz que a leitura conta **menos** casos como corte do que o texto literal: o
+  "mais estrito" do pedido vale para a condição, não para a medida. Totais iguais: 14 tarefas, 5
+  requisitos, 13 cenários.
+- **Passagem 8, 11/12/2026 (Q10 do Gabriel), sobre `ede5c7a`, só texto:** D5, a nota "Na
+  implementação" passou a nomear **duas** condições a mais, conferidas em
+  `tests/e2e/reflow.spec.ts:254-257`: (i) o texto passa da caixa do ancestral; (ii) o transbordo
+  está no mesmo eixo em que o ancestral esconde. O efeito segue: menos casos contados como corte. A
+  passagem 7 acima descreveu só a (i). D5, "Estados": menu fechado nas 7 e aberto nas 6 da lista,
+  com a falta do botão numa das 6 reprovando, desde a Q8 (a). A fonte da Vercel, no `proposal.md`
+  item 6 e no D9: "conferida pelo gestor em 10/12/2026", no lugar de "indicada pelo Gabriel em
+  11/12/2026" (que a passagem 7 acima registrou). Totais iguais: 14 tarefas, 5 requisitos, 13
+  cenários.
 
 ## dev-frontend
 
@@ -408,6 +472,47 @@ Passagem 1, 10/12/2026, tarefas **2.1, 2.2 e 2.3**. O `tasks.md` não foi marcad
   com o menu fechado; o reflow mede a do menu, mas só no Chromium); o axe do menu em 1280 px, onde o
   botão não existe.
 
+### Passagem 5 (Q8 (a), asserção do menu), 11/12/2026
+
+- **Arquivos:** M `tests/e2e/reflow.spec.ts` (+14 linhas, nenhuma medida mudada) · esta subseção.
+  Nada em `src/`. Portas 3000 e 3001 livres antes e no fim.
+- **O que entrou:** a lista `comMenuAberto` (página em que o menu aberto foi medido), a linha
+  impressa `menu aberto medido em N de 6 páginas da lista (a raiz não publicada não tem botão) ·
+  faltaram: ...` e, depois de `paginasMedidas`, `expect(comMenuAberto.length, ...)`
+  `.toBe(PAGINAS_PUBLICAS.length)`, com a mensagem que nomeia a janela, as páginas medidas e as que
+  faltaram. Padrão do `navegadores.spec.ts:282-286`.
+- **RP-12, sem mexer em `src/`:** `BOTAO_DE_MENU` trocado para `'Abrir o menu de navegação' //
+  DEMO-RP12` no próprio spec · `npx playwright test tests/e2e/reflow.spec.ts` · código 1 · `2
+  failed` · `12 skipped`. Linhas literais do vermelho:
+  `Error: em 320 × 900, o menu aberto precisa ter sido medido nas 6 páginas da lista (a raiz não
+  publicada não tem botão); medido em: nenhuma; faltaram: /, /sobre, /processo-seletivo,
+  /projetos, /equipe, /contato` / `Expected: 6` / `Received: 0` / `at ...reflow.spec.ts:508:7`;
+  idem `Error: em 640 × 450, ...`. Na mesma rodada, as medidas antigas saíram verdes: `estados do
+  menu medidos: 7`, `defeitos: 0`, cada página `(fechado, aberto: sem botão de menu)`. Era esse o
+  buraco da ressalva 6: sem a asserção, o teste passaria.
+- **Verde, o mesmo comando:** código 0 · `12 skipped` · `2 passed (17.7s)`. `sha256sum -c` da versão
+  com a asserção (`cd48bc06…`) `OK` antes do verde: o spec voltou exatamente a ela.
+- **Versão final:** Prettier 0, ESLint 0, `npm run verificar:tipos` 0. `npx playwright test
+  tests/e2e/reflow.spec.ts`: código 0, `12 skipped` · `2 passed (22.0s)`. Em 320 × 900 e 640 × 450,
+  iguais: páginas 7 de 7 · estados do menu 13 · **menu aberto medido em 6 de 6, faltaram: nenhuma**
+  · textos 267 · pares 4.318 · defeitos 0 (rolagem 0, corte 0, sobreposição 0) · exceções: nenhuma.
+- **Salvaguarda:** `git diff --quiet HEAD -- src` 0; `git grep -c --untracked DEMO-RP12 -- src
+  tests/e2e` código 1. `git status --porcelain`: 4 linhas antes (`README.md`, `PLANO`,
+  `SEGURANCA.md`, este relatório), 7 no fim; minha só `tests/e2e/reflow.spec.ts`. As outras duas
+  novas, `design.md` e `proposal.md` desta change, não são minhas: não escrevi nelas (edição em
+  paralelo, que o líder técnico confere). Logs em
+  `C:/Users/gabri/AppData/Local/Temp/claude/s/928692601352/scratchpad/p5/`.
+- **Defeitos:** nenhum.
+- **Não medido:** a asserção cobra o número de páginas com o menu aberto, não que a raiz não
+  publicada continue sem botão (se ela ganhar, o total vira 7 e a asserção fica vermelha, com a raiz
+  em "medido em" e "faltaram: nenhuma"; caso não demonstrado). A demonstração cobre o rótulo trocado; o botão que existe e não abre o
+  `<dialog>` já reprova pelo `expect(...dialog[open]).toBeVisible()` que estava no spec, não
+  demonstrado nesta passagem.
+
+### Passagem 6 (Q10, comentário), 11/12/2026
+
+- Só o comentário do topo de `tests/e2e/reflow.spec.ts` (linhas 18-21, −2 +4): "menu fechado nas 7 páginas e menu aberto nas 6 da lista (a raiz não publicada não tem botão); se faltar o botão numa das 6, o teste reprova"; nenhum outro comentário frouxo; `git diff ede5c7a` só com esse trecho de comentário e as 14 linhas da passagem 5; Prettier 0, ESLint 0; Playwright não rodado (só comentário).
+
 ## revisor
 
 Passagem 1, 11/12/2026, invocação nova, sobre `67da3bf` e a árvore de trabalho. **Aprovado com
@@ -506,6 +611,26 @@ linha, nenhuma execução, os pixels, o CI, o P23, o roteiro devolvido.
 **Terceira rodada do `revisor` com pedido de correção: o líder técnico parou e levou ao Gabriel
 (Q8), sem corrigir.**
 
+Passagem 4, 11/12/2026, invocação nova, autorizada pelo Gabriel só sobre o diff contra `ede5c7a`.
+**Aprovado com ressalva**, 0 bloqueante, 1 ressalva e 1 observação. Conferiu os 7 arquivos da
+rodada e os 6 pontos do pedido: a asserção do menu (14 linhas novas, nenhuma antiga tirada; a
+demonstração com violação real no spec, `Expected: 6 / Received: 0` nas duas janelas, verde com
+`sha256sum -c` OK); as declarações das ressalvas 1, 2, 5, 7 e 8, contra o código; a fonte da Vercel
+nos cinco lugares, atribuída ao Gabriel, sem dizer que o líder técnico a abriu; a nota do D5; a §7;
+nada afrouxado. Não conferiu: o diff por terminal, o Prettier final, a página da Vercel, as
+palavras exatas da passagem 3.
+
+- **R1** · `design.md:159-160` e a declaração da ressalva 5 deste relatório · dizem "uma condição a
+  mais", mas o código (`reflow.spec.ts:254-257`) estreita a medida por duas: o texto passa da caixa
+  do ancestral, **e** o transbordo está no mesmo eixo que esconde (o D5 literal aceita esconder num
+  eixo e transbordar em qualquer um); o sentido do efeito está certo, mas o desvio aparece menor do
+  que é · princípio 10.
+- **Observação** · `reflow.spec.ts:17-19` e `design.md:146` ainda dizem "onde o botão do menu
+  existe", e desde a Q8 (a) a falta do botão numa das 6 páginas reprova.
+
+**Pedido de correção na rodada limitada: pela ordem do Gabriel ("se algum dos dois pedir outra
+correção, pare e traga"), o líder técnico não corrigiu e levou ao Gabriel (Q10).**
+
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
@@ -586,9 +711,11 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   · aspas, `#`, espaço ou tab depois do `=` ou vazio `0` · aspas em qualquer lugar `0` · espaço ou
   tab no fim sem o `\r` `0`. `curl --version`: `curl 8.7.1`.
   - P1 a P7 · AS-01 · `git grep -c -a --untracked -e '<texto>' --
-    'openspec/changes/homologacao-r1/relatorio.md'`, com o parâmetro do link seguido do igual,
-    `eyJhbGci`, `sb_secret_[A-Za-z0-9]`, `sbp_[0-9a-f]`, `ghp_[A-Za-z0-9]`,
-    `github_pat_[A-Za-z0-9]` e `PRIVATE KEY-----` · código 1 e saída vazia nos 7.
+    'openspec/changes/homologacao-r1/relatorio.md'`, com os 7 textos do pedido do guardião (o
+    parâmetro do link seguido do igual, o começo do cabeçalho do JWT, os prefixos da chave secreta
+    e do token pessoal do Supabase e dos dois tokens do GitHub, cada um seguido de um caractere, e a
+    linha de abertura da chave PEM; não transcritos aqui para a busca não achar o próprio registro)
+    · código 1 e saída vazia nos 7.
   - P8 · AS-01 · precondição: `git rev-parse main` `fff6b9d332d6b43f3e6954e927c5de0184cd6277` igual
     ao `ls-remote origin refs/heads/main`; `git rev-list main..HEAD`: só `67da3bf…` · a segunda forma
     com o segredo, `<rev>` `67da3bfcdf455d0f5a535b7690674826ada7dee5` · código 1, saída vazia.
@@ -607,6 +734,32 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
 - **Invocação de decisão:** depois da Q8 do Gabriel e das correções que ela pedir, numa invocação
   nova, com estas saídas rodadas de novo.
 - **Riscos aceitos pelo Gabriel:** nenhum.
+
+### Decisão, 11/12/2026 (invocação nova, só o diff contra `ede5c7a`, autorizada pelo Gabriel)
+
+- **Veredito:** **APROVADO** · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 2 ·
+  conferência **completa** (classificação confirmada). Nenhum ponto da rodada pede correção. O A1
+  da passagem 2 está corrigido e conferido (§5, 5.3, D6; busca na árvore inteira com código 1).
+  Leu 6 dos 7 arquivos da rodada (o relatório só por comando). AS-01, AS-02, AS-04, AS-07 sem
+  achado; AS-03, AS-05, AS-06, AS-08, AS-10 a AS-14, AS-16 e AS-17 não se aplicam; AS-09 com o A3.
+  Sobre as linhas 661 e 662: a explicação se sustenta, porque só os dois textos literais casaram, e
+  os outros cinco são expressões regulares, que não casam consigo mesmas.
+- **Achados abertos:**
+  - **A2 · AS-09 · informativa · hipótese** · `README.md:234-244` · push direto na `release/1.0.0`
+    sem PR, sem CI e sem guardião, visto pela liga pelo link · critério: a resposta do Gabriel sobre
+    a regra de proteção registrada no relatório; sem regra, a comparação com a `main` continua
+    obrigatória antes de cada rodada. **Resposta do Gabriel pendente.**
+  - **A3 · AS-09 · informativa · confirmado** (confirmada a falta de conferência) ·
+    `SEGURANCA.md:813`, `ci.yml:135` · origem do WebKit no CI não conferida; o job não tem segredo,
+    então o dano seria resultado de teste falsificado · critério: na 5.5, o líder técnico registra o
+    host do download que o passo "Instalar o navegador do Playwright" imprime na execução do PR, com
+    o número dela, e a linha da §7 passa a "conferida" ou continua "não conferida".
+- **Pedidos de comando:** nenhum novo.
+- **Não verificado:** AS-15 (o P23 na 5.5); P13, o `curl` sem segredo na raiz da homologação (5.5):
+  a resposta precisa ser a de autenticação da hospedagem; 200 com a página é achado alto e
+  confirmado de AS-02, e o líder técnico para antes do merge; a frase da documentação da Vercel
+  (sem rede; quem a prova é o P13).
+- **Riscos aceitos pelo Gabriel:** nenhum. LB-07 no prazo, não tocado.
 
 ## Líder técnico — conferência de escopo
 
@@ -700,3 +853,46 @@ máquina e na mesma hora; o agente não troca de branch, e a da `main` não foi 
 as 6 rotas com `desempenho 100, acessibilidade 100, SEO 100` nas 3 rodadas;
 `[desempenho · site não publicado] páginas medidas: 1 de 1 pedidas`, `/` com `desempenho 100,
 acessibilidade 100, SEO 92 (SEO só impresso neste modo, sem mínimo)` nas 3.
+
+## Líder técnico — declarações da Q8 (a), rodada limitada, 11/12/2026
+
+Pela Q8 (a), as ressalvas 1, 2, 5, 7 e 8 da passagem 3 do `revisor` viram declarações; a 6 vira
+código (a asserção do menu, pelo `qa-acessibilidade`, passagem 5); a 3 e a 4 já estavam resolvidas.
+
+- **Não medido (ressalva 1):** no enxugamento do `tests/e2e/pagina-inicial.spec.ts`, as formas
+  reescritas destas verificações não foram vistas vermelhas: a cor do lema comparada depois do
+  `compor` (`:447-465`), as tabelas de trechos (`:649-704`), o `estadosDe` (`:1077-1201`) e os pares
+  do anel contra cartão e círculo, que mudaram de teste (`:1284-1290`). As 9 demonstrações do D3
+  cobrem outras verificações; o limiar de cada uma destas é o de antes (122 de 122, conferido pelo
+  `revisor` três vezes), mas a forma nova não foi vista falhar.
+- **Não medido (ressalva 2):** no `tests/e2e/reflow.spec.ts`, o ramo das reticências e do limite de
+  linhas (`:235-237`) e o caminho da lista de exceção (`:396-431`, hoje vazia); no
+  `tests/e2e/navegadores.spec.ts`, o status, o endereço final e o h1 da raiz não publicada
+  (`:213-220`). Nenhum foi visto vermelho. (A contagem do menu do `navegadores.spec.ts`, `:282-286`,
+  também citada, ficou vermelha na demonstração 2 da passagem 4, com `menu lateral aberto e passado
+  no axe em 6 páginas · violações dentro dele: 12`; a contagem de páginas em si, não.)
+- **Desvio (ressalva 5; completado pela Q10):** a leitura do corte no reflow foi decidida pelo
+  agente e exige **duas** condições a mais que o D5 literal, no ancestral que esconde o excesso
+  (`reflow.spec.ts:254-257`): (i) o próprio texto passa da caixa do ancestral, nesse mesmo eixo;
+  (ii) o ancestral transborda no mesmo eixo em que esconde (esconde em x e transborda em x, ou o
+  mesmo em y), quando
+  o D5 literal aceitava esconder num eixo e transbordar em qualquer um. Por isso conta **menos**
+  casos como corte (os 4 ancestrais só com decoração
+  `aria-hidden` são contados e impressos à parte); declarada no D5 pelo `especificador` e na seção
+  5 da entrega.
+- **Desvio (ressalva 7):** a §7 do `SEGURANCA.md` entrou como tabela, com a linha do Chromium, em
+  vez de só um parágrafo; a origem do WebKit no CI ficou marcada como não conferida (vista só no
+  download da máquina, no Windows).
+- **Fonte (ressalva 8):** a frase da Standard Protection agora cita a documentação da Vercel,
+  _Deployment Protection_, no README, no plano e no `SEGURANCA.md` §3 (líder técnico) e na proposta
+  e no design (`especificador`). Pela decisão do Gabriel sobre a Q10, registrada como **conferida
+  pelo gestor em 10/12/2026**; o líder técnico não a abriu.
+
+**Buscas para a decisão do guardião, sobre a árvore de `ede5c7a` mais esta rodada:** na primeira
+execução, 2 dos 7 textos casaram 1 vez cada no `relatorio.md` (código 0). O líder técnico localizou
+só o número da linha (`git grep -n` cortado em `arquivo:linha`, sem o conteúdo): linhas 661 e 662,
+o registro que ele mesmo fez dos textos do pedido P1 a P7 da passagem 2 do guardião, sem segredo.
+Reescreveu o registro sem os padrões literais e rodou de novo: código 1 e saída vazia nos 7. Na
+mesma rodada: link na árvore inteira, código 1; segunda forma com o segredo em `ede5c7a` e em
+`67da3bf` (precondição: `main` igual ao remoto, `fff6b9d`), terceira e quarta, código 1 e saída
+vazia; o nome da variável fora dos quatro caminhos, código 1.

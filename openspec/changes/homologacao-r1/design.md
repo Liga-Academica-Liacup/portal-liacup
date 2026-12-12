@@ -143,7 +143,8 @@ apagar a classe do CSS não basta no Vitest; a violação que o item 4 enxerga �
   Chromium (o de 360 px), pulado nos outros com o motivo, para não medir 7 vezes a mesma coisa.
   Nenhuma largura entra no `playwright.config.ts`, e o RP-05 não muda.
 - **Páginas:** as seis da lista única, com o site publicado, e a raiz não publicada, que é o que a
-  produção mostra hoje. **Estados:** menu fechado e, onde o botão do menu existe, menu aberto; com o
+  produção mostra hoje. **Estados:** menu fechado nas 7 e menu aberto nas 6 páginas da lista (a raiz
+  não publicada não tem botão; se faltar o botão numa das 6, o teste reprova), desde a Q8 (a); com o
   menu aberto, mede-se só dentro do menu, que cobre a página por desenho.
 - **As três medidas, cada uma com contador:**
   - **rolagem horizontal:** `scrollWidth` do documento maior que `clientWidth`;
@@ -154,6 +155,17 @@ apagar a classe do CSS não basta no Vitest; a violação que o item 4 enxerga �
     corpo esconde o excesso;
   - **sobreposição:** pares de textos folha visíveis, um sem conter o outro, cujas caixas de linha
     (as do texto, e não as do elemento) se cruzam mais de 1 px nos dois eixos.
+- **Na implementação (declarado pela Q8 (a) do Gabriel, 11/12/2026; ressalva 5 do `revisor`):** o
+  `qa-acessibilidade` conta o texto como cortado pelo ancestral que esconde o excesso só quando esse
+  ancestral transborda. São duas condições a mais do que o texto literal da medida acima (Q10,
+  11/12/2026): (i) o próprio texto passa da caixa do ancestral; (ii) o transbordo do ancestral está
+  no mesmo eixo em que ele esconde o excesso (esconde em x e transborda em x, ou esconde em y e
+  transborda em y), quando o texto literal aceitava esconder num eixo e transbordar em qualquer um.
+  Por isso conta menos casos como corte: é desvio decidido pelo agente, não decisão nova, e a
+  decisão do D5 não muda. Reticências e limite de linhas seguem
+  contando pelo transbordo só. Os 4 ancestrais que transbordam só com decoração `aria-hidden` (o
+  hero e o cartão da Início, as faixas do Sobre e do Processo seletivo) são contados e impressos à
+  parte, e não excluídos em silêncio.
 - **O que fica de fora da medida**, contado e impresso, nunca em silêncio: texto só para leitor de
   tela (caixa de até 1 × 1 px ou recortado), texto dentro de `aria-hidden` e elemento com
   `display: none` ou `visibility: hidden`.
@@ -256,7 +268,10 @@ Feitos pelo líder técnico, depois do Portão 1, antes do `revisor`:
   prévias da Vercel o interruptor fica ligado; a liga vê o site pelo link compartilhável da Vercel
   sobre a prévia da branch `release/1.0.0`, o ambiente de homologação, que o Gabriel atualiza a
   partir da `main` com `merge --no-ff`; porque, no plano Hobby, a Standard Protection protege tudo
-  menos o domínio de produção, e um domínio de homologação também pediria login; com o limite de um
+  menos o domínio de produção, e um domínio de homologação também pediria login (fonte: documentação
+  da Vercel, Deployment Protection, https://vercel.com/docs/security/deployment-protection, conferida
+  pelo gestor em 10/12/2026: a Standard Protection protege todos os domínios, exceto os de
+  produção); com o limite de um
   link por conta, em que criar outro revoga o anterior (do briefing, sem conferência). Fonte do
   limite: "um link por conta" foi conferido pelo gestor na tabela de preços da Deployment Protection
   da Vercel (Hobby: Shareable Links, um por conta), 10/12/2026; "criar outro revoga o anterior"

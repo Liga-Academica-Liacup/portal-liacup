@@ -207,7 +207,9 @@ de homologação. A prévia responde `noindex`, e a produção continua mostrand
 
 **Por que um link compartilhável, e não um domínio próprio:** no plano Hobby da Vercel, a Standard
 Protection pede login em tudo, menos no domínio de produção; um domínio de homologação também
-pediria login, e a liga não tem conta na Vercel.
+pediria login, e a liga não tem conta na Vercel. Fonte: documentação da Vercel, _Deployment
+Protection_ (https://vercel.com/docs/security/deployment-protection), conferida pelo gestor em
+10/12/2026: a Standard Protection protege todos os domínios, exceto os de produção.
 
 **Para atualizar a homologação** com o que está na `main`, no Git Bash, com o GitHub Desktop
 fechado:
@@ -229,7 +231,9 @@ A Vercel gera a prévia nova sozinha. Que o link compartilhável continua o mesm
 atualização não foi conferido nesta change: na primeira atualização, abra o link numa janela
 anônima e confira que ele mostra a versão nova sem pedir login.
 
-Ninguém faz commit direto na `release/1.0.0`: ela só recebe a `main`. **Antes de mandar o link à
+Ninguém faz commit direto na `release/1.0.0`: ela só recebe a `main`. A branch não tem regra de
+proteção no GitHub (Gabriel, 11/12/2026), então nada impede o push direto: a conferência abaixo é
+obrigatória. **Antes de mandar o link à
 liga**, depois de cada atualização e antes de cada rodada de revisão da liga, confira que a
 homologação tem só o que está na `main`:
 
