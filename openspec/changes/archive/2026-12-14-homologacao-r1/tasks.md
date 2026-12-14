@@ -134,7 +134,7 @@ em cada uma.
         docs/constitution.md openspec/specs` com código 0;
       - `git diff -G 'process\.env|NEXT_PUBLIC_' --name-only main` e, nos não rastreados, `git grep
         -c --untracked`, com a saída para o guardião.
-- [ ] 5.3 **Líder técnico, antes do Portão 2:** o resultado do roteiro manual, devolvido pelo Gabriel,
+- [x] 5.3 **Líder técnico, antes do Portão 2:** o resultado do roteiro manual, devolvido pelo Gabriel,
       transcrito literal no relatório, **com o link mascarado** (`[MASCARADO · <n> caracteres ·
       arquivo:linha]`) se ele aparecer; o relatório registra só que o link foi usado. Verificar: uma
       linha por passo do roteiro, com o resultado; cada problema que impede ler ou usar uma página (ou
@@ -145,7 +145,7 @@ em cada uma.
       -a --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- .` com código 1 e saída vazia, literal no
       relatório (`SEGURANCA.md` §5, fim de "Segredo nunca é transcrito"); a mesma busca roda de novo
       na seção 6 da entrega, antes do `git add`.
-- [ ] 5.4 `revisor` sobre o diff e `guardiao-appsec` pelo checklist inteiro (D10). O líder técnico
+- [x] 5.4 `revisor` sobre o diff e `guardiao-appsec` pelo checklist inteiro (D10). O líder técnico
       manda ao guardião a lista do diff (`git diff --name-only main...HEAD` mais `git status
       --porcelain --untracked-files=all`), a busca da 5.2 e a classificação: **passo 1, checklist
       inteiro**. Verificar: o `revisor` conferiu a lista de garantias linha a linha e as 9

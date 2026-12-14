@@ -72,6 +72,34 @@ cada rodada de revisão da liga (README) continua obrigatória (critério do A2 
 correções de texto da Q10 não têm nova passagem do `revisor` nem do `guardiao-appsec`, por essa
 decisão; o gestor confere as linhas no Portão 2.
 
+## Roteiro manual devolvido, 14/12/2026 (tarefa 5.3, literal)
+
+> Roteiro manual devolvido pelo Gabriel em 14/12/2026: os 8 passos "ok", nenhum
+> problema e nenhum que impeça ler ou usar. O arquivo roteiro-manual.md está preenchido
+> no disco (o gestor conferiu: 8 de 8 marcados como ok, sem o link compartilhável). No
+> passo 7, a caixa de "problema" perdeu um espaço ("[]"); pode normalizar para "[ ]".
+> Registre literal no relatório e marque a 5.3.
+
+Uma linha por passo, como está no `roteiro-manual.md` preenchido (o link compartilhável foi usado,
+fora do repositório):
+
+| Passo | Resultado |
+| --- | --- |
+| 1. VoiceOver no iPhone, menu da Início | ok |
+| 2. VoiceOver, perguntas frequentes do Processo seletivo | ok |
+| 3. VoiceOver, quadros de contato da Início e da Contato | ok |
+| 4. NVDA no computador, os pontos 1 a 3 | ok |
+| 5. Só o teclado, seis páginas, 1280 px e janela estreita | ok |
+| 6. Zoom de 200% no computador, menu fechado e aberto | ok |
+| 7. Texto em 200% no iPhone, de pé e deitado | ok |
+| 8. Respostas abertas das perguntas frequentes e rolagem até o fim | ok |
+
+Problemas: 0. Problemas que impedem ler ou usar: 0, portanto nenhuma Qn. Nenhum passo sem
+resultado. A caixa "problema" do passo 7 veio como `[]` e foi normalizada para `[ ]` pelo líder
+técnico, a pedido do Gabriel; a diferença do arquivo para `ede5c7a` são só as 8 marcas `[x] ok`. A
+busca da 5.3, `git grep -c -a --untracked` com o padrão do link na árvore inteira (tarefa 5.3):
+código 1, saída vazia.
+
 Commit da proposta: `67da3bf` ("docs: propõe a homologacao-r1"), igual ao `ls-remote origin
 refs/heads/feat/homologacao-r1`. Linha de base do apply: `HEAD` `67da3bf`, `rev-list --all` 134,
 índice vazio, conferência do ambiente com código 0 (20 de 20 iguais).
@@ -896,3 +924,67 @@ Reescreveu o registro sem os padrões literais e rodou de novo: código 1 e saí
 mesma rodada: link na árvore inteira, código 1; segunda forma com o segredo em `ede5c7a` e em
 `67da3bf` (precondição: `main` igual ao remoto, `fff6b9d`), terceira e quarta, código 1 e saída
 vazia; o nome da variável fora dos quatro caminhos, código 1.
+
+## Líder técnico — tarefa 5.5, P23 na homologação, 14/12/2026
+
+**Confirmação do Gabriel no painel da Vercel (literal, da mensagem de 14/12/2026):**
+
+> Para a 5.5, prévia da release/1.0.0 conferida pelo Gabriel no painel da Vercel:
+>
+> - domínio: portal-liacup-git-release-100-liacup1.vercel.app
+> - commit: 132e5c5aef6a63796588ecf3e34a3c6875745f49
+
+**Precondições, antes de ler o segredo** (`MSYS_NO_PATHCONV=1`): host montado pela regra da §5 a
+partir de `release/1.0.0` (minúsculas, `/` por `-`, fora de `[a-z0-9-]` tirado):
+`portal-liacup-git-release-100-liacup1.vercel.app`, igual letra por letra ao do painel; rótulo de 37
+caracteres, 0 fora do padrão. Commit do painel igual ao `git ls-remote origin
+refs/heads/release/1.0.0` (`132e5c5aef6a63796588ecf3e34a3c6875745f49`). `git rev-parse main`
+`fff6b9d332d6b43f3e6954e927c5de0184cd6277`, igual ao `ls-remote origin refs/heads/main`; `git diff
+--stat main..132e5c5aef6a63796588ecf3e34a3c6875745f49` vazio, código 0. `curl 8.7.1`. Linha do
+`.env` por contagem: nome 1 · aspas, `#`, espaço ou tab depois do `=` ou vazio 0 · aspas em qualquer
+lugar 0 · espaço ou tab no fim sem o `\r` 0. As 6 rotas existem como página estática em `src/app/`.
+
+**Primeira forma, com o segredo, `curl -q -sS -I --max-time 20 --proto =https -H @-
+'https://portal-liacup-git-release-100-liacup1.vercel.app<rota>'`** (linhas de status, `Location`,
+`X-Matched-Path`, `X-Robots-Tag` e `Set-Cookie`, literais; nenhum `Set-Cookie` nem `Location`):
+
+| Rota | Código | Resposta |
+| --- | --- | --- |
+| `/` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /` · `X-Robots-Tag: noindex` |
+| `/processo-seletivo` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /processo-seletivo` · `X-Robots-Tag: noindex` |
+| `/sobre` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /sobre` · `X-Robots-Tag: noindex` |
+| `/projetos` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /projetos` · `X-Robots-Tag: noindex` |
+| `/equipe` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /equipe` · `X-Robots-Tag: noindex` |
+| `/contato` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /contato` · `X-Robots-Tag: noindex` |
+
+O valor do segredo nas 6 respostas salvas (`grep -c -F -f -`, pela entrada padrão): 0 em cada,
+código 1.
+
+**Sem o segredo, `curl -q -sS -I --max-time 20 --proto =https '<endereço>'`** (o P13 do guardião e
+a produção; parâmetros do `Location` e valor do cookie omitidos):
+
+| Endereço | Código | Resposta |
+| --- | --- | --- |
+| `https://portal-liacup-git-release-100-liacup1.vercel.app/` | 0 | `HTTP/1.1 302 Found` · `Location: https://vercel.com/sso-api?[parâmetros omitidos]` · `Set-Cookie: _vercel_sso_nonce=[MASCARADO]; …` · `X-Robots-Tag: noindex` · sem `X-Matched-Path` |
+| `https://www.liacup.com.br/em-construcao` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /em-construcao` |
+| `https://www.liacup.com.br/sobre` | 0 | `HTTP/1.1 307 Temporary Redirect` · `Location: /` |
+| `https://www.liacup.com.br/` | 0 | `HTTP/1.1 200 OK` · `X-Matched-Path: /em-construcao` |
+
+A homologação sem o link pede login (a resposta é a da autenticação da Vercel, não a página): o P13
+passa, e o AS-02 da homologação fica verificado. A produção segue com a página em construção.
+
+**Formas 2 a 4** (precondição: `main` igual ao remoto, `fff6b9d`): segunda forma em `df6312c`,
+`ede5c7a` e `67da3bf`, código 1 e saída vazia nos três; terceira (árvore) e quarta (índice), código
+1 e saída vazia. O nome da variável fora dos quatro caminhos: código 1, saída vazia.
+
+**Ainda não medido:** o tempo do job `Verificacoes`, do passo de instalar o navegador e do e2e, e o
+host do download do WebKit no CI (A3 do guardião). A API pública do GitHub não tem execução na
+branch (`total 0` para `feat/homologacao-r1`), porque o CI roda em PR e o PR ainda não existe. Ficam
+para depois do PR, registrados na pasta arquivada e commitados antes do merge, como a
+`respostas-da-liga` fez com o P23 dela (`23a1cb4`). Uma recusa da barreira nesta tarefa: a leitura
+do endereço do remoto pelo Git (operação fora da lista de leitura); não contornada, e o nome do
+repositório veio do README. Uma segunda recusa: o texto deste registro, gravado primeiro por
+heredoc, citava essa leitura; foi gravado pelo Edit.
+
+**5.4:** o `revisor` aprovou com ressalva (passagem 4) e o `guardiao-appsec` deu APROVADO na
+decisão; as correções de texto da Q10 ficaram sem nova passagem, por decisão do Gabriel.
