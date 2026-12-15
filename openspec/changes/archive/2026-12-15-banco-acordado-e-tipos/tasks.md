@@ -1,8 +1,7 @@
 # Tarefas · banco-acordado-e-tipos
 
-9 tarefas, uma de folga: o briefing limita a 10. Seguem as recomendações da proposta: Q1 (a), Q2
-(a), Q3 (a), Q4 (a), Q5 (a) e Q6 (a). Se o Gabriel decidir diferente no Portão 1, o especificador
-ajusta antes do apply.
+9 tarefas, uma de folga: o briefing limita a 10. Seguem as decisões do Gabriel no Portão 1,
+14/12/2026: Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a) e Q6 (a).
 
 Comandos em sintaxe de bash (Git Bash). Escopos no `design.md`, D1; os nomes de arquivo são os
 sugeridos nas "Questões em aberto" dele. Antes de qualquer `npm`, `test -e .npmrc` dá 1 e
@@ -15,7 +14,7 @@ Chave falsa de teste é montada por concatenação.
 
 ## 1. Os tipos regerados
 
-- [ ] 1.1 **dev-frontend:** regerar os tipos por `npm run banco:tipos`, nunca à mão (D2).
+- [x] 1.1 **dev-frontend:** regerar os tipos por `npm run banco:tipos`, nunca à mão (D2).
       Verificar, com cada saída no relatório:
       - antes de regerar, o conteúdo de `supabase/.temp/project-ref` é o identificador da
         `NEXT_PUBLIC_SUPABASE_URL`; se não for, para;
@@ -30,7 +29,7 @@ Chave falsa de teste é montada por concatenação.
 
 ## 2. A conferência dos tipos
 
-- [ ] 2.1 **dev-frontend:** a causa da falha e a comparação por conteúdo, com as funções puras num
+- [x] 2.1 **dev-frontend:** a causa da falha e a comparação por conteúdo, com as funções puras num
       módulo ao lado do script (D3, D4). **Dado de entrada:** o texto da Q4 (a), colado pelo
       Gabriel e registrado mascarado no relatório pelo líder técnico, antes da passagem.
       Verificar:
@@ -45,7 +44,7 @@ Chave falsa de teste é montada por concatenação.
       - `npm run lint` e `npm run formatar:check` com código 0;
       - no relatório, o `arquivo:linha` novo da leitura da variável e do processo filho, para a
         2.3.
-- [ ] 2.2 **qa-acessibilidade:** os testes das funções, em `tests/barreiras/`, e as falhas vistas
+- [x] 2.2 **qa-acessibilidade:** os testes das funções, em `tests/barreiras/`, e as falhas vistas
       de verdade (D3, D4). Verificar:
       - `npm test` com código 0, imprimindo `casos da conferência dos tipos: N`. Os casos: as
         quatro causas, cada uma com resposta simulada (a do projeto pausado, com o texto da Q4
@@ -58,7 +57,7 @@ Chave falsa de teste é montada por concatenação.
       - **RP-12 da comparação:** com uma linha plantada no arquivo de tipos, DIVERGENTE, com 1
         linha só no versionado e 0 só no banco; restaurado, `sha256sum -c` com OK e VERIFICADO;
       - `git status --porcelain` igual antes e depois das demonstrações.
-- [ ] 2.3 **Líder técnico:** a documentação da conferência (D8). Verificar:
+- [x] 2.3 **Líder técnico:** a documentação da conferência (D8). Verificar:
       - o README, em "O banco de dados", diz as causas e o passo manual quando o `Tipos do banco`
         fica vermelho por mudança do gerador; `npm run formatar:check` com código 0;
       - na §5 do `SEGURANCA.md`, cada `arquivo:linha` do script dos tipos confere com o arquivo, e
@@ -67,7 +66,7 @@ Chave falsa de teste é montada por concatenação.
 
 ## 3. A rotina que mantém o banco acordado
 
-- [ ] 3.1 **dev-frontend:** o script da rotina, com o módulo de funções, e o arquivo de fluxo novo
+- [x] 3.1 **dev-frontend:** o script da rotina, com o módulo de funções, e o arquivo de fluxo novo
       (D5, D6). Verificar:
       - `npm run verificar:acoes` com código 0, 2 arquivos de fluxo lidos, 2 referências a mais que
         na `main` e nenhuma fora da regra; as duas linhas `uses:` do arquivo novo são iguais, letra
@@ -82,7 +81,7 @@ Chave falsa de teste é montada por concatenação.
         preparar o Node;
       - `git diff --exit-code main -- .github/workflows/ci.yml package.json package-lock.json` com
         código 0; `npm run lint` e `npm run formatar:check` com código 0.
-- [ ] 3.2 **qa-acessibilidade:** os testes da rotina, em `tests/barreiras/`, e a rotina vista
+- [x] 3.2 **qa-acessibilidade:** os testes da rotina, em `tests/barreiras/`, e a rotina vista
       rodando uma vez (D5). Verificar:
       - `npm test` com código 0, imprimindo `casos da rotina do banco: N`. Os casos, cada falha com
         resposta simulada: chave recusada; falha de rede; tempo esgotado; resposta inesperada
@@ -94,7 +93,7 @@ Chave falsa de teste é montada por concatenação.
         com a chave do `.env` local, código 0, e a saída literal no relatório, com
         `leituras: 3 · com sucesso: 3`; a saída não traz nenhum trecho no formato da chave;
       - `node scripts/buscar-segredo-antes-do-envio.mjs` com código 0.
-- [ ] 3.3 **Líder técnico:** a documentação da rotina (D7, D8, Q6 (a)). Verificar:
+- [x] 3.3 **Líder técnico:** a documentação da rotina (D7, D8, Q6 (a)). Verificar:
       - `grep -c 'F25' README.md` cai de 2 para 1 (fica a da purga, fora de escopo);
       - o README nomeia os três ambientes no passo 5, e
         `grep -c 'chave-publica-da-main' README.md .github/workflows/banco-acordado.yml` dá pelo
@@ -112,10 +111,10 @@ Chave falsa de teste é montada por concatenação.
 
 ## 4. Conferência final
 
-- [ ] 4.1 **qa-acessibilidade:** as suítes inteiras. Verificar: `npm test` e `npx playwright test`
+- [x] 4.1 **qa-acessibilidade:** as suítes inteiras. Verificar: `npm test` e `npx playwright test`
       com código 0, com o número de testes de cada uma no relatório, `Violacoes de
       acessibilidade: 0` e nenhuma rolagem horizontal.
-- [ ] 4.2 **Líder técnico:** as verificações do briefing e as provas de que nada fora do escopo
+- [x] 4.2 **Líder técnico:** as verificações do briefing e as provas de que nada fora do escopo
       mudou. Verificar, com o código e os contadores no relatório:
       - `npm run verificar` e `openspec validate --all --strict` com código 0;
       - **nenhuma tela muda:** `git diff --exit-code main -- src
@@ -141,16 +140,23 @@ Chave falsa de teste é montada por concatenação.
 - `openspec archive banco-acordado-e-tipos` antes do PR, e `openspec validate --all --strict`: na
   `camada-de-dados`, 5 requisitos novos; na `fundacao-e-ci`, 2 modificados.
 - Entrega ao Gabriel no modelo do `CLAUDE.md`. Na seção 6, a conferência do ambiente e a busca de
-  segredo, e só então `git add`, `git commit -F` e `git push`. Antes do merge, o Gabriel faz o
-  passo 3 do Plano de implantação.
+  segredo; logo depois, em bloco próprio, a busca do link compartilhável da Vercel,
+  `git grep -c -a --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- .`, que precisa dar código 1 e
+  saída vazia (ajuste 2 do Portão 1, 14/12/2026); e só então `git add`, `git commit -F` e
+  `git push`. Antes do merge, o Gabriel faz o passo 3 do Plano de implantação.
 - No PR: `Verificacoes` verde, os três jobs do push pulados, e o fluxo novo fora da execução.
-- Depois do merge, registrado na primeira tarefa da change seguinte, a `lancamento-r1` (como na Q9
-  (a) da `completar-ci-do-novo-fluxo`):
+- Depois do merge, registrado na primeira tarefa da change que vier logo depois desta, seja qual
+  for (a próxima provável é a `ajustes-da-homologacao`), como na Q9 (a) da
+  `completar-ci-do-novo-fluxo` (ajuste 1 do Portão 1, 14/12/2026):
   - o CI da `main` verde nos quatro jobs, inclusive o `Tipos do banco`, confirmado pelo Gabriel na
     aba Actions;
   - o fluxo novo acionado pelo botão, verde, com a linha `leituras: 3 · com sucesso: 3`;
   - a primeira execução agendada, que confirma ou desmente a inferência da regra do ambiente;
   - a confirmação escrita do Gabriel: três ambientes, um segredo em cada, a regra só `main` nos
-    três, nenhum segredo no repositório nem na organização.
+    três, nenhum segredo no repositório nem na organização;
+  - o aviso de falha chegando à conta de quem recebe;
+  - o caso de teste que falta, o da retirada dos caracteres de controle da mensagem da ferramenta
+    (`scripts/verificar-tipos-do-banco/funcoes.mjs`), visto falhando sem a retirada e de volta ao
+    verde (Q9 (a) do Gabriel, Portão 2, 15/12/2026).
 
   Vermelho em qualquer um: correção imediata, antes de qualquer outra change.

@@ -86,3 +86,176 @@ dizendo o nome pedido e a lista, sem mostrar valor de nenhuma variável.
 - **WHEN** alguém muda o carregador para levar ao processo uma variável fora da lista
 - **THEN** a suíte de unidade fica vermelha, sem depender do banco de teste
 - **AND** a saída diz quantas variáveis o arquivo de teste tinha e quantas entraram
+
+### Requirement: A conferência dos tipos diz por que não conferiu
+
+Quando não consegue regerar os tipos, a conferência SHALL terminar como não verificada, com erro e
+zero linhas comparadas, e SHALL dizer a causa: projeto pausado, acesso recusado ou ausente, ou
+falha de rede. Causa que ela não reconhece SHALL ser dita como não reconhecida, e nunca atribuída
+à autenticação. A mensagem da ferramenta SHALL aparecer literal, com todo valor de segredo
+mascarado.
+
+#### Scenario: O projeto do banco está pausado
+
+- **WHEN** a ferramenta que regera os tipos responde que o projeto não está ativo
+- **THEN** a conferência termina como não verificada, com a causa "projeto pausado"
+- **AND** manda retomar o projeto no painel, e não refazer o login
+
+#### Scenario: O acesso é recusado ou falta
+
+- **WHEN** a ferramenta responde que o acesso falta ou foi recusado
+- **THEN** a conferência termina como não verificada, com a causa "acesso recusado ou ausente"
+- **AND** diz como entrar na conta, na máquina, e onde mora o segredo, no CI
+
+#### Scenario: A rede falha
+
+- **WHEN** a ferramenta não alcança o serviço do banco
+- **THEN** a conferência termina como não verificada, com a causa "falha de rede"
+- **AND** não cita a autenticação como causa
+
+#### Scenario: A causa não é reconhecida
+
+- **WHEN** a ferramenta falha com uma mensagem que não casa com nenhuma causa conhecida
+- **THEN** a conferência termina como não verificada, com a causa "não reconhecida"
+- **AND** mostra a mensagem literal da ferramenta, para quem lê decidir
+- **AND** não cita a autenticação como causa
+
+#### Scenario: A mensagem da ferramenta traz um segredo
+
+- **WHEN** a mensagem da ferramenta traz um token, uma chave ou uma cadeia de conexão
+- **THEN** a saída mostra a marca de mascarado no lugar do valor
+
+#### Scenario: A ferramenta devolve tipos vazios
+
+- **WHEN** a ferramenta termina sem erro e não devolve nenhum tipo
+- **THEN** a conferência termina como não verificada, com zero linhas comparadas, e não como
+  aprovada
+
+### Requirement: A divergência dos tipos é medida pelo conteúdo
+
+A conferência dos tipos SHALL comparar o que regerou com o versionado pela diferença de conteúdo,
+em linhas acrescentadas e retiradas, e não pela posição de cada linha. Ela SHALL dizer quantas
+linhas comparou, quantas só o banco tem e quantas só o versionado tem, e mostrar as primeiras de
+cada lado. Diferença só de fim de linha SHALL não contar.
+
+#### Scenario: Uma linha entra no meio dos tipos
+
+- **WHEN** os tipos regerados são iguais aos versionados, a não ser por uma linha a mais no meio
+- **THEN** a conferência falha e diz que o banco tem 1 linha que o versionado não tem, e que o
+  versionado não tem nenhuma a mais
+- **AND** as linhas que só mudaram de posição não entram na contagem
+
+#### Scenario: A plataforma muda o que gera, sem o esquema mudar
+
+- **WHEN** os tipos regerados trazem uma linha nova por tabela e a linha da versão trocada, sem
+  nenhuma coluna, tabela, função ou política diferente
+- **THEN** a conferência falha e conta as linhas novas e a linha trocada, de cada lado
+- **AND** mostra essas linhas, para quem lê ver que nenhuma é de coluna nem de tabela
+
+#### Scenario: Uma coluna muda no banco
+
+- **WHEN** o esquema ganha uma coluna e os tipos versionados continuam os antigos
+- **THEN** a conferência falha e mostra a linha da coluna entre as que só o banco tem
+
+#### Scenario: Os tipos conferem
+
+- **WHEN** os tipos regerados e os versionados só diferem no fim de linha
+- **THEN** a conferência passa e diz quantas linhas conferiu
+
+### Requirement: Uma rotina agendada mantém o banco de produção em uso
+
+Uma rotina agendada SHALL fazer, todos os dias, 3 leituras no banco de produção pela chave
+pública, sem depender de alguém lembrar, e SHALL dizer quantas leituras fez e quantas tiveram
+sucesso. Quem mantém SHALL poder acioná-la à mão, na plataforma do CI e na própria máquina, com as
+mesmas leituras e o mesmo resultado.
+
+#### Scenario: A execução de cada dia
+
+- **WHEN** chega o horário agendado do dia
+- **THEN** a rotina faz 3 leituras no banco de produção
+- **AND** a saída diz quantas leituras fez e quantas tiveram sucesso
+
+#### Scenario: Acionada à mão
+
+- **WHEN** quem mantém aciona a rotina fora do horário, na plataforma do CI ou na própria máquina
+- **THEN** ela faz as mesmas 3 leituras e termina com o mesmo resultado da execução agendada
+
+### Requirement: A leitura da rotina não traz dado pessoal e não escreve
+
+A rotina SHALL só ler: nenhuma execução SHALL criar, alterar nem apagar linha. Cada leitura SHALL
+pedir uma coluna só, o identificador da linha, de no máximo uma linha publicada das perguntas
+frequentes, e nenhuma coluna de autoria, de nome ou de contato. A saída SHALL trazer só o código
+da resposta e a contagem de linhas, e nunca o conteúdo recebido nem o valor da chave.
+
+#### Scenario: O que cada leitura pede
+
+- **WHEN** a rotina faz uma leitura
+- **THEN** o pedido é de leitura, de uma coluna só, o identificador da linha, limitado a uma linha
+  das perguntas frequentes
+- **AND** nenhuma tabela com dado pessoal ou nome de pessoa é lida
+
+#### Scenario: Nada é escrito
+
+- **WHEN** a rotina termina, com sucesso ou com falha
+- **THEN** nenhum pedido de criar, alterar ou apagar foi feito ao banco
+
+#### Scenario: A saída não mostra conteúdo nem chave
+
+- **WHEN** a rotina imprime o resultado de uma leitura, inclusive numa falha
+- **THEN** a saída traz o código da resposta e a contagem de linhas
+- **AND** nem o conteúdo recebido nem o valor da chave aparecem
+
+### Requirement: A rotina termina vermelha quando não lê, e diz a causa
+
+A rotina SHALL ter três resultados, com códigos de saída diferentes: executada, quando toda
+leitura responde com sucesso, mesmo com zero linhas; falhou, com a causa (chave recusada, falha de
+rede, tempo esgotado ou resposta inesperada); e não executada, quando falta a chave ou o endereço
+do banco. Só a primeira SHALL ser verde. Execução agendada que não termina verde SHALL chegar como
+aviso a quem mantém.
+
+#### Scenario: O banco responde com a tabela vazia
+
+- **WHEN** as 3 leituras respondem com sucesso e nenhuma linha
+- **THEN** a rotina termina como executada, verde, e a saída diz que recebeu zero linhas
+
+#### Scenario: O projeto está pausado
+
+- **WHEN** o projeto do banco está pausado e as leituras não respondem com sucesso
+- **THEN** a rotina termina como falhou, vermelha, com o código da resposta ou a causa de rede
+- **AND** a saída lembra que o projeto pode estar pausado e aponta o guia de como retomá-lo
+
+#### Scenario: A chave é recusada
+
+- **WHEN** o banco responde recusando a chave
+- **THEN** a rotina termina como falhou, com a causa "chave recusada"
+- **AND** o valor da chave não aparece na saída
+
+#### Scenario: A rede falha ou o tempo se esgota
+
+- **WHEN** uma leitura não alcança o banco, ou não recebe resposta dentro do tempo limite
+- **THEN** a rotina termina como falhou, com a causa "falha de rede" ou "tempo esgotado"
+
+#### Scenario: A resposta não é a esperada
+
+- **WHEN** uma leitura recebe outro código de resposta, ou um conteúdo que não é uma lista
+- **THEN** a rotina termina como falhou, com a causa "resposta inesperada" e o código recebido
+- **AND** o conteúdo recebido não aparece na saída
+
+#### Scenario: Uma das leituras falha
+
+- **WHEN** uma das 3 leituras falha e as outras têm sucesso
+- **THEN** a rotina termina como falhou, vermelha
+- **AND** a saída diz quantas das 3 tiveram sucesso
+
+#### Scenario: Falta a chave ou o endereço
+
+- **WHEN** a chave ou o endereço do banco não chegam, ou o endereço não está no formato esperado
+- **THEN** a rotina termina como não executada, com erro, e nunca verde
+- **AND** nenhum pedido é feito ao banco
+
+#### Scenario: O aviso de uma execução vermelha
+
+- **WHEN** uma execução agendada termina como falhou ou como não executada
+- **THEN** a execução aparece vermelha na plataforma do CI
+- **AND** a plataforma manda o aviso de falha à conta de quem mantém o agendamento, conforme as
+  preferências de notificação dessa conta

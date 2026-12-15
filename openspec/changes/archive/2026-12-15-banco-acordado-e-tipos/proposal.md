@@ -23,9 +23,9 @@ impede a próxima pausa. Change de infraestrutura, sem tela.
    reconhece sai como "não reconhecida", nunca como "autenticação"), com a mensagem da ferramenta
    literal e mascarada. E passa a comparar por conteúdo, em linhas acrescentadas e retiradas: hoje
    uma linha inserida faz 654 "diferirem" pela posição. As três saídas e o contador ficam.
-3. **Uma rotina mínima que mantém o banco de produção acordado até a R2**, escrita pelas
-   recomendações das Q1 a Q3: um fluxo agendado do GitHub Actions, separado do CI, todo dia, com 3
-   leituras pela chave pública. Cada leitura pede só o identificador de, no máximo, uma linha
+3. **Uma rotina mínima que mantém o banco de produção acordado até a R2**, pelas decisões das Q1
+   a Q3: um fluxo agendado do GitHub Actions, separado do CI, todo dia, com 3 leituras pela chave
+   pública. Cada leitura pede só o identificador de, no máximo, uma linha
    publicada das perguntas frequentes. Nada é escrito, e a saída não mostra conteúdo nem chave. Sem
    a chave, termina vermelha, como NÃO EXECUTADA. Quando falha, o GitHub avisa (Q5).
 4. **O registro da pausa** no `relatorio.md`, já escrito pelo líder técnico: a pausa, a retomada e
@@ -62,7 +62,9 @@ fica falso para o job da rotina, que não roda em alteração proposta.
    `ci.yml`, nenhuma instalação de dependência e um segredo só, num ambiente só dele.
 5. **O CI da `main` verde depois do merge**, inclusive o `Tipos do banco`, confirmado pelo Gabriel
    na aba Actions. Este registro e a segunda metade do critério 3 entram na primeira tarefa da
-   `lancamento-r1`, como na Q9 (a) da `completar-ci-do-novo-fluxo`.
+   change que vier logo depois desta, seja qual for (a próxima provável é a
+   `ajustes-da-homologacao`), como na Q9 (a) da `completar-ci-do-novo-fluxo` (ajuste 1 do Portão
+   1, 14/12/2026).
 6. `npm run verificar`, `npm test`, `npx playwright test` e `openspec validate --all --strict` com
    código 0. **Nenhuma tela muda:** `git diff --exit-code main` com código 0 em `src/` (fora o
    arquivo de tipos), `public/`, `tests/e2e/`, `package.json`, `package-lock.json` e `ci.yml`.
@@ -79,7 +81,7 @@ fica falso para o job da rotina, que não roda em alteração proposta.
 - As frases da purga que também citam a F25 (README e `DADOS-PESSOAIS.md`): apontadas, não mexidas.
 - `package.json`, `package-lock.json`, o `ci.yml`, `.claude/`, a §6 do `SEGURANCA.md` e o ADR-0001.
 
-## Exceções de escopo dos agentes, a aprovar no Portão 1
+## Exceções de escopo dos agentes, aprovadas com a proposta no Portão 1, 14/12/2026
 
 - **`dev-frontend`**, fora de `src/`: `scripts/` (a conferência dos tipos, a rotina e os módulos de
   funções ao lado) e `.github/workflows/` (só o arquivo de fluxo novo). Em `src/`, só o arquivo de
@@ -92,11 +94,11 @@ fica falso para o job da rotina, que não roda em alteração proposta.
 - **Não entram:** o `guardiao-visual`, porque não há tela; e o `dev-dados`, que entra a partir da
   R2: não há migração, consulta nem política, e os tipos mudam só pelo comando.
 
-## Questões para o Portão 1
+## Questões do Portão 1 (registro)
 
-O design, as specs e as tarefas seguem as recomendações; com outra escolha, o especificador ajusta
-antes do apply. Fatos de plataforma: conferidos na documentação oficial, 14/12/2026, pelo líder
-técnico; o que não foi está marcado.
+Decididas pelo Gabriel no Portão 1, 14/12/2026: (a) nas seis. As opções ficam como registro, e o
+texto literal da decisão está no `relatorio.md`. Fatos de plataforma: conferidos na documentação
+oficial, 14/12/2026, pelo líder técnico; o que não foi está marcado.
 
 **Q1. A forma da rotina (item 3).**
 
@@ -117,8 +119,8 @@ técnico; o que não foi está marcado.
   não diz se a API de gestão conta como atividade. Ganho: avisa cedo quando o gerador muda.
 - Descartadas: plano Pro (custo em dinheiro; preço não conferido) e monitor de terceiros (entrega a
   chave a terceiro).
-- Recomendo (a). Com (b), a proposta volta e se divide em duas; com (c), saem o script, o ambiente,
-  a Q3 e dois dos três requisitos da rotina.
+- **Decidido: (a)**, Gabriel, 14/12/2026: fluxo agendado do GitHub Actions, separado do CI, sem
+  instalar dependência.
 
 **Q2. A cadência.** O briefing diz a cada 3 dias, com uma leitura. A documentação do Supabase diz
 que, tipicamente, algumas requisições por dia ao longo da semana bastam, sem número exato.
@@ -127,7 +129,8 @@ que, tipicamente, algumas requisições por dia ao longo da semana bastam, sem n
   curtas por ano (tempo de cada uma não medido).
 - (b) A cada 3 dias, uma leitura, como no briefing · custo: abaixo do que a documentação cita como
   típico, e uma pausa só aparece em até 3 dias.
-- Recomendo (a). Com (b), mudam o horário (D6), o "todos os dias, 3 leituras" da spec e o README.
+- **Decidido: (a)**, Gabriel, 14/12/2026: todo dia, 3 leituras. O desvio do briefing ("a cada 3
+  dias") fica aceito e registrado; o ADR-0001 não muda nesta change.
 
 **Q3. Onde mora a chave pública no GitHub (só com a Q1 (a)).**
 
@@ -137,8 +140,9 @@ que, tipicamente, algumas requisições por dia ao longo da semana bastam, sem n
   a `anon` não é segredo, mas pede RLS e concessões de menor privilégio, e o LB-04 está aberto até
   a R4; a chave hoje não está publicada em lugar nenhum (pelos imports; não conferido no pacote
   compilado); variável não é mascarada no log.
-- Recomendo (a), até a R4 fechar o LB-04. Com (b), saem o ambiente, o passo manual e a emenda do
-  cenário de "O CI é o portão".
+- **Decidido: (a)**, Gabriel, 14/12/2026: a chave pública num ambiente novo,
+  `chave-publica-da-main`, só ela, com a regra só `main`. O Gabriel cria o ambiente no passo 3 do
+  Plano de implantação, antes do merge.
 
 **Q4. A resposta simulada do "projeto pausado" (item 2, RP-12).** Não se pausa a produção para ver.
 
@@ -147,17 +151,21 @@ que, tipicamente, algumas requisições por dia ao longo da semana bastam, sem n
   copiar e colar antes do apply.
 - (b) Só a frase do briefing, "Project must be active and healthy" · custo: o reconhecimento pode
   não casar com a mensagem inteira.
-- Recomendo (a). Com (b), muda só o texto do caso de teste.
+- **Decidido: (a)**, Gabriel, 14/12/2026. O líder técnico registra as linhas, mascaradas, no
+  `relatorio.md`, antes da tarefa 2.1.
 
 **Q5. Por onde a rotina avisa, e a quem.** Lacuna: o briefing pede o aviso, sem dizer o canal.
 
 - (a) O aviso de falha do próprio GitHub, à conta de quem alterou o agendamento por último (o
   Gabriel, que faz o commit), conforme as preferências de notificação dela · custo: nenhuma
-  permissão a mais; depende de uma conta pessoal, e na troca de diretoria quem assume reativa o
-  fluxo para passar a receber (README); o aviso chegando não é visto nesta change (variante no D7).
+  permissão a mais; depende de uma conta pessoal, e na troca de diretoria quem assume desativa e
+  reativa o fluxo na aba Actions, ou faz um commit que muda a linha `cron`, para passar a receber
+  (README; confirmado contra a documentação do GitHub na Q8 (a), 15/12/2026); o aviso chegando não
+  é visto nesta change (variante no D7).
 - (b) Além disso, o fluxo abre uma issue quando falha · custo: permissão de escrever issues, contra
   "O CI roda com as permissões mínimas" (outra emenda, AS-09).
-- Recomendo (a). Descartado: e-mail por serviço externo (segredo novo e um terceiro).
+- **Decidido: (a)**, Gabriel, 14/12/2026: o aviso de falha do próprio GitHub, sem issue.
+  Descartado: e-mail por serviço externo (segredo novo e um terceiro).
 
 **Q6. O plano (§7) não cita esta change.** A R1 não a lista, e a linha `banco-sempre-acordado` da
 R2 promete a rotina inteira.
@@ -165,7 +173,8 @@ R2 promete a rotina inteira.
 - (a) A R1 ganha a linha desta change, antes da `lancamento-r1`, e a linha da R2 passa a dizer o
   que sobra · custo: o plano no diff, que já vai pelo checklist inteiro.
 - (b) Só o README e o `SEGURANCA.md` · custo: o plano contradiz o que existe.
-- Recomendo (a), como na Q5 (a) da `homologacao-r1`.
+- **Decidido: (a)**, Gabriel, 14/12/2026: a linha da change na R1 do plano, §7, e a
+  `banco-sempre-acordado` da R2 dizendo o que sobra.
 
 ## Capacidades
 

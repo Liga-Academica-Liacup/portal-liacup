@@ -1,8 +1,9 @@
 # Design · banco-acordado-e-tipos
 
-Escrito pelas recomendações da proposta: Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a) e Q6 (a). O que
-muda com outra escolha está em cada Q da proposta. Os fatos de plataforma são do líder técnico,
-conferidos na documentação oficial em 14/12/2026; o que não foi conferido está marcado assim.
+Segue as decisões do Gabriel no Portão 1, 14/12/2026: Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a) e Q6
+(a). As opções não escolhidas ficam em cada Q da proposta, como registro. Os fatos de plataforma
+são do líder técnico, conferidos na documentação oficial em 14/12/2026; o que não foi conferido
+está marcado assim.
 
 ## Contexto
 
@@ -44,7 +45,7 @@ código de dependência.
 
 ### D1. Escopo dos agentes
 
-| Quem | Escreve | Exceção a aprovar no Portão 1 |
+| Quem | Escreve | Exceção aprovada no Portão 1, 14/12/2026 |
 | --- | --- | --- |
 | `dev-frontend` | — | `scripts/verificar-tipos-do-banco.mjs` e o módulo de funções ao lado; os dois arquivos da rotina em `scripts/`; o arquivo de fluxo novo em `.github/workflows/`; `src/lib/supabase/tipos.ts`, só pelo `npm run banco:tipos` |
 | `qa-acessibilidade` | `tests/barreiras/` | a alteração temporária de `src/lib/supabase/tipos.ts` na demonstração da divergência, restaurada e conferida por `sha256sum -c` |
@@ -174,12 +175,17 @@ conteúdo das tarefas.
 ### D7. O aviso (Q5 (a))
 
 - O aviso é o do próprio GitHub: a execução vermelha na aba Actions e a notificação de falha à
-  conta de quem alterou o agendamento por último, ou de quem criou ou reativou o fluxo (há duas
-  redações oficiais), conforme as preferências de notificação dessa conta.
+  conta de quem criou o fluxo; se alguém mudou a agenda depois, de quem a mudou por último; e, se
+  alguém desativou e reativou o fluxo, de quem o reativou (página oficial _Notifications for
+  workflow runs_), conforme as preferências de notificação dessa conta.
 - O README ganha o passo de conferir essa preferência e o da troca de diretoria: quem assume
-  reativa o fluxo ou altera o agendamento, para passar a receber.
-- **Não visto nesta change:** o aviso chegando. **Variante, não adotada,** que o Gabriel pode pedir
-  na Q5: depois do merge, acionar o fluxo uma vez **antes** de pôr o segredo no ambiente. Dá não
+  desativa e reativa o fluxo na aba Actions (caminho principal, sem commit) ou faz um commit que
+  muda a linha `cron` do fluxo, para passar a receber. **Corrigido de novo, 15/12/2026 (Q8 (a) do
+  Gabriel):** no apply, em 14/12, o líder técnico tinha tirado daqui o reativar, por uma leitura
+  errada da documentação; a página oficial diz que, desativado e reativado, o aviso vai a quem
+  reativou. A primeira versão estava certa.
+- **Não visto nesta change:** o aviso chegando. **Variante, não adotada** (o Gabriel decidiu a Q5
+  (a) sem pedi-la): depois do merge, acionar o fluxo uma vez **antes** de pôr o segredo no ambiente. Dá não
   executada, vermelha, na própria plataforma, mostra se o aviso chega para a execução manual, e a
   segunda execução, já com o segredo, volta ao verde. Custa uma execução vermelha da rotina na
   `main` e um passo a mais do Gabriel.
@@ -208,10 +214,11 @@ conteúdo das tarefas.
 
 ### D9. O que só se vê depois do merge
 
-Como na Q9 (a) da `completar-ci-do-novo-fluxo`, o registro entra na primeira tarefa da change
-seguinte, a `lancamento-r1`: o CI da `main` verde nos quatro jobs, o fluxo acionado pelo botão, a
-primeira execução agendada e a conferência dos três ambientes. Vermelho em qualquer um é correção
-imediata, antes de qualquer outra change.
+Como na Q9 (a) da `completar-ci-do-novo-fluxo`, o registro entra na primeira tarefa da change que
+vier logo depois desta, seja qual for (a próxima provável é a `ajustes-da-homologacao`, e não a
+`lancamento-r1`; ajuste 1 do Portão 1, 14/12/2026): o CI da `main` verde nos quatro jobs, o fluxo
+acionado pelo botão, a primeira execução agendada e a confirmação dos três ambientes. Vermelho em
+qualquer um é correção imediata, antes de qualquer outra change.
 
 ### D10. A revisão e o guardião
 
@@ -267,7 +274,7 @@ vai na entrega do Portão 1, e o README só registra que a visita ao painel cont
 
 ## Questões em aberto
 
-- Q1 a Q6, na proposta, para o Gabriel decidir no Portão 1.
+- Q1 a Q6: decididas pelo Gabriel no Portão 1, 14/12/2026, (a) nas seis. Nenhuma em aberto.
 - Os nomes são sugestão, e o horário da agenda também: `scripts/manter-banco-acordado.mjs` e
   `scripts/manter-banco-acordado/funcoes.mjs`; `scripts/verificar-tipos-do-banco/funcoes.mjs`;
   `.github/workflows/banco-acordado.yml`; o ambiente `chave-publica-da-main`; e os testes

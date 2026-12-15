@@ -34,9 +34,11 @@ avise e deixe passar.
 #### Scenario: As conferências com segredo numa alteração proposta
 
 - **WHEN** o CI roda sobre uma alteração proposta
-- **THEN** os jobs que recebem segredo, e o job sem segredo que prepara o que eles leem, aparecem
-  como pulados, e não como verdes
+- **THEN** os jobs de conferência que recebem segredo, e o job sem segredo que prepara o que eles
+  leem, aparecem como pulados, e não como verdes
 - **AND** o job `Verificacoes` roda inteiro, sem eles
+- **AND** a rotina agendada do banco, que também recebe segredo, não roda sobre alteração proposta:
+  não aparece, nem como pulada nem como verde
 
 #### Scenario: Conferência com segredo falha na versão principal
 
@@ -161,9 +163,9 @@ do CI.
 
 ### Requirement: O CI roda com as permissões mínimas
 
-O fluxo do CI SHALL declarar só a permissão de ler o conteúdo do repositório, e nenhum job SHALL
-ampliá-la. A cópia do código feita no CI SHALL não guardar a credencial da execução depois de
-baixar o código.
+Todo fluxo do CI, o das verificações e o agendado, SHALL declarar só a permissão de ler o conteúdo
+do repositório, e nenhum job SHALL ampliá-la. A cópia do código feita no CI SHALL não guardar a
+credencial da execução depois de baixar o código.
 
 #### Scenario: Um passo tenta escrever no repositório
 
@@ -174,6 +176,12 @@ baixar o código.
 
 - **WHEN** um passo posterior ao download lê a configuração do Git da cópia do código
 - **THEN** não encontra credencial guardada
+
+#### Scenario: O fluxo agendado, lido na configuração
+
+- **WHEN** alguém lê a configuração do fluxo agendado
+- **THEN** ele declara só a permissão de ler o conteúdo do repositório, e nenhum job dele a amplia
+- **AND** a cópia do código que ele faz não guarda a credencial da execução
 
 ### Requirement: Toda ação externa do CI é presa por versão imutável
 
