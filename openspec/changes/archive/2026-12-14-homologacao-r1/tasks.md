@@ -152,7 +152,7 @@ em cada uma.
       demonstrações; o veredito de cada um no relatório; nenhum BLOQUEADO aberto; depois de toda
       correção, os dois de novo, cada um numa invocação nova; `git status` igual antes e depois de
       cada passagem dos dois.
-- [ ] 5.5 **Líder técnico, depois do push e antes do merge:** o P23 na homologação e o custo real da
+- [x] 5.5 **Líder técnico, depois do push e antes do merge:** o P23 na homologação e o custo real da
       Q1 (D8). Verificar:
       - a confirmação do Gabriel do host, letra por letra, e do commit no painel, registrada antes do
         `curl`; o commit igual ao `git ls-remote origin refs/heads/release/1.0.0`; `git rev-parse

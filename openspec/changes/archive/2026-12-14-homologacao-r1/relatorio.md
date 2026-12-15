@@ -988,3 +988,33 @@ heredoc, citava essa leitura; foi gravado pelo Edit.
 
 **5.4:** o `revisor` aprovou com ressalva (passagem 4) e o `guardiao-appsec` deu APROVADO na
 decisão; as correções de texto da Q10 ficaram sem nova passagem, por decisão do Gabriel.
+
+## Líder técnico — tarefa 5.5, o custo real da Q1 no CI, 15/12/2026
+
+Execução do PR: **49424748418** (workflow CI, `pull_request`, commit `903aecc`, começou
+2026-12-14T23:59:26Z, terminou 2026-12-15T00:09:53Z, `success`). Tempos lidos pela API pública do
+GitHub (`actions/runs/<id>/jobs`, código 0), de `started_at` a `completed_at`, ao lado da execução
+de referência 48686598946 (PR da `respostas-da-liga`):
+
+| Medida | 48686598946 (antes) | 49424748418 (esta change) | Diferença |
+| --- | --- | --- | --- |
+| Job `Verificacoes` | 11,1 min | 10,4 min | −0,7 min |
+| Passo "Instalar dependencias" | 1,0 min | 0,7 min | −0,3 min |
+| Passo "Instalar o navegador do Playwright" | 0,4 min | 1,2 min | +0,8 min |
+| Passo "Testes de ponta a ponta" | 4,6 min | 3,7 min | −0,9 min |
+
+O WebKit custou 0,8 min no passo de instalar; o e2e ficou 0,9 min mais curto, mesmo com os dois
+projetos do WebKit e o reflow, pelo enxugamento do spec da inicial (o teste da ordem de 49 para 7
+aberturas). O job inteiro ficou 0,7 min mais curto. Os outros três jobs (`Build para a barreira da
+chave`, `Chave fora do pacote`, `Tipos do banco`) foram pulados nas duas, como em todo PR. Uma
+execução de cada lado: a variação entre execuções do mesmo código não foi medida.
+
+**A3 do guardião (host do download do WebKit no CI): continua não conferido.** O log do job
+(`actions/jobs/152134081785/logs`) pede direito de administrador na API pública: `403`, `"Must have
+admin rights to Repository."`. Pelo critério do A3, a linha da §7 do `SEGURANCA.md` continua "não
+conferida", como já está; nenhuma das duas formas tira o registro da §7. O Gabriel pode ler a linha
+`Downloading WebKit ... from ...` do passo "Instalar o navegador do Playwright" na página da
+execução 49424748418, se quiser fechá-lo numa change futura.
+
+**5.5 marcada:** o P23 nas seis rotas, o `curl` sem o segredo, a produção, as formas 2 a 4 e os
+tempos do CI estão registrados; o host do download fica declarado não conferido.
