@@ -115,7 +115,8 @@ Conteúdo fixo, vindo do `conteudo-institucional.md`. Nenhum banco, nenhum formu
 | 8 | `pagina-contato` | E-mail, Instagram e sede, sem formulário |
 | 9 | `inicio-completo` | Números, faixa do processo seletivo e bloco de contato; as chamadas para as outras páginas são os botões do hero e da faixa (Gabriel, 23/11/2026, Q8 (a) da inicio-completo) |
 | 10 | `homologacao-r1` | A liga revisa o site da R1 inteiro pelo link compartilhável da Vercel sobre a prévia da branch `release/1.0.0` (§6), valida textos e telas e manda as respostas e o conteúdo que falta (foto do hero, foto do Sobre, fotos da diretoria e das orientadoras, texto da Secretaria, acréscimo do FAQ 1), que entram na `lancamento-r1`. A change entrega o spec da inicial enxuto e as 9 verificações do RP-12 vistas falhando, o WebKit no CI, a conferência de 320 px e do zoom de 200%, o roteiro de leitor de tela e teclado e o P23 nas seis rotas da homologação. A homologação não é indexada por buscadores. Decisão do Gabriel, 20/11; link compartilhável e respostas na `lancamento-r1`, Gabriel, 10/12/2026 (Q5 (a) da `homologacao-r1`) |
-| 11 | `lancamento-r1` | Aplica o que a liga mandou na homologação, os 6 achados da auditoria para a R1 (inclusive cabeçalhos de segurança), metadados, `sitemap.xml`, 404, nota de privacidade, auditoria completa do guardião e o interruptor ligado em produção. Também a pasta `.agents/` no AS-17 e na conferência do ambiente, versionada, apagada ou comparada (E-A2 da `endurecer-agentes-e-git-local`, Q7 (b) da `completar-ci-do-novo-fluxo`, Gabriel, 23/11/2026) |
+| 11 | `banco-acordado-e-tipos` | Change de infraestrutura, sem tela, depois da pausa do Supabase de produção por inatividade, que deixou o job `Tipos do banco` vermelho na `main` desde 08/12/2026. Os tipos do banco regerados (mudou o gerador, não o esquema: a linha `PostgrestVersion` e 13 linhas `ComputedFields: never`); a conferência dos tipos dizendo a causa quando não consegue regerar e comparando por conteúdo; e a rotina mínima que mantém o banco de produção acordado até a R2: o fluxo agendado `Banco acordado`, todo dia, com 3 leituras pela chave pública, num ambiente só dela (`chave-publica-da-main`), com o aviso de falha do próprio GitHub. Decisões do Gabriel, 14/12/2026 (Q1 a Q6 (a) da change). O que só se vê depois do merge (o CI da `main` verde, o fluxo acionado pelo botão, a primeira execução agendada e a confirmação dos três ambientes) se registra na primeira tarefa da change que vier logo depois |
+| 12 | `lancamento-r1` | Aplica o que a liga mandou na homologação, os 6 achados da auditoria para a R1 (inclusive cabeçalhos de segurança), metadados, `sitemap.xml`, 404, nota de privacidade, auditoria completa do guardião e o interruptor ligado em produção. Também a pasta `.agents/` no AS-17 e na conferência do ambiente, versionada, apagada ou comparada (E-A2 da `endurecer-agentes-e-git-local`, Q7 (b) da `completar-ci-do-novo-fluxo`, Gabriel, 23/11/2026) |
 
 Ficam para depois, na página inicial: próximos eventos e notícias (R2) e conteúdo educativo (R5).
 
@@ -128,7 +129,7 @@ Ficam para depois, na página inicial: próximos eventos e notícias (R2) e cont
 | `pagina-noticias` | Lista, filtro por categoria e cartão com link externo |
 | `pagina-eventos` | Próximos e anteriores |
 | `inicio-com-agenda-e-noticias` | A home ganha os blocos dinâmicos |
-| `banco-sempre-acordado` | Rotina que impede a pausa do Supabase e aviso de indisponibilidade |
+| `banco-sempre-acordado` | O que sobrou da `banco-acordado-e-tipos` (R1), que já entregou a rotina mínima: a forma definitiva da rotina que impede a pausa do Supabase e o aviso de indisponibilidade na tela |
 
 ### R3 · Painel mínimo
 
