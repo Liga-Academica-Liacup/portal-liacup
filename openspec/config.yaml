@@ -1,9 +1,10 @@
 schema: spec-driven
 
 # Contexto do projeto. O OpenSpec lê este campo em toda geração de artefato.
-# A fonte é docs/constitution.md v3.2: a v3 foi aprovada pelo Gabriel em 18/11/2026,
+# A fonte é docs/constitution.md v3.3: o Gabriel aprovou a v3 em 18/11/2026,
 # a 3.1 (19/11) pôs docs/SEGURANCA.md no nível 3 e a 3.2 (20/11) tirou o intervalo
-# de códigos do checklist; este campo
+# de códigos do checklist; a 3.3 (16/12) passou a aprovação do Portão 1 ao gestor, pelo
+# acordo de autonomia do Gabriel (change autonomia-dos-agentes); este campo
 # é o resumo que restringe o agente, não uma cópia do documento.
 context: |
   O Portal LIACUP é o site da Liga Acadêmica Multiprofissional de Cuidados Paliativos da
@@ -36,8 +37,9 @@ context: |
   6. Segurança: Row Level Security em toda tabela, nenhum segredo no cliente ou no repositório,
      toda entrada validada no servidor, nenhum dado pessoal sem finalidade, base legal e prazo de
      retenção declarados.
-  7. Spec antes de código, e spec pequena. Nenhum código sem proposta aprovada pelo Gabriel. Se a
-     spec estiver errada, o agente para e reporta; não corrige por conta própria.
+  7. Spec antes de código, e spec pequena. Nenhum código sem proposta aprovada no Portão 1, pelo
+     gestor, desde o acordo de autonomia do Gabriel de 16/12/2026. Se a spec estiver errada, o
+     agente para e reporta; não corrige por conta própria.
   8. Entrega pequena e frequente. Toda change deixa a main publicável. O que ainda não deve
      aparecer fica atrás do interruptor SITE_PUBLICADO, nunca numa branch longa. O menu mostra só
      página que existe.
@@ -53,8 +55,12 @@ context: |
   da change; (5) o design.md da change; (6) preferência de implementação.
   Conflito no mesmo nível: parar e perguntar ao Gabriel.
 
-  Quem escreve no Git é o Gabriel. Os agentes preparam os arquivos e entregam os comandos
-  prontos, com mensagem no padrão convencional, em português, sem rodapé de coautoria.
+  Quem escreve no Git é o líder técnico, só pelas formas que a barreira do Git libera; subagente
+  não escreve no Git. Mensagem no padrão convencional, em português, sem rodapé de coautoria nem
+  assinatura de agente. Os portões são aprovados pelo gestor; o que é só do Gabriel (aceitar risco,
+  painéis externos, publicação, a configuração que segura a barreira, gasto e decisão de produto)
+  vai a ele. A fonte é o acordo de autonomia (C:\Projetos\liacup-ponte\acordo-de-autonomia.md),
+  trazido ao repositório pela change autonomia-dos-agentes.
 
 # Limites por artefato. Vêm do princípio 7 da constitution e passam a valer em
 # toda proposta futura sem ninguém precisar lembrar deles.

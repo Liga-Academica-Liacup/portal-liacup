@@ -42,10 +42,11 @@
  *
  * ALÉM DA SPEC, mantido pela Q9 (a) do Gabriel, 15/12/2026 (Q7 (c), 15/12/2026): o corte de cada
  * linha da mensagem da ferramenta em 300 caracteres e a retirada dos caracteres de
- * controle, onde a spec pede a mensagem "literal". O corte é conferido por um caso só,
- * marcado junto dele. A retirada dos controles não é exercitada por nenhum caso: medido
- * em 15/12/2026, com a mensagem mostrada sem o semControle, os 46 testes daqui passam.
- * Se o Gabriel mandar tirar ou mudar o código, o caso marcado sai ou muda junto com ele.
+ * controle, onde a spec pede a mensagem "literal". Cada um é conferido por um caso só,
+ * marcado junto dele. O da retirada dos controles entrou em 16/12/2026 (change
+ * autonomia-dos-agentes, tarefa 1.1), e foi visto falhar com a mensagem mostrada sem o
+ * semControle. Se o Gabriel mandar tirar ou mudar o código, o caso marcado sai ou muda
+ * junto com ele.
  */
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -95,7 +96,7 @@ const caso = (nome, corpo) => {
   })
 }
 const casoAlemDaSpec = (nome, corpo) =>
-  caso(`[além da spec, à espera de decisão do Gabriel] ${nome}`, async () => {
+  caso(`[além da spec, aceito pelo Gabriel na Q9 (a), 15/12/2026] ${nome}`, async () => {
     await corpo()
     casosAlemDaSpec++
   })
@@ -665,6 +666,26 @@ grupo('a mensagem literal e mascarada', () => {
     const r = falhou(`${'x'.repeat(1000)}\n${REDE}`, 'linha longa')
     expect(r.erro).toContain(mostrada('x'.repeat(300)))
     expect(Math.max(...r.erro.map((linha) => linha.length))).toBeLessThanOrEqual(304)
+  })
+  // ALÉM DA SPEC, mantido pela Q9 (a) do Gabriel, 15/12/2026 (Q7 (c)): a retirada dos
+  // caracteres de controle (semControle), onde a spec pede a mensagem "literal". Caso
+  // pedido pela Q9 (a). Se o Gabriel mandar tirar a retirada, este caso sai junto com o
+  // código; se mandar mudar, muda junto.
+  caso('os caracteres de controle saem da mensagem da ferramenta, e a tabulação fica', () => {
+    const c = (codigo) => String.fromCharCode(codigo)
+    // NUL, BEL, retrocesso, tabulação vertical, avanço de página, ESC sem cor e DEL, no
+    // meio da linha: as pontas a linha já perde no trim de linhasDaFerramenta.
+    const suja = `antes${c(0)}um${c(7)}dois${c(8)}tres${c(11)}quatro${c(12)}cinco${ESC}seis${c(127)}fim\tcom tab`
+    const r = falhou(`${suja}\n${REDE}`, 'caracteres de controle')
+    expect(r.causa).toBe('falha de rede')
+    expect(r.erro).toContain(mostrada('antesumdoistresquatrocincoseisfim\tcom tab'))
+    // Nenhuma linha da saída traz caractere de controle, fora a tabulação.
+    const controles = r.erro.flatMap((linha) =>
+      Array.from(linha)
+        .map((letra) => letra.codePointAt(0))
+        .filter((codigo) => codigo !== 9 && (codigo < 32 || codigo === 127))
+    )
+    expect(controles).toEqual([])
   })
 })
 

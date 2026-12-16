@@ -2,7 +2,7 @@
 
 **Status:** aprovado pelo Gabriel junto com o plano v7, em 18/11/2026
 **Repositório local:** `C:\Projetos\portal-liacup`
-**Data:** 18 de novembro de 2026
+**Data:** 18 de novembro de 2026 · atualizado em 16 de dezembro de 2026 pela change `autonomia-dos-agentes`, com o acordo de autonomia do Gabriel (`C:\Projetos\liacup-ponte\acordo-de-autonomia.md`), fonte das regras de Git e de portão daqui em diante
 **Substitui:** `agente-coordenacao-liacup.md` (o agente de coordenação no ChatGPT) e `nota-operacional-git.md`
 
 ---
@@ -11,10 +11,10 @@
 
 | Papel | Quem | Faz | Não faz |
 |---|---|---|---|
-| **Dono do produto e decisão final** | Gabriel | Aprova propostas, olha a prévia, decide escopo, prazo, tecnologia e visual. Executa toda operação de escrita no Git: commit, push, PR e merge. Fala com a liga | |
-| **Gestor do projeto** | Claude, neste projeto do claude.ai | Mantém backlog e releases, escreve o briefing de cada change, revisa a proposta (Portão 1) e o PR (Portão 2) lendo o repositório público, mantém os documentos deste projeto, escreve os resumos para a liga | Não escreve código de produto. Não decide no lugar do Gabriel |
-| **Líder técnico** | Claude Code, sessão principal no repositório | Recebe o briefing, roda o OpenSpec, divide o trabalho entre os subagentes, integra o resultado, prepara os arquivos e os comandos Git para o Gabriel | Não faz commit nem push. Não muda escopo por conta própria |
-| **Subagentes** | Definidos em `.claude/agents/` | Cada um faz uma parte, com escopo fixo, e devolve um relatório curto ao líder técnico | Não falam com o Gabriel diretamente. Não saem do próprio escopo |
+| **Dono do produto e decisão final** | Gabriel | Faz a ponte entre o gestor e o líder técnico, dizendo "ponte" a cada um. Fala com a liga. Faz só o que é dele (seção 2 do acordo): painéis externos, `SITE_PUBLICADO` e domínio, aceitar risco de segurança, gasto e conta nova, alterar `.claude/settings*.json` e `.claude/ganchos/`, e decisão de produto (texto, desenho do protótipo, páginas, melhoria visual) | Não faz mais commit, push, PR nem merge (acordo de autonomia, 16/12/2026) |
+| **Gestor do projeto** | Claude, no projeto do claude.ai | Mantém backlog e releases, escreve o briefing de cada change, **aprova o Portão 1 e o Portão 2** conferindo no disco e no GitHub, decide o que é técnico e de processo, mantém os documentos deste projeto, escreve os resumos para a liga e junta numa mensagem só o que é do Gabriel | Não escreve código de produto. Não decide o que é do Gabriel (seção 2 do acordo) e não aceita risco |
+| **Líder técnico** | Claude Code, sessão principal no repositório | Lê o briefing na ponte, roda o OpenSpec, divide o trabalho entre os subagentes, integra o resultado, e faz commit, push, PR e merge só pelas formas que a barreira libera | Não muda escopo por conta própria. Não faz o que é do Gabriel |
+| **Subagentes** | Definidos em `.claude/agents/` | Cada um faz uma parte, com escopo fixo, e devolve um relatório curto ao líder técnico | Não falam com o gestor nem com o Gabriel diretamente. Não saem do próprio escopo. Não escrevem no Git (a barreira recusa) |
 
 ## 2. Os subagentes
 
@@ -26,14 +26,14 @@
 | `guardiao-visual` | Toda change de tela | Tira prints do site e do protótipo nas mesmas larguras (390 e 1280 px), monta o lado a lado e lista as diferenças. **Não corrige nada**: aponta | Leitura, terminal (Playwright) |
 | `qa-acessibilidade` | Toda change | Escreve e roda os testes e2e: axe, teclado, alvos de toque, rolagem horizontal nas larguras da definição de pronto | Leitura, escrita em `tests/`, terminal |
 | `revisor` | Fim de toda change | Revisão independente do diff contra a proposta, a constitution e os padrões. Começa com contexto limpo, sem ter visto a implementação | Só leitura |
-| `guardiao-appsec` | Fim de toda change, depois do revisor | Auditor de confiança zero: confere o diff contra o checklist de segurança do `docs/SEGURANCA.md` e dá o veredito BLOQUEADO, APROVADO COM RESSALVAS ou APROVADO. Não corrige; escreve o critério da correção. BLOQUEADO impede o Portão 2, e só o Gabriel aceita risco, por escrito | Só leitura |
+| `guardiao-appsec` | Fim de toda change, depois do revisor | Auditor de confiança zero: confere o diff contra o checklist de segurança do `docs/SEGURANCA.md` e dá o veredito BLOQUEADO, APROVADO COM RESSALVAS ou APROVADO. Não corrige; escreve o critério da correção. BLOQUEADO impede o Portão 2, e só o Gabriel aceita risco, por escrito (o gestor também não aceita) | Só leitura |
 
 **Dieta de processo (aprovada pelo Gabriel em 20/11/2026, depois de a `auditoria-de-base-appsec` consumir uma sessão inteira sem terminar):**
 
 1. **Uma sessão por change.** Se não couber numa sessão do Claude Code, a change é grande demais e se divide no Portão 1.
 2. **Guardião proporcional ao risco.** Em change de tela da R1, que é estática, ele confere só segredos (AS-01), exposição (AS-02), saída (AS-04), terceiros (AS-07) e cabeçalhos (AS-15). A auditoria completa roda na última change de cada release. As listas e a ordem que decidem estão na "Conferência proporcional" do `docs/SEGURANCA.md` §5, e só lá; o gatilho se decide pela lista de arquivos do diff, não por julgamento. Em vigor a partir da primeira change aprovada no Portão 1 depois do merge da `endurecer-agentes-e-git-local`.
 3. **Relatório curto:** uma tela por agente, com o veredito e os achados. Nada de transcrição literal da resposta do agente no `relatorio.md`.
-4. **No máximo duas rodadas por agente.** Depois de qualquer correção, o `revisor` e o `guardiao-appsec` rodam de novo; se o mesmo agente pedir correção numa terceira rodada, o líder técnico para e leva a pergunta ao Gabriel.
+4. **No máximo duas rodadas por agente.** Depois de qualquer correção, o `revisor` e o `guardiao-appsec` rodam de novo; se o mesmo agente pedir correção numa terceira rodada, o líder técnico para e leva a pergunta ao gestor (ao Gabriel, só se for da seção 2 do acordo de autonomia).
 
 **Regra de relatório para todos:** no máximo uma tela (no `guardiao-appsec`, uma tela fora a lista de achados, que vem inteira), com número quando houver número ("0 violações em 6 páginas", não "ficou acessível"), e o que ficou incompleto escrito como incompleto.
 
@@ -45,28 +45,27 @@ O Claude Code orquestra: chama cada subagente com uma tarefa e recebe de volta o
 - `openspec/specs/` guarda a descrição do sistema como ele é depois de cada change arquivada;
 - `CLAUDE.md` na raiz traz as regras que todo agente lê ao começar: constitution, padrões, referência visual, regras de Git.
 
-O gestor (eu) conversa com o Claude Code através do Gabriel: eu escrevo o briefing e os ajustes de portão aqui no projeto, o Gabriel cola no Claude Code, e eu leio o resultado direto no repositório.
+O gestor conversa com o Claude Code pela **ponte**, a pasta `C:\Projetos\liacup-ponte\`, fora do repositório: o gestor grava o briefing, a aprovação ou a correção em `para-o-dev.md`; o líder técnico grava cada entrega em `para-o-gestor.md`, com uma cópia e a pasta da change em `historico/`; e o Gabriel só diz "ponte" a um e a outro. O gestor confere o resultado no disco e no GitHub. A ponte não guarda segredo.
 
 **Medido em 18/11/2026, Claude Code 2.1.212:** não existe modo de equipes para ligar. Subagentes da mesma sessão não conversam entre si: a mensagem de um subagente sai e volta pela sessão principal. Sessões diferentes conseguem trocar mensagens, mas cada agente como sessão própria foi descartado: as permissões são por sessão (uma poderia fazer o que outra teve negado), a memória compartilhada já é o repositório, e seriam seis contextos para coordenar o que um coordena. Fica a orquestração com relatório.
 
-**Escopo de escrita é instrução, não trava**, para todo agente que tem ferramenta de escrita ou de terminal (`especificador`, `dev-frontend`, `dev-dados`, `guardiao-visual`, `qa-acessibilidade`). A lista de ferramentas não restringe pasta. Por isso o líder técnico confere pelo resultado: depois de cada passagem, o `git status` só pode mostrar arquivos dentro do escopo daquele agente. Só o `revisor` e o `guardiao-appsec`, sem nenhuma ferramenta de escrita, têm trava de verdade. **A escrita no Git por comando, e a escrita na configuração que segura a barreira (`.claude/settings*.json` e `.claude/ganchos/`), são trava** desde a change `endurecer-agentes-e-git-local`, para todo agente, inclusive o líder técnico; as regras estão no `CLAUDE.md` e no `docs/SEGURANCA.md` §5. A trava é contra engano, não contra agente que esconde o comando: o gancho lê o texto do comando e deixa passar o nome montado pelo shell na hora e o script que roda o Git por dentro. Contra isso valem as leituras do líder técnico depois de cada passagem e o fato de que só o Gabriel faz push (`docs/SEGURANCA.md` §5, "Limite conhecido").
+**Escopo de escrita é instrução, não trava**, para todo agente que tem ferramenta de escrita ou de terminal (`especificador`, `dev-frontend`, `dev-dados`, `guardiao-visual`, `qa-acessibilidade`). A lista de ferramentas não restringe pasta. Por isso o líder técnico confere pelo resultado: depois de cada passagem, o `git status` só pode mostrar arquivos dentro do escopo daquele agente. Só o `revisor` e o `guardiao-appsec`, sem nenhuma ferramenta de escrita, têm trava de verdade. **A escrita no Git por comando, e a escrita na configuração que segura a barreira (`.claude/settings*.json` e `.claude/ganchos/`), são trava** desde a change `endurecer-agentes-e-git-local`. Desde a `autonomia-dos-agentes` (16/12/2026), a trava deixa o líder técnico escrever no Git só pelas formas fechadas da seção 3 do acordo de autonomia, e continua recusando toda escrita no Git a subagente; a configuração que segura a barreira continua só do Gabriel. As regras estão no `CLAUDE.md` e no `docs/SEGURANCA.md` §5. A trava é contra engano, não contra agente que esconde o comando: o gancho lê o texto do comando e deixa passar o nome montado pelo shell na hora e o script que roda o Git por dentro. Contra o subagente que faz isso valem as leituras do líder técnico depois de cada passagem; contra um envio escondido do líder técnico, a proteção da `main` no GitHub e a conferência do gestor no Portão 2 (`docs/SEGURANCA.md` §5, "Limite conhecido").
 
 ## 4. O ciclo, visto pela equipe
 
 ```
-Gestor          briefing da change
-Gabriel         cola no Claude Code
+Gestor          briefing da change, na ponte
 Líder técnico   /opsx:propose  ->  especificador escreve a proposta
-PORTÃO 1        gestor revisa, Gabriel aprova
+PORTÃO 1        o gestor aprova na ponte (o que é do Gabriel vai a ele)
 Líder técnico   /opsx:apply    ->  dev-frontend / dev-dados implementam
                                ->  qa-acessibilidade testa
                                ->  guardiao-visual compara com o protótipo
                                ->  revisor revisa o diff
                                ->  guardiao-appsec audita (BLOQUEADO volta para o dev)
 Líder técnico   /opsx:archive  (antes do PR: a main é protegida)
-Líder técnico   entrega arquivos + comandos Git + mensagem de commit
-Gabriel         commit, push, PR  ->  Vercel gera a prévia
-PORTÃO 2        gestor confere o PR, Gabriel olha a prévia e faz o merge
+Líder técnico   conferência, busca de segredo, commit, push, PR  ->  Vercel gera a prévia
+PORTÃO 2        o gestor confere o PR e a prévia e aprova na ponte
+Líder técnico   merge, CI da main, branch apagada, entrega final na ponte
 ```
 
 ## 5. Modelo de arquivo de subagente
@@ -93,39 +92,40 @@ Relatório de no máximo uma tela.
 
 Cada uma custou pelo menos um episódio de trabalho perdido nesta obra.
 
-1. **Quem escreve no Git é o Gabriel.** Os agentes preparam os arquivos e entregam os comandos prontos. A barreira do Git recusa a escrita a agente; a recusa não se contorna. Mensagem no padrão convencional, em português, **sem rodapé de coautoria**.
-2. **Commitar e enviar ao fim de cada change ou de cada dia**, o que vier primeiro. Commit local não é cópia de segurança.
+1. **Quem escreve no Git é o líder técnico**, só pelas formas que a barreira libera (seção 3 do acordo de autonomia); subagente não escreve, e a recusa não se contorna. Mensagem no padrão convencional, em português, **sem rodapé de coautoria nem assinatura de agente**.
+2. **Commitar e enviar ao fim de cada change ou de cada dia**, o que vier primeiro. Commit local não é cópia de segurança. Antes de todo commit: a conferência do ambiente, a busca de segredo e a busca do `_vercel_share` (`CLAUDE.md`, "Regras de Git").
 3. **Fechar o GitHub Desktop antes de usar o Git pelo terminal.** Ele faz stash automático ao trocar de branch e deixa `index.lock` preso. Foi assim que a spec da F01 sumiu.
-4. **Apagar branch com `git branch -d`, minúsculo, pelo terminal.** O botão do GitHub Desktop equivale a `-D` e apaga mesmo com trabalho não incorporado.
+4. **Apagar branch só depois do merge**, pelo `gh pr merge --merge --delete-branch`, ou com `git branch -d`, minúsculo. O botão do GitHub Desktop equivale a `-D` e apaga mesmo com trabalho não incorporado.
 5. **Conferir o resultado, não a aparência:** `git status --porcelain` vazio e `git rev-parse HEAD` igual ao `git ls-remote origin <branch>`.
 6. **Uma change, uma branch curta**, incorporada em poucos dias. Nada de branch de semanas.
-7. **O terminal do Gabriel é o Git Bash (MINGW64).** Todo comando entregue vem em sintaxe de bash. Mensagem de commit com mais de uma linha vai num arquivo temporário e entra com `git commit -F <arquivo>`.
+7. **Mensagem de commit em arquivo**, com `git commit -F mensagens-do-envio/<nome>`, gravada antes da busca de segredo, que lê essa pasta; o corpo do PR vai na mesma pasta. Comando entregue ao Gabriel vem em sintaxe de bash: o terminal dele é o Git Bash (MINGW64).
+8. **Merge só com** o CI do PR verde, o Portão 2 aprovado pelo gestor e, em change de tela, o P23 registrado e commitado antes; depois, o CI do push na `main` conferido nos quatro jobs.
 
 ## 7. Protocolo de retorno
 
-O trabalho passa por três mãos (Claude Code, Gabriel, gestor), e cada retorno tem um formato fixo para ninguém precisar caçar o que importa.
+O trabalho passa por três mãos (Claude Code, gestor e Gabriel, que faz a ponte), e cada retorno tem um formato fixo para ninguém precisar caçar o que importa.
 
-### 7.1 Claude Code para o Gabriel (e o gestor)
+### 7.1 Claude Code para o gestor, pela ponte
 
 O modelo literal fica no `CLAUDE.md`, que todo agente carrega sozinho. O princípio de cada parte:
 
 | Parte | Regra |
 |---|---|
-| Cabeçalho | Portão, change, estado em uma linha e **o que se pede ao Gabriel** (aprovar, decidir Qn, commitar) |
+| Cabeçalho | Portão, change, estado em uma linha e **o que se pede ao gestor** (aprovar, decidir Qn); e, só para o que está na seção 2 do acordo, uma linha que começa com **PEDE AO GABRIEL:** |
 | Decisões | Primeiro, antes de qualquer evidência. Cada Qn com opções, custo de cada uma e a recomendação. A numeração Qn não muda entre rodadas |
 | Para o gestor conferir | Branch, `HEAD`, caminhos dos artefatos e os comandos que reproduzem cada número. É o que permite ao gestor conferir no repositório em vez de acreditar no relato |
 | Evidência | Comando, código de saída e contadores. Saída literal curta, nunca resumo |
 | Mudanças | Contagem A/M/R/D e qualquer arquivo fora do escopo esperado |
 | Desvios e incompleto | O que saiu diferente do briefing, e o que não foi feito ou não foi medido, com essas palavras |
-| Próximo passo | Comandos em bash, mensagem de commit em arquivo com `git commit -F`. O primeiro é sempre `node scripts/conferir-ambiente-local.mjs --change <change>`, e o segundo, `node scripts/buscar-segredo-antes-do-envio.mjs`; o Gabriel para se qualquer um dos dois não der 0 |
+| Próximo passo | O que o líder técnico faz depois da resposta do gestor; e os comandos que só o Gabriel roda, se houver, em bash, com o resultado esperado. Antes de todo commit do líder técnico, nesta ordem: `node scripts/conferir-ambiente-local.mjs --change <change>`, `node scripts/buscar-segredo-antes-do-envio.mjs` e a busca do `_vercel_share`; ele para se um deles falhar |
 
-### 7.2 Gestor para o Gabriel
+### 7.2 Gestor para o líder técnico, pela ponte
 
-1. **Primeira linha:** veredito (aprovado, aprovado com emendas, reprovado) e o que o Gabriel faz agora.
-2. **Decisões do Gabriel**, se houver: opções, custo e a recomendação.
-3. **O que o gestor conferiu**, com número, em poucas linhas.
-4. **Emendas** numeradas, cada uma com o motivo em uma frase.
-5. **Um bloco único para colar** no Claude Code, completo, que termina pedindo a entrega no formato do `CLAUDE.md`.
-6. **Comandos Git**, se houver, em bash.
+1. **Primeira linha:** `Change: <nome> · Etapa: <etapa> · Data: <AAAA-MM-DD HH:MM>`.
+2. **Veredito** (aprovado, aprovado com emendas, reprovado) e as Qn decididas.
+3. **Emendas** numeradas, cada uma com o motivo em uma frase.
+4. **O próximo passo** do líder técnico.
 
-Fora o bloco para colar, cabe em uma tela.
+### 7.3 Gestor para o Gabriel
+
+Só o que está na seção 2 do acordo, numa mensagem só, com o passo a passo, e o que o Gabriel devolve.

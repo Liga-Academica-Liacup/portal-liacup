@@ -154,8 +154,11 @@ SHALL responder dizendo ao buscador que não a indexe.
 #### Scenario: O que a liga vê é o que está na versão principal
 
 - **WHEN** a homologação é conferida
-- **THEN** o commit que ela serve, confirmado no painel da hospedagem, não difere em nenhum arquivo
-  da versão principal da qual foi atualizada
+- **THEN** o commit que ela serve, lido só por consulta de leitura ao registro de implantações que a
+  hospedagem publica no repositório, não difere em nenhum arquivo da versão principal da qual foi
+  atualizada
+- **AND** se o registro não mostra implantação desse commit, a conferência fica não concluída, com
+  o motivo
 
 ### Requirement: Quem mantém sabe atualizar a homologação
 

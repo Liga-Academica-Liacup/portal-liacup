@@ -226,11 +226,11 @@ quantas referências conferiu.
 
 ### Requirement: A busca de segredo cobre tudo o que o envio publica
 
-O projeto SHALL oferecer uma busca de segredo que o Gabriel roda antes de enviar ao repositório
-remoto, sem o gerenciador de pacotes e com o Git só para leitura. Ela SHALL examinar cada commit
-ainda não enviado à versão principal remota e as mudanças da árvore de trabalho que ainda vão
-entrar num commit, procurando o formato de uma chave real, e não o prefixo solto. Cada formato
-SHALL exigir um comprimento mínimo depois do prefixo, e nunca um comprimento exato.
+O projeto SHALL oferecer uma busca de segredo que quem commita roda antes de cada commit e de cada
+envio ao repositório remoto, sem o gerenciador de pacotes e com o Git só para leitura. Ela SHALL
+examinar cada commit ainda não enviado à versão principal remota e as mudanças da árvore de trabalho
+que ainda vão entrar num commit, procurando o formato de uma chave real, e não o prefixo solto. Cada
+formato SHALL exigir um comprimento mínimo depois do prefixo, e nunca um comprimento exato.
 
 #### Scenario: Chave num commit intermediário
 

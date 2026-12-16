@@ -65,7 +65,7 @@ const caso = (nome, corpo) =>
     casos++
   })
 const casoAlemDaSpec = (nome, corpo) =>
-  caso(`[além da spec, à espera de decisão do Gabriel] ${nome}`, async () => {
+  caso(`[além da spec, aceito pelo Gabriel na Q9 (a), 15/12/2026] ${nome}`, async () => {
     await corpo()
     casosAlemDaSpec++
   })

@@ -74,7 +74,7 @@ Em três meses foram quatro features e nenhuma página com conteúdo que a liga 
 **Decidido: um interruptor por variável de ambiente**, `SITE_PUBLICADO`.
 
 - Em produção ele fica desligado e toda rota responde a página em construção.
-- Nas prévias da Vercel ele fica ligado. A liga vê o site real pelo link compartilhável da Vercel sobre a prévia da branch `release/1.0.0`, o ambiente de homologação, que o Gabriel atualiza a partir da `main` com `merge --no-ff`. O motivo: no plano Hobby, a Standard Protection protege com login tudo menos o domínio de produção, e um domínio próprio de homologação também pediria login (documentação da Vercel, Deployment Protection, https://vercel.com/docs/security/deployment-protection, conferida pelo gestor em 10/12/2026). O limite: um link compartilhável por conta (conferido pelo gestor na tabela de preços da Deployment Protection da Vercel, 10/12/2026); que criar outro revoga o anterior veio do briefing e não foi conferido. Decisão do Gabriel, 10/12/2026, na `homologacao-r1`.
+- Nas prévias da Vercel ele fica ligado. A liga vê o site real pelo link compartilhável da Vercel sobre a prévia da branch `release/1.0.0`, o ambiente de homologação, que o líder técnico atualiza a partir da `main` com `merge --no-ff`, só quando o gestor pede na ponte (acordo de autonomia, 16/12/2026; até então, era o Gabriel quem fazia). O motivo: no plano Hobby, a Standard Protection protege com login tudo menos o domínio de produção, e um domínio próprio de homologação também pediria login (documentação da Vercel, Deployment Protection, https://vercel.com/docs/security/deployment-protection, conferida pelo gestor em 10/12/2026). O limite: um link compartilhável por conta (conferido pelo gestor na tabela de preços da Deployment Protection da Vercel, 10/12/2026); que criar outro revoga o anterior veio do briefing e não foi conferido. Decisão do Gabriel, 10/12/2026, na `homologacao-r1`.
 - Todo trabalho entra na `main` em pedaços pequenos, sem branch de longa duração.
 - Lançar a R1 é ligar a variável em produção. Voltar atrás é desligar.
 
@@ -152,19 +152,20 @@ Materiais, conteúdo educativo e recomendações de leitura, galeria (Julho Verd
 - **Sprint de uma semana.** Começa com o briefing das changes e termina com um link de prévia.
 - **A cada duas sprints**, uma prévia para a liga, com um resumo curto em linguagem não técnica.
 - **Limites que impedem o inchaço:** a proposta de uma change cabe em cinco minutos de leitura, e uma change tem no máximo umas quinze tarefas. Passou disso, quebra em duas.
-- **Dieta de processo (20/11):** uma sessão do Claude Code por change; guardião proporcional ao risco da release; relatório de uma tela por agente, sem transcrição literal; no máximo duas rodadas por agente. Detalhes em `EQUIPE-DE-AGENTES.md` §2.
+- **Dieta de processo (20/11):** uma sessão do Claude Code por change; guardião proporcional ao risco da release; relatório de uma tela por agente, sem transcrição literal; no máximo duas rodadas por agente; na terceira, a decisão vai ao gestor (ao Gabriel, só se for dele). Detalhes em `EQUIPE-DE-AGENTES.md` §2.
+- **A ponte (16/12):** o gestor e o líder técnico trocam briefing, aprovação e entrega pela pasta `C:\Projetos\liacup-ponte\`, fora do repositório; o Gabriel só diz "ponte" a um e ao outro. A fonte é o acordo de autonomia do Gabriel, de 16/12/2026.
 
 ## 9. O ciclo de uma change, passo a passo
 
-1. **Gestor:** escreve o briefing da change (o quê, por quê, critérios de aceite, prints de referência) e salva no projeto.
-2. **Gabriel:** cola o briefing no Claude Code.
+1. **Gestor:** escreve o briefing da change (o quê, por quê, critérios de aceite, prints de referência) e grava na ponte (`para-o-dev.md`).
+2. **Gabriel:** diz "ponte" no Claude Code.
 3. **Claude Code:** roda `/opsx:propose`. O subagente especificador escreve `proposal.md`, as specs e `tasks.md` dentro de `openspec/changes/<change>/`.
-4. **Portão 1.** Gestor revisa a proposta lendo o repositório; Gabriel aprova ou pede ajuste. Nenhuma linha de código antes disso.
-5. **Claude Code:** roda `/opsx:apply`. Desenvolvedor implementa, QA testa, guardião visual compara com o protótipo, revisor revisa o diff, e o guardião de segurança audita por último. BLOQUEADO volta para o dev. Depois de **qualquer** correção, o revisor e o guardião rodam de novo, com contexto limpo. Se o mesmo agente pedir correção numa terceira rodada, o líder técnico para e leva ao Gabriel o que está girando, em vez de seguir corrigindo.
+4. **Portão 1.** O líder técnico grava a proposta na ponte e para; o gestor revisa, aprova ou pede ajuste, decide as Qn e leva ao Gabriel só o que é dele (seção 2 do acordo de autonomia). Nenhuma linha de código antes disso.
+5. **Claude Code:** roda `/opsx:apply`. Desenvolvedor implementa, QA testa, guardião visual compara com o protótipo, revisor revisa o diff, e o guardião de segurança audita por último. BLOQUEADO volta para o dev. Depois de **qualquer** correção, o revisor e o guardião rodam de novo, com contexto limpo. Se o mesmo agente pedir correção numa terceira rodada, o líder técnico para e leva ao gestor o que está girando, em vez de seguir corrigindo.
 6. **Claude Code:** roda `/opsx:archive` antes do PR. As specs da change entram em `openspec/specs/` e a change vai para `openspec/changes/archive/`. É antes, e não depois do merge, porque a `main` é protegida: arquivar depois exigiria um segundo PR só para isso.
-7. **Claude Code:** entrega os arquivos prontos e a lista de comandos Git com a mensagem de commit.
-8. **Gabriel:** faz o commit, o push e abre o PR. A Vercel gera a prévia.
-9. **Portão 2.** Gestor confere o PR contra a definição de pronto e os prints; Gabriel olha a prévia e faz o merge. Se o Portão 2 pedir ajuste, a change volta do arquivo antes do merge.
+7. **Claude Code:** roda a conferência do ambiente, a busca de segredo e a do `_vercel_share`, faz o commit, o push e abre o PR, só pelas formas que a barreira do Git libera. A Vercel gera a prévia.
+8. **Claude Code:** com o CI do PR verde, grava a entrega do Portão 2 na ponte e para.
+9. **Portão 2.** O gestor confere o PR e a prévia contra a definição de pronto e os prints, e aprova ou pede ajuste; com a aprovação, o líder técnico faz o merge, confere o CI do push na `main` nos quatro jobs, apaga a branch da change e grava a entrega final na ponte. Se o Portão 2 pedir ajuste, a change volta do arquivo antes do merge.
 
 ## 10. Definição de pronto
 
