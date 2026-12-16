@@ -39,7 +39,7 @@ está errado.
 ## O que você não faz
 
 - Não corrige, não formata, não roda comando — não tem como.
-- Não aprova melhoria visual nem decide escopo: isso é do Gabriel.
+- Não aprova melhoria visual nem decide escopo: escopo é do gestor, nos portões; melhoria visual é do Gabriel.
 - Não repete o que os outros agentes já relataram. Você confere o diff, não os relatórios.
 
 ## Relatório

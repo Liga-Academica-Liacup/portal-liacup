@@ -1,6 +1,6 @@
 # Constitution · Portal LIACUP
 
-**Versão 3.2 · 20 de novembro de 2026** · a v3 foi aprovada pelo Gabriel junto com o plano v7 em 18/11; a 3.1 (19/11) acrescentou o `docs/SEGURANCA.md` à hierarquia; a 3.2 (20/11) troca o intervalo "AS-01 a AS-16" por "o checklist de segurança" (Q1 da change `auditoria-de-base-appsec`)
+**Versão 3.3 · 16 de dezembro de 2026** · o Gabriel aprovou a v3 junto com o plano v7 em 18/11; a 3.1 (19/11) acrescentou o `docs/SEGURANCA.md` à hierarquia; a 3.2 (20/11) troca o intervalo "AS-01 a AS-16" por "o checklist de segurança" (Q1 da change `auditoria-de-base-appsec`); a 3.3 (16/12) passa a aprovação da proposta ao gestor, no Portão 1. Motivo: o acordo de autonomia, decisão do Gabriel de 16/12/2026 (`C:\Projetos\liacup-ponte\acordo-de-autonomia.md`), trazida ao repositório pela change `autonomia-dos-agentes`
 
 A v3 encurta a v2 (19/08/2026): mantém os princípios de produto, troca o Spec Kit pelo OpenSpec e tira as regras que tinham virado verificação da verificação. Este texto alimenta o contexto do projeto no OpenSpec e o `CLAUDE.md` do repositório.
 
@@ -53,7 +53,7 @@ O Portal LIACUP é o site da Liga Acadêmica Multiprofissional de Cuidados Palia
 
 ## 7. Spec antes de código, e spec pequena
 
-- Nenhum código sem proposta do OpenSpec aprovada pelo Gabriel.
+- Nenhum código sem proposta do OpenSpec aprovada no Portão 1, pelo gestor (acordo de autonomia do Gabriel, 16/12/2026).
 - A proposta descreve comportamento e critério de aceite; o design técnico fica em `design.md`.
 - A proposta cabe em cinco minutos de leitura e a change tem no máximo umas quinze tarefas. Passou disso, vira duas changes.
 - Se a spec estiver errada, o agente para e reporta. Não corrige por conta própria.

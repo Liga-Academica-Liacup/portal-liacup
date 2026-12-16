@@ -201,7 +201,9 @@ change; o ADR-0005 é anterior ao guardião e não se edita.
 
 ### A homologação: o site que a liga revisa antes do lançamento
 
-Este é o único passo manual de publicação, e é do responsável do projeto. A liga revisa o site
+Desde a change `autonomia-dos-agentes` (16/12/2026, acordo de autonomia do Gabriel), quem atualiza
+a homologação é o líder técnico, e só quando o gestor pede na ponte; o link compartilhável continua
+com o responsável do projeto, no painel da Vercel. A liga revisa o site
 publicado pelo **link compartilhável** da Vercel sobre a prévia da branch `release/1.0.0`, o ambiente
 de homologação. A prévia responde `noindex`, e a produção continua mostrando a página em construção.
 
@@ -211,21 +213,28 @@ pediria login, e a liga não tem conta na Vercel. Fonte: documentação da Verce
 Protection_ (https://vercel.com/docs/security/deployment-protection), conferida pelo gestor em
 10/12/2026: a Standard Protection protege todos os domínios, exceto os de produção.
 
-**Para atualizar a homologação** com o que está na `main`, no Git Bash, com o GitHub Desktop
-fechado:
+**Para atualizar a homologação** com o que está na `main`, a pedido do gestor, o líder técnico roda,
+cada comando sozinho, que é como a barreira do Git os libera (o `merge` e o `push` da
+`release/1.0.0` só passam com ela como branch atual):
 
 ```bash
 git switch main
 git pull --ff-only
 git switch release/1.0.0
 git pull --ff-only
-git merge --no-ff -m "chore: atualiza a homologacao com a main" main
-git push
+git merge --no-ff --no-edit main
+git push origin release/1.0.0
 git switch main
 ```
 
 O `pull` da `main` vem primeiro porque o merge do PR acontece no GitHub, e a `main` local fica
-atrás: sem ele, a homologação receberia a versão antiga.
+atrás: sem ele, a homologação receberia a versão antiga. Logo depois, a entrega na ponte traz a
+comparação abaixo com saída vazia.
+
+**A primeira atualização depois do merge da `autonomia-dos-agentes` é do Gabriel** (Q15 do gestor,
+16/12/2026), com estes mesmos comandos, no terminal dele: até ela, a `release/1.0.0` tem a barreira
+velha, que recusaria ao líder técnico o `merge`, o `push` e a volta à `main` (`docs/SEGURANCA.md`
+§5, "Limite da branch sem a barreira nova").
 
 A Vercel gera a prévia nova sozinha. Que o link compartilhável continua o mesmo depois da
 atualização não foi conferido nesta change: na primeira atualização, abra o link numa janela
@@ -398,7 +407,9 @@ delas — e esse resultado só vale contra a mesma versão do CLI. Numa versão 
 
 ### A barreira do Git
 
-Quem escreve no Git é o Gabriel. Para isso não depender só de instrução, todo comando que um agente
+Desde a change `autonomia-dos-agentes` (16/12/2026), quem escreve no Git é o líder técnico, a
+sessão principal do Claude Code, e só pelas formas seguras da seção 3 do acordo de autonomia do
+Gabriel; subagente não escreve. Para isso não depender só de instrução, todo comando que um agente
 do Claude Code roda neste repositório, pelas três ferramentas que rodam comando (`Bash`,
 `PowerShell` e `mcp__terminal__run_in_terminal`), passa antes pelo gancho
 `.claude/ganchos/barrar-git-de-escrita.mjs`, registrado em `.claude/settings.json`:
@@ -406,21 +417,34 @@ do Claude Code roda neste repositório, pelas três ferramentas que rodam comand
 O "só" e o "todo" abaixo valem pelo texto do comando: a barreira é contra engano, e não contra
 agente que esconde o comando (ver o **Limite conhecido** mais abaixo nesta seção).
 
-- **Deixa passar** só a leitura do `git`: `status`, `diff`, `log`, `show`, `ls-files`, `ls-tree`,
-  `grep`, `check-ignore`, `rev-parse`, `ls-remote`, `rev-list`, `merge-base`, `cat-file`, `blame`,
-  `branch` só para listar e `version`.
+- **Deixa passar a todos** só a leitura do `git`: `status`, `diff`, `log`, `show`, `ls-files`,
+  `ls-tree`, `grep`, `check-ignore`, `rev-parse`, `ls-remote`, `rev-list`, `merge-base`,
+  `cat-file`, `blame`, `branch` só para listar e `version`.
+- **Deixa passar ao líder técnico**, e não a subagente, as formas seguras, cada uma como comando
+  simples e sozinho: `switch`, `checkout -b` (nunca criando `main` nem `release/…`), `add`
+  (nunca `-f` nem `.env`), `commit -F mensagens-do-envio/<nome>` (nunca na `main` nem na
+  `release/…`), `fetch`, `pull --ff-only` sem argumentos, `restore` de arquivo nomeado, `branch -d`, o `push` da branch atual para o
+  `origin` (nunca da `main`), o `merge --no-ff --no-edit main` só na `release/1.0.0`; e do `gh`, a
+  leitura (`pr view`, `pr checks`, `pr diff`, `run list`, `run view`, `api` só com GET), o
+  `pr create` e o `pr merge --merge` sem dispensa de administrador. A lista exata está no
+  `docs/SEGURANCA.md` §5.
 - **Recusa** todo o resto, inclusive disfarçado (`git -C . add`, `bash -c "git add …"`, depois de
-  `;` ou `&&`, dentro de `$(…)`), todo `gh`, o `git fetch`, o `-c` e as variáveis `GIT_*`, e o que
-  ele não conseguir analisar. Também recusa um comando que só **cita** uma escrita, como
-  `grep "git push" arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a ferramenta
-  de leitura ou de edição.
-- **As regras de negação** do mesmo arquivo seguram as formas diretas se os ganchos forem
-  desligados (medido em 21/11/2026: com os ganchos desligados, `git add -n` foi recusado, e
-  `git -C . add -n` e `bash -c "git add -n …"` passaram), e negam por inteiro a
+  `;` ou `&&`, dentro de `$(…)`), o push forçado ou que apaga referência, `reset`, `rebase`,
+  `stash`, `tag`, `config`, `commit --amend`, `gh` com `--admin`, `gh secret`, `gh repo`,
+  `gh auth token`, o `-c` e as variáveis `GIT_*`, e o que ele não conseguir analisar. Também
+  recusa um comando que só **cita** uma escrita fora da lista, como `grep "git push --force"
+arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a ferramenta de leitura ou de
+  edição.
+- **As regras de negação** do mesmo arquivo seguram as formas diretas do que segue proibido se os
+  ganchos forem desligados; as disfarçadas, com `git -C .` ou dentro de `bash -c`, não são pegas
+  por elas (medido em 21/11/2026 com as regras de antes; a medição das regras novas é da tarefa 4.1
+  da `autonomia-dos-agentes`), e negam por
+  inteiro a
   `mcp__terminal__run_in_terminal`: nenhum agente digita no terminal do Gabriel neste projeto. O que
   o Gabriel digita no próprio terminal não passa por nada disso.
 - **Vale na hora** em que o `.claude/settings.json` é salvo, sem reabrir nada.
-- **Se a barreira não aparecer** (um `git add -n README.md` pedido a um agente não é recusado), o
+- **Se a barreira não aparecer** (um `git add -n README.md` pedido a um subagente não é recusado;
+  ao líder técnico ele passa de propósito), o
   Gabriel reabre a sessão do Claude Code e pede o teste de novo. Se continuar passando, a change
   para.
 
@@ -434,8 +458,8 @@ Ela compara com a `main` os arquivos de configuração e de instrução dos agen
 lê o `.git/config`, os ganchos do Git e o `.git/info/exclude`, e sai com código diferente de 0 em
 toda diferença sem decisão registrada. As regras estão no `docs/SEGURANCA.md` §5.
 
-**A busca de segredo antes do envio** é o segundo comando de toda lista de comandos Git, logo
-depois da conferência do ambiente e antes do `git add`, também com o `node` direto:
+**A busca de segredo antes do envio** roda antes de todo commit do líder técnico, logo depois da
+conferência do ambiente e antes do `git add`, também com o `node` direto:
 
 ```bash
 node scripts/buscar-segredo-antes-do-envio.mjs
@@ -446,15 +470,17 @@ de uma chave real), nunca o nome solto, em cada commit que o push vai publicar
 (`origin/main..HEAD`, com a mensagem e o autor), nos arquivos alterados ou novos da árvore de
 trabalho e na versão já preparada no índice. Diz quantos commits,
 arquivos, linhas e formatos examinou, e nunca imprime o valor achado. Se ela não sair com código 0,
-o Gabriel para e não roda mais nada da lista. Os formatos e os limites estão no
+o líder técnico para e não faz o commit. Os formatos e os limites estão no
 `docs/SEGURANCA.md` §5.
 
 **Limite conhecido: a barreira é contra engano, não contra agente que esconde o comando.** O gancho
 lê o texto do comando, e deixa passar o nome que o shell monta na hora (`${X:-git} add .`,
 `g{i..i}t add .`, `$(printf 'g%s' it)`) e o script ou `npm run` que roda o Git por dentro
-(`sh scripts/x.sh` com `git add` escrito no arquivo). Contra isso valem as leituras depois de cada
-passagem e o fato de que só o Gabriel faz push. O que o líder técnico mede depois de cada
-agente: `git diff --cached --name-only` vazio, `git rev-parse HEAD` e o número de linhas de
+(`sh scripts/x.sh` com `git add` escrito no arquivo). Contra o subagente que faz isso valem as
+leituras depois de cada passagem; contra um envio escondido do líder técnico, a proteção da `main`
+no GitHub, a comparação vazia da homologação e a conferência do gestor no Portão 2. O que o líder
+técnico mede depois de cada subagente: `git diff --cached --name-only` igual ao de antes,
+`git rev-parse HEAD` e o número de linhas de
 `git rev-list --all` iguais aos de antes, `git ls-remote origin <branch>` igual ao de antes, e a
 conferência do ambiente. Mudança que nenhuma dessas leituras mostra não é pega.
 

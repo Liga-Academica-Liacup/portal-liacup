@@ -89,8 +89,10 @@ export const LINHAS_DA_MENSAGEM = 12
  * (semControle); o uso está em naoVerificado. A spec pede a mensagem "literal", e o D3
  * do design.md só limita a 12 linhas. Se o Gabriel mandar tirar, sai junto o caso "uma
  * linha muito longa da ferramenta sai cortada em 300 caracteres" de
- * tests/barreiras/tipos-do-banco.test.mjs. A retirada dos controles não tem caso
- * próprio ali; o semControle das linhas da comparação (primeirasDoLado) não é disto.
+ * tests/barreiras/tipos-do-banco.test.mjs, e o caso "os caracteres de controle saem da
+ * mensagem da ferramenta, e a tabulação fica", que entrou em 16/12/2026 (change
+ * autonomia-dos-agentes); o semControle das linhas da comparação (primeirasDoLado) não é
+ * disto.
  */
 export const LARGURA_DA_MENSAGEM = 300
 export const LINHAS_MOSTRADAS_POR_LADO = 5

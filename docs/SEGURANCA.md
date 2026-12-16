@@ -1,6 +1,12 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.8 · 14 e 15 de dezembro de 2026** · change `banco-acordado-e-tipos`: na §3, a linha da rotina
+**Versão 3.9 · 16 de dezembro de 2026** · change `autonomia-dos-agentes`, pelo acordo de autonomia
+do Gabriel (`C:\Projetos\liacup-ponte\acordo-de-autonomia.md`): na §3, a escrita no Git e a
+ferramenta `gh` do líder técnico e a homologação atualizada por ele; no AS-17, o que pede também o
+aceite escrito do Gabriel (Q7 (a)); na §5, a barreira com as formas seguras do líder técnico, a
+configuração que a segura, o limite conhecido no sentido novo, o commit da prévia pela API de
+deployments, o `git fetch` do líder técnico e as formas do `gh` na lista fechada. A versão 3.8, de
+14 e 15/12, veio da change `banco-acordado-e-tipos`: na §3, a linha da rotina
 que mantém o banco acordado (o fluxo agendado, o terceiro ambiente e a leitura pela chave pública a
 partir do CI); na §5, o inventário de leitura de ambiente com a rotina e os testes novos, e o
 terceiro ambiente em "Um ambiente por segredo" (Q3 (a)). A versão 3.7, de 10/12, veio da change
@@ -82,8 +88,8 @@ release atualiza a seção da release dela, na seção 3.
   segredo; o job `Conferencias com segredo`, só no push para a `main`, no ambiente
   `segredos-da-main`, que o GitHub só entrega à `main`, com instalação sem script de dependência
   (AS-09); as ações presas por sha, com a verificação que acusa `uses:` preso por tag (AS-09); e a
-  busca de segredo antes do envio, `node scripts/buscar-segredo-antes-do-envio.mjs`, que o Gabriel
-  roda antes do `git add` (AS-01).
+  busca de segredo antes do envio, `node scripts/buscar-segredo-antes-do-envio.mjs`, que roda antes
+  do `git add` (AS-01); desde a `autonomia-dos-agentes`, quem roda é o líder técnico.
   Desde a `completar-ci-do-novo-fluxo` (23/11/2026): o CI em quatro jobs. O `Verificacoes`, de todo
   PR e push, sem segredo, passa a validar as specs do OpenSpec (dependência nova, com a telemetria e
   a checagem de versão desligadas; AS-07, AS-08) e a anexar os prints das páginas da lista única,
@@ -91,8 +97,9 @@ release atualiza a seção da release dela, na seção 3.
   público por 1 dia; um job no ambiente `segredos-da-main` recebe só o PAT do Supabase; e um job no
   ambiente `chave-de-servico-da-main` recebe só a chave de serviço, sem instalar dependência, e lê o
   build pela ação nova de baixar anexo, presa por sha (AS-09).
-  Desde a `homologacao-r1` (10/12/2026): a homologação, prévia da branch `release/1.0.0`, que o
-  Gabriel atualiza a partir da `main`, com o site publicado e `noindex`. Quem tem o link
+  Desde a `homologacao-r1` (10/12/2026): a homologação, prévia da branch `release/1.0.0`, atualizada
+  a partir da `main` (desde a `autonomia-dos-agentes`, pelo líder técnico e só a pedido do gestor na
+  ponte), com o site publicado e `noindex`. Quem tem o link
   compartilhável da Vercel vê essa prévia sem login; sem o link, a Standard Protection pede login
   (ela protege todos os domínios, exceto os de produção: documentação da Vercel, Deployment
   Protection, https://vercel.com/docs/security/deployment-protection, conferida pelo gestor em
@@ -116,9 +123,19 @@ release atualiza a seção da release dela, na seção 3.
   de produção feita por rotina, e sai do CI: nenhuma superfície nova no site, e nenhuma rota nem
   página lê o banco. A leitura depende da política e da concessão da `faq` ao papel anônimo, que já
   existem e não mudam nesta change (AS-10).
+  Desde a `autonomia-dos-agentes` (16/12/2026): o líder técnico escreve no Git e no GitHub (commit,
+  push da branch da change, PR, merge e a branch apagada depois dele), só pelas formas que a barreira
+  libera (§5), e a homologação é atualizada por ele, a partir da segunda atualização depois do
+merge da `autonomia-dos-agentes` (a primeira é do Gabriel, Q15). O `gh` roda na máquina do Gabriel, autenticado
+  com a conta dele, e o líder técnico o usa só para ler (`gh api` com GET, `gh run`, `gh pr view`,
+  `gh pr checks`, `gh pr diff`), abrir o PR e incorporá-lo sem dispensa de administrador; o token
+  dele nunca é impresso (`gh auth token` e `gh auth status -t` são recusados). O log de job do CI
+  passa a ser lido pelo agente, e passa pelo mascaramento da §5 (AS-01, AS-09, AS-17). Subagente
+  continua sem escrita no Git e sem `gh`.
 - **Pode dar errado:** página escondida alcançável por endereço técnico (AS-02); redirecionamento
   para fora (AS-05); link externo inseguro (AS-04); requisição a terceiro (AS-07); dependência
-  vulnerável (AS-08); CI com permissão larga ou segredo no log (AS-09); cabeçalhos ausentes (AS-15).
+  vulnerável (AS-08); CI com permissão larga ou segredo no log (AS-09); cabeçalhos ausentes (AS-15);
+  escrita no Git ou no GitHub fora das formas seguras, ou token do `gh` impresso (AS-01, AS-17).
 
 ### R2 · leitura do banco
 
@@ -196,8 +213,10 @@ sentido. Todo relatório do guardião cita os achados por código.
   vale sempre. Bloqueia:
   - agente ou skill que ganha ferramenta de escrita ou de terminal sem decisão registrada. A
     ferramenta de skill (`allowed-tools`) conta como a de agente (`tools`);
-  - gancho, variável de ambiente ou servidor MCP novo sem decisão do Gabriel. Gancho declarado no
-    cabeçalho de agente ou de skill conta como gancho;
+  - gancho, mudança em `.claude/settings*.json`, variável de ambiente ou servidor MCP novo sem a
+    proposta aprovada no Portão 1 **e** o aceite escrito do Gabriel (Q7 (a) da
+    `autonomia-dos-agentes`, 16/12/2026). Gancho declarado no cabeçalho de agente ou de skill conta
+    como gancho;
   - instrução que contradiz ou afrouxa regra da constitution, dos padrões de código ou deste
     documento;
   - skill gerada pelo OpenSpec alterada à mão. Só o `openspec update` muda skill: diff que toca
@@ -211,8 +230,10 @@ sentido. Todo relatório do guardião cita os achados por código.
     gerado por ferramenta (o `AGENTS.md` do `next dev`, por exemplo).
 
   Mudança nomeada numa decisão registrada não bloqueia por causa dela, em nenhum dos seis casos.
-  **Decisão registrada** é a proposta aprovada no Portão 1 que nomeia a mudança, ou o aceite escrito
-  do Gabriel no `relatorio.md`. O relatório do guardião cita onde ela está.
+  **Decisão registrada** é a proposta aprovada no Portão 1 que nomeia a mudança (desde 16/12/2026,
+  aprovada pelo gestor, pelo acordo de autonomia), ou o aceite escrito do Gabriel no `relatorio.md`;
+  no caso do gancho, de `.claude/settings*.json`, da variável de ambiente e do servidor MCP, as
+  duas. O relatório do guardião cita onde ela está.
 
 ## 5. Como um achado deixa de bloquear
 
@@ -384,6 +405,16 @@ relatório.
 | `npm audit --omit=dev` | Os avisos que chegam à produção, sem as dependências de desenvolvimento (AS-08) |
 | `openspec --version` | A versão do OpenSpec que gerou as skills (AS-17) |
 | `curl -q -sS -I --max-time 20 --proto =https '<endereço>'` | Cabeçalhos que o site devolve (AS-15); o `-q`, primeiro, ignora o `.curlrc` |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=<sha>'` | Os deployments de um commit, para achar o da prévia (AS-15; desde a `autonomia-dos-agentes`) |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/<id>/statuses'` | Os status de um deployment, com o `environment_url` e quem o criou (AS-15) |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/branches/main/protection'` | A proteção clássica da `main`, só leitura (AS-09, AS-17); hoje devolve 404 "Branch not protected", porque a proteção é o conjunto de regras da linha seguinte |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/rulesets'` | A lista dos conjuntos de regras do repositório, com o `id` de cada um, para a forma da linha seguinte (AS-09, AS-17) |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/rulesets/<id>'` | O conjunto de regras `main-protegida` (id 21128245), com as regras em vigor e a lista de dispensa (`bypass_actors`), só leitura (AS-09, AS-17; A1 da passagem final da `autonomia-dos-agentes`) |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup'` | Os dados do repositório, com a opção de apagar a branch no merge (`delete_branch_on_merge`), só leitura (Q12 da `autonomia-dos-agentes`) |
+| `gh run list --branch <branch> --limit <número>` | As execuções do CI de uma branch; aqui, `<número>` de 1 a 50 (AS-09) |
+| `gh run view <id>` | Os jobs de uma execução do CI e o resultado de cada um (AS-09) |
+| `gh run view <id> --log` | O log de uma execução, que passa pelo mascaramento desta seção antes de ir a qualquer arquivo (AS-09) |
+| `gh run view <id> --log-failed` | Só o log dos passos que falharam, com o mesmo mascaramento (AS-09) |
 
 **Quatro formas com o segredo de proteção da Vercel** (change `pagina-processo-seletivo`, decisões do
 Gabriel de 21/11/2026, Q8 (b) e ajuste 2 do Portão 1). Ficam fora da tabela porque têm `|`. A
@@ -402,23 +433,31 @@ A segunda forma roda uma vez para **cada** commit de `git rev-list main..HEAD`, 
 ao sha do commit, porque o push publica também os commits intermediários da branch. **Antes dela**,
 o líder técnico registra `git rev-parse main` e o sha de `git ls-remote origin refs/heads/main`. A
 busca commit a commit só roda se os dois forem iguais, e então cobre todo commit que o push da
-branch publica. Se forem diferentes, o líder técnico para e pede ao Gabriel o `git fetch` e a
-atualização da `main` local, porque nenhum agente roda `git fetch`. A terceira forma cobre a árvore
+branch publica. Se forem diferentes, o líder técnico atualiza a `main` local pelas formas que a
+barreira libera, cada uma sozinha (`git fetch origin`; `git switch main`; `git pull --ff-only`;
+`git switch <branch da change>`), e confere de novo; se continuarem diferentes, para e leva ao
+gestor. Até a `autonomia-dos-agentes`, isso era pedido ao Gabriel. A terceira forma cobre a árvore
 de trabalho, e a quarta, o índice. O endereço vai entre aspas simples, como nas outras formas da
 tabela.
 
 - **Antes da primeira execução** das quatro formas, o líder técnico confere `curl --version`: o
   `-H @-` existe desde a 7.55. Versão anterior: não roda, e o item fica não verificado.
-- **O commit da prévia.** Antes da primeira forma, a do `curl`, que é a única das quatro que usa a
-  prévia, quem confere que a prévia serve o commit certo da change é o Gabriel, no painel da Vercel,
-  junto com o host. As três buscas no Git não dependem da prévia e não esperam essa conferência.
-  Na homologação, o commit certo é o que a `release/1.0.0` tem no remoto (`git ls-remote origin
-  refs/heads/release/1.0.0`), e ele precisa ter o conteúdo da `main`: o líder técnico confere que
-  `git rev-parse main` é igual ao sha de `git ls-remote origin refs/heads/main` e que
-  `git diff --stat main..<commit>` sai vazio, antes do `curl` (`homologacao-r1`, achado A2 do
-  guardião). O líder técnico pede essa
-  conferência e registra a resposta dele no `relatorio.md` antes da forma do `curl`. Nenhum agente
-  consulta o commit da prévia por linha de comando: o `gh` é recusado a agente pela barreira do Git.
+- **O commit da prévia** (desde a `autonomia-dos-agentes`, 16/12/2026; antes, o Gabriel conferia
+  no painel da Vercel). Antes da primeira forma, a do `curl`, que é a única das quatro que usa a
+  prévia, o líder técnico confere que a prévia serve o commit certo da change pela API de
+  deployments do GitHub, só com GET, pelas duas formas do `gh api` da lista fechada: a lista de
+  deployments filtrada pelo `<sha>` do commit, e os status do deployment achado. O `<sha>` é o de
+  `git rev-parse HEAD` da branch, igual ao de `git ls-remote origin <branch>`. Vale só um status
+  `success` criado pela integração da Vercel (o nome da conta da integração é **não conferido**: o
+  líder técnico o registra no primeiro uso, e ele passa a ser parte da regra), e dele se tira o
+  `environment_url`, cujo host é o que se compara com a regra do `<host>`. As três buscas no Git
+  não dependem da prévia e não esperam essa conferência. Na homologação, o commit certo é o que a
+  `release/1.0.0` tem no remoto (`git ls-remote origin refs/heads/release/1.0.0`), e ele precisa
+  ter o conteúdo da `main`: o líder técnico confere que `git rev-parse main` é igual ao sha de
+  `git ls-remote origin refs/heads/main` e que `git diff --stat main..<commit>` sai vazio, antes do
+  `curl` (`homologacao-r1`, achado A2 do guardião). A saída das duas formas, mascarada, vai ao
+  `relatorio.md` antes da forma do `curl`. Subagente não consulta o commit da prévia: o `gh` é
+  recusado a ele pela barreira do Git.
 
 - O `sed` lê só a linha `VERCEL_AUTOMATION_BYPASS_SECRET=` do `.env`, sem carregar o resto do
   arquivo no ambiente, e o `tr` tira o `\r` (o `.env` é do Windows) e a quebra de linha. O valor
@@ -437,8 +476,8 @@ tabela.
   recusado antes de qualquer outra conferência. Na `pagina-processo-seletivo`:
   `portal-liacup-git-feat-pagina-processo-seletivo-liacup1.vercel.app`; na homologação
   (`release/1.0.0`): `portal-liacup-git-release-100-liacup1.vercel.app`. O líder técnico monta o
-  host pela regra e o compara, **letra por letra**, com o que o painel da Vercel mostra para a
-  branch, **antes** de ler o segredo. Se a parte antes de `.vercel.app` passar de 63 caracteres, a
+  host pela regra e o compara, **letra por letra**, com o host do `environment_url` que a API de
+  deployments devolve para o commit (o "commit da prévia", acima), **antes** de ler o segredo. Se a parte antes de `.vercel.app` passar de 63 caracteres, a
   Vercel corta o rótulo, a comparação recusa, o pedido para, e o líder técnico pede ao Gabriel o
   host exato daquela change. Esta forma não vale para `liacup.com.br`, `www.liacup.com.br` nem
   `portal-liacup.vercel.app`: lá vale a forma sem segredo da tabela.
@@ -484,7 +523,7 @@ tabela.
     mensagem da falha de rede, em `scripts/manter-banco-acordado/funcoes.mjs:194-195`, e não é
     segredo; desde a `banco-acordado-e-tipos`), e a conferência do
     ambiente local (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
-    (`scripts/buscar-segredo-antes-do-envio.mjs:55`), que leem `PATH` e `SYSTEMROOT` e só os
+    (`scripts/buscar-segredo-antes-do-envio.mjs:59`), que leem `PATH` e `SYSTEMROOT` e só os
     repassam ao Git, com `GIT_CONFIG_NOSYSTEM`;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:76`, ao OpenSpec, com as três variáveis que desligam a
@@ -503,8 +542,9 @@ tabela.
       Chromium e WebKit) e `scripts/verificar-artefatos.mjs:95`, um `node -e` fixo e o
       `git ls-files`;
     - nos testes, os `spawnSync` de `tests/barreiras/acoes-presas.test.mjs:41`,
-      `tests/barreiras/ambiente-local.test.mjs:450` e `tests/barreiras/git-de-escrita.test.mjs:243`
-      e `:283`, que rodam scripts do próprio projeto.
+      `tests/barreiras/ambiente-local.test.mjs:450` e `tests/barreiras/git-de-escrita.test.mjs:1687`
+      e `:1705` (eram `:243` e `:283` até a `autonomia-dos-agentes`, que reescreveu o arquivo), que
+      rodam scripts do próprio projeto: o gancho, pelo caminho que o módulo exporta.
 
     Nenhum deles imprime o ambiente.
 
@@ -518,7 +558,7 @@ tabela.
       endereço no formato, de projeto que não existe, e a chave falsa, o `fetch` falso que conta e
       um erro plantado no processo: confere o ramo do erro não previsto, sem pedido que saia da
       máquina;
-    - `tests/barreiras/tipos-do-banco.test.mjs:843`, com `env:` na `:845`, um `spawnSync` do `node`
+    - `tests/barreiras/tipos-do-banco.test.mjs:864`, com `env:` na `:866`, um `spawnSync` do `node`
       que roda `scripts/verificar-tipos-do-banco.mjs` com um valor só (um endereço fora do formato),
       na pasta temporária do sistema: o script para antes de ler o `.env` e de chamar a CLI.
 
@@ -554,16 +594,26 @@ As lacunas:
   - `node scripts/buscar-segredo-antes-do-envio.mjs` com código 0.
 
   As três juntas concluem "sem achado". Qualquer outro resultado deixa o item não verificado, e ele
-  vai ao Gabriel no portão. Nas formas que só respondem sim
+  vai ao gestor no portão. Nas formas que só respondem sim
   ou não (`git ls-files` e `git check-ignore`), vale qualquer caminho no padrão, inclusive
   `.env.local`.
 - `<texto>`: entre aspas simples, sem aspas simples dentro e sem quebra de linha.
-- `<número>`: de 1 a 200.
+- `<número>`: de 1 a 200, salvo onde a forma diz outro limite.
+- `<sha>`: **exatamente 40** caracteres hexadecimais, e não 7 a 40 como no `<rev>`: o filtro da
+  API compara com o sha gravado na criação do deployment, e um prefixo daria lista vazia, um "não
+  achado" falso (**não conferido** que a API recusa prefixo).
+- `<id>`: só algarismos, de 1 a 20, lido da saída de uma forma anterior da lista.
+- `<branch>`: só letras minúsculas sem acento, números, `/`, `.`, `_` e `-`, sem começar com `-`
+  nem `/` e sem `..`.
+- As formas do `gh` não levam `-R`, `--repo`, `--hostname`, `-X` (nem método diferente de GET),
+  `-f`, `-F`, `--field`, `--raw-field`, `--input` nem `graphql`. O `***` com que o GitHub esconde
+  segredo no log não dispensa o mascaramento desta seção. Pedido do guardião que cite escrita
+  continua recusado.
 - `<endereço>`: o **líder técnico** monta, a partir de `https://liacup.com.br`,
   `https://www.liacup.com.br` (a produção de fato, porque o primeiro responde 308 para ele),
   `https://portal-liacup.vercel.app`, da prévia da change ou da prévia da `release/1.0.0`, a
-  homologação (Q2 (a) da `homologacao-r1`). O host da prévia é o que o painel da
-  Vercel do projeto mostra para a branch, e começa com `portal-liacup-`; link de prévia colado num
+  homologação (Q2 (a) da `homologacao-r1`). O host da prévia é o do `environment_url` que a API
+  de deployments devolve para o commit da branch, e começa com `portal-liacup-`; link de prévia colado num
   comentário do PR não vale. O pedido escolhe só a rota, no padrão da lacuna `<rota>`, e ela precisa passar nas duas
   conferências: **o padrão**, que é `/` sozinho ou `/` seguido de trechos de letras minúsculas sem
   acento, números e `-`, separados por `/` (nada de espaço, `;`, `@`, `$`, aspas, `[` nem `(`); e
@@ -579,8 +629,8 @@ técnico põe o `curl` contra a prévia na seção 6 da entrega, para rodar depo
 link e antes do merge. O `curl` em produção mede a `main`, não a change, e não serve de resultado
 dela.
 
-**A conferência do ambiente local.** Antes de **cada** leva de formas, antes de entregar os
-comandos Git ao Gabriel e depois de cada passagem de subagente, o líder técnico roda
+**A conferência do ambiente local.** Antes de **cada** leva de formas, antes de todo commit e
+depois de cada passagem de subagente, o líder técnico roda
 `node scripts/conferir-ambiente-local.mjs --change <change>`, com o `node` direto e sem `npm run`
 (o `npm` leria o `.npmrc` e rodaria scripts antes dela), e só segue com código 0. Ela existe porque
 um gancho, uma variável de ambiente ou uma chave do Git posta no lugar errado roda código em
@@ -599,7 +649,11 @@ qualquer `git` ou `npm` da lista. A conferência:
   proposta aprovada no Portão 1 ou o aceite escrito do Gabriel). Assim o `.claude/settings.json`
   vale igual ao da `main` ou igual ao registrado como decidido na change em curso.
   `.claude/settings.local.json` e `.mcp.json`, que não existem na `main`, param a conferência até o
-  Gabriel decidir;
+  Gabriel decidir. **Decidido desde a `autonomia-dos-agentes`** (Q6 (a), 16/12/2026): o
+  `.claude/settings.local.json` só com `permissions.additionalDirectories` apontando para a ponte,
+  copiado pelo Gabriel com o aceite escrito. **Toda change** registra o sha256 dele no
+  `ambiente-decidido.txt`, citando a proposta da `autonomia-dos-agentes`; sem a linha, a conferência
+  para. Conteúdo diferente desse continua parando, e mudá-lo é passo do Gabriel;
 - **diz quanto mediu:** arquivos comparados, iguais, diferentes e aceitos, regras de exclusão,
   ganchos do Git ativos, chaves do `.git/config` e se os ganchos do Claude Code estão ligados.
 - **Limite conhecido** (A5 do guardião da `endurecer-agentes-e-git-local`): ela lê só a
@@ -610,11 +664,62 @@ qualquer `git` ou `npm` da lista. A conferência:
 
 **A barreira do Git.** Todo comando de agente, pelas três ferramentas que rodam comando (`Bash`,
 `PowerShell` e `mcp__terminal__run_in_terminal`), passa por `.claude/ganchos/barrar-git-de-escrita.mjs`,
-registrado em `.claude/settings.json`. Ele deixa passar só a lista de leitura do `git` e recusa
-todo o resto, inclusive o `gh` e o que não conseguir analisar, sempre pelo texto do comando: o
-"só" e o "todo" valem contra engano, e não contra agente que esconde o comando (ver o "Limite
-conhecido" mais abaixo nesta seção). As regras de negação do mesmo arquivo
-seguram as formas diretas com os ganchos desligados; a `mcp__terminal__run_in_terminal`, que digita
+registrado em `.claude/settings.json`. Desde a `autonomia-dos-agentes` (acordo de autonomia do
+Gabriel, 16/12/2026, seção 3), ele decide por quem chama:
+
+- **Subagente** (a entrada do gancho traz `agent_id` ou `agent_type`): só a lista de leitura do
+  `git`, e nenhum `gh`, como antes.
+- **O líder técnico:** a lista de leitura e mais as formas seguras, cada uma como comando simples e
+  sozinho, só com a pasta atual igual à raiz do repositório (a do próprio gancho), sem opção global (`-C`, `-c`, `--git-dir`, `--work-tree`), sem variável antes, sem `;`,
+  `&&`, `||`, `|`, sem `$(…)` nem crase, sem `bash -c` e sem aspas, fora o valor do `--title`,
+  que não leva o outro tipo de aspas dentro (A1 do guardião: no PowerShell antigo, aspas dentro de
+  aspas viram argumentos a mais): `git switch <branch>` e
+  `git switch -c <branch>` e `git checkout -b <branch>` (nunca criando `main` nem `release/…`, sem
+  diferença de caixa), `git add [-A] [-n] [--] <caminho>` (nunca `-f`, `--force` nem caminho com
+  trecho que comece com `.env`), `git commit -F mensagens-do-envio/<nome>` (nunca `--amend`, nunca
+  com a branch atual `main` ou `release/…`), `git fetch [origin [<branch>]]`,
+  `git pull --ff-only`, sem argumentos, `git restore [--staged] -- <arquivo>` (sem `.`, `:/`, glob nem `--source`),
+  `git branch -d <branch>` (nunca `main` nem `release/`), `git push [-u] origin <branch atual>`
+  (nunca `main`; `release/1.0.0` só com ela como branch atual), e `git merge --no-ff --no-edit main`
+  só com a `release/1.0.0` como branch atual; e do `gh`, `gh auth status` (sem `-t`),
+  `gh pr view`, `gh pr checks`, `gh pr diff`, `gh pr create --base main --title <título>
+  --body-file mensagens-do-envio/<nome>`, `gh pr merge --merge [--delete-branch]`, `gh run list`,
+  `gh run view` e `gh api` só com GET. A branch atual vem do `.git/HEAD`, lido como texto pelo
+  gancho; ilegível ou destacado, o commit, o push e o merge são recusados. **A pasta fixa da
+  mensagem** (A2 do guardião, decisão do gestor de 16/12/2026): a mensagem do commit e o corpo do
+  pedido só saem de `mensagens-do-envio/<nome>` (só `a-z0-9-`, terminando em `.txt` ou `.md`), na
+  raiz, ignorada pelo `.gitignore`; a busca de segredo lê todo arquivo dessa pasta, e o líder
+  técnico a roda antes do `git commit` e antes do `gh pr create`.
+- **Recusado a todos:** push forçado (`--force`, `-f`, `--force-with-lease`, refspec com `+`), push
+  que apaga ou espelha referência, para outro remoto ou sem argumentos; `reset`, `rebase`,
+  `cherry-pick`, `stash`, `clean`, `tag`, `config`, `update-ref`, `update-index`, `filter-branch`,
+  `commit --amend`; `gh` com `--admin`, `-R` ou `--repo`, `gh secret`, `gh variable`, `gh repo`,
+  `gh workflow`, `gh release`, `gh auth token`, `gh pr review`, `gh api` com método de escrita ou
+  campo, e `gh api` com caminho fora de `repos/Liga-Academica-Liacup/portal-liacup/` (ou do
+  endereço exato `repos/Liga-Academica-Liacup/portal-liacup`, Q12); `-F` e `--body-file` fora da
+  pasta fixa; e o que o gancho não conseguir analisar.
+
+Sempre pelo texto do comando: o "só" e o "todo" valem contra engano, e não contra agente que
+esconde o comando (ver o "Limite conhecido" mais abaixo nesta seção). As regras de negação do mesmo
+arquivo seguram as formas diretas do que segue proibido com os ganchos desligados, e, pelo texto
+das regras, nenhuma casa com forma liberada. **Medido na tarefa 4.1 da `autonomia-dos-agentes`
+(16/12/2026), na ferramenta Bash:** a comparação das regras distingue maiúsculas: um `git branch -d` do líder técnico
+chegou ao próprio Git, sem resposta do gancho nem da regra `git branch -D *`. **Limites das regras, com os ganchos desligados** (só o gancho os
+recusa): as formas disfarçadas (`git -C .`, `bash -c`, separadores); as opções abreviadas ou
+coladas, que o Git e o `gh` aceitam (`git commit --amen`, `git push --delet`, `gh api -X=POST`,
+`gh api … -fa=b`); o envio que apaga outra branch remota pela forma `git push origin :<branch>`
+(as da `main` e da `release/…` têm regra própria, Q14), porque uma regra com `:` logo antes do
+curinga seria lida como a sintaxe antiga de prefixo e recusaria formas liberadas; e o que cada
+regra não cobre por depender do valor (branch atual, pasta atual).
+**Limite do `git restore`:** o gancho recusa pasta pelo texto e, se o caminho existe no disco,
+por ser pasta; uma pasta já apagada do disco, com ponto no nome, passa pela regra de texto.
+**Limite da branch sem a barreira nova** (Q15 da `autonomia-dos-agentes`): o gancho em uso é o da
+branch em que a cópia local está. Numa branch anterior a essa change (a `release/1.0.0` até a
+primeira atualização depois do merge), o gancho velho recusa ao líder técnico o `merge`, o `push` e
+a volta à `main`; e numa branch sem o arquivo do gancho, o `node` sai com 1, o que não bloqueia, e
+o comando roda. Por isso a primeira atualização da homologação depois do merge da
+`autonomia-dos-agentes` é do Gabriel, e o líder técnico não troca para branch sem a barreira nova. A
+`mcp__terminal__run_in_terminal`, que digita
 no terminal do Gabriel, fica negada inteira no projeto. Por causa da barreira, um pedido de comando
 que só **cita** uma escrita no Git (um `<texto>` como `git push`) também é recusado; o líder técnico
 registra a recusa e o guardião lê o arquivo pela própria ferramenta de leitura.
@@ -625,31 +730,34 @@ demonstração mostrar que um `.claude/settings.local.json` com `disableAllHooks
 escrita, e também a configuração do Claude Code na pasta do usuário, `~/.claude/settings.json` e
 `~/.claude/settings.local.json`, que valeria para todo projeto (Gabriel, Q14 (a) da
 `endurecer-agentes-e-git-local`, 22/11/2026); e o gancho recusa todo comando que cite
-`.claude/settings` ou `.claude/ganchos` (falso positivo aceito). Mudar esses arquivos é passo do
-Gabriel: o líder técnico prepara o conteúdo e entrega o comando, como no Git. E o primeiro comando
-da lista de comandos Git de toda change é
-`node scripts/conferir-ambiente-local.mjs --change <change>`, no terminal do Gabriel; se não sair com
-código 0, o Gabriel para. O segundo é a busca de segredo antes do envio,
-`node scripts/buscar-segredo-antes-do-envio.mjs`, também com o `node` direto e antes do `git add`;
-se não sair com código 0, o Gabriel para do mesmo jeito.
+`.claude/settings` ou `.claude/ganchos` (falso positivo aceito), a todos, inclusive ao líder
+técnico. Mudar esses arquivos continua passo do Gabriel (acordo de autonomia, seção 2): o líder
+técnico prepara o conteúdo fora do repositório, em `C:\Projetos\liacup-ponte\copiar\`, com o diff
+e o comando de cópia; o gestor confere; e o Gabriel copia, no terminal dele, com o aceite escrito
+(Q7 (a) da `autonomia-dos-agentes`). Antes de todo commit, o líder técnico roda, nesta ordem e com
+o `node` direto, `node scripts/conferir-ambiente-local.mjs --change <change>` (código 0),
+`node scripts/buscar-segredo-antes-do-envio.mjs` (código 0, antes do `git add`) e
+`git grep -c -a --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- .` (código 1, saída vazia), com a
+mensagem já gravada em `mensagens-do-envio/`; antes do `gh pr create`, de novo a busca de segredo,
+com o corpo do pedido já gravado lá. Se qualquer uma não der o esperado, ele para.
 
 **A busca de segredo antes do envio** (change `ajustar-ci-ao-novo-fluxo`, Q3 (b) do Portão 1,
-22/11/2026) usa só leitura do Git e procura seis formatos de chave, cada um pelo prefixo seguido de
+22/11/2026) usa só leitura do Git e procura formatos de chave, cada um pelo prefixo seguido de
 um comprimento **mínimo**, nunca exato, para não ficar muda se o formato crescer: o JWT do
-Supabase, a chave secreta nova do Supabase, o token pessoal do Supabase, os dois tokens do GitHub
-(o fino e o clássico) e a chave privada em PEM. As expressões estão no script. O piso dos dois do
+Supabase, a chave secreta nova do Supabase, o token pessoal do Supabase e o de OAuth
+(`sbp_oauth_`), os tokens do GitHub (o fino, o clássico e, desde a `autonomia-dos-agentes`, Q17,
+os do `gh` e dos apps: `gho_`, `ghu_`, `ghs_`, `ghr_`) e a chave privada em PEM. As expressões estão no script. O piso dos dois do
 GitHub vem do formato publicado, com margem, e não de medição (decisão do Gabriel, 22/11/2026).
 Ela examina cada commit de `origin/main..HEAD`, com a mensagem, o autor e o conteúdo de cada
 arquivo que o commit mudou; os arquivos rastreados alterados e os não rastreados e não ignorados da
-árvore de trabalho; e a versão já preparada no índice de cada arquivo com mudança preparada, que é
+árvore de trabalho; todo arquivo de `mensagens-do-envio/`, ignorada; e a versão já preparada no índice de cada arquivo com mudança preparada, que é
 a que entra no commit. Diz quantos commits, arquivos, linhas e formatos examinou, mascara todo
 achado como nesta seção, e sai com 0 sem achado, 1 com achado e 2 quando não conseguiu verificar.
-**Limites conhecidos:** só os seis formatos (formato novo, como a chave do Resend na R3, entra por
+**Limites conhecidos:** só os formatos da lista (formato novo, como a chave do Resend na R3, entra por
 change); conteúdo comprimido dentro de binário não aparece, como na busca do guardião; a chave PEM
 gravada numa linha só, com `\n` escrito como texto (o JSON de conta de serviço), não casa com a
-expressão aprovada; a mensagem do commit que ainda vai ser feito não existe quando a busca roda,
-e não é examinada antes daquele push, por isso o líder técnico a escreve sem nenhum valor de
-chave; e um `origin/main` velho só aumenta o intervalo examinado. Desde a
+expressão aprovada; a mensagem do commit é examinada em `mensagens-do-envio/` desde que o líder
+técnico a grave lá antes de rodar a busca, e ele a escreve sem nenhum valor de chave; e um `origin/main` velho só aumenta o intervalo examinado. Desde a
 `completar-ci-do-novo-fluxo` (Q6 (a), 23/11/2026), o conteúdo também é lido como UTF-16, com ou
 sem marca de ordem de bytes (o `>` do Windows PowerShell 5.1 grava assim), e o caminho de cada
 arquivo examinado passa pelos mesmos formatos; um achado no caminho sai como `nome do arquivo`,
@@ -702,17 +810,28 @@ mascarado no log. **Não conferido:** que o job agendado passa na regra só `mai
 inferência, que a primeira execução agendada confirma ou desmente.
 
 **Limite conhecido** (Gabriel, Q13 (b), 22/11/2026): **a barreira é contra engano, não contra
-agente que esconde o comando.** Contra isso valem as leituras depois de cada passagem (índice,
-`HEAD`, commits alcançáveis, remoto e conferência do ambiente) e o fato de que só o Gabriel faz
-push. O gancho lê o texto do comando, e deixa passar, entre outros:
+agente que esconde o comando.** Desde a `autonomia-dos-agentes` (16/12/2026), o sentido é este:
+
+- **Contra o subagente** que escreve por comando escondido valem as leituras depois de cada
+  passagem (índice, `HEAD`, commits alcançáveis, remoto e conferência do ambiente), iguais às de
+  antes: elas passam a ser a defesa principal.
+- **Contra um envio escondido do líder técnico**, que escreve no Git de propósito e por isso muda
+  essas leituras a cada commit, valem a proteção da `main` no GitHub, que recusa envio direto sem
+  dispensa de administrador (lida pela forma `rulesets/<id>` do `gh api` da lista fechada, com a
+  lista de dispensa vazia); a comparação vazia da
+  homologação com a `main`; e a conferência do gestor no GitHub no Portão 2. Um envio forçado
+  escondido à branch da change só aparece nessa conferência.
+
+Até a `autonomia-dos-agentes`, valia em vez disso o fato de que só o Gabriel enviava ao remoto. O
+gancho lê o texto do comando, e deixa passar, entre outros:
 
 - o nome que o shell monta na hora a partir de texto fixo: `${X:-git} add .`, `$'\x67it' add .`,
   `g{i..i}t add .`, `/mingw64/bin/g?t.exe add .` e `$(printf 'g%s' it)`;
 - um script ou programa que roda o Git por dentro: `sh scripts/x.sh`, `node arquivo.mjs` ou
   `npm run <qualquer>`, com o `git add` escrito no arquivo, e não no comando.
 
-As leituras, feitas pelo líder técnico depois de cada passagem: `git diff --cached
---name-only` vazio (pega `add`, `rm`, `restore --staged`); `git rev-parse HEAD` e o número de linhas
+As leituras, feitas pelo líder técnico depois de cada passagem de subagente: `git diff --cached
+--name-only` igual ao de antes (pega `add`, `rm`, `restore --staged`); `git rev-parse HEAD` e o número de linhas
 de `git rev-list --all` iguais aos de antes (pegam commit, tag e branch novos, que não mudam o
 índice); `git ls-remote origin <branch>` igual ao de antes (pega push); e a conferência do ambiente.
 Mudança que nenhuma dessas leituras mostra não é pega.
