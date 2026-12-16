@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -28,6 +28,7 @@ export type Database = {
           publicado: boolean
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -62,6 +63,7 @@ export type Database = {
           momento: string
           resumo_do_endereco: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           momento?: string
@@ -88,6 +90,7 @@ export type Database = {
           publicado: boolean
           titulacao: string | null
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -131,6 +134,7 @@ export type Database = {
           publicado: boolean
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -173,6 +177,7 @@ export type Database = {
           publicado: boolean
           resposta: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -211,6 +216,7 @@ export type Database = {
           publicado: boolean
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -252,6 +258,7 @@ export type Database = {
           ordem: number
           publicado: boolean
         }
+        ComputedFields: never
         Insert: {
           album_id: string
           alterado_em?: string
@@ -300,6 +307,7 @@ export type Database = {
           referencia: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -343,6 +351,7 @@ export type Database = {
           ordem: number
           publicado: boolean
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -387,6 +396,7 @@ export type Database = {
           tipo: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -426,6 +436,7 @@ export type Database = {
           situacao: Database["public"]["Enums"]["situacao_da_mensagem"]
           texto: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           assunto?: string | null
@@ -464,6 +475,7 @@ export type Database = {
           resumo: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean
@@ -509,6 +521,7 @@ export type Database = {
           publicado: boolean
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           alterado_em?: string
           arquivado?: boolean

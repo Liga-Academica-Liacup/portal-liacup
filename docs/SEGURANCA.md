@@ -1,6 +1,10 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.7 · 10 de dezembro de 2026** · change `homologacao-r1`: na §3, a linha da homologação
+**Versão 3.8 · 14 e 15 de dezembro de 2026** · change `banco-acordado-e-tipos`: na §3, a linha da rotina
+que mantém o banco acordado (o fluxo agendado, o terceiro ambiente e a leitura pela chave pública a
+partir do CI); na §5, o inventário de leitura de ambiente com a rotina e os testes novos, e o
+terceiro ambiente em "Um ambiente por segredo" (Q3 (a)). A versão 3.7, de 10/12, veio da change
+`homologacao-r1`: na §3, a linha da homologação
 (a prévia da `release/1.0.0` pelo link compartilhável, o P23 nas seis rotas e o WebKit no CI); na
 §5, a regra do `<host>` e o `<endereço>` valendo também para a homologação, com os caracteres fora
 de `[a-z0-9-]` tirados como a Vercel faz (Q2 (a)); na §7, os binários fora do repositório, com o
@@ -100,6 +104,18 @@ release atualiza a seção da release dela, na seção 3.
   revisão da liga, no README, é obrigatória (A2 do guardião). O P23 nas seis rotas da homologação, com a forma do `curl` com o segredo emendada na
   §5 (AS-15). O WebKit do Playwright instalado no job `Verificacoes`, ao lado do Chromium, pelo
   mesmo passo e sem segredo (AS-09), com a origem na §7.
+  Desde a `banco-acordado-e-tipos` (14/12/2026): um segundo fluxo do GitHub Actions, o
+  `Banco acordado`, separado do CI, que roda todo dia por agenda e pelo botão de execução manual,
+  nunca em alteração proposta nem em push, com `permissions: contents: read`, checkout sem guardar
+  a credencial e as mesmas duas ações do CI, presas pelo mesmo sha (AS-09). O job dele entra num
+  terceiro ambiente, `chave-publica-da-main`, com a regra só `main`, que guarda só a chave pública
+  do Supabase de produção; não instala dependência, e roda um script sem dependência, que só faz
+  `GET` ao endereço `https://<identificador>.supabase.co`, sem seguir redirecionamento, pedindo só
+  a coluna `id` de no máximo uma linha da `faq`, sem coluna de autoria, de nome nem de contato, e
+  não imprime a chave nem o corpo da resposta (AS-01, AS-06, AS-16). É a primeira leitura do banco
+  de produção feita por rotina, e sai do CI: nenhuma superfície nova no site, e nenhuma rota nem
+  página lê o banco. A leitura depende da política e da concessão da `faq` ao papel anônimo, que já
+  existem e não mudam nesta change (AS-10).
 - **Pode dar errado:** página escondida alcançável por endereço técnico (AS-02); redirecionamento
   para fora (AS-05); link externo inseguro (AS-04); requisição a terceiro (AS-07); dependência
   vulnerável (AS-08); CI com permissão larga ou segredo no log (AS-09); cabeçalhos ausentes (AS-15).
@@ -460,15 +476,22 @@ tabela.
     percorre o ambiente só para salvá-lo e restaurá-lo, sem imprimir;
   - **leitura por nome fixo:** `scripts/purgar-dado-pessoal.mjs:36`, com o nome que o chamador passa
     sempre como constante, `scripts/verificar-chave-de-servico.mjs:45`,
-    `scripts/verificar-tipos-do-banco.mjs:56`, e a conferência do ambiente local
-    (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
+    `scripts/verificar-tipos-do-banco.mjs:36` (era `:56` até a `banco-acordado-e-tipos`, que
+    passou as funções para `scripts/verificar-tipos-do-banco/funcoes.mjs`, sem ambiente, disco,
+    rede nem processo), a rotina que mantém o banco acordado
+    (`scripts/manter-banco-acordado.mjs:59` e `:60`, o endereço e a chave pública, que só vão ao
+    pedido de leitura; a chave nunca é impressa, e o endereço do banco, o host, pode sair na
+    mensagem da falha de rede, em `scripts/manter-banco-acordado/funcoes.mjs:194-195`, e não é
+    segredo; desde a `banco-acordado-e-tipos`), e a conferência do
+    ambiente local (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
     (`scripts/buscar-segredo-antes-do-envio.mjs:55`), que leem `PATH` e `SYSTEMROOT` e só os
     repassam ao Git, com `GIT_CONFIG_NOSYSTEM`;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:76`, ao OpenSpec, com as três variáveis que desligam a
     telemetria e a checagem de versão por cima, sem imprimi-lo;
   - **processo filho sem `env:` explícito, que herda o ambiente inteiro de quem roda:**
-    - `scripts/verificar-tipos-do-banco.mjs:88`, a CLI do Supabase por `npx`, com `shell: true`. É
+    - `scripts/verificar-tipos-do-banco.mjs:61`, a CLI do Supabase por `npx`, com `shell: true`
+      (era `:88`; mesmos argumentos e opções desde a `banco-acordado-e-tipos`). É
       o único com segredo no ambiente: no CI, o `SUPABASE_ACCESS_TOKEN`, que a CLI precisa ler, e
       nenhum outro segredo, porque o job dos tipos só recebe esse (Q1 (c));
     - `scripts/verificar-rls.mjs:118`, a CLI do Supabase por `npx`, com `shell: true`, que não roda
@@ -485,8 +508,22 @@ tabela.
 
     Nenhum deles imprime o ambiente.
 
+  - **processo filho com `env:` explícito, que não herda o ambiente** (desde a
+    `banco-acordado-e-tipos`):
+    - `tests/barreiras/banco-acordado.test.mjs:937`, com `env:` na `:941`, um `spawnSync` do
+      `node` que carrega `scripts/manter-banco-acordado.mjs` com dois valores falsos e mais nada (um
+      endereço fora do formato e uma chave falsa), e com o `fetch` trocado por um que só conta: o
+      caso confere que o processo não fez pedido nenhum;
+    - `tests/barreiras/banco-acordado.test.mjs:1021`, com `env:` na `:1022`, o mesmo script com um
+      endereço no formato, de projeto que não existe, e a chave falsa, o `fetch` falso que conta e
+      um erro plantado no processo: confere o ramo do erro não previsto, sem pedido que saia da
+      máquina;
+    - `tests/barreiras/tipos-do-banco.test.mjs:843`, com `env:` na `:845`, um `spawnSync` do `node`
+      que roda `scripts/verificar-tipos-do-banco.mjs` com um valor só (um endereço fora do formato),
+      na pasta temporária do sistema: o script para antes de ler o `.env` e de chamar a CLI.
+
   Linhas conferidas em 21/11/2026; refeitas em 23/11/2026 pela `completar-ci-do-novo-fluxo`
-  (ACI-R3.5).
+  (ACI-R3.5) e em 14 e 15/12/2026 pela `banco-acordado-e-tipos`.
 
 As lacunas:
 
@@ -655,6 +692,14 @@ nem pela memória do executor. **Janela declarada:** entre o merge e o passo 5, 
 no `segredos-da-main`, em que o job dos tipos entra; o `ci.yml` não a pede ali, mas, pela hipótese
 da Q1, o job dos tipos poderia alcançá-la nessa janela, e o "nenhum job tem acesso a mais de um
 segredo" da spec só vale depois dela. Por isso o passo 5 vem logo depois do primeiro push verde.
+**Desde a `banco-acordado-e-tipos`** (Gabriel, Q3 (a) do Portão 1, 14/12/2026) são três ambientes:
+o `chave-publica-da-main` guarda só a chave pública do Supabase de produção
+(`NEXT_PUBLIC_SUPABASE_ANON_KEY`), com a regra só `main`, e só o job do fluxo `Banco acordado` entra
+nele. A documentação do Supabase trata essa chave como publicável; ela fica num ambiente, e não em
+variável de repositório, porque hoje não está publicada em lugar nenhum (pelos imports; não
+conferido no pacote compilado), porque o LB-04 segue aberto até a R4 e porque segredo de ambiente é
+mascarado no log. **Não conferido:** que o job agendado passa na regra só `main` do ambiente; é
+inferência, que a primeira execução agendada confirma ou desmente.
 
 **Limite conhecido** (Gabriel, Q13 (b), 22/11/2026): **a barreira é contra engano, não contra
 agente que esconde o comando.** Contra isso valem as leituras depois de cada passagem (índice,
