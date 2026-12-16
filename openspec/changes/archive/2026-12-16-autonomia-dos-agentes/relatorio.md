@@ -1700,3 +1700,75 @@ conteúdo fora do repositório, o gestor confere, e o Gabriel copia com um coman
 {+- **WHEN** um agente vai fazer um commit+}
 {+- **THEN** todo+} commit de agente SHALL vir depois da conferência do ambiente local com código [-0.-]{+0+}
 ```
+
+## Líder técnico — envio, PR e prévia, 16/12/2026
+
+**Antes do commit** (regra de Git 2, nesta ordem):
+
+```
+npm run formatar:check                                  -> 0
+npm run verificar                                       -> 0
+node scripts/conferir-ambiente-local.mjs --change autonomia-dos-agentes -> 0
+  arquivos comparados: 21 · iguais à main: 13 · diferentes: 8 (aceitos por decisão: 8) · regras de exclusão: 0 · ganchos do Git ativos: 0 · chaves do .git/config: 19 (fora da lista: 0) · ganchos do Claude Code: ligados
+node scripts/buscar-segredo-antes-do-envio.mjs          -> 0
+  commits: 0 · mensagens: 0 · arquivos: 34 (dos commits: 0 · da árvore: 34 · do índice: 0) · linhas: 14947 · formatos: 11 · achados: 0
+git grep -c -a --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- .   -> 1, saída vazia
+```
+
+**Envio** (barreira nova, ferramenta Bash, pasta atual na raiz):
+
+```
+git add -A -- .                       -> 0; índice: A 9 · M 23; nenhum .env, settings.local.json nem mensagens-do-envio/
+git commit -F mensagens-do-envio/commit-autonomia-dos-agentes.txt
+  -> [chore/autonomia-dos-agentes dd880d4] chore: dá ao líder técnico o envio pela barreira nova
+     32 files changed, 7019 insertions(+), 489 deletions(-)
+git push -u origin chore/autonomia-dos-agentes
+  -> * [new branch]      chore/autonomia-dos-agentes -> chore/autonomia-dos-agentes
+git rev-parse HEAD                    -> dd880d4afd7e81a9d8b357900a4ab1df68cbed5a
+git ls-remote origin refs/heads/chore/autonomia-dos-agentes -> dd880d4afd7e81a9d8b357900a4ab1df68cbed5a
+node scripts/buscar-segredo-antes-do-envio.mjs (com o corpo do PR gravado) -> 0
+  commits: 1 · mensagens: 1 · arquivos: 34 (dos commits: 32 · da árvore: 2 · do índice: 0) · linhas: 14962 · formatos: 11 · achados: 0
+gh pr create --base main --title "chore: autonomia dos agentes, pela barreira nova" --body-file mensagens-do-envio/pr-autonomia-dos-agentes.md
+  -> https://github.com/Liga-Academica-Liacup/portal-liacup/pull/31
+gh pr view 31 --json headRefOid,baseRefName,state,url
+  -> {"baseRefName":"main","headRefOid":"dd880d4afd7e81a9d8b357900a4ab1df68cbed5a","state":"OPEN",...}
+```
+
+**Medido no envio (pendência da 4.1):** a regra exata `git push -u origin` **não** pegou
+`git push -u origin chore/autonomia-dos-agentes`: a regra sem `*` no fim casa só o comando exato
+(ou a regra de `Bash` não se aplica; a outra premissa continua não medida).
+
+**Recusas da barreira nesta etapa:** `gh pr list --state open` (`"gh pr list" não está nas formas
+liberadas do gh (D6).`), não refeito; e um `sed`/`git show` de leitura cujo texto citava "Git é
+barreira" (`a operação "é" não está na lista de leitura nem nas formas de escrita.`; falso
+positivo), trocado pela ferramenta Read sobre o arquivo do disco, sem a parte do `git show`.
+
+**A prévia pela API de deployments (critério 7):**
+
+```
+gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=dd880d4afd7e81a9d8b357900a4ab1df68cbed5a'
+  (logo depois do push) -> []
+  (dois minutos depois, com --jq '.[] | [.id, .environment, .creator.login, .sha] | @tsv')
+  -> 8613114093	Preview	vercel[bot]	dd880d4afd7e81a9d8b357900a4ab1df68cbed5a
+gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/8613114093/statuses' --jq '.[] | [.state, .environment_url, .creator.login, .created_at] | @tsv'
+  -> success	https://portal-liacup-g84xlcjae-liacup1.vercel.app	vercel[bot]	2026-12-16T20:54:32Z
+```
+
+- O sha do deployment é o do commit, letra por letra: `dd880d4afd7e81a9d8b357900a4ab1df68cbed5a`.
+- A conta da integração, registrada no primeiro uso (o que a §5 pede): `vercel[bot]`.
+- **O host não é o da regra.** Pela regra da §5, o host é
+  `portal-liacup-git-chore-autonomia-dos-agentes-liacup1.vercel.app`; o `environment_url` traz
+  `portal-liacup-g84xlcjae-liacup1.vercel.app`, o endereço do próprio deployment, e não o da branch.
+  A comparação letra por letra **recusa**. Pela regra, a forma do `curl` não roda (nesta change, sem
+  tela, ela não é exigida), e o caso vai ao gestor como Q23.
+
+Q23. A API de deployments devolve, no `environment_url`, o endereço do deployment
+(`portal-liacup-<id>-liacup1.vercel.app`), e não o da branch, que é o que a regra do `<host>` monta.
+Como fechar o critério 7?
+
+- (a) Nesta change, registrar a divergência como desvio, sem `curl`; na R1-15, a §5 passa a aceitar
+  também o host do deployment, só quando vier do status `success` de `vercel[bot]` para o sha exato
+  (que prende a prévia ao commit melhor que o endereço da branch) · custo: a regra muda depois.
+- (b) O Gabriel confere no painel da Vercel que o endereço da branch serve `dd880d4` · custo: um
+  passo do Gabriel, e o critério continua sem leitura do agente.
+- Recomendo (a), porque o sha e a conta da integração já batem, e esta change não mexe em tela.
