@@ -841,11 +841,13 @@ expõe antes da hora.
 
 O que o visitante vê em cada modo:
 
-| Endereço                                         | Site não publicado                                                                  | Site publicado (`true`)                                 |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| A raiz (`/`)                                     | A página em construção, com `/` na barra                                            | A página inicial                                        |
-| `/em-construcao`                                 | A página em construção                                                              | Página não encontrada (404)                             |
-| Qualquer outro (`/vitrine`, `/sobre`, inventado) | É levado para a raiz (redirecionamento temporário, 307) e vê a página em construção | A página que existe ali, ou página não encontrada (404) |
+| Endereço                                         | Site não publicado                                                                           | Site publicado (`true`)                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| A raiz (`/`)                                     | A página em construção, com `/` na barra                                                     | A página inicial                                          |
+| `/em-construcao`                                 | A página em construção                                                                       | Página não encontrada (404)                               |
+| `/robots.txt`                                    | Responde direto, sem redirecionar, pedindo aos buscadores que não leiam nada (`Disallow: /`) | Libera o site inteiro (`Allow: /`) e diz onde está o mapa |
+| `/sitemap.xml`                                   | Página não encontrada (404), sem redirecionar                                                | O mapa do site, com as páginas da lista única             |
+| Qualquer outro (`/vitrine`, `/sobre`, inventado) | É levado para a raiz (redirecionamento temporário, 307) e vê a página em construção          | A página que existe ali, ou página não encontrada (404)   |
 
 **Como fica na Vercel.** Na tela do projeto, _Settings › Environment Variables_:
 
@@ -864,6 +866,10 @@ _Redeploy_. Uma alteração nova incorporada na `main` também gera uma nova imp
 - **Voltar atrás:** em _Production_, apagar a variável e pedir uma nova implantação.
 - **Conferir depois:** abra `/vitrine` no endereço oficial. Publicado, ela abre; não publicado, você
   volta para a página em construção.
+
+O `robots.txt` e o `sitemap.xml` acompanham o interruptor sozinhos: ligar o `SITE_PUBLICADO` libera
+o site aos buscadores e publica o mapa na mesma implantação, sem nenhum outro passo. Desligar volta
+a bloquear.
 
 **Na sua máquina.** O `.env.example` já traz `SITE_PUBLICADO=true`: copiado para o `.env.local`,
 `npm run dev` mostra o site inteiro. Para ver o que a produção mostra hoje, apague a linha do

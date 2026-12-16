@@ -132,6 +132,18 @@ merge da `autonomia-dos-agentes` (a primeira é do Gabriel, Q15). O `gh` roda na
   dele nunca é impresso (`gh auth token` e `gh auth status -t` são recusados). O log de job do CI
   passa a ser lido pelo agente, e passa pelo mascaramento da §5 (AS-01, AS-09, AS-17). Subagente
   continua sem escrita no Git e sem `gh`.
+  Desde a `preparar-lancamento` (16/12/2026): os cabeçalhos de segurança em toda resposta do site,
+  inclusive o 307 do interruptor e a 404 (`Strict-Transport-Security`, `X-Content-Type-Options`,
+  `Referrer-Policy`, `Permissions-Policy` e a `Content-Security-Policy` com `frame-ancestors`); a
+  política de script por nonce novo a cada pedido, posto pelo interruptor, o que faz toda página
+  ser renderizada a cada visita (Q1 (a) do gestor) (AS-15); a página 404 com a moldura; o
+  `robots.txt` e o `sitemap.xml` gerados da lista única e decididos pelo interruptor na hora do
+  pedido, com as duas exceções de endereço exato no interruptor, que não deixam escapar outra
+  extensão (AS-02); os dados estruturados da liga só na inicial publicada, com o texto escapado
+  (AS-04); e a imagem de compartilhamento gerada na compilação a partir da logo versionada, sem
+  binário novo (AS-02). O `Access-Control-Allow-Origin: *` que a Vercel põe nas páginas estáticas
+  não importa na R1, porque o conteúdo é público e o `*` não vale para pedido com cookie; passa a
+  importar na R3, com resposta que depende de sessão.
 - **Pode dar errado:** página escondida alcançável por endereço técnico (AS-02); redirecionamento
   para fora (AS-05); link externo inseguro (AS-04); requisição a terceiro (AS-07); dependência
   vulnerável (AS-08); CI com permissão larga ou segredo no log (AS-09); cabeçalhos ausentes (AS-15);

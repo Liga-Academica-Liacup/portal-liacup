@@ -1,12 +1,12 @@
 # Tarefas · preparar-lancamento
 
-14 tarefas, uma de folga. Comandos em sintaxe de bash (Git Bash). Escopos no `design.md`, D10. As
-tarefas seguem as recomendações de Q1 a Q6; decisão diferente no Portão 1 muda a tarefa afetada
-antes do `/opsx:apply`.
+15 tarefas, no limite da dieta. Comandos em sintaxe de bash (Git Bash). Escopos no `design.md`, D10.
+O gestor aprovou o Portão 1 em 16/12/2026 com as recomendações, Q1 (a) a Q7 (a); a Q7 (a)
+acrescentou a tarefa 4.6.
 
 ## 1. Registros
 
-- [ ] 1.1 **Líder técnico:** os registros de depois do merge da `autonomia-dos-agentes`, no
+- [x] 1.1 **Líder técnico:** os registros de depois do merge da `autonomia-dos-agentes`, no
       `relatorio.md` desta change, tirados de
       `C:\Projetos\liacup-ponte\historico\2026-12-16-1903-autonomia-dos-agentes-entrega-final.md`:
       PR 31 MERGED em `bc4ad91`, CI `49913704887` com os 4 jobs verdes, branch apagada, conjunto de
@@ -38,7 +38,7 @@ antes do `/opsx:apply`.
 
 ## 3. Página 404
 
-- [ ] 3.1 **Líder técnico, depois do Portão 1:** o rótulo decidido na Q2 na `REFERENCIA-VISUAL.md`
+- [x] 3.1 **Líder técnico, depois do Portão 1:** o rótulo decidido na Q2 na `REFERENCIA-VISUAL.md`
       §7, como rótulo de interface, com a fonte "gestor, Portão 1, Q2". Verificar: `grep -c -F
       'Página não encontrada' docs/REFERENCIA-VISUAL.md` (ou o texto da opção decidida) dá 1; `git
       diff --numstat main -- docs/REFERENCIA-VISUAL.md` com 0 linhas removidas.
@@ -83,6 +83,12 @@ antes do `/opsx:apply`.
       `grep -c -F 'preparar-lancamento' docs/SEGURANCA.md`; o `README.md` dizendo o que o
       `robots.txt` responde em cada modo e que ligar o interruptor o libera sozinho; `git diff
       --numstat main -- docs README.md` sem linha removida fora dessas seções.
+
+- [ ] 4.6 **Líder técnico:** as linhas da R1-14 (`preparar-lancamento`), da `preparar-lancamento-2`
+      e da R1-15 (`limpeza-do-ci-e-processo`) na tabela da R1 do `PLANO-DE-DESENVOLVIMENTO.md` §7,
+      pela Q7 (a) do gestor. Verificar: `grep -c -F 'preparar-lancamento-2'
+      docs/PLANO-DE-DESENVOLVIMENTO.md` dá pelo menos 1; `git diff --numstat main --
+      docs/PLANO-DE-DESENVOLVIMENTO.md` sem linha removida fora da tabela.
 
 ## 5. Revisão
 
