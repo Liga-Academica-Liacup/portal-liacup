@@ -531,7 +531,6 @@
   --line-height-numero-da-404: 0.9; /* referência: o "404" sem respiro acima e abaixo da tinta */
   --largura-texto-da-404: 44ch; /* referência: o parágrafo em três linhas no desktop */
   --largura-arte-da-404: 440px; /* referência: a grade 3 × 3 com a altura da coluna do texto */
-  --largura-arte-da-404-celular: 280px; /* a arte menor, embaixo do texto, até 1024 px */
   --tamanho-borboleta-do-sobretitulo-da-404: 22px; /* a borboleta pequena antes de "Página não encontrada" */
   --largura-logo-no-bloco-da-404: 78%; /* a logo da liga no círculo, dentro do bloco */
   --largura-borboleta-no-bloco-da-404: 62%; /* a borboleta dentro do bloco */

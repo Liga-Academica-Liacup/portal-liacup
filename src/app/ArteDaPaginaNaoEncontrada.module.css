@@ -82,16 +82,10 @@
   transform: rotate(var(--giro-do-bloco-inclinado-da-404));
 }
 
+/* Emenda 2, decisão do Gabriel, 17/12/2026: a arte aparece só com as duas
+   colunas (acima de 1024 px). Em uma coluna, a 404 mostra só o texto e o botão. */
 @media (max-width: 1024px) {
   .arte {
-    max-width: var(--largura-arte-da-404-celular);
-  }
-
-  .grade {
-    gap: var(--space-2);
-  }
-
-  .inclinado {
-    width: calc((100% - 2 * var(--space-2)) / 3);
+    display: none;
   }
 }

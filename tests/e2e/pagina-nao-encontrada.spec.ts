@@ -113,7 +113,8 @@ test('o link para a inicial se alcança pelo Tab, com foco visível, e o Enter l
 
 /*
  * EMENDA 1 (decisão do Gabriel, 16/12/2026): o "404", o parágrafo literal, a
- * arte decorativa fora do leitor de tela e a composição por largura. O resto
+ * arte decorativa fora do leitor de tela e a composição por largura. EMENDA 2
+ * (17/12/2026): até 1024 px a arte fica oculta; acima, ao lado do texto. O resto
  * da página (h1 único, link e alvo, axe, rolagem, pedidos) é o teste de cima.
  *
  * Em quantas larguras a composição foi medida: cada largura é um projeto, num
@@ -121,7 +122,7 @@ test('o link para a inicial se alcança pelo Tab, com foco visível, e o Enter l
  * no começo de toda execução) e imprime o total da pasta, como o
  * menu-por-teclado.spec.ts. Quem termina por último imprime as 7.
  */
-type ComposicaoDaLargura = { largura: number; falhas: number }
+type ComposicaoDaLargura = { largura: number; falhas: number; arteVisivel: boolean | null }
 
 function registrarComposicao(informacoes: TestInfo, resultado: ComposicaoDaLargura): string {
   const pasta = join(informacoes.project.outputDir, 'composicao-da-404')
@@ -132,14 +133,18 @@ function registrarComposicao(informacoes: TestInfo, resultado: ComposicaoDaLargu
     .map((arquivo) => JSON.parse(readFileSync(join(pasta, arquivo), 'utf8')) as ComposicaoDaLargura)
     .sort((a, b) => a.largura - b.largura)
   const colunaUnica = todas.filter((r) => r.largura <= LIMITE_DE_UMA_COLUNA)
+  const oculta = todas.filter((r) => r.arteVisivel === false).map((r) => r.largura)
+  const visivel = todas.filter((r) => r.arteVisivel === true).map((r) => r.largura)
   return (
     `[${informacoes.project.name}] composição da 404 medida em ${todas.length} de ${LARGURAS.length} larguras` +
     ` (${todas.map((r) => r.largura).join(', ')}) · uma coluna em ${colunaUnica.length}` +
-    ` · lado a lado em ${todas.length - colunaUnica.length} · com falha em ${todas.filter((r) => r.falhas > 0).length}`
+    ` · lado a lado em ${todas.length - colunaUnica.length}` +
+    ` · arte oculta em ${oculta.length} (${oculta.join(', ')}) · arte visível em ${visivel.length} (${visivel.join(', ')})` +
+    ` · com falha em ${todas.filter((r) => r.falhas > 0).length}`
   )
 }
 
-test('Emenda 1: o "404", o parágrafo literal, a arte fora do leitor de tela e a composição', async ({
+test('Emendas 1 e 2: o "404", o parágrafo literal, a arte fora do leitor de tela, oculta em uma coluna e ao lado do texto acima', async ({
   page,
 }, informacoes) => {
   const largura = page.viewportSize()?.width ?? 0
@@ -149,13 +154,17 @@ test('Emenda 1: o "404", o parágrafo literal, a arte fora do leitor de tela e a
   expect(resposta?.status(), `${largura} px: status`).toBe(404)
   const medida = await medirEmendaDaNaoEncontrada(page, largura)
   console.log(
-    `[${informacoes.project.name}] Emenda 1 em ${largura} px · anunciados no conteúdo principal: ${medida.anunciados}` +
+    `[${informacoes.project.name}] Emendas 1 e 2 em ${largura} px · anunciados no conteúdo principal: ${medida.anunciados}` +
       ` · arte: ${medida.arte} · ${medida.composicao}\n` +
-      registrarComposicao(informacoes, { largura, falhas: medida.problemas.length })
+      registrarComposicao(informacoes, {
+        largura,
+        falhas: medida.problemas.length,
+        arteVisivel: medida.arteVisivel,
+      })
   )
   expect(
     medida.problemas,
-    `${largura} px, Emenda 1:\n${medida.problemas.map((linha) => `${largura} px: ${linha}`).join('\n')}`
+    `${largura} px, Emendas 1 e 2:\n${medida.problemas.map((linha) => `${largura} px: ${linha}`).join('\n')}`
   ).toEqual([])
   expect(medida.composicao, 'a composição precisa ter sido medida').not.toBe('não medida')
 })

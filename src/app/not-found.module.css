@@ -101,11 +101,10 @@
   font-size: var(--font-size-body);
 }
 
-/* Até 1024 px, uma coluna: o texto primeiro e a arte menor embaixo. */
+/* Até 1024 px, uma coluna, só com o texto: a arte fica oculta (Emenda 2). */
 @media (max-width: 1024px) {
   .grade {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
   }
 }
 

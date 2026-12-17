@@ -375,10 +375,11 @@ test('no motor do iPhone, nenhuma violação da política, as imagens chegam e o
 /*
  * A página de não encontrada no motor do iPhone (tarefa 3.3: WebKit em 390 e
  * 1280 px), com o que a Emenda 1 acrescentou (o "404", o parágrafo literal, a
- * arte fora do leitor de tela e a composição: uma coluna em 390, lado a lado
- * em 1280), medido na mesma página, depois do menu fechado.
+ * arte fora do leitor de tela) e com a Emenda 2 (em 390 a arte oculta, sem
+ * ocupar espaço; em 1280 visível, lado a lado), medido na mesma página,
+ * depois do menu fechado.
  */
-test('no motor do iPhone, a página de não encontrada: 404, moldura, link para a inicial, axe, rolagem, alvos e a Emenda 1', async ({
+test('no motor do iPhone, a página de não encontrada: 404, moldura, link para a inicial, axe, rolagem, alvos e as Emendas 1 e 2', async ({
   page,
   browserName,
 }, informacoes) => {
@@ -395,8 +396,8 @@ test('no motor do iPhone, a página de não encontrada: 404, moldura, link para 
       ` · Violacoes de acessibilidade: ${medida.axe} (regras aplicadas ${medida.regrasDoAxe})` +
       ` · rolagem ${medida.rolagem} · alvos medidos: ${medida.alvos} · abaixo de 44 px: ${medida.alvosPequenos}` +
       ` · link "${LINK_PARA_A_INICIAL}": ${medida.link} · externos ${medida.externos} · menu: ${medida.menu}\n` +
-      `[${informacoes.project.name}] Emenda 1 em ${largura} px · anunciados no conteúdo principal: ${emenda.anunciados}` +
-      ` · arte: ${emenda.arte} · ${emenda.composicao}`
+      `[${informacoes.project.name}] Emendas 1 e 2 em ${largura} px · anunciados no conteúdo principal: ${emenda.anunciados}` +
+      ` · arte: ${emenda.arte} · arte ${emenda.arteVisivel === true ? 'visível' : emenda.arteVisivel === false ? 'oculta' : 'não achada'} · ${emenda.composicao}`
   )
   expect(
     [...medida.problemas, ...emenda.problemas],

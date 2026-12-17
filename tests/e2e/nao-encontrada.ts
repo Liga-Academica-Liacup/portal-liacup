@@ -197,8 +197,11 @@ async function medirAlvos(page: Page, escopo: string, medida: MedidaDaNaoEncontr
  * EMENDA 1 DA PREPARAR-LANCAMENTO (decisão do Gabriel, 16/12/2026; spec
  * navegacao-publica, os quatro cenários "(Emenda 1)"). Mede, na 404 publicada
  * já aberta e com o menu fechado, o que a emenda acrescentou: o "404" visível,
- * o parágrafo literal, a arte decorativa fora do leitor de tela e a composição
- * (uma coluna com o texto acima da arte até 1024 px; lado a lado acima).
+ * o parágrafo literal, a arte decorativa fora do leitor de tela e a composição.
+ *
+ * EMENDA 2 (decisão do Gabriel, 17/12/2026): até 1024 px, uma coluna só com o
+ * texto e o botão; a arte fica no DOM, oculta e sem ocupar espaço. Acima de
+ * 1024 px, a arte visível, à direita do texto, lado a lado.
  *
  * Não repete o que o medirNaoEncontrada já mede (h1 único, link e alvo, axe,
  * rolagem, pedidos externos). A arte é achada pela estrutura, e não pela
@@ -210,7 +213,7 @@ export const NUMERO_DA_404 = '404'
 export const PARAGRAFO_DA_404 =
   'Não encontramos o que você procurava. O link pode estar errado ou desatualizado, ou a página foi removida.'
 
-/* Acima desta largura, texto e arte lado a lado (Emenda 1, item 3). */
+/* Acima desta largura, texto e arte lado a lado; até ela, arte oculta (Emenda 2). */
 export const LIMITE_DE_UMA_COLUNA = 1024
 
 /* O que o leitor de tela anuncia no conteúdo principal, e nada mais. */
@@ -227,6 +230,8 @@ export type MedidaDaEmenda = {
   composicao: string
   anunciados: number
   arte: string
+  /* null quando a arte não foi achada. */
+  arteVisivel: boolean | null
 }
 
 export async function medirEmendaDaNaoEncontrada(
@@ -323,6 +328,7 @@ export async function medirEmendaDaNaoEncontrada(
 
   let composicao = 'não medida'
   let resumoDaArte = 'não achada'
+  let arteVisivel: boolean | null = null
   if (!leitura.arte || !('caixas' in leitura) || !leitura.caixas) {
     p.push(
       `arte não achada: a grade do h1 tem ${leitura.filhosDaGrade} filho(s), e não 2 (a coluna do texto e a arte)`
@@ -340,35 +346,53 @@ export async function medirEmendaDaNaoEncontrada(
     if (a.logos !== 1) p.push(`arte com ${a.logos} imagem(ns) da logo, e não 1`)
     if (a.altDasLogos.some((alt) => alt !== ''))
       p.push(`logo da arte com alt ${JSON.stringify(a.altDasLogos)}, e não ""`)
-    if (!a.visivel) p.push('arte não visível')
-
     const { h1, paragrafo, link, coluna, arte } = leitura.caixas
-    if (!h1 || !paragrafo || !link || !coluna || !arte) {
-      p.push(
-        `composição sem caixa de: ${Object.entries(leitura.caixas)
-          .filter(([, c]) => !c)
-          .map(([n]) => n)
-          .join(', ')}`
-      )
+    const r = (n: number) => Math.round(n)
+    if (largura <= LIMITE_DE_UMA_COLUNA) {
+      /*
+       * Emenda 2: em uma coluna, a arte continua no DOM, mas oculta e sem
+       * ocupar espaço; o conteúdo principal mostra o título, o "404", o
+       * parágrafo e o link.
+       */
+      arteVisivel = a.visivel
+      const ocupa = arte
+        ? `${r(arte.direita - arte.esquerda)}x${r(arte.base - arte.topo)}`
+        : 'sem caixa'
+      composicao = `uma coluna, arte oculta: visível ${a.visivel ? 'sim' : 'não'} · ocupa ${ocupa}`
+      if (a.visivel)
+        p.push(
+          `até ${LIMITE_DE_UMA_COLUNA} px, a arte está visível, e devia estar oculta (Emenda 2)`
+        )
+      if (arte && (arte.direita - arte.esquerda > 0 || arte.base - arte.topo > 0))
+        p.push(
+          `até ${LIMITE_DE_UMA_COLUNA} px, a arte ocupa ${ocupa} px, e devia não ocupar espaço (Emenda 2)`
+        )
+      const faltando = Object.entries({ h1, paragrafo, link })
+        .filter(([, c]) => !c || c.direita - c.esquerda <= 0 || c.base - c.topo <= 0)
+        .map(([n]) => n)
+      if (faltando.length > 0)
+        p.push(`até ${LIMITE_DE_UMA_COLUNA} px, sem caixa visível no texto: ${faltando.join(', ')}`)
     } else {
-      const r = (n: number) => Math.round(n)
-      if (largura <= LIMITE_DE_UMA_COLUNA) {
-        const baseDoTexto = Math.max(h1.base, paragrafo.base, link.base)
-        composicao =
-          `uma coluna: fim do texto y ${r(baseDoTexto)} · topo da arte y ${r(arte.topo)}` +
-          ` · coluna x ${r(coluna.esquerda)}-${r(coluna.direita)}, arte x ${r(arte.esquerda)}-${r(arte.direita)}`
-        if (arte.topo < baseDoTexto)
-          p.push(
-            `até ${LIMITE_DE_UMA_COLUNA} px, a arte começa em y ${r(arte.topo)}, antes do fim do texto (título, parágrafo e link) em y ${r(baseDoTexto)}`
-          )
-        if (arte.topo < coluna.base)
-          p.push(
-            `até ${LIMITE_DE_UMA_COLUNA} px, texto e arte não estão numa coluna: a arte (y ${r(arte.topo)}) começa antes do fim da coluna do texto (y ${r(coluna.base)}), lado a lado`
-          )
+      arteVisivel = a.visivel
+      if (!a.visivel)
+        p.push(
+          `acima de ${LIMITE_DE_UMA_COLUNA} px, a arte não está visível, e devia estar (Emenda 2)`
+        )
+      if (!h1 || !paragrafo || !link || !coluna || !arte) {
+        p.push(
+          `composição sem caixa de: ${Object.entries(leitura.caixas)
+            .filter(([, c]) => !c)
+            .map(([n]) => n)
+            .join(', ')}`
+        )
       } else {
         composicao =
           `lado a lado: texto x ${r(coluna.esquerda)}-${r(coluna.direita)} · arte x ${r(arte.esquerda)}-${r(arte.direita)}` +
           ` · texto y ${r(coluna.topo)}-${r(coluna.base)}, arte y ${r(arte.topo)}-${r(arte.base)}`
+        if (arte.direita - arte.esquerda <= 0 || arte.base - arte.topo <= 0)
+          p.push(
+            `acima de ${LIMITE_DE_UMA_COLUNA} px, a arte não ocupa espaço (${r(arte.direita - arte.esquerda)}x${r(arte.base - arte.topo)})`
+          )
         if (arte.esquerda < coluna.direita)
           p.push(
             `acima de ${LIMITE_DE_UMA_COLUNA} px, a arte (x ${r(arte.esquerda)}) não fica à direita do texto (fim em x ${r(coluna.direita)})`
@@ -380,5 +404,5 @@ export async function medirEmendaDaNaoEncontrada(
       }
     }
   }
-  return { problemas: p, composicao, anunciados, arte: resumoDaArte }
+  return { problemas: p, composicao, anunciados, arte: resumoDaArte, arteVisivel }
 }

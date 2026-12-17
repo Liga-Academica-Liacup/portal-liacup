@@ -338,11 +338,12 @@ decorativa.
 - **AND** o que se anuncia no conteúdo principal é só o título, o "404", o parágrafo e o link para a
   inicial
 
-#### Scenario: Texto antes da arte até 1024 px (Emenda 1)
+#### Scenario: Sem a arte até 1024 px (Emenda 2, Gabriel, 17/12/2026)
 
 - **WHEN** os testes de ponta a ponta abrem a página de não encontrada com o site publicado em 360,
   390, 430, 480, 768 e 1024 px
-- **THEN** o título, o parágrafo e o link para a inicial aparecem acima da arte, numa coluna só, sem
+- **THEN** a arte decorativa não aparece
+- **AND** só o título, o "404", o parágrafo e o link para a inicial aparecem, numa coluna só, sem
   rolagem horizontal
 - **AND** a saída imprime em quantas larguras mediu
 

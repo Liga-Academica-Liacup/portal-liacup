@@ -2,7 +2,7 @@
 
 **Versão 3.10 · 16 de dezembro de 2026** · change `preparar-lancamento`: na §3, a linha dos
 cabeçalhos de segurança, da 404, do `robots.txt`, do `sitemap.xml`, dos dados estruturados e da
-imagem de compartilhamento; na §7, as linhas de origem dos 20 prints da change (12 e os 8 da Emenda 1) e o total de 147. A
+imagem de compartilhamento; na §7, as linhas de origem dos 22 prints da change (12, os 8 da Emenda 1 e os 2 da Emenda 2) e o total de 149. A
 versão 3.9, também de 16/12, veio da change `autonomia-dos-agentes`, pelo acordo de autonomia
 do Gabriel (`C:\Projetos\liacup-ponte\acordo-de-autonomia.md`): na §3, a escrita no Git e a
 ferramenta `gh` do líder técnico e a homologação atualizada por ele; no AS-17, o que pede também o
@@ -976,7 +976,7 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-11-23-pagina-contato/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 10 | Ativo aprovado: 8 lado a lado do protótipo, do esboço da Q3 (b) e do site, e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel na Q6 (a), 23/11/2026, antes do Portão 2 |
 | `openspec/changes/archive/2026-11-23-inicio-completo/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 10 | Ativo aprovado: 8 lado a lado (a raiz contra o protótipo, a faixa com foco e o recorte ampliado do link, e `/contato` e `/processo-seletivo` contra os prints arquivados) e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel na Q15 (a), 23/11/2026, Portão 2 |
 | `openspec/changes/archive/2026-12-16-preparar-lancamento/prints/404-lado-a-lado-{contato,processo-seletivo}-{360,390,768,1024,1280,1280x900}.png` | 12 | Ativo aprovado: lado a lado da página 404 nova (`/endereco-que-nao-existe`) com o cabeçalho e o rodapé dos prints do protótipo de `/contato` e `/processo-seletivo` (390 e 1280 px, prints de `prototipo/prints/`; 360, 768, 1024 e 1280 × 900, tirados do `prototipo/Portal-LIACUP.html` aprovado), montados pelo `guardiao-visual` na segunda passagem da tarefa 3.4, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). Aprovado pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), pela Q11 (a) da `preparar-lancamento`: a 404 é página nova, sem gabarito do protótipo nem texto da liga; a validação humana acontece na homologação inteira antes do lançamento |
-| `openspec/changes/archive/2026-12-16-preparar-lancamento/prints/404-emenda-{390,1280,lado-a-lado-contato-{360x640,390x844,768x1024,1024x768,1280x800,1280x900}}.png` | 8 | Ativo aprovado: a 404 publicada da Emenda 1 (decisão do Gabriel, 16/12/2026): 2 prints da página inteira (390 e 1280 px, `deviceScaleFactor: 2`), tirados pelo `dev-frontend`, e 6 lado a lado da 404 com `/contato`, montados pelo `guardiao-visual`, com o método escrito no `relatorio.md` da change (scripts temporários, fora do repositório). Aprovado pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), pela Q11 (a); os de 390 e 1280 vão também ao Gabriel, pela Emenda 1 |
+| `openspec/changes/archive/2026-12-16-preparar-lancamento/prints/404-emenda-{390,1280,2-390,2-1280,lado-a-lado-contato-{360x640,390x844,768x1024,1024x768,1280x800,1280x900}}.png` | 10 | Ativo aprovado: a 404 publicada da Emenda 1 (decisão do Gabriel, 16/12/2026) e da Emenda 2 (17/12/2026, a arte só com as duas colunas): 4 prints da página inteira (390 e 1280 px de cada emenda, `deviceScaleFactor: 2`), tirados pelo `dev-frontend`, e 6 lado a lado da 404 com `/contato`, montados pelo `guardiao-visual`, com o método escrito no `relatorio.md` da change (scripts temporários, fora do repositório). Aprovado pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), pela Q11 (a); os de 390 e 1280 vão também ao Gabriel, pela Emenda 1 |
 | `openspec/changes/archive/2026-12-10-respostas-da-liga/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 12 | Ativo aprovado: 10 lado a lado (`/`, `/equipe`, `/sobre` e `/processo-seletivo` contra os prints do protótipo exportado em 07/12/2026, e a raiz contra o print arquivado da `inicio-completo`, com a máscara dos pixels diferentes) e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel, 10/12/2026, Q12 (a), antes do Portão 2 |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -985,7 +985,7 @@ pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 pr
 tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma regra, e os 19 da
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
-`inicio-completo`, e os 12 da `respostas-da-liga`, e os 20 da `preparar-lancamento`. Total: 147
+`inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`. Total: 149
 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a

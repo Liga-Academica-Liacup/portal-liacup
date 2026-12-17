@@ -287,6 +287,23 @@ Tarefas 2.1, 3.2, 4.1 e 4.2, em 16/12/2026.
 - **Incompleto:** os e2e não fixam ainda o "404", o parágrafo, a seta nem a arte (RP-12, é do
   `qa-acessibilidade`); a REFERENCIA-VISUAL §7 não foi tocada (é de `docs/`).
 
+### Emenda 2 (404 publicada sem a arte em uma coluna), 17/12/2026
+
+- **Arquivos (só CSS):** M `src/app/ArteDaPaginaNaoEncontrada.module.css` (`.arte` com
+  `display: none` em `max-width: 1024px`; saíram o tamanho e o espaço da arte no celular) · M
+  `src/app/not-found.module.css` (saiu o `gap` da coluna única, sem uso com uma só filha visível) ·
+  M `src/estilos/tokens.css` (saiu `--largura-arte-da-404-celular`, da Emenda 1, sem outro uso;
+  nenhum token existente alterado). O `.tsx` não mudou. A não publicada não muda.
+- **Comandos:** `npm run verificar` 0 · `npm test` 0, 30 arquivos, 2583 testes, 0 falhas ·
+  `npm run build` 0 · e2e da 404 (`pagina-nao-encontrada`, `navegadores`, `nao-publicado-sem-moldura`,
+  `reflow`): 47 passaram, 7 falharam, 12 pulados. As 7 são as esperadas, para o qa ajustar: o teste
+  "Emenda 1" do `pagina-nao-encontrada.spec.ts` em 360, 390, 430, 480, 768 e 1024 e o do WebKit 390
+  do `navegadores.spec.ts` ("arte não visível" e a composição de uma coluna, em `tests/e2e/nao-encontrada.ts`).
+- **Prints:** `prints/404-emenda-2-390.png` (sem a arte) e `404-emenda-2-1280.png` (com a arte). Método:
+  `next start -p 3307` com `SITE_PUBLICADO=true` sobre o build, Chromium do Playwright, 900 de altura,
+  `deviceScaleFactor: 2`, `fullPage`, `/endereco-que-nao-existe`; o servidor foi parado depois.
+- **Proposta:** nenhuma. **Incompleto:** a suíte e2e inteira não foi rodada (só os quatro specs acima).
+
 ## Questões Q8 e Q9, entregues ao gestor na ponte em 16/12/2026 21:05
 
 Literais em `liacup-ponte/historico/2026-12-16-2105-preparar-lancamento-parada-q8-q9.md`, seção 1.
@@ -370,6 +387,32 @@ O que a 404 publicada passa a ter, dentro da moldura do site (cabeçalho e rodap
 Prints da 404 publicada em 390 e 1280 px no Portão 2: **esses vão também para o Gabriel ver**, porque o pedido é dele. Os testes que fixam a 404 publicada mudam junto, com RP-12 no que for novo.
 
 Rodada: o diff desta emenda entra na mesma terceira rodada da Q10. Revisor e guardião passam sobre o diff da rodada (Q10 e emenda), uma vez.
+````
+
+## Portão 2 aprovado pelo gestor, com a Emenda 2 e a Q13 (a), 17/12/2026 00:55 — literal (`para-o-dev.md`)
+
+````
+Change: preparar-lancamento · Etapa: Portão 2 aprovado com emenda · Data: 2026-12-17 00:55
+
+# Para o líder técnico
+
+Portão 2 conferido: PR 32 aberto, head `66e6987` igual ao local, `mergeable_state: clean`, 6 commits, 75 arquivos; os prints da 404 nova vistos pelo gestor e pelo Gabriel. **Aprovado, com a Emenda 2 abaixo.** Registre literal no `relatorio.md`.
+
+## Emenda 2 · decisão do Gabriel, 17/12/2026
+
+Literal: "em celular tira a imagem, fica melhor, deixa só as mensagens com o botao."
+
+A arte da direita aparece **só com as duas colunas** (a partir de 1024 px). Abaixo disso, a 404 publicada mostra só o sobretítulo, o "404", o parágrafo e o botão. O e2e confere a arte oculta nas larguras de uma coluna e visível nas de duas (RP-12: inverte e vê falhar). Prints novos em 390 e 1280 px na ponte.
+
+Só CSS e teste. **Sem nova passagem de revisor e guardião:** eu confiro o diff e os prints depois do merge.
+
+## Q13 (a)
+
+Merge sem o P23 na prévia, registrado como não verificado. Logo depois do merge, o P16 na produção (`/` e `/sobre`, sem segredo) mede os cabeçalhos; faltou um, correção imediata. Os cabeçalhos com o site publicado ficam medidos no P23 da `release/1.0.0`, quando eu pedir a atualização da homologação (o host dela é o da regra).
+
+## Próximo passo
+
+A Emenda 2, commit e push na branch, CI do PR verde, `headRefOid` conferido, e então o merge (`gh pr merge --merge --delete-branch`), o CI do push na `main` nos 4 jobs e o P16. Entrega final na ponte, com os prints novos, o diff da Emenda 2 e o resultado do P16. Se o CI do PR ficar vermelho, pare e traga.
 ````
 
 ## dev-dados
@@ -615,6 +658,26 @@ no WebKit chama a mesma medição). Fora de `tests/`, só as plantas, desfeitas.
 - **Sem cobertura:** a seta do link, a borboleta do h1 e os blocos da arte um a um (cor, tracejado,
   inclinado); `/em-construcao` publicado na Emenda 1 (só o teste antigo); a arte com
   `prefers-reduced-motion` (não há animação); prévia e produção.
+
+### Emenda 2 (404 sem a arte em uma coluna), 17/12/2026
+
+Arquivos: M `tests/e2e/nao-encontrada.ts` (`medirEmendaDaNaoEncontrada`: a composição de uma coluna
+virou "arte no DOM, oculta, 0 × 0, e h1, parágrafo e link com caixa"; acima de 1024, a arte visível,
+com caixa, à direita e lado a lado) · M `pagina-nao-encontrada.spec.ts` e `navegadores.spec.ts`
+(títulos e saída). O resto da Emenda 1 (aria-hidden, alt vazio, parágrafo literal, árvore) ficou.
+
+- **Medido (`npx playwright test` inteiro, código 0: 706 passaram, 0 falharam, 18 pulados):**
+  `composição da 404 medida em 7 de 7 larguras · uma coluna em 6 · lado a lado em 1 · arte oculta
+  em 6 (360, 390, 430, 480, 768, 1024) · arte visível em 1 (1280) · com falha em 0`; WebKit 390
+  oculta (0x0), WebKit 1280 visível (texto x 90-612, arte x 668-1108). Árvore do `<main>`: 5 nós em
+  9 de 9. 404 no WebKit: axe 0, rolagem 0, alvos 18 (390) e 15 (1280) / 0 abaixo de 44 px.
+- **RP-12:** `@media (max-width: 1024px)` → `(min-width: 1025px)` no
+  `ArteDaPaginaNaoEncontrada.module.css`: código 1, 9 falharam, ex.: `390 px: a arte está visível,
+  e devia estar oculta` / `a arte ocupa 355x355 px`; `1280 px: a arte não está visível` / `não
+  ocupa espaço (0x0)` / `não fica à direita do texto`; idem no WebKit 390 e 1280. Desfeita por
+  cópia; sha256 antes = depois = `ebb738d4…4cef5e`. Depois, o verde acima.
+- **Defeitos:** nenhum. Servidores parados pelo Playwright; 3000 e 3001 livres.
+- **Sem cobertura:** a arte entre 1025 e 1279 px (nenhuma largura medida ali); prévia e produção.
 
 ## revisor
 
