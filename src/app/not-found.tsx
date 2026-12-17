@@ -5,11 +5,14 @@ import { connection } from 'next/server'
 import { Cabecalho } from '@/componentes/layout/Cabecalho'
 import { RodapePublico } from '@/componentes/layout/RodapePublico'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
+import { BorboletaDaLiga } from '@/componentes/ui/BorboletaDaLiga'
+import { Icone } from '@/componentes/ui/Icone'
 import {
   TITULO_DA_PAGINA_NAO_ENCONTRADA,
   montarMetadadosDaPaginaNaoEncontrada,
 } from '@/lib/utils/metadados'
 import { sitePublicado } from '@/lib/utils/site-publicado'
+import { ArteDaPaginaNaoEncontrada } from './ArteDaPaginaNaoEncontrada'
 import estilos from './not-found.module.css'
 
 /*
@@ -38,9 +41,17 @@ import estilos from './not-found.module.css'
  * O connection() aqui não depende do layout raiz: se a 404 fosse montada na
  * compilação, o modo da máquina que compila ficaria gravado nela.
  *
- * Os dois textos são rótulos de interface (REFERENCIA-VISUAL.md, seção 7; Q2
- * (a) do gestor). Não há tela do protótipo: a página usa o título e o botão já
- * aprovados. O Next põe sozinho o aviso de não indexar em toda resposta 404.
+ * O título e o link são rótulos de interface (REFERENCIA-VISUAL.md, seção 7;
+ * Q2 (a) do gestor). O Next põe sozinho o aviso de não indexar em toda
+ * resposta 404.
+ *
+ * Emenda 1, decisão do Gabriel, 16/12/2026: a composição da referência dele,
+ * texto à esquerda e arte à direita, com os tokens, as fontes e a borboleta
+ * do site. O <h1> continua o único, "Página não encontrada", com aparência de
+ * sobretítulo; o "404" grande é um parágrafo, e não título; o parágrafo é
+ * literal da emenda; e a arte (ArteDaPaginaNaoEncontrada, ao lado) é
+ * decorativa. A seta do link é o Icone, escondido do leitor de tela: o nome
+ * do link continua "Voltar para a página inicial".
  *
  * O envoltório em coluna ocupa pelo menos a altura da janela e o <main> cresce,
  * para o rodapé encostar no fim da janela quando a página é mais curta que ela
@@ -60,13 +71,25 @@ export default async function PaginaNaoEncontrada() {
       <Cabecalho />
       <main className={estilos.principal}>
         <section className={estilos.secao} aria-labelledby="titulo-da-pagina">
-          <div className={estilos.conteudo}>
-            <h1 id="titulo-da-pagina" className={estilos.titulo}>
-              {TITULO_DA_PAGINA_NAO_ENCONTRADA}
-            </h1>
-            <Link href="/" className={aparenciaDeBotao('primario')}>
-              Voltar para a página inicial
-            </Link>
+          <div className={estilos.grade}>
+            <div className={estilos.conteudo}>
+              <h1 id="titulo-da-pagina" className={estilos.titulo}>
+                <BorboletaDaLiga className={estilos.borboleta} />
+                {TITULO_DA_PAGINA_NAO_ENCONTRADA}
+              </h1>
+              <p className={estilos.numero}>
+                4<span className={estilos.zero}>0</span>4
+              </p>
+              <p className={estilos.texto}>
+                Não encontramos o que você procurava. O link pode estar errado ou desatualizado, ou
+                a página foi removida.
+              </p>
+              <Link href="/" className={`${aparenciaDeBotao('primario')} ${estilos.botao}`}>
+                Voltar para a página inicial
+                <Icone nome="seta" />
+              </Link>
+            </div>
+            <ArteDaPaginaNaoEncontrada />
           </div>
         </section>
       </main>

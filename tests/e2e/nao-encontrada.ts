@@ -192,3 +192,193 @@ async function medirAlvos(page: Page, escopo: string, medida: MedidaDaNaoEncontr
     medida.problemas.push(`alvo abaixo de ${ALVO_MINIMO} px (${escopo}): ${alvo.descricao}`)
   }
 }
+
+/*
+ * EMENDA 1 DA PREPARAR-LANCAMENTO (decisão do Gabriel, 16/12/2026; spec
+ * navegacao-publica, os quatro cenários "(Emenda 1)"). Mede, na 404 publicada
+ * já aberta e com o menu fechado, o que a emenda acrescentou: o "404" visível,
+ * o parágrafo literal, a arte decorativa fora do leitor de tela e a composição
+ * (uma coluna com o texto acima da arte até 1024 px; lado a lado acima).
+ *
+ * Não repete o que o medirNaoEncontrada já mede (h1 único, link e alvo, axe,
+ * rolagem, pedidos externos). A arte é achada pela estrutura, e não pela
+ * classe nem pelo aria-hidden: o h1 mora na coluna do texto, e a arte é a
+ * outra filha da grade. Assim, a arte sem aria-hidden continua achada, e a
+ * falha diz o que faltou.
+ */
+export const NUMERO_DA_404 = '404'
+export const PARAGRAFO_DA_404 =
+  'Não encontramos o que você procurava. O link pode estar errado ou desatualizado, ou a página foi removida.'
+
+/* Acima desta largura, texto e arte lado a lado (Emenda 1, item 3). */
+export const LIMITE_DE_UMA_COLUNA = 1024
+
+/* O que o leitor de tela anuncia no conteúdo principal, e nada mais. */
+const ANUNCIADOS_NO_PRINCIPAL = [
+  `region "${TITULO_DA_404}"`,
+  `heading "${TITULO_DA_404}" [level=1]`,
+  `paragraph: "${NUMERO_DA_404}"`,
+  `paragraph: ${PARAGRAFO_DA_404}`,
+  `link "${LINK_PARA_A_INICIAL}"`,
+]
+
+export type MedidaDaEmenda = {
+  problemas: string[]
+  composicao: string
+  anunciados: number
+  arte: string
+}
+
+export async function medirEmendaDaNaoEncontrada(
+  page: Page,
+  largura: number
+): Promise<MedidaDaEmenda> {
+  const p: string[] = []
+  const principal = page.getByRole('main')
+
+  const numero = principal.getByText(NUMERO_DA_404, { exact: true })
+  const numeros = await numero.count()
+  if (numeros !== 1) p.push(`"${NUMERO_DA_404}" no conteúdo principal: ${numeros}, e não 1`)
+  else if (!(await numero.isVisible())) p.push(`"${NUMERO_DA_404}" existe, mas não está visível`)
+
+  const paragrafo = principal.locator('p').filter({ hasText: PARAGRAFO_DA_404 })
+  const paragrafos = await paragrafo.count()
+  const textosDosParagrafos = (await principal.locator('p').allInnerTexts()).map((t) => t.trim())
+  if (paragrafos !== 1 || !textosDosParagrafos.includes(PARAGRAFO_DA_404)) {
+    p.push(
+      `parágrafo literal ausente: ${paragrafos} <p> com o texto; os <p> do conteúdo principal são ${JSON.stringify(textosDosParagrafos)}`
+    )
+  }
+
+  /* A arvore de acessibilidade do <main>: só o título, o "404", o parágrafo e o link. */
+  const arvore = (await principal.ariaSnapshot())
+    .split('\n')
+    .map((linha) => linha.trim().replace(/^- /, '').replace(/:$/, ''))
+    .filter((linha) => linha !== '' && linha !== 'main' && !linha.startsWith('/url'))
+  const anunciados = arvore.length
+  const sobra = arvore.filter((linha) => !ANUNCIADOS_NO_PRINCIPAL.includes(linha))
+  const faltam = ANUNCIADOS_NO_PRINCIPAL.filter((linha) => !arvore.includes(linha))
+  if (sobra.length > 0)
+    p.push(`anunciado no conteúdo principal além do esperado: ${sobra.join(' | ')}`)
+  if (faltam.length > 0) p.push(`não anunciado no conteúdo principal: ${faltam.join(' | ')}`)
+
+  /*
+   * A composição não depende do texto literal (que tem a conferência dele,
+   * acima): o parágrafo é o <p> da coluna do texto que não é o "404". Assim um
+   * texto trocado não esconde uma composição errada.
+   */
+  const leitura = await page.evaluate((numeroDaPagina) => {
+    const h1 = document.querySelector('main h1')
+    const coluna = h1?.parentElement ?? null
+    const grade = coluna?.parentElement ?? null
+    const outras = grade ? Array.from(grade.children).filter((filho) => filho !== coluna) : []
+    const arte = outras.length === 1 ? (outras[0] as HTMLElement) : null
+    const caixa = (elemento: Element | null | undefined) => {
+      if (!elemento) return null
+      const r = elemento.getBoundingClientRect()
+      return { esquerda: r.left, direita: r.right, topo: r.top, base: r.bottom }
+    }
+    const paragrafo = Array.from(coluna?.querySelectorAll('p') ?? []).find(
+      (el) => (el.textContent ?? '').trim() !== numeroDaPagina
+    )
+    if (!arte) return { arte: null, filhosDaGrade: outras.length + (coluna ? 1 : 0) }
+    const imagens = Array.from(arte.querySelectorAll('img'))
+    const logos = imagens.filter((img) =>
+      decodeURIComponent(img.getAttribute('src') ?? '').includes('logo-liacup')
+    )
+    const comNome = Array.from(arte.querySelectorAll('*'))
+      .concat(arte)
+      .filter(
+        (el) =>
+          ['aria-label', 'aria-labelledby', 'title'].some(
+            (atributo) => (el.getAttribute(atributo) ?? '').trim() !== ''
+          ) ||
+          (el.tagName === 'IMG' && (el.getAttribute('alt') ?? '').trim() !== '')
+      )
+      .map((el) => `<${el.tagName.toLowerCase()}>`)
+    const focaveis = arte.querySelectorAll(
+      'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    ).length
+    return {
+      arte: {
+        ariaHidden: arte.getAttribute('aria-hidden'),
+        texto: (arte.textContent ?? '').trim(),
+        imagens: imagens.length,
+        logos: logos.length,
+        altDasLogos: logos.map((img) => (img.hasAttribute('alt') ? img.getAttribute('alt') : null)),
+        comNome,
+        focaveis,
+        visivel: arte.checkVisibility(),
+      },
+      filhosDaGrade: outras.length + 1,
+      caixas: {
+        h1: caixa(h1),
+        paragrafo: caixa(paragrafo),
+        link: caixa(coluna?.querySelector('a[href]')),
+        coluna: caixa(coluna),
+        arte: caixa(arte),
+      },
+    }
+  }, NUMERO_DA_404)
+
+  let composicao = 'não medida'
+  let resumoDaArte = 'não achada'
+  if (!leitura.arte || !('caixas' in leitura) || !leitura.caixas) {
+    p.push(
+      `arte não achada: a grade do h1 tem ${leitura.filhosDaGrade} filho(s), e não 2 (a coluna do texto e a arte)`
+    )
+  } else {
+    const a = leitura.arte
+    resumoDaArte =
+      `aria-hidden "${a.ariaHidden}" · texto ${a.texto.length} caracteres · imagens ${a.imagens}` +
+      ` · logo ${a.logos} com alt ${JSON.stringify(a.altDasLogos)} · nomes ${a.comNome.length} · focáveis ${a.focaveis}`
+    if (a.ariaHidden !== 'true')
+      p.push(`arte sem aria-hidden="true" (aria-hidden ${JSON.stringify(a.ariaHidden)})`)
+    if (a.texto !== '') p.push(`arte com texto: "${a.texto.slice(0, 60)}"`)
+    if (a.comNome.length > 0) p.push(`arte com nome acessível em: ${a.comNome.join(', ')}`)
+    if (a.focaveis > 0) p.push(`arte com ${a.focaveis} elemento(s) focável(is)`)
+    if (a.logos !== 1) p.push(`arte com ${a.logos} imagem(ns) da logo, e não 1`)
+    if (a.altDasLogos.some((alt) => alt !== ''))
+      p.push(`logo da arte com alt ${JSON.stringify(a.altDasLogos)}, e não ""`)
+    if (!a.visivel) p.push('arte não visível')
+
+    const { h1, paragrafo, link, coluna, arte } = leitura.caixas
+    if (!h1 || !paragrafo || !link || !coluna || !arte) {
+      p.push(
+        `composição sem caixa de: ${Object.entries(leitura.caixas)
+          .filter(([, c]) => !c)
+          .map(([n]) => n)
+          .join(', ')}`
+      )
+    } else {
+      const r = (n: number) => Math.round(n)
+      if (largura <= LIMITE_DE_UMA_COLUNA) {
+        const baseDoTexto = Math.max(h1.base, paragrafo.base, link.base)
+        composicao =
+          `uma coluna: fim do texto y ${r(baseDoTexto)} · topo da arte y ${r(arte.topo)}` +
+          ` · coluna x ${r(coluna.esquerda)}-${r(coluna.direita)}, arte x ${r(arte.esquerda)}-${r(arte.direita)}`
+        if (arte.topo < baseDoTexto)
+          p.push(
+            `até ${LIMITE_DE_UMA_COLUNA} px, a arte começa em y ${r(arte.topo)}, antes do fim do texto (título, parágrafo e link) em y ${r(baseDoTexto)}`
+          )
+        if (arte.topo < coluna.base)
+          p.push(
+            `até ${LIMITE_DE_UMA_COLUNA} px, texto e arte não estão numa coluna: a arte (y ${r(arte.topo)}) começa antes do fim da coluna do texto (y ${r(coluna.base)}), lado a lado`
+          )
+      } else {
+        composicao =
+          `lado a lado: texto x ${r(coluna.esquerda)}-${r(coluna.direita)} · arte x ${r(arte.esquerda)}-${r(arte.direita)}` +
+          ` · texto y ${r(coluna.topo)}-${r(coluna.base)}, arte y ${r(arte.topo)}-${r(arte.base)}`
+        if (arte.esquerda < coluna.direita)
+          p.push(
+            `acima de ${LIMITE_DE_UMA_COLUNA} px, a arte (x ${r(arte.esquerda)}) não fica à direita do texto (fim em x ${r(coluna.direita)})`
+          )
+        if (arte.topo >= coluna.base || arte.base <= coluna.topo)
+          p.push(
+            `acima de ${LIMITE_DE_UMA_COLUNA} px, texto (y ${r(coluna.topo)}-${r(coluna.base)}) e arte (y ${r(arte.topo)}-${r(arte.base)}) não ficam lado a lado`
+          )
+      }
+    }
+  }
+  return { problemas: p, composicao, anunciados, arte: resumoDaArte }
+}

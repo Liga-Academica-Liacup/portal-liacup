@@ -260,6 +260,33 @@ Tarefas 2.1, 3.2, 4.1 e 4.2, em 16/12/2026.
 - **Incompleto:** nenhum e2e mede as violações nem a centralização dessa página (é do
   `qa-acessibilidade`); não medi pixel a pixel contra a produção, só a posição do h1.
 
+### Emenda 1 (404 publicada), 16/12/2026
+
+- **Arquivos:** M `src/app/not-found.tsx` (99 linhas; h1 único "Página não encontrada" com a
+  borboleta, "404" em `<p>`, o parágrafo literal da emenda, o link primário com seta) · M
+  `not-found.module.css` · A `src/app/ArteDaPaginaNaoEncontrada.tsx` e `.module.css` (grade 3 × 3,
+  logo num círculo pelo `next/image`, borboleta, bloco tracejado, bloco inclinado; `aria-hidden`,
+  sem animação) · M `src/componentes/ui/Icone.tsx` (variante `seta`) e `Icone.test.tsx` (1 caso) ·
+  M `src/estilos/tokens.css` (12 tokens novos, nenhum existente alterado). A não publicada não muda.
+- **Contraste sobre `--color-bg` #f5ead8:** "4" `--color-accent-800` 9,05:1; "0" `--color-accent`
+  #9b6aaf 3,48:1 (texto grande, ADR-0003, mínimo de 104 px); h1 `--color-accent-700` 6,91:1;
+  parágrafo `--color-neutral-800` 8,38:1; botão `--color-bg` sobre `--color-accent-600` 4,84:1.
+- **Desvio:** o h1 não usa as maiúsculas do sobretítulo do site. Com `text-transform`, o `innerText`
+  vira "PÁGINA NÃO ENCONTRADA" e 16 e2e quebraram (as 7 larguras × 2 endereços e o WebKit 390 e 1280);
+  sem as maiúsculas, como na referência, passam.
+- **Comandos:** `npm run verificar` 1: só `verificar:specs`, em `openspec/specs/navegacao-publica/spec.md`
+  (requisito com mais de 500 caracteres), arquivo que não é meu e que já estava alterado no
+  working tree; os passos seguintes, rodados um a um, deram 0 (tipos, lint, formatação, tokens com
+  0 valor à mão, chave) · `npm test` 0, 30 arquivos, 2583 testes, 0 falhas · `npm run build` 0 ·
+  `npx playwright test` 0, 699 passaram, 18 pulados. Nenhum e2e quebrou depois do desvio.
+- **Rolagem horizontal:** nenhuma em 360, 390, 430, 480, 768, 1024 e 1280 (scrollWidth = clientWidth).
+- **Prints:** `prints/404-emenda-390.png` e `404-emenda-1280.png`. Método: `next start -p 3107` com
+  `SITE_PUBLICADO=true` depois do `npm run build`, Chromium do Playwright, viewport com 900 de altura,
+  `deviceScaleFactor: 2`, `fullPage`, `/endereco-que-nao-existe`; o servidor foi parado depois.
+- **Proposta:** nenhuma.
+- **Incompleto:** os e2e não fixam ainda o "404", o parágrafo, a seta nem a arte (RP-12, é do
+  `qa-acessibilidade`); a REFERENCIA-VISUAL §7 não foi tocada (é de `docs/`).
+
 ## Questões Q8 e Q9, entregues ao gestor na ponte em 16/12/2026 21:05
 
 Literais em `liacup-ponte/historico/2026-12-16-2105-preparar-lancamento-parada-q8-q9.md`, seção 1.
@@ -307,6 +334,42 @@ Parada conferida: branch `feat/preparar-lancamento` em `6558dc6`, igual ao remot
 Rodada: esta é a terceira. Revisor e guardião passam **só sobre o diff desta correção**. O que vier sem ser bloqueante vai para a R1-15; só BLOQUEADO confirmado volta, e aí me traz antes de corrigir.
 
 Próximo passo: a correção da Q10, a suíte, o revisor e o guardião sobre o diff da rodada, o archive, o PR, o CI e o P23 na prévia pelas formas da §5, até o Portão 2. Pare no Portão 2.
+````
+
+## Emenda 1 do gestor, 16/12/2026 22:45, a página 404 por decisão do Gabriel — literal (`para-o-dev.md`)
+
+Lida pelo líder técnico depois de entregar o Portão 2 (23:50); entra na mesma terceira rodada.
+
+````
+## Emenda 1 · 16/12/2026 22:45 · a página 404, por decisão do Gabriel
+
+Decisão do Gabriel, 16/12/2026, literal: "eu achei meio pobrinha a pagina do 404. queria que mostrasse que deu 404, pagina nao encontrada, uma imagem, a logo da liga talvez. mais ou menos nesse estilo mas puxado pro design e estilo do conjunto do site da liacup."
+
+A referência dele está em `C:\Projetos\liacup-ponte\preparar-lancamento-404\referencia-404-gabriel.png`. Dela vale a **composição**, não as cores nem a fonte: texto à esquerda, arte à direita. Tudo com os tokens, as fontes e as borboletas do site.
+
+Só a 404 **publicada** muda. A 404 com o site não publicado continua a do Next (Q10 e Q12 valem como estão).
+
+O que a 404 publicada passa a ter, dentro da moldura do site (cabeçalho e rodapé):
+1. **Coluna do texto:**
+   - um sobretítulo com uma borboleta pequena e "Página não encontrada";
+   - "404" bem grande, na fonte de títulos, com o "0" na cor de destaque que o ADR-0003 permite para texto grande;
+   - o parágrafo "Não encontramos o que você procurava. O link pode estar errado ou desatualizado, ou a página foi removida.";
+   - o botão primário do site, "Voltar para a página inicial" (Q2), com seta.
+
+   Registre os três textos como rótulos de interface na REFERENCIA-VISUAL §7, decisão do Gabriel de 16/12/2026. O `<h1>` continua sendo um só.
+2. **Arte da direita, decorativa** (`aria-hidden`, sem texto): uma grade de blocos com um canto arredondado, como na referência, nas cores da marca (roxo escuro, lilás, lilás claro, creme e o verde de apoio, só pelos tokens):
+   - um dos blocos é a logo da liga, num círculo;
+   - outro tem uma borboleta;
+   - um fica vazio e tracejado, a "página que falta";
+   - um fica inclinado, por cima da grade.
+
+   Sem animação, ou com animação que respeite `prefers-reduced-motion`.
+3. **No celular:** o texto primeiro e a arte menor embaixo, sem rolagem horizontal em nenhuma das 7 larguras. Acima de 1024 px, as duas colunas lado a lado.
+4. **O que continua valendo:** alvo de 44 px, contraste do ADR-0003, axe 0, a política com nonce (a logo pelo `next/image`, já coberta pela Q8), o status 404 e o `noindex`.
+
+Prints da 404 publicada em 390 e 1280 px no Portão 2: **esses vão também para o Gabriel ver**, porque o pedido é dele. Os testes que fixam a 404 publicada mudam junto, com RP-12 no que for novo.
+
+Rodada: o diff desta emenda entra na mesma terceira rodada da Q10. Revisor e guardião passam sobre o diff da rodada (Q10 e emenda), uma vez.
 ````
 
 ## dev-dados
@@ -372,6 +435,36 @@ lado. Lado a lado: `prints/404-lado-a-lado-{contato,processo-seletivo}-{360,390,
 - **Diferenças: 9** — 8 adaptação aprovada · 1 correção obrigatória · 0 melhoria · 0 defeito.
 - **Não comparado:** a 404 contra uma 404 do protótipo, que não existe; o menu lateral aberto na 404; 430
   e 480 px; prints oficiais do protótipo em 360, 768 e 1024 (não existem; usei os gerados do HTML).
+
+### Emenda 1 (404 publicada), 16/12/2026
+
+Método: o `.next` do build do `dev-frontend` (BUILD_ID de 23:30, mais novo que todo arquivo da emenda),
+`next start -p 3207` com `SITE_PUBLICADO=true`, Chromium do Playwright, `fullPage`, `/endereco-que-nao-existe`
+(status 404) e `/contato` em 360 × 640, 390 × 844, 768 × 1024, 1024 × 768, 1280 × 800 e 1280 × 900; servidor
+parado. Lado a lado: `prints/404-emenda-lado-a-lado-contato-{360x640,390x844,768x1024,1024x768,1280x800,1280x900}.png`.
+
+- **Veredito: confere com a emenda. Defeitos: 0.**
+- **Item 1, texto:** sobretítulo com borboleta e "Página não encontrada", único `<h1>` · "404" em Caprasimo
+  (104 px no celular, 179 px em 1280), "0" em `#9b6aaf`, "4" em `#4e3260` · o parágrafo literal da emenda ·
+  botão primário "Voltar para a página inicial", 287 × 48, com seta. Nas seis janelas.
+- **Item 2, arte:** grade 3 × 3, todo bloco com um canto arredondado (o inferior esquerdo, 32 px), como na
+  referência; logo num círculo (bloco central), borboleta (topo, meio), bloco vazio tracejado, bloco verde
+  inclinado (cerca de 13°) por cima do canto inferior direito; cores só da marca (roxo escuro, lilás, lilás
+  claro, creme, verde de apoio); nenhuma animação.
+- **Item 3, disposição:** 360, 390, 768 e 1024: o texto primeiro e a arte embaixo, 280 px (contra 440 px em
+  1280); 1280: duas colunas, texto à esquerda e arte à direita, a composição da referência. Rolagem
+  horizontal 0 nas seis.
+- **Rodapé no fim da janela:** sim nas seis; a página é sempre mais alta que a janela (1046 px em 1280, 1693
+  em 390), então o rodapé termina no fim do documento, sem faixa creme.
+- **Moldura:** cabeçalho e rodapé com o mesmo texto dos de `/contato` (390 e 1280) e a mesma altura nas seis
+  janelas (62/843 até 768, 62/478 em 1024, 125/345 em 1280). As 9 diferenças da moldura contra o protótipo
+  são as já listadas (8 adaptação aprovada, 1 correção obrigatória); nenhuma nova.
+- **Diferenças contra a referência do Gabriel, todas de cor ou fonte, que a emenda manda não seguir:**
+  paleta e fontes do site, botão em pílula, sobretítulo com borboleta no lugar do quadrado.
+- **Observação, não defeito:** em 768 e 1024 a arte fica alinhada à esquerda com 280 px, e sobra o lado
+  direito vazio; a emenda pede as duas colunas só acima de 1024.
+- **Não comparado:** a 404 contra uma 404 do protótipo, que não existe; 430 e 480 px; o WebKit; o menu
+  lateral aberto; o rodapé numa janela mais alta que a página, que não ocorre nessas larguras.
 
 ## qa-acessibilidade
 
@@ -490,6 +583,39 @@ Arquivos: A `tests/e2e/fora-do-interruptor.spec.ts` (2 testes, Chromium 7 largur
   sozinho (a margem 0 do `<style>` coincide com o reset do site; a linha de 1 px do h1 é a prova
   dele); axe e alvos nessa página do framework (fora do pedido); prévia e produção.
 
+### Emenda 1 (404 publicada), 16/12/2026
+
+Arquivos: M `tests/e2e/nao-encontrada.ts` (`medirEmendaDaNaoEncontrada`) · M
+`pagina-nao-encontrada.spec.ts` (+1 teste, 7 larguras) · M `navegadores.spec.ts` (o teste da 404
+no WebKit chama a mesma medição). Fora de `tests/`, só as plantas, desfeitas.
+
+- **O que mede**, em `/endereco-que-nao-existe` publicado: "404" visível no `<main>` (1); o
+  parágrafo literal (1 `<p>`); a árvore de acessibilidade do `<main>` (`ariaSnapshot`) com 5 nós e
+  só eles (região, h1 único, "404", parágrafo, link); a arte achada pela estrutura (a outra filha
+  da grade do h1), com `aria-hidden="true"`, 0 caractere, 0 nome, 0 focável, 1 logo com `alt=""`;
+  a composição por caixa. Axe, alvo, rolagem, pedidos e política: os testes que já existiam, sem
+  duplicar.
+- **Medido (`npx playwright test` inteiro, código 0: 706 passaram, 0 falharam, 18 pulados**; antes
+  699, +7): `composição da 404 medida em 7 de 7 larguras · uma coluna em 6 · lado a lado em 1 ·
+  com falha em 0`; até 1024, a arte começa 35 px abaixo do fim do texto (y 490 contra 455 em 390);
+  em 1280, texto x 90-612, arte x 668-1108, alturas sobrepostas. WebKit 390 e 1280: iguais. Na
+  404, axe 0 nas 7 larguras e no WebKit, rolagem 0, alvos 18 (15 em 1280) / 0 abaixo de 44 px,
+  link 286,92 × 48,38, 0 externo, `violações da política: 0` em 9 combinações.
+- **RP-12** (build com as três plantas juntas, 9 projetos): código 1, 9 falharam. (a) arte sem
+  `aria-hidden`: `arte sem aria-hidden="true" (aria-hidden null)` em 9 de 9; a árvore continuou com
+  5 nós (a arte não tem nada anunciável), então quem pega é a conferência do atributo. (b) "errado"
+  → "quebrado": `parágrafo literal ausente` e `não anunciado no conteúdo principal` em 9 de 9. (c)
+  `max-width: 1023px`: só em 1024, `texto e arte não estão numa coluna: a arte (y 164) começa antes
+  do fim da coluna do texto (y 490), lado a lado`. A primeira execução mostrou a (b) escondendo a
+  (c) (a caixa do parágrafo era achada pelo texto literal); corrigi o teste e vi a (c) vermelha de
+  novo. (d, a mais) `max-width: 1280px`: 2 falharam (1280 e WebKit 1280), `a arte (x 90) não fica à
+  direita do texto`. Desfeitas por cópia; sha256 antes = depois: `ArteDaPaginaNaoEncontrada.tsx
+  51d96f56…f7` · `not-found.tsx 22346c89…99943` · `not-found.module.css e0fc4e0f…cf9cd`.
+- **Defeitos:** nenhum. Servidores parados pelo Playwright; 3000 e 3001 livres.
+- **Sem cobertura:** a seta do link, a borboleta do h1 e os blocos da arte um a um (cor, tracejado,
+  inclinado); `/em-construcao` publicado na Emenda 1 (só o teste antigo); a arte com
+  `prefers-reduced-motion` (não há animação); prévia e produção.
+
 ## revisor
 
 ### Primeira rodada, 16/12/2026 · reprovado
@@ -589,6 +715,25 @@ hoje mostra o 404 cru do framework.
 - **Não conseguiu conferir:** o sha256 de cada hash (sem terminal); o HTML servido; os hashes 1, 3, 4
   e 5 vistos vermelhos um a um (lacuna declarada pelo `qa-acessibilidade`); nenhum comando; o diff
   contra `6558dc6`.
+
+### Terceira rodada, Emenda 1 (404 publicada), 16/12/2026 · aprovado com ressalva
+
+- **Veredito:** aprovado com ressalva; nada bloqueante; os não bloqueantes vão para a R1-15.
+- **Conferiu:** 16 arquivos (14 de texto e 2 dos 8 prints); os 9 critérios da emenda cumpridos no
+  código; 12 regras (RP-02, RP-03, RP-09 e ADR-0003, RP-12, §1, §2.2, §2.6, a política de conteúdo,
+  a arte fora do leitor de tela, princípios 5, 8 e 10).
+- **Achados:**
+  - A1 · média · `relatorio.md:277-281`: o último `npm run verificar` registrado deu 1 (spec acima
+    de 500 caracteres) · RP-12, princípio 10 · pede `npm run verificar` inteiro antes do commit.
+    Rodado pelo líder técnico depois do encurtamento: código 0 (abaixo).
+  - A2 · baixa · `not-found.module.css:59-69`: o h1 é "aparência de sobretítulo" só pela cor (sem
+    maiúsculas, sem o tamanho e o espaçamento do sobretítulo do site); o desvio declarado cita só as
+    maiúsculas; vai nomeado na entrega do Portão 2, com os prints do Gabriel.
+  - A3 · baixa · `Icone.test.tsx:21-25`: o teste da seta compara `innerHTML` que já difere pelo
+    `data-icone`; não mede o desenho · RP-12 · R1-15.
+  - A4 · baixa · `src/app/ArteDaPaginaNaoEncontrada.tsx`: componente de apresentação solto na raiz
+    de `src/app/` · §1, convenção · R1-15.
+- **Não conseguiu conferir:** o diff contra `3882958`; 6 dos 8 prints; nenhum comando.
 
 ## guardiao-appsec
 
@@ -723,6 +868,32 @@ cabeçalho do `SEGURANCA.md` e na linha 12 do PLANO; a passagem seguinte os rece
   letra por letra, `portal-liacup-git-feat-preparar-lancamento-liacup1.vercel.app`: a forma do
   `curl` (P15, P23 da tarefa 2.3) **não rodou**, e vai ao gestor como Q13.
 - P16: depois do merge.
+
+### Emenda 1 (404 publicada), terceira rodada, uma passagem, 16/12/2026 · APROVADO
+
+- **Veredito:** APROVADO · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 0 · checklist
+  inteiro (`docs/SEGURANCA.md` no diff). 13 arquivos de texto lidos; AS-01 (origem dos 8 PNG em
+  `SEGURANCA.md:979`, total 147 = 127 + 12 + 8), AS-02 (a arte e o `next/image` só no ramo
+  publicado), AS-04, AS-07 (a logo pelo próprio domínio), AS-08, AS-09 e AS-15 (nenhum `style=`,
+  `<style>` ou `<script>` novo; a política não mudou) sem achado; o resto não se aplica. AS-15 na
+  prévia e a busca dentro dos PNG ficam com as conferências do estado final.
+- **Achados:** nenhum.
+- **Pedidos de comando, rodados pelo líder técnico:**
+  - P1 · `git diff HEAD -- 'docs/SEGURANCA.md'` · código 0; linhas tocadas: a de versão (os 20
+    prints e o total 147), a nova linha da §7 dos 8 prints da emenda e o "Total: 147" · **passa**.
+  - P2 · `git diff HEAD -- 'src/app/not-found.tsx'` · código 0; nenhuma linha `+`/`-` com
+    `sitePublicado`, `generateMetadata` ou `connection` · **passa**.
+- **Riscos aceitos pelo Gabriel:** nenhum.
+
+**Líder técnico, depois da Emenda 1:** `npm run verificar` 0 (specs 15 passed, 0 failed; chave 547
+arquivos); `npm test` 0 (30 arquivos, 2583 testes); `npm run build` 0; `npm run test:desempenho` 0
+(publicado: 100/100/100 nas 6 páginas; não publicado, a raiz: 100/100, SEO 66); `npx playwright
+test` (`qa-acessibilidade`) 0, 706 passaram, 18 pulados; a raiz não publicada contra
+`https://www.liacup.com.br/`: `390 px: {"diferentes":0,"total":351000}` e
+`1280 px: {"diferentes":0,"total":1152000}`. Linhas removidas contra `3882958`: `tokens.css` 0;
+nos três e2e, só imports e o título e a mensagem do teste do WebKit, nenhuma asserção retirada. As
+questões do `especificador` (768 e 1024 px em uma coluna; a cor do "0", a seta e a borboleta só na
+referência visual) decididas (a) pelo líder técnico, pela leitura direta da emenda.
 
 ## Líder técnico — conferência de escopo
 

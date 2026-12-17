@@ -1,6 +1,14 @@
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { ORIGEM_PUBLICADO } from '../../playwright.config'
-import { LINK_PARA_A_INICIAL, medirNaoEncontrada } from './nao-encontrada'
+import type { TestInfo } from '@playwright/test'
+import { LARGURAS, ORIGEM_PUBLICADO } from '../../playwright.config'
+import {
+  LIMITE_DE_UMA_COLUNA,
+  LINK_PARA_A_INICIAL,
+  medirEmendaDaNaoEncontrada,
+  medirNaoEncontrada,
+} from './nao-encontrada'
 
 /*
  * A PÁGINA DE NÃO ENCONTRADA (preparar-lancamento, design.md D4; spec
@@ -101,4 +109,53 @@ test('o link para a inicial se alcança pelo Tab, com foco visível, e o Enter l
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(`${ORIGEM_PUBLICADO}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+})
+
+/*
+ * EMENDA 1 (decisão do Gabriel, 16/12/2026): o "404", o parágrafo literal, a
+ * arte decorativa fora do leitor de tela e a composição por largura. O resto
+ * da página (h1 único, link e alvo, axe, rolagem, pedidos) é o teste de cima.
+ *
+ * Em quantas larguras a composição foi medida: cada largura é um projeto, num
+ * processo próprio, então cada um grava o seu na saída do Playwright (apagada
+ * no começo de toda execução) e imprime o total da pasta, como o
+ * menu-por-teclado.spec.ts. Quem termina por último imprime as 7.
+ */
+type ComposicaoDaLargura = { largura: number; falhas: number }
+
+function registrarComposicao(informacoes: TestInfo, resultado: ComposicaoDaLargura): string {
+  const pasta = join(informacoes.project.outputDir, 'composicao-da-404')
+  mkdirSync(pasta, { recursive: true })
+  writeFileSync(join(pasta, `${resultado.largura}.json`), JSON.stringify(resultado))
+  const todas = readdirSync(pasta)
+    .filter((arquivo) => arquivo.endsWith('.json'))
+    .map((arquivo) => JSON.parse(readFileSync(join(pasta, arquivo), 'utf8')) as ComposicaoDaLargura)
+    .sort((a, b) => a.largura - b.largura)
+  const colunaUnica = todas.filter((r) => r.largura <= LIMITE_DE_UMA_COLUNA)
+  return (
+    `[${informacoes.project.name}] composição da 404 medida em ${todas.length} de ${LARGURAS.length} larguras` +
+    ` (${todas.map((r) => r.largura).join(', ')}) · uma coluna em ${colunaUnica.length}` +
+    ` · lado a lado em ${todas.length - colunaUnica.length} · com falha em ${todas.filter((r) => r.falhas > 0).length}`
+  )
+}
+
+test('Emenda 1: o "404", o parágrafo literal, a arte fora do leitor de tela e a composição', async ({
+  page,
+}, informacoes) => {
+  const largura = page.viewportSize()?.width ?? 0
+  const resposta = await page.goto(`${ORIGEM_PUBLICADO}/endereco-que-nao-existe`, {
+    waitUntil: 'networkidle',
+  })
+  expect(resposta?.status(), `${largura} px: status`).toBe(404)
+  const medida = await medirEmendaDaNaoEncontrada(page, largura)
+  console.log(
+    `[${informacoes.project.name}] Emenda 1 em ${largura} px · anunciados no conteúdo principal: ${medida.anunciados}` +
+      ` · arte: ${medida.arte} · ${medida.composicao}\n` +
+      registrarComposicao(informacoes, { largura, falhas: medida.problemas.length })
+  )
+  expect(
+    medida.problemas,
+    `${largura} px, Emenda 1:\n${medida.problemas.map((linha) => `${largura} px: ${linha}`).join('\n')}`
+  ).toEqual([])
+  expect(medida.composicao, 'a composição precisa ter sido medida').not.toBe('não medida')
 })

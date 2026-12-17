@@ -282,6 +282,9 @@ páginas públicas, um título principal, um link para a página inicial e o tí
 das páginas do site, dizendo ao buscador que não a indexe. Com o site não publicado, o interruptor
 continua mandando esse endereço para a raiz.
 
+Emenda 1 (Gabriel, 16/12/2026): publicada, ela também mostra o "404", um parágrafo e uma arte
+decorativa.
+
 #### Scenario: Endereço inexistente com o site publicado
 
 - **WHEN** alguém abre `/endereco-que-nao-existe` com o site publicado
@@ -319,3 +322,33 @@ continua mandando esse endereço para a raiz.
 
 - **WHEN** a página de não encontrada perde o link para a inicial
 - **THEN** o teste fica vermelho, nomeando a largura e o link que faltou
+
+#### Scenario: O parágrafo e o "404" da página de não encontrada (Emenda 1)
+
+- **WHEN** alguém abre `/endereco-que-nao-existe` com o site publicado
+- **THEN** vê o "404" escrito na página, fora do título da aba
+- **AND** vê o parágrafo "Não encontramos o que você procurava. O link pode estar errado ou
+  desatualizado, ou a página foi removida.", literal
+- **AND** "Página não encontrada" continua sendo o único título de nível 1
+
+#### Scenario: A arte da página de não encontrada fica fora do leitor de tela (Emenda 1)
+
+- **WHEN** o leitor de tela percorre a página de não encontrada com o site publicado
+- **THEN** a arte decorativa, que mostra a logo da liga, não é anunciada e não tem texto
+- **AND** o que se anuncia no conteúdo principal é só o título, o "404", o parágrafo e o link para a
+  inicial
+
+#### Scenario: Texto antes da arte até 1024 px (Emenda 1)
+
+- **WHEN** os testes de ponta a ponta abrem a página de não encontrada com o site publicado em 360,
+  390, 430, 480, 768 e 1024 px
+- **THEN** o título, o parágrafo e o link para a inicial aparecem acima da arte, numa coluna só, sem
+  rolagem horizontal
+- **AND** a saída imprime em quantas larguras mediu
+
+#### Scenario: Texto e arte lado a lado acima de 1024 px (Emenda 1)
+
+- **WHEN** os testes de ponta a ponta abrem a página de não encontrada com o site publicado em
+  1280 px
+- **THEN** o texto fica na coluna da esquerda e a arte na da direita, lado a lado, sem rolagem
+  horizontal

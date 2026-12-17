@@ -4,7 +4,11 @@ import AxeBuilder from '@axe-core/playwright'
 import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { TAGS_DO_AXE, esperarAnimacoes, primeiraLinha } from './apoio'
-import { LINK_PARA_A_INICIAL, medirNaoEncontrada } from './nao-encontrada'
+import {
+  LINK_PARA_A_INICIAL,
+  medirEmendaDaNaoEncontrada,
+  medirNaoEncontrada,
+} from './nao-encontrada'
 import { instalarDetector, medirImagens } from './politica'
 import {
   ENDERECO_FORA_DO_INTERRUPTOR,
@@ -368,8 +372,13 @@ test('no motor do iPhone, nenhuma violação da política, as imagens chegam e o
   expect(estilos, 'alguma imagem precisa trazer o style do next/image').toBeGreaterThan(0)
 })
 
-/* A página de não encontrada no motor do iPhone (tarefa 3.3: WebKit em 390 e 1280 px). */
-test('no motor do iPhone, a página de não encontrada: 404, moldura, link para a inicial, axe, rolagem e alvos', async ({
+/*
+ * A página de não encontrada no motor do iPhone (tarefa 3.3: WebKit em 390 e
+ * 1280 px), com o que a Emenda 1 acrescentou (o "404", o parágrafo literal, a
+ * arte fora do leitor de tela e a composição: uma coluna em 390, lado a lado
+ * em 1280), medido na mesma página, depois do menu fechado.
+ */
+test('no motor do iPhone, a página de não encontrada: 404, moldura, link para a inicial, axe, rolagem, alvos e a Emenda 1', async ({
   page,
   browserName,
 }, informacoes) => {
@@ -380,16 +389,22 @@ test('no motor do iPhone, a página de não encontrada: 404, moldura, link para 
     `${ORIGEM_PUBLICADO}/endereco-que-nao-existe`,
     comToque
   )
+  const emenda = await medirEmendaDaNaoEncontrada(page, largura)
   console.log(
     `[${informacoes.project.name}] motor ${browserName} · 404 em ${largura} px: status ${medida.status}` +
       ` · Violacoes de acessibilidade: ${medida.axe} (regras aplicadas ${medida.regrasDoAxe})` +
       ` · rolagem ${medida.rolagem} · alvos medidos: ${medida.alvos} · abaixo de 44 px: ${medida.alvosPequenos}` +
-      ` · link "${LINK_PARA_A_INICIAL}": ${medida.link} · externos ${medida.externos} · menu: ${medida.menu}`
+      ` · link "${LINK_PARA_A_INICIAL}": ${medida.link} · externos ${medida.externos} · menu: ${medida.menu}\n` +
+      `[${informacoes.project.name}] Emenda 1 em ${largura} px · anunciados no conteúdo principal: ${emenda.anunciados}` +
+      ` · arte: ${emenda.arte} · ${emenda.composicao}`
   )
   expect(
-    medida.problemas,
-    medida.problemas.map((linha) => `${browserName} ${largura} px: ${linha}`).join('\n')
+    [...medida.problemas, ...emenda.problemas],
+    [...medida.problemas, ...emenda.problemas]
+      .map((linha) => `${browserName} ${largura} px: ${linha}`)
+      .join('\n')
   ).toEqual([])
+  expect(emenda.composicao, 'a composição precisa ter sido medida').not.toBe('não medida')
   expect(medida.alvos).toBeGreaterThan(0)
   expect(medida.regrasDoAxe).toBeGreaterThan(0)
 })

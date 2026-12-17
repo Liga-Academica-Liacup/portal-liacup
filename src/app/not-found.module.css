@@ -1,9 +1,15 @@
 /* A página de não encontrada. Nenhum valor escrito à mão: tudo vem de
-   src/estilos/tokens.css. Sem tela no protótipo, ela usa a seção, o título e
-   o espaço da página Contato, que já foram aprovados (REFERENCIA-VISUAL.md,
-   seção 7, linha da 404).
+   src/estilos/tokens.css. Sem tela no protótipo: a seção e o espaço são os da
+   página Contato, e a composição, texto à esquerda e arte à direita, é a da
+   referência do Gabriel (Emenda 1 da preparar-lancamento, 16/12/2026).
 
-   Sobre --color-bg #f5ead8 (RP-09): título --color-accent-800 #4e3260, 9,05:1. */
+   Sobre --color-bg #f5ead8 (RP-09):
+   - h1 (sobretítulo) --color-accent-700 #683f74, 6,91:1;
+   - os "4" do número --color-accent-800 #4e3260, 9,05:1;
+   - o "0" do número --color-accent #9b6aaf, 3,48:1: só serve a texto grande
+     (ADR-0003, 3:1), e o número tem no mínimo 104 px;
+   - parágrafo --color-neutral-800 #474238, 8,38:1;
+   - botão: o primário do site, --color-bg sobre --color-accent-600, 4,84:1. */
 
 /* O envoltório da página: em coluna, com pelo menos a altura da janela, e o
    <main> crescendo, para o rodapé encostar no fim da janela quando a página é
@@ -29,38 +35,83 @@
   padding: var(--espaco-secao) var(--space-6) var(--espaco-fim-da-secao-de-contato);
 }
 
-/* O título em cima e o link embaixo, alinhados à esquerda, na largura da seção
-   Contato. O link fica do tamanho do texto, e não da coluna. */
-.conteudo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-8);
+/* Duas colunas acima de 1024 px, o texto e a arte, centradas na altura. */
+.grade {
+  display: grid;
+  grid-template-columns: var(--colunas-da-404);
+  gap: var(--espaco-secao);
+  align-items: center;
+  justify-items: start;
   max-width: var(--largura-da-secao-de-contato);
   margin: 0 auto;
 }
 
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* O h1, com aparência de sobretítulo: a cor do sobretítulo do hero e do
+   Contato, com a borboleta pequena antes. Sem as maiúsculas dele, como na
+   referência: o text-transform mudaria o texto que o leitor de tela e os
+   testes leem ("PÁGINA NÃO ENCONTRADA"), e o h1 é "Página não encontrada". */
 .titulo {
-  margin: 0;
-  font-size: var(--font-size-titulo-do-contato);
-  line-height: var(--line-height-titulo-do-contato);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-body);
+  font-size: var(--font-size-h5);
+  line-height: var(--line-height-body);
+  letter-spacing: normal;
+  color: var(--color-accent-700);
+}
+
+.borboleta {
+  flex-shrink: 0;
+  width: var(--tamanho-borboleta-do-sobretitulo-da-404);
+}
+
+.numero {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: var(--font-size-numero-da-404);
+  line-height: var(--line-height-numero-da-404);
+  letter-spacing: var(--letter-spacing-hero);
   color: var(--color-accent-800);
 }
 
-/* Os cortes do protótipo: [data-pad] e .t-h1, como no topo da página Contato. */
-@media (max-width: 768px) {
-  .secao {
-    padding-inline: var(--space-4);
-  }
+.zero {
+  color: var(--color-accent);
+}
 
-  .titulo {
-    font-size: var(--font-size-hero-tablet);
-    line-height: var(--line-height-hero-estreito);
+.texto {
+  max-width: var(--largura-texto-da-404);
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-apresentacao);
+  line-height: var(--line-height-apresentacao);
+  color: var(--color-neutral-800);
+}
+
+/* O botão do hero da inicial: o primário, com o preenchimento e a letra dele. */
+.botao {
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--font-size-body);
+}
+
+/* Até 1024 px, uma coluna: o texto primeiro e a arte menor embaixo. */
+@media (max-width: 1024px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
   }
 }
 
-@media (max-width: 480px) {
-  .titulo {
-    font-size: var(--font-size-hero-celular);
+/* O corte do protótipo: [data-pad]. */
+@media (max-width: 768px) {
+  .secao {
+    padding-inline: var(--space-4);
   }
 }
