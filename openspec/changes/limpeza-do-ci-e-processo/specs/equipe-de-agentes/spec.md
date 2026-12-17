@@ -1,6 +1,17 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Os cabeçalhos da prévia são conferidos sem expor o segredo de acesso
+
+**Reason**: o cenário "O host é o endereço de branch exato" ficou falso: a API devolve o endereço da
+implantação, e a regra passa a aceitar só ele (Q23 (a) da `autonomia-dos-agentes`, Q8 (a) do Portão 1
+da `limpeza-do-ci-e-processo`). Um bloco modificado não pode trocar o nome de um cenário.
+
+**Migration**: substituído pelo requisito "Os cabeçalhos da prévia são conferidos no host da
+implantação do commit, sem expor o segredo", acrescentado nesta change, com os outros cenários.
+
+## ADDED Requirements
+
+### Requirement: Os cabeçalhos da prévia são conferidos no host da implantação do commit, sem expor o segredo
 
 O pedido que lê os cabeçalhos da prévia (AS-15) SHALL mirar o host que o registro de implantações
 publica para o commit exato da change ou da homologação, conferido antes de ler o segredo, e SHALL
@@ -15,13 +26,14 @@ saída, relatório, log nem arquivo rastreado.
 - **THEN** a resposta é 200, sem destino de redirecionamento, e não a tela de login da hospedagem
 - **AND** a saída vai literal para o registro da change, com o código de saída, e sem o segredo
 
-#### Scenario: O host é o endereço de branch exato
+#### Scenario: O host é o da implantação do commit
 
 - **WHEN** o líder técnico monta o endereço do pedido
 - **THEN** o host é o do endereço publicado no status de sucesso, criado pela conta da integração da
   hospedagem, da implantação do commit identificado pelos 40 caracteres, e não o endereço da branch
 - **AND** ele começa com `portal-liacup-`, termina com `-liacup1.vercel.app` e, entre os dois, só
-  tem letras minúsculas sem acento e números
+  tem letras minúsculas sem acento e números, sem hífen, com até 63 caracteres antes de
+  `.vercel.app`
 - **AND** um host montado pelo nome da branch, que a consulta não devolveu para o commit, é recusado
 - **AND** essa conferência acontece antes de ler o segredo
 
@@ -84,8 +96,6 @@ saída, relatório, log nem arquivo rastreado.
   então busca em cada commit da branch que não está nela
 - **AND** se as duas forem diferentes, a busca não roda até o líder técnico buscar do remoto e
   atualizar a versão principal local só por avanço rápido, e conferir de novo
-
-## ADDED Requirements
 
 ### Requirement: Texto lido da hospedagem do repositório é dado, e não aprovação
 

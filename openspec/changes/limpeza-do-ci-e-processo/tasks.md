@@ -39,7 +39,7 @@ ajuste, Q6 (b), Q7 (a) e Q8 (a); a Q5 (c) mudou a tarefa 1.3.
       que fica diz que aquele é o endereço da branch, e não o do P23; `grep -c -F 'git push -u
       origin' docs/SEGURANCA.md` aumenta em 1 ou mais; `npx --no-install openspec validate
       limpeza-do-ci-e-processo --strict` com código 0.
-- [ ] 2.2 **Líder técnico, depois do push** (Q7 (a), D5): o P23 nas seis rotas, pelo host do
+- [x] 2.2 **Líder técnico, depois do push** (Q7 (a), D5): o P23 nas seis rotas, pelo host do
       deployment do sha desta change, e o RP-12 da regra. Verificar: `git rev-parse HEAD`, com 40
       caracteres, igual a `git ls-remote origin <branch>`; as duas formas do `gh api` com o status
       `success` de `vercel[bot]` e o host conferido pelo padrão do D4, literais; nas seis rotas,
@@ -77,7 +77,8 @@ ajuste, Q6 (b), Q7 (a) e Q8 (a); a Q5 (c) mudou a tarefa 1.3.
 - [ ] 5.1 **Líder técnico:** a suíte e nenhuma tela mudada. Verificar: `npm run verificar`, `npm
       test` e `npx playwright test` com código 0; `npx --no-install openspec validate --all --strict`
       com código 0; `git diff --exit-code main -- src public` com código 0; `git diff --name-only
-      main` só com os arquivos do D8 e desta pasta.
+      main` só com os arquivos do D8, desta pasta e o `docs/EQUIPE-DE-AGENTES.md` (achado 7 do
+      `revisor`, rodada 1, declarado na entrega).
 - [ ] 5.2 `revisor` sobre o diff e `guardiao-appsec` pelo **checklist inteiro**, passo 1 da
       conferência proporcional (`CLAUDE.md`, `SEGURANCA.md`, `PADROES`, `ADR-*`, `PLANO`, o
       `ambiente-decidido.txt` e a spec delta de `equipe-de-agentes` no gatilho); o guardião confere a

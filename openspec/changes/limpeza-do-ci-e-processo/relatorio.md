@@ -8,7 +8,8 @@ número. Incompleto declarado incompleto.
 
 - **Artefatos:** `openspec/changes/limpeza-do-ci-e-processo/proposal.md`, `design.md`, `tasks.md`,
   `specs/equipe-de-agentes/spec.md` e este `relatorio.md` · 5 requisitos na spec delta
-  (`equipe-de-agentes`: 1 modificado, 4 acrescentados) · **10 tarefas**. Sem `skip_specs`: o host
+  (`equipe-de-agentes`: 1 modificado, 4 acrescentados; depois da rodada 1 do `revisor`, 1 removido e
+  5 acrescentados) · **10 tarefas**. Sem `skip_specs`: o host
   da prévia, as regras da Q21 e quem aprova os prints mudam comportamento escrito na spec.
 - **Dieta:** itens 1 a 7 = 18 tarefas; dividida pela regra do briefing. Itens 1 a 5 aqui; itens 6 e
   7 na `limpeza-do-ci-e-processo-2` (estimativa 10, 11 com a Qb (b)), com o inventário do item 6
@@ -80,23 +81,113 @@ Não entra: nenhuma verificação nova de tela; a suíte roda pelo líder técni
 
 ## revisor
 
-- **Veredito:** <aprovado | aprovado com ressalva | reprovado>
-- **Conferiu:** <n> arquivos · <n> critérios de aceite · <n> regras
-- **Achados:** <arquivo · o que está errado · regra violada, ou "nenhum">
-- **Não conseguiu conferir:** <o que, ou "nada">
+### Rodada 1, 17/12/2026 (diff até `29f5555` e o relatório não commitado) · reprovado
+
+- **Veredito:** reprovado, por um achado; os outros, ressalvas.
+- **Conferiu:** 18 arquivos · 5 critérios de aceite, 8 tarefas (1.1 a 4.1 e 2.2) e Q1 a Q8.
+- **Achados e o que o líder técnico fez:**
+  1. `SEGURANCA.md:501-502`: o meio do host aceitava `-`, e o endereço da branch passava; a spec e
+     o D4 diziam só letras e números; o RP-12 não testou o host da branch → "sem hífen" na §5 e na
+     spec; o RP-12 refeito com o endereço da branch, visto passar no padrão antigo e recusado no
+     novo (tarefa 2.2).
+  2. spec delta: o cenário "O host é o endereço de branch exato" contradizia o próprio corpo →
+     o requisito sai (REMOVED, com motivo) e volta como ADDED com nome novo e o cenário "O host é o
+     da implantação do commit" (um MODIFIED não troca nome de cenário: o `validate` recusou).
+  3. `CLAUDE.md` e §5 não diziam o que fazer quando o lado do GitHub muda → "diferença que a change
+     não explica para o ciclo e vai ao gestor" nos dois.
+  4. `CLAUDE.md`, regra 9, "Aprovação só vem da ponte", sem restrição → a do gestor, da ponte; a do
+     Gabriel, da palavra dele, transcrita.
+  5. atribuições: a Q21 é da `autonomia-dos-agentes` (`CLAUDE.md`, regra 10); "Q8 (a) do Portão 1
+     dela" → "da `limpeza-do-ci-e-processo`" (§5) → corrigidas.
+  6. o ciclo do `CLAUDE.md` sem o `headRefOid` → a linha do merge no diagrama.
+  7. `EQUIPE-DE-AGENTES.md` §6 com 8 regras e o merge sem `headRefOid` → a regra 8 completada e a 9
+     apontando as regras 9 e 10 do `CLAUDE.md`. **Arquivo fora do escopo do D8**, declarado na
+     entrega.
+  8. §5 "prévia da branch" e LB-34 → "prévia do commit da change"; o LB-34 diz que o cabeçalho não
+     apareceu desde 17/12 e fica até a R3.
+  9. saídas de verificação faltando → tabela abaixo.
+  10. "copiado literal" com `/sobre` resumido → a frase diz "copiado como está lá"; os cinco
+      cabeçalhos de `/sobre` estão também no P23 da prévia desta change (mesmo código).
+  11. a `main` local contra a remota antes da busca commit a commit → lida e registrada na 2.2.
+  12. a 2.2 `[ ]` → marcada.
+- **Não conseguiu conferir:** nenhum resultado de comando; o arquivo de conferência do RP-12 (fora
+  do repositório); a Q13 (a) da `preparar-lancamento` como base do host do deployment; as datas da
+  Q11 (a) e da Q21 (a); as entregas da ponte contra a cópia.
+- **Escopo:** `git status --porcelain`, índice, `HEAD` (`29f5555`), `rev-list --all` (156),
+  `ls-remote` da branch e da `main`, e o conjunto `21128245` iguais antes e depois.
+
+**Verificações que faltavam no relatório (achado 9), rodadas depois da correção:**
+
+| Verificação | Resultado |
+| --- | --- |
+| `grep -c -F 'Strict-Transport-Security: max-age=63072000'` no relatório (1.1) | 4 (conta também o P23 e esta tabela; o critério é pelo menos 1) |
+| `awk '/^## 6\./,/^### Saíram da lista/' docs/SEGURANCA.md \| grep -c 'LB-07'` (1.1) | 0 |
+| `awk '/^### Saíram da lista/,/^## 7\./' docs/SEGURANCA.md \| grep -c 'LB-07'` (1.1) | 1 |
+| `git diff --numstat main -- docs/SEGURANCA.md` (1.1, com 2.1, 3.2 e as correções) | 60 / 23: as removidas são o cabeçalho de versão, a linha do LB-07, os trechos da §5 reescritos, a frase da "prévia da branch" e a do LB-34 |
+| `grep -c -F` no relatório (1.2): `8614484250` · `50131549893` · `79da195bc0c654af1fcaa548a54842c1c7f26d87` · `não registrado naquela entrega` | 3 · 2 · 2 · 2 (contam também esta tabela; o critério é pelo menos 1 em cada) |
+| `grep -c -F "/environments'" docs/SEGURANCA.md` (1.3) | 0 |
+| a busca, no relatório, do caminho de segredos da API (barra seguida da palavra em inglês) (1.3) | 0, medida de novo depois da rodada 2 do `revisor` (a linha anterior citava o próprio texto) |
+| `npx --no-install openspec validate limpeza-do-ci-e-processo --strict` (2.1, depois das correções) | 0, "is valid" |
+| `node scripts/conferir-ambiente-local.mjs --change limpeza-do-ci-e-processo` (sha256 novo do `CLAUDE.md` registrado) | 0 · 2 diferentes, aceitos por decisão: 2 |
+
+### Rodada 2, 17/12/2026 (invocação nova, sobre o diff com as correções da rodada 1) · aprovado com ressalva
+
+- **Veredito:** aprovado com ressalva; nada bloqueia. Os 12 achados da rodada 1 resolvidos no texto.
+- **Conferiu:** 20 arquivos (13 da change, 7 de comparação) · 5 critérios, Q1 a Q8, 8 tarefas.
+- **Achados e o que o líder técnico fez:**
+  1. §5, cabeçalho e `<host>`: citavam a Q13 (a) da `preparar-lancamento` como base do host do
+     deployment, e ela supunha o da branch → a base passa a ser a Q8 (a), "que muda o que a Q13 (a)
+     supunha".
+  2. relatório: a linha da busca de `/secrets` continha o próprio texto → reescrita sem o texto, e
+     a busca dá 0 de novo.
+  3. relatório: "o estado de hoje do conjunto de regras está na tarefa 1.3" → aponta a seção "lado
+     do GitHub".
+  4. §6, LB-34: o texto de um risco aceito mudou na correção do achado 8 da rodada 1, sem decisão do
+     Gabriel → **revertido ao texto da `main`** (`git diff main` sem linha do LB-34). O que o achado
+     8 notava (o `Access-Control-Allow-Origin` ausente desde 17/12) vai à entrega como dado.
+  5. "1 modificado" na proposta, no design e no relatório → atualizados (1 removido, 5
+     acrescentados).
+  6. a spec sem o limite de 63 caracteres → acrescentado.
+  7. pendências da etapa (5.1 e 5.2 abertas; o caminho do archive na linha do LB-07; a verificação
+     da 5.1 com o `EQUIPE-DE-AGENTES.md`) → a 5.1 diz o arquivo a mais; o resto, no archive.
+- **Não conseguiu conferir:** nenhum comando; o arquivo do RP-12; as entregas da ponte.
+- **Escopo:** `git status --porcelain` (7 arquivos alterados), índice vazio, `HEAD` `29f5555`,
+  `rev-list --all` 156, `ls-remote` da branch e da `main` e o conjunto `21128245` iguais antes e
+  depois desta passagem e da do guardião.
 
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
 de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
 
-- **Veredito:** <BLOQUEADO | APROVADO COM RESSALVAS | APROVADO> · bloqueante <n> · alta <n> ·
-  média <n> · baixa <n> · informativa <n> · conferência <completa | curta (AS-01 e AS-09)>
-- **Achados:** <código · severidade · confiança · arquivo:linha · cenário · critério, ou "nenhum">
-- **Pedidos de comando:** <Pn · AS-xx · comando · saída literal, mascarada · código de saída; ou
-  Pn · AS-xx · recusado · motivo; ou "nenhum">
-- **Riscos aceitos pelo Gabriel:** <código · achado · aceite literal do Gabriel · motivo · prazo ·
-  change que resolve · data, ou "nenhum">
+### Passagem 1, levantamento (checklist inteiro, passo 1), 17/12/2026 · APROVADO COM RESSALVAS, provisório
+
+- **Veredito:** APROVADO COM RESSALVAS, provisório · bloqueante 0 · alta 0 · média 0 · baixa 2 ·
+  informativa 0 · conferência completa · AS-01 e AS-15 não verificados até os pedidos P1 a P14.
+- **Conferiu:** 11 arquivos do diff fora o relatório (não o abre, por regra própria). AS-02, AS-04,
+  AS-07 e AS-09 sem achado; AS-03, AS-05, AS-06, AS-10 a AS-14 e AS-16 não se aplicam; AS-08 não se
+  aplica se o P12 confirmar. A regra nova do `<host>` cumpre o I1 da `preparar-lancamento` e a Q23;
+  nenhum caminho para o segredo ir a host fora da Vercel do projeto. A2 da `autonomia-dos-agentes`
+  fechado; A3 fechado no texto; A1 em parte.
+- **Achados:**
+  - 1 · AS-17 com AS-09 · baixa · provável · `docs/SEGURANCA.md:884-885`, `CLAUDE.md:203-204`, contra
+    o critério do A1 da `autonomia-dos-agentes` · cenário: uma sessão aninhada do Claude Code, sem
+    `agent_id` e com as formas do líder técnico, roda `gh pr merge --merge` entre duas leituras; a
+    produção muda antes de a diferença aparecer; a conta do `gh` é administradora · critério: a
+    lacuna, com a sessão aninhada nomeada, chega ao Gabriel no Portão 2 como risco, para a decisão
+    dele, transcrita literal; e a frase da proposta que dizia não haver risco fica coerente.
+  - 2 · AS-17 com AS-02 · baixa · hipótese · `CLAUDE.md:189-190`, `SEGURANCA.md:883-884`, contra a
+    forma `gh pr merge --merge [--delete-branch]` · cenário: entre o `gh pr view` e o merge, um
+    commit enviado à branch do PR entra no merge, sem o Portão 2 · critério: merge preso ao sha de
+    forma atômica (muda o gancho, passo do Gabriel), ou a entrega final compara por escrito o
+    `headRefOid` do PR incorporado com o sha aprovado, e a §5 declara a janela sem cobertura.
+- **O que o líder técnico fez:** achado 2, pela segunda forma do critério: o `CLAUDE.md` (regra 8) e
+  a §5 mandam ler de novo o PR depois do merge e comparar com o sha aprovado, e a §5 declara a janela.
+  Achado 1: a §5 nomeia a lacuna, com a sessão aninhada e a conta administradora, e a proposta deixou
+  de dizer que não há risco; a lacuna vai ao Gabriel no Portão 2 (PEDE AO GABRIEL), e só o aceite
+  literal dele fecha o achado.
+- **Pedidos de comando:** P1 a P14, rodados depois das correções, na passagem seguinte.
+- **Riscos aceitos pelo Gabriel:** nenhum até aqui.
 
 ## Líder técnico — conferência de escopo
 
@@ -110,7 +201,7 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
 ## Líder técnico — tarefa 1.1, o P16 literal
 
 Fonte: `C:\Projetos\liacup-ponte\historico\2026-12-17-1610-preparar-lancamento-entrega-final.md`,
-"P16", copiado literal. Lido pelo líder técnico em 17/12/2026, depois do merge da
+"P16", copiado como está lá (a resposta de `/sobre` já era resumo na ponte, dito abaixo). Lido pelo líder técnico em 17/12/2026, depois do merge da
 `preparar-lancamento` (`8450b52`), com
 `curl -q -sS -I --max-time 20 --proto =https '<endereço>'`, a forma sem segredo da §5. A primeira
 leitura, logo depois do merge, ainda pegou o deploy antigo, sem a política; 5 minutos depois, a
@@ -191,7 +282,7 @@ vazia. O deployment de produção da `8450b52` não foi lido por API naquela ent
 
 **Fica como não registrado naquela entrega, e não se refaz depois:** a base do PR 32 (`baseRefName`), o sha
 da `main` remota antes do merge e o conjunto de regras `21128245` antes e depois do merge. O estado
-de hoje do conjunto de regras está na tarefa 1.3 e vale só como estado de hoje.
+de hoje do conjunto de regras está em "Líder técnico — lado do GitHub" e vale só como estado de hoje.
 
 ## Líder técnico — tarefa 1.3, os três itens do Gabriel (Q5 (c) com o ajuste do gestor)
 
@@ -239,6 +330,106 @@ da prévia", o `<host>`, o `<sha>` e a medição de maiúsculas; nos outros, a l
 
 A chave a mais do `.git/config` (18, 19, depois 21): `branch.feat/limpeza-do-ci-e-processo.vscode-merge-base`,
 escrita pelo editor aberto ao trocar de branch, e as duas do `push -u` (`remote` e `merge`).
+
+## Líder técnico — tarefa 2.2, o P23 na prévia pela regra nova (Q7 (a))
+
+17/12/2026, depois do push de `29f5555`. `git rev-parse HEAD` e `git ls-remote origin
+refs/heads/feat/limpeza-do-ci-e-processo`: `29f5555f93d1658fc70562d01aba6d4fd6399e6e` nos dois (40
+caracteres). `curl --version`: `curl 8.7.1`. Forma da linha do `.env`, por contagem com `grep -c`,
+sem ler o valor: nome `1` · aspas, `#`, vazio ou espaço depois do `=` `0` · aspas em qualquer lugar
+`0` · espaço ou tab no fim depois de tirar o `\r` `0`.
+
+As duas formas do `gh api`, código 0:
+
+```
+gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=29f5555f93d1658fc70562d01aba6d4fd6399e6e' --jq '.[] | [.id, .environment, .creator.login, .sha] | @tsv'
+  8647929785	Preview	vercel[bot]	29f5555f93d1658fc70562d01aba6d4fd6399e6e
+gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/8647929785/statuses' --jq '.[] | [.state, .environment_url, .creator.login, .created_at] | @tsv'
+  success	https://portal-liacup-dx6swl7zi-liacup1.vercel.app	vercel[bot]	2026-12-17T22:50:03Z
+```
+
+Um status só, `success`, de `vercel[bot]`. Host conferido pela regra antes de ler o segredo: começa
+com `portal-liacup-`, termina com `-liacup1.vercel.app`, o meio `dx6swl7zi` só com minúsculas e
+números, 31 caracteres antes de `.vercel.app`. **Aceito.**
+
+A forma do `curl` com o segredo pela entrada padrão, nas seis rotas da lista única
+(`src/lib/utils/paginas-publicas.json`), sobre `https://portal-liacup-dx6swl7zi-liacup1.vercel.app`,
+código 0 nas seis. **O segredo de automação abre o host do deployment** (primeira medição: nenhuma
+resposta de login da hospedagem). Os nonces mascarados; em `/`, a resposta inteira, e nas outras,
+só as linhas de status e dos cabeçalhos conferidos:
+
+```
+== /
+HTTP/1.1 200 OK
+Age: 0
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…' 'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Type: text/html; charset=utf-8
+Date: Thu, 17 Dec 2026 22:50:53 GMT
+Link: </_next/static/immutable/media/c7dac3dcfdb5e128-s.p.2je68ess2qfm7.woff2>; rel=preload; as="font"; crossorigin=""; nonce="…"; type="font/woff2", </_next/static/immutable/media/cb4b92673aedbbad-s.p.0jgzmitmnoe6_.woff2>; rel=preload; as="font"; crossorigin=""; nonce="…"; type="font/woff2"
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+Referrer-Policy: strict-origin-when-cross-origin
+Server: Vercel
+Strict-Transport-Security: max-age=63072000
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+X-Content-Type-Options: nosniff
+X-Matched-Path: /
+X-Powered-By: Next.js
+X-Robots-Tag: noindex
+X-Vercel-Cache: MISS
+X-Vercel-Id: gru1::iad1::zdss5-1797547852192-7b284e27e8b3
+== /sobre, /processo-seletivo, /projetos, /equipe, /contato (as cinco iguais, fora o X-Matched-Path)
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…' 'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000
+X-Content-Type-Options: nosniff
+X-Matched-Path: /<a rota>
+X-Robots-Tag: noindex
+```
+
+Seis rotas `200`, os cinco cabeçalhos e `X-Robots-Tag: noindex` nas seis.
+`Access-Control-Allow-Origin`: ausente nas seis. O nonce do `Link` de `/` saiu sem máscara na tela
+do líder técnico (o filtro só mascarava o da política); aqui está mascarado, e ele muda a cada
+pedido.
+
+**RP-12 da regra, sem rede** (`node` sobre um arquivo do líder técnico fora do repositório, que
+aplica a conferência do `<host>` a entradas de registros já feitos), código 0:
+
+```
+ACEITA   · esta change (8647929785) · portal-liacup-dx6swl7zi-liacup1.vercel.app · segue para o curl
+RECUSADA · outro sha (8613187322, 39bacc2) · portal-liacup-isw7fj3wb-liacup1.vercel.app · status de outro commit
+RECUSADA · outra conta (8614509016, g-andradd) · - · status de outra conta; sem environment_url; host fora do padrão
+RECUSADA · host fora do padrão · portal-liacup.vercel.app · host fora do padrão
+entradas conferidas: 4 · aceitas: 1 · recusadas: 3
+```
+
+Nas três recusadas, o segredo não foi lido.
+
+**Depois do achado 1 do `revisor`** (o meio do host aceitava `-`, e o endereço da branch passava no
+padrão): a §5 passou a dizer "sem hífen", o padrão do arquivo de conferência também, e entrou a
+entrada do endereço da branch. Vista falhando com o padrão antigo e recusada com o novo, código 0:
+
+```
+com hífen: ACEITA · sem hífen: RECUSADA      (host portal-liacup-git-feat-limpeza-do-ci-e-processo-liacup1)
+ACEITA   · esta change (8647929785) · portal-liacup-dx6swl7zi-liacup1.vercel.app · segue para o curl
+RECUSADA · outro sha (8613187322, 39bacc2) · portal-liacup-isw7fj3wb-liacup1.vercel.app · status de outro commit
+RECUSADA · outra conta (8614509016, g-andradd) · - · status de outra conta; sem environment_url; host fora do padrão
+RECUSADA · endereço da branch · portal-liacup-git-feat-limpeza-do-ci-e-processo-liacup1.vercel.app · host fora do padrão
+RECUSADA · host fora do padrão · portal-liacup.vercel.app · host fora do padrão
+entradas conferidas: 5 · aceitas: 1 · recusadas: 4
+```
+
+O host desta change (`dx6swl7zi`) passa também pelo padrão novo; o P23 acima continua valendo.
+
+Antes da busca commit a commit (§5): `git rev-parse main` e `git ls-remote origin refs/heads/main`,
+`8450b528c9e853371749e3ff520b7472d4875b96` nos dois (lido depois das buscas, na correção do achado
+11 do `revisor`; a `main` não mudou desde o começo da change, pelas leituras do lado do GitHub).
+
+As buscas do segredo, pelas formas da §5, código 1 e saída vazia nas quatro: `<rev>`
+`49e3c24acb239d803e708a366c13229cf1971f5a`; `<rev>` `29f5555f93d1658fc70562d01aba6d4fd6399e6e`
+(os dois de `git rev-list main..HEAD`); a árvore (`--untracked`); o índice (`--cached`).
 
 ## Líder técnico — lado do GitHub (Q6 (b))
 

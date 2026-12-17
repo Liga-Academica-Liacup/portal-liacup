@@ -124,7 +124,8 @@ critério do A1 do guardião (terceira rodada da `autonomia-dos-agentes`) diz "a
   Gabriel como risco aceito.
 - (b) (a) mais depois de cada passagem de subagente, junto das leituras que já existem · custo: três
   leituras do `gh` a mais por passagem.
-- Recomendo (b), porque cumpre o critério inteiro e não deixa risco para o Gabriel aceitar.
+- Recomendo (b), porque cumpre o critério inteiro. (Depois, no apply: mesmo com (b), a janela entre
+  duas leituras fica sem cobertura e vai ao Gabriel, achado 1 do `guardiao-appsec`.)
 
 **Q7. O P23 na prévia desta change**, que não é de tela e não o exige. Desde a Q23 ele não rodou em
 prévia nenhuma, e não está medido que o segredo de automação abre o host do deployment.
@@ -169,7 +170,8 @@ o da `release/1.0.0`.
 
 ### Modificadas
 
-- `equipe-de-agentes`: o host da prévia lido da API para o sha exato (modificado); texto lido da
+- `equipe-de-agentes`: o host da prévia lido da API para o sha exato (o requisito antigo sai e volta
+  com nome novo, porque um bloco modificado não troca o nome de cenário; revisor, rodada 1); texto lido da
   hospedagem é dado; o estado do lado da hospedagem lido e registrado; a incorporação presa ao
   commit aprovado e à base; quem aprova os prints (quatro acrescentados).
 
