@@ -687,6 +687,43 @@ cabeçalho do `SEGURANCA.md` e na linha 12 do PLANO; a passagem seguinte os rece
     `preparar-lancamento` na §7 (linha 978); nenhuma linha das §4, §5 ou §6 · **passa**.
 - **Riscos aceitos pelo Gabriel:** nenhum.
 
+### Invocação de decisão, diff inteiro contra a `main` (`bc4ad91`), HEAD `89796ed`, 16/12/2026 · APROVADO
+
+- **Veredito final:** APROVADO · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 1 ·
+  checklist inteiro (passo 1); 23 arquivos lidos (16 inteiros), os 12 PNG pela origem da §7 (total
+  139 = 127 + 12), o `relatorio.md` não aberto. AS-01 a AS-09 e AS-17 sem achado; AS-10 a AS-14 e
+  AS-16 não se aplicam; AS-15 sem achado no código, **não verificado na prévia**. O LB-07 continua
+  na §6 até um `curl` medir os cabeçalhos.
+- **Achado:** I1 · AS-15 · informativa · confirmado · `docs/SEGURANCA.md:485-495` contra a P14: a
+  regra do `<host>` exige o endereço da branch, e a API de deployments devolve o da implantação
+  (`portal-liacup-ei95tr4wu-liacup1.vercel.app`); a forma do `curl` não roda na prévia de change
+  nenhuma (o caso da Q23 da `autonomia-dos-agentes`) · critério: uma forma da lista fechada mede a
+  prévia num host que a API devolveu para o sha da branch, com status `success` de `vercel[bot]`,
+  e o segredo só pela entrada padrão · vai para a R1-15 (decisão do gestor).
+- **Riscos aceitos pelo Gabriel:** nenhum.
+
+**Saídas dos pedidos, rodadas pelo líder técnico em 16/12/2026** (nenhum valor apareceu):
+
+- P1 `git log --oneline -n 10 HEAD`, 0: `89796ed`, `6558dc6`, `7a00711`, `7fc32a1` acima de
+  `bc4ad91`.
+- P2 `git diff --stat main..HEAD`, 0: `63 files changed, 5096 insertions(+), 76 deletions(-)`;
+  nenhum nome fora da lista recebida.
+- P3 a P9, `git grep -c -a --untracked -e '<padrão>' --` neste `relatorio.md`: código 0 e
+  `relatorio.md:1` para três padrões (o de JWT, o de chave secreta do Supabase e o de PAT do
+  GitHub), as três linhas sendo a tabela dos pedidos da primeira passagem, que cita o próprio
+  padrão; código 1 e saída vazia para os outros quatro.
+- Forma da linha do `.env`, por contagem: 1 linha, 0 formas erradas, 0 espaço no fim.
+  `git rev-parse main` igual a `git ls-remote origin refs/heads/main`: `bc4ad912…490ab`.
+- P10 (árvore): 1, vazia. P11, um por commit de `git rev-list main..HEAD` (`7fc32a1`, `7a00711`,
+  `6558dc6`, `89796ed`): 1, 1, 1, 1, todas vazias. P12 (índice): 1, vazia.
+- P13, a lista de deployments filtrada pelo sha `89796ede0f7bbabfb3c4c4dcbb5e877da348b577`, 0:
+  `8619378097	Preview	vercel[bot]`.
+- P14, os status do deployment `8619378097`, 0:
+  `success	vercel[bot]	https://portal-liacup-ei95tr4wu-liacup1.vercel.app`. O host não é,
+  letra por letra, `portal-liacup-git-feat-preparar-lancamento-liacup1.vercel.app`: a forma do
+  `curl` (P15, P23 da tarefa 2.3) **não rodou**, e vai ao gestor como Q13.
+- P16: depois do merge.
+
 ## Líder técnico — conferência de escopo
 
 Depois de cada passagem: `git status --porcelain --untracked-files=all`, `git diff --cached
