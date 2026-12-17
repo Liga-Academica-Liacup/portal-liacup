@@ -22,8 +22,10 @@
  *     Strict-Transport-Security (next.config.ts) já faz esse papel em produção.
  */
 
+import { HASHES_DO_ESTILO_DA_404_DO_NEXT } from './hashes-da-404-do-next'
+
 /*
- * O ÚNICO ESTILO EMBUTIDO LIBERADO PELO VALOR (Q8 (a) do gestor, 16/12/2026)
+ * O ESTILO EMBUTIDO DA IMAGEM, LIBERADO PELO VALOR (Q8 (a) do gestor, 16/12/2026)
  *
  * De onde vem: o componente de imagem do Next escreve style="color:transparent"
  * em toda imagem, para esconder o texto alternativo enquanto ela carrega
@@ -101,11 +103,12 @@ export function montarPoliticaDeConteudo(nonce: string, ambiente: string | undef
  *     desses (/qualquer.png) aparece sem rodar o script do framework, que é
  *     embutido. A página é texto e links e se lê inteira; o menu lateral não
  *     abre ali, e o navegador registra a recusa desses scripts no console;
- *   - estilo: 'self' e só o estilo da imagem pelo hash, como na política com
- *     nonce. Com o site não publicado, a 404 desses endereços é a do próprio
- *     framework, que se arruma com estilo embutido: ela aparece com o texto
- *     ("404" e "This page could not be found."), mas sem a centralização
- *     (medido: 3 recusas de script e 5 de estilo no Chromium).
+ *   - estilo: 'self', o estilo da imagem pelo hash, como na política com
+ *     nonce, e os 5 estilos embutidos da 404 do próprio framework, cada um
+ *     pelo hash do texto exato (Q10 (b) do gestor; a origem de cada um está em
+ *     hashes-da-404-do-next.ts). Com o site não publicado, a 404 desses
+ *     endereços é a do framework, e assim ela sai centralizada como na
+ *     produção; continuam as 3 recusas de script, a exceção nomeada na spec.
  * Em desenvolvimento, o 'unsafe-inline' e o 'unsafe-eval' continuam, para o
  * `npm run dev` funcionar.
  *
@@ -119,7 +122,7 @@ export function montarPoliticaSemNonce(ambiente: string | undefined): string {
   const script = emDesenvolvimento ? [`'self'`, `'unsafe-inline'`, `'unsafe-eval'`] : [`'self'`]
   const estilo = emDesenvolvimento
     ? [`'self'`, `'unsafe-inline'`]
-    : [`'self'`, `'unsafe-hashes'`, HASH_DO_ESTILO_DA_IMAGEM]
+    : [`'self'`, `'unsafe-hashes'`, HASH_DO_ESTILO_DA_IMAGEM, ...HASHES_DO_ESTILO_DA_404_DO_NEXT]
 
   const diretivas: readonly (readonly [string, readonly string[]])[] = [
     ['default-src', [`'self'`]],

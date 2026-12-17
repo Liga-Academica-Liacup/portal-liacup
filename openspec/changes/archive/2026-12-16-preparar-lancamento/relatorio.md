@@ -234,6 +234,32 @@ Tarefas 2.1, 3.2, 4.1 e 4.2, em 16/12/2026.
   consequência declarada pelo gestor; não as corrigi (liberar exigiria hash novo, decisão do
   gestor). Nenhum e2e mede essa página nesse modo (é do `qa-acessibilidade`).
 
+### Terceira rodada (Q10), 16/12/2026
+
+- **Arquivos:** A `src/lib/utils/hashes-da-404-do-next.ts` (os hashes, com origem, o que liberam e
+  o que fazer se o Next mudar o texto) · M `politica-de-conteudo.ts` (`montarPoliticaSemNonce` fora
+  do desenvolvimento leva os 5 hashes depois do da imagem; a política com nonce não muda) · M
+  `politica-de-conteudo.test.ts` (a sem nonce lista os 6 hashes por extenso, nos 4 ambientes; a com
+  nonce, só o da imagem; desenvolvimento, nenhum) · M `specs/cabecalhos-de-seguranca/spec.md`
+  (requisito novo da exceção, 3 cenários).
+- **São 5 textos, não 1** (Next 16.4.6, `http-access-fallback/error-fallback.js` e
+  `styles/access-error-styles.js`, conferidos no HTML servido): 1 elemento `<style>` (o hash vale
+  sozinho em `style-src`, uso normal de hash de elemento) e 4 atributos `style` (valem por causa do
+  `'unsafe-hashes'` que a diretiva já leva). O teste lista 6 hashes na sem nonce, e não "os dois"
+  da decisão literal.
+- **RP-12:** planto um hash a mais: `Tests  4 failed | 26 passed (30)`; desfaço:
+  `Tests  30 passed (30)`.
+- **Navegador** (`next start`, 3012 publicado, 3013 não), `/qualquer.png`: Chromium 390, Chromium
+  1280 e WebKit 390, nos dois modos, `script-src` 3, `style-src` 0. Não publicado: h1 "404" em
+  x 51 / y 426 (390) e x 496 / y 426 (1280), bloco `flex`, a mesma posição medida em
+  `https://www.liacup.com.br/qualquer.png` nas três combinações; centralizada.
+- **Comandos:** `openspec validate preparar-lancamento --strict` 0 · `npm run verificar` 0 (182
+  arquivos de tokens, 0 valor à mão; 547 arquivos da chave, 0 ocorrências) · `npm test` 0, 30
+  arquivos, 2582 testes, 0 falhas · `npm run build` 0 · `npx playwright test` 0, 683 passaram, 18
+  pulados.
+- **Incompleto:** nenhum e2e mede as violações nem a centralização dessa página (é do
+  `qa-acessibilidade`); não medi pixel a pixel contra a produção, só a posição do h1.
+
 ## Questões Q8 e Q9, entregues ao gestor na ponte em 16/12/2026 21:05
 
 Literais em `liacup-ponte/historico/2026-12-16-2105-preparar-lancamento-parada-q8-q9.md`, seção 1.
@@ -255,6 +281,32 @@ Parada conferida: branch `feat/preparar-lancamento` em `7a00711`, igual ao remot
 - **Q9 (a):** `'unsafe-inline'` em `style-src` só com `NODE_ENV === 'development'`. O teste de unidade prova que o build e a política de produção não levam `'unsafe-inline'` em lugar nenhum (RP-12: planta e vê falhar).
 
 Próximo passo: o que a entrega já previa, até o Portão 2 na ponte. Pare no Portão 2.
+````
+
+## Questões Q10 a Q12, entregues ao gestor na ponte em 16/12/2026 22:10
+
+Literais em `liacup-ponte/historico/2026-12-16-2210-preparar-lancamento-parada-q10-q12.md`, seção
+1: Q10, a política dos endereços que escapam do interruptor ((a) estrita, (b) estrita mais o hash
+do estilo da 404 do Next, (c) o proxy também nas imagens e fontes; recomendado (b)); Q11, quem
+aprova os 12 prints da 404 ((a) o gestor no Portão 2, (b) o Gabriel; recomendado (b)); Q12, o
+`<title>` da 404 não publicada ((a) aceitar e fixar no e2e, (b) investigar; recomendado (a)).
+
+## Decisões do gestor sobre Q10 a Q12, 16/12/2026 22:30 — literal (`para-o-dev.md`)
+
+````
+Change: preparar-lancamento · Etapa: decisões Q10 a Q12 · Data: 2026-12-16 22:30
+
+# Para o líder técnico
+
+Parada conferida: branch `feat/preparar-lancamento` em `6558dc6`, igual ao remoto, status limpo. Decisões do gestor, 16/12/2026. Registre literal no `relatorio.md`.
+
+- **Q10 (b):** estrita, mais o hash do estilo embutido da 404 do Next em `style-src` com `'unsafe-hashes'`, como na Q8. A exceção dos endereços com extensão (as 3 recusas de script) fica nomeada na spec. O teste de unidade lista os dois hashes de estilo e nenhum outro.
+- **Q11 (a):** os prints da 404 são aprovados pelo gestor no Portão 2, e a linha da §7 diz "aprovado pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026)". Motivo: a 404 é página nova, sem gabarito do protótipo nem texto da liga; a validação humana de verdade acontece quando a liga e o Gabriel olham a homologação inteira antes do lançamento. O alinhamento do RP-14 e do ADR-0006 ao acordo vai para a R1-15, na tabela de ressalvas.
+- **Q12 (a):** aceitar e declarar, com o e2e que fixa o corpo atual.
+
+Rodada: esta é a terceira. Revisor e guardião passam **só sobre o diff desta correção**. O que vier sem ser bloqueante vai para a R1-15; só BLOQUEADO confirmado volta, e aí me traz antes de corrigir.
+
+Próximo passo: a correção da Q10, a suíte, o revisor e o guardião sobre o diff da rodada, o archive, o PR, o CI e o P23 na prévia pelas formas da §5, até o Portão 2. Pare no Portão 2.
 ````
 
 ## dev-dados
@@ -408,6 +460,36 @@ Arquivos: A `tests/e2e/nao-publicado-sem-moldura.spec.ts` (A2 do guardião, 2 te
 - **Defeitos:** nenhum. **Sem cobertura:** prévia e produção; os testes novos no WebKit (são pedidos
   sem navegador, só no Chromium); extensões do matcher além de `.png` e `.woff2`.
 
+### Terceira rodada (Q10 e Q12), 16/12/2026
+
+Arquivos: A `tests/e2e/fora-do-interruptor.spec.ts` (2 testes, Chromium 7 larguras) e
+`fora-do-interruptor.ts` (apoio) · M `navegadores.spec.ts` (+1 teste, WebKit 390 e 1280). Fora de
+`tests/`, só as plantas, desfeitas. `playwright.config.ts` intocado.
+
+- **Critério de script (Q10):** não a contagem fixa 3, e sim "cada recusa de script é de script
+  embutido, e há uma por script embutido do documento" (mais 0 de estilo, 0 de outra diretiva). Não
+  quebra se o Next mudar o número de blocos; acusa recusa a mais, a menos ou de arquivo. Medido: 3
+  recusas para 3 scripts embutidos, 0 de estilo, 0 de outra, nos dois modos, em 9 combinações (7
+  larguras + WebKit 390 e 1280).
+- **Centralização (Q10):** os 5 estilos conferidos um a um pela propriedade calculada (`5 de 5` em 9
+  combinações); bloco de fora `flex` em coluna com a altura da janela; centro do conjunto h1 + texto a
+  0,0 px do centro da janela nos dois eixos (folga 2 px); h1 em x 36 (360) a x 496 (1280), y 426
+  (Chromium) e y 308 (iPhone 14, janela 664). Rolagem horizontal 0.
+- **Corpo (Q12 (a)):** h1 "404", h2 "This page could not be found.", 0 header, footer, nav, dialog e
+  link, primeiro `<title>` "Portal LIACUP" no HTML e na aba (comentário da aceitação do gestor).
+- **RP-12** (largura-390, largura-1280, webkit-390, webkit-1280): (a) hash 2 tirado de
+  `hashes-da-404-do-next.ts`: código 1, 6 falharam, `style-src-attr barrou inline`, bloco de fora
+  `display:block`, `4 de 5`, desvio -496,4 px; (b1) `generateMetadata` sempre com o título da 404:
+  código 1, 4 falharam, `primeiro <title> do HTML "Página não encontrada · LIACUP"`; (b2) moldura
+  sempre: código 1, 4 falharam, `moldura na 404 não publicada: header 1, footer 1, nav 4, dialog 1,
+  links 21`, h1 `["Página não encontrada"]`. Desfeitas por cópia; sha256 antes = depois:
+  `hashes-da-404-do-next.ts d7a76b3b…1c1e` · `not-found.tsx 48467235…c1b9`.
+- **`npx playwright test` inteiro: código 0, 699 passaram, 0 falharam, 18 pulados** (antes 683; +16
+  = 2 × 7 + 2). Servidores parados; 3000 e 3001 livres.
+- **Defeitos:** nenhum. **Sem cobertura:** cada um dos outros 4 hashes não foi visto vermelho
+  sozinho (a margem 0 do `<style>` coincide com o reset do site; a linha de 1 px do h1 é a prova
+  dele); axe e alvos nessa página do framework (fora do pedido); prévia e produção.
+
 ## revisor
 
 ### Primeira rodada, 16/12/2026 · reprovado
@@ -483,6 +565,30 @@ hoje mostra o 404 cru do framework.
   - Observação: as medidas da imagem como constantes comentadas (RP-02), decisão do gestor.
 - **Não conseguiu conferir:** nenhum comando; os 12 prints; três arquivos de teste não abertos; o
   `package.json`; se a 404 interna do Next é igual à da produção; a prévia.
+
+### Terceira rodada (Q10 a Q12), só o diff da rodada, 16/12/2026 · aprovado com ressalva
+
+- **Veredito:** aprovado com ressalva; nada bloqueante. Pela decisão do gestor, os achados vão para
+  a R1-15, fora a ressalva 1, que entra como desvio na entrega do Portão 2.
+- **Conferiu:** 9 arquivos da rodada e 5 de apoio (os dois arquivos do Next, o detector, o
+  `playwright.config.ts`, a versão do `next`); Q10 (b), Q11 (a), Q12 (a); RP-12, RP-05, §1, §2.2,
+  princípios 5 e 10. Os 5 textos do Next casam 5 de 5 com os hashes, sem sobra; `next` fixo em
+  `16.4.6`; nenhum `'unsafe-inline'` em produção nas duas políticas; 699 = 683 + 2 × 7 + 2.
+- **Achados:**
+  - 1 · média · `hashes-da-404-do-next.ts:37-48`, `politica-de-conteudo.test.ts:117-129`: a Q10 (b)
+    fala em "os dois hashes"; a rodada liberou 5 da 404 do Next (6 com o da imagem). A explicação
+    se sustenta e está declarada; vai como desvio na entrega · princípio 10.
+  - 2 · baixa · `SEGURANCA.md:978`: "Aprovado pelo gestor no Portão 2" escrito antes do Portão 2;
+    se o gestor reprovar os prints, a linha muda no mesmo diff · princípio 10.
+  - 3 · baixa · `tests/e2e/fora-do-interruptor.ts`: 297 linhas; `medirNaoPublicada` com cerca de
+    135 linhas e quatro responsabilidades · §2.2 · R1-15.
+  - 4 · baixa · `politica-de-conteudo.ts:111`: o comentário fixa "as 3 recusas de script", e o
+    e2e evita a contagem fixa de propósito · R1-15.
+  - 5 · baixa · `fora-do-interruptor.ts:133-141`: toda linha de console que cita "script" é aceita;
+    só os eventos garantem uma recusa por script embutido · RP-12 · R1-15.
+- **Não conseguiu conferir:** o sha256 de cada hash (sem terminal); o HTML servido; os hashes 1, 3, 4
+  e 5 vistos vermelhos um a um (lacuna declarada pelo `qa-acessibilidade`); nenhum comando; o diff
+  contra `6558dc6`.
 
 ## guardiao-appsec
 
@@ -560,6 +666,27 @@ cabeçalho do `SEGURANCA.md` e na linha 12 do PLANO; a passagem seguinte os rece
   Portão 2; as saídas entram na passagem seguinte.
 - **Riscos aceitos pelo Gabriel:** nenhum.
 
+### Terceira passagem, só o diff da rodada, 16/12/2026 · APROVADO
+
+- **Veredito:** APROVADO · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 0 · checklist
+  inteiro (passo 1: `docs/SEGURANCA.md` no gatilho). AS-01: a §7 com 12 arquivos, igual ao disco,
+  total 139. AS-02: `/qualquer.png` não publicado sem moldura. AS-15: a política com nonce mantém só
+  o hash da imagem; a sem nonce tem `script-src 'self'` e o estilo só por `'self'`,
+  `'unsafe-hashes'` e 6 hashes; `'unsafe-inline'` e `'unsafe-eval'` só no ramo de desenvolvimento;
+  os textos dos hashes são constantes do Next, nada vem do pedido. O `relatorio.md` não foi aberto;
+  uma busca do guardião mostrou de passagem 6 linhas dele (nomes de arquivo e prefixos de sha256),
+  sem uso na decisão.
+- **Achados:** nenhum.
+- **Pedidos de comando** (P1 a P16 da passagem anterior continuam):
+  - P17 · AS-15 · `git diff HEAD -- 'src/lib/utils/politica-de-conteudo.ts'` · código 0; as linhas
+    alteradas são o import (linha 25), o comentário da constante da imagem (só o título), o
+    comentário de `montarPoliticaSemNonce` e a linha do `estilo` de `montarPoliticaSemNonce`;
+    nenhuma linha de `montarPoliticaDeConteudo` nem do valor de `HASH_DO_ESTILO_DA_IMAGEM`; nenhum
+    `'unsafe-inline'` ou `'unsafe-eval'` novo · **passa**.
+  - P18 · AS-01 · `git diff HEAD -- 'docs/SEGURANCA.md'` · código 0; 1 linha trocada, a da
+    `preparar-lancamento` na §7 (linha 978); nenhuma linha das §4, §5 ou §6 · **passa**.
+- **Riscos aceitos pelo Gabriel:** nenhum.
+
 ## Líder técnico — conferência de escopo
 
 Depois de cada passagem: `git status --porcelain --untracked-files=all`, `git diff --cached
@@ -596,6 +723,20 @@ antes, e `node scripts/conferir-ambiente-local.mjs --change preparar-lancamento`
 - O SEO 66 da raiz não publicada é o `robots.txt` com `Disallow: /` da Q3 (a): o Lighthouse marca a página como não rastreável. É o efeito pedido.
 - A raiz não publicada contra a produção de hoje (`https://www.liacup.com.br/`, a página em construção da `main`), print da página inteira, pixel a pixel, com o servidor local desta branch no modo não publicado (porta 3007, subido e parado por mim): `390 px: {"diferentes":0,"total":351000}` e `1280 px: {"diferentes":0,"total":1152000}`. Não havia print arquivado da raiz; a produção serviu de gabarito.
 - Desvio do "Verificar": a tarefa pedia `git diff --exit-code main -- src/estilos/tokens.css` com código 0, mas a correção do defeito 10 acrescentou dois tokens (RP-03 permite token novo); a conferência feita foi a de nenhuma linha removida.
+
+**4.4 de novo, depois da terceira rodada de correção** (A4 do revisor, segunda rodada):
+
+| Comando | Código de saída | Contadores |
+| --- | --- | --- |
+| `npm run verificar` | 1, depois 0 | a primeira acusou só o Prettier em `tests/e2e/fora-do-interruptor.spec.ts` e `fora-do-interruptor.ts`; formatei os dois com `prettier --write` (só espaço e quebra) e a segunda saiu com 0 |
+| `npm test` | 0 | `Test Files  30 passed (30)` · `Tests  2582 passed (2582)` |
+| `npm run build` | 0 | — |
+| `npm run test:desempenho` | 0 | publicado, `páginas medidas: 6 de 6 pedidas`: desempenho, acessibilidade e SEO 100 nas 6; não publicado, a raiz: 100, 100, SEO 66 (só impresso) |
+| `npx playwright test` (`qa-acessibilidade`, terceira rodada) | 0 | 699 passaram, 18 pulados |
+
+- A raiz não publicada contra `https://www.liacup.com.br/`, pelo mesmo método (porta 3007, subida e
+  parada por mim): `390 px: {"diferentes":0,"total":351000}` e
+  `1280 px: {"diferentes":0,"total":1152000}`.
 
 **4.5, os documentos:** `docs/SEGURANCA.md` §3 da R1 com o parágrafo "Desde a `preparar-lancamento`" (`grep -c -F 'preparar-lancamento' docs/SEGURANCA.md` dá 1); o `README.md`, na tabela do interruptor, com `/robots.txt` e `/sitemap.xml` nos dois modos e o parágrafo de que ligar o interruptor os libera sozinho. `git diff --numstat main -- docs README.md`: `README.md 11 5` (as 5 são as linhas da tabela realinhadas pelo Prettier), `PLANO-DE-DESENVOLVIMENTO.md 3 0`, `REFERENCIA-VISUAL.md 1 0`, `SEGURANCA.md 12 0`.
 

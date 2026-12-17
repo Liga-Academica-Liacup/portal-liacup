@@ -88,6 +88,34 @@ SEO que já valem para elas.
 - **THEN** cada página da lista fica com pelo menos 90 em desempenho, 95 em acessibilidade e 95 em
   SEO
 
+### Requirement: Os endereços que escapam do interruptor têm política própria, sem valor de autorização
+
+Os endereços que não passam pelo interruptor (`_next/static`, `_next/image` e as extensões de
+imagem e de fonte) SHALL responder com uma política sem valor de autorização, com script só do
+próprio site, sem `'unsafe-inline'` fora do desenvolvimento, e com estilo embutido liberado só pelo
+hash de cada texto conhecido.
+
+#### Scenario: Um endereço com extensão que não existe
+
+- **WHEN** alguém pede `/qualquer.png`, com o site publicado ou não publicado
+- **THEN** a resposta 404 traz os cabeçalhos do primeiro requisito, com a política sem valor de
+  autorização
+- **AND** é a exceção decidida (Q10 (b) do gestor): o script do framework não roda ali, e o navegador
+  registra a recusa dele e nenhuma recusa de estilo
+
+#### Scenario: A página de não encontrada do framework continua arrumada
+
+- **WHEN** alguém abre `/qualquer.png` com o site não publicado
+- **THEN** a página do framework aparece centralizada, como na produção, sem recusa de estilo,
+  porque o estilo dela é liberado pelo hash de cada um dos seus cinco textos
+
+#### Scenario: A política sem valor de autorização lista só os hashes conhecidos
+
+- **WHEN** o teste de unidade lê a política sem valor de autorização fora do desenvolvimento
+- **THEN** os hashes de estilo são exatamente o da imagem e os cinco da página do framework, e
+  nenhum outro
+- **AND** nenhuma diretiva leva `'unsafe-inline'`
+
 ### Requirement: Os cabeçalhos são verificados a cada alteração e na prévia
 
 Os testes de ponta a ponta SHALL ler os cabeçalhos de cada rota da lista única, que é a fonte das

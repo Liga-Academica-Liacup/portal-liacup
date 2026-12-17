@@ -56,7 +56,7 @@ describe('montarPoliticaDeConteudo', () => {
     )
   })
 
-  it.each(['production', 'test', undefined])(
+  it.each(['production', 'test', undefined, 'qualquer-outro'])(
     'o único hash de estilo é o de color:transparent (NODE_ENV %s)',
     (ambiente) => {
       expect(hashesDeEstilo(montarPoliticaDeConteudo('abc123', ambiente))).toEqual([
@@ -103,14 +103,30 @@ describe('montarPoliticaSemNonce', () => {
     expect(diretiva(politica, 'base-uri')).toBe(`base-uri 'self'`)
   })
 
-  it('fora do desenvolvimento, só libera script do próprio site e o estilo da imagem pelo hash', () => {
+  it('fora do desenvolvimento, só libera script do próprio site e os estilos conhecidos pelo hash', () => {
     expect(diretiva(politica, 'script-src')).toBe(`script-src 'self'`)
-    expect(diretiva(politica, 'style-src')).toBe(
-      `style-src 'self' 'unsafe-hashes' ${HASH_DO_ESTILO_DA_IMAGEM}`
-    )
+    expect(diretiva(politica, 'style-src')).toMatch(/^style-src 'self' 'unsafe-hashes' 'sha256-/)
     expect(politica).not.toContain('nonce-')
     expect(politica).not.toContain(`'unsafe-eval'`)
   })
+
+  /*
+   * Q10 (b) do gestor: o de color:transparent e os 5 da 404 do Next
+   * (hashes-da-404-do-next.ts), escritos aqui por extenso, e nenhum outro.
+   */
+  it.each(['production', 'test', undefined, 'qualquer-outro'])(
+    'os únicos hashes de estilo são o da imagem e os 5 da 404 do Next (NODE_ENV %s)',
+    (ambiente) => {
+      expect(hashesDeEstilo(montarPoliticaSemNonce(ambiente))).toEqual([
+        `'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='`,
+        `'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='`,
+        `'sha256-B3Jk7Rws8l6DgOhoy0oMP4k8gk16joGygBpDXz05ZXo='`,
+        `'sha256-62bzXi2UhdWpYgtGCqraCZs6PtBsZ0N+iYsYwCmJyFM='`,
+        `'sha256-jKE6QZqne5OsrfemNvuLSNoud++NsCOiSlGuIsQns5o='`,
+        `'sha256-tdnkoSkLUgRhOgw6H8vgY/Cqyq1n8ju33p/Pple8Dyg='`,
+      ])
+    }
+  )
 
   it("em desenvolvimento, libera o embutido e o 'unsafe-eval'", () => {
     const emDesenvolvimento = montarPoliticaSemNonce('development')
@@ -118,6 +134,7 @@ describe('montarPoliticaSemNonce', () => {
       `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
     )
     expect(diretiva(emDesenvolvimento, 'style-src')).toBe(`style-src 'self' 'unsafe-inline'`)
+    expect(hashesDeEstilo(emDesenvolvimento)).toEqual([])
   })
 
   it('tem as mesmas diretivas da política com nonce, para as duas valerem juntas sem conflito', () => {

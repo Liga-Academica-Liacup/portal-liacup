@@ -6,6 +6,12 @@ import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { TAGS_DO_AXE, esperarAnimacoes, primeiraLinha } from './apoio'
 import { LINK_PARA_A_INICIAL, medirNaoEncontrada } from './nao-encontrada'
 import { instalarDetector, medirImagens } from './politica'
+import {
+  ENDERECO_FORA_DO_INTERRUPTOR,
+  medirNaoPublicada,
+  medirRecusas,
+  prepararDetector,
+} from './fora-do-interruptor'
 
 /*
  * O MOTOR DO IPHONE (homologacao-r1, design.md D4; spec fundacao-e-ci, "O motor
@@ -425,4 +431,43 @@ test('no motor do iPhone, o detector acusa o script sem nonce e o estilo fora do
   expect(cor, 'o style="color:red" injetado foi aplicado').not.toBe('rgb(255, 0, 0)')
   expect(deScript.length, 'o detector não registrou o script').toBeGreaterThanOrEqual(1)
   expect(deEstilo.length, 'o detector não registrou o estilo').toBeGreaterThanOrEqual(1)
+})
+
+/*
+ * /qualquer.png no motor do iPhone (terceira rodada; Q10 (b) e Q12 (a) do
+ * gestor, 16/12/2026): as mesmas medições do fora-do-interruptor.spec.ts.
+ * Nos dois modos, nenhuma recusa de estilo e, de script, só a do framework
+ * embutido; não publicado, a 404 do Next centralizada pelos cinco hashes e
+ * com o corpo atual (h1, h2, sem moldura, primeiro <title>).
+ */
+test('no motor do iPhone, /qualquer.png: recusas só do script embutido, e a 404 não publicada centralizada com o corpo atual', async ({
+  page,
+  browserName,
+}, informacoes) => {
+  const largura = page.viewportSize()?.width ?? 0
+  const detector = await prepararDetector(page)
+  const falhas: string[] = []
+  const linhas: string[] = []
+  for (const [modo, origem] of [
+    ['publicado', ORIGEM_PUBLICADO],
+    ['não publicado', ORIGEM_NAO_PUBLICADO],
+  ] as const) {
+    const onde = `${browserName} ${largura} px, ${modo} ${ENDERECO_FORA_DO_INTERRUPTOR}`
+    const r = await medirRecusas(page, detector, `${origem}${ENDERECO_FORA_DO_INTERRUPTOR}`, onde)
+    falhas.push(...r.problemas)
+    linhas.push(
+      `${modo}: recusas de script ${r.script} (scripts embutidos ${r.scriptsEmbutidos})` +
+        ` · de estilo ${r.estilo} · de outra diretiva ${r.outras} · eventos ${r.eventos}, console ${r.console}`
+    )
+  }
+  const url = `${ORIGEM_NAO_PUBLICADO}${ENDERECO_FORA_DO_INTERRUPTOR}`
+  await page.goto(url, { waitUntil: 'networkidle' })
+  const m = await medirNaoPublicada(page, url, `${browserName} ${largura} px, não publicado`)
+  falhas.push(...m.problemas)
+  console.log(
+    `[${informacoes.project.name}] motor ${browserName}\n  ${linhas.join('\n  ')}` +
+      `\n  não publicado: estilos da 404 do Next aplicados ${m.estilos} de 5 · ${m.centro} · <title>: ${m.titulos}`
+  )
+  expect(falhas, `/qualquer.png no motor do iPhone:\n${falhas.join('\n')}`).toEqual([])
+  expect(m.estilos).toBe(5)
 })

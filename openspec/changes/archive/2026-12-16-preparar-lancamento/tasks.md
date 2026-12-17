@@ -92,7 +92,7 @@ acrescentou a tarefa 4.6.
 
 ## 5. Revisão
 
-- [ ] 5.1 `revisor` sobre o diff e `guardiao-appsec` pelo **checklist inteiro**, passo 1 da
+- [x] 5.1 `revisor` sobre o diff e `guardiao-appsec` pelo **checklist inteiro**, passo 1 da
       conferência proporcional (`src/proxy.ts`, `next.config.ts`, os geradores de rota e o
       `SEGURANCA.md` estão no gatilho). Verificar: o veredito de cada um no relatório; nenhum
       BLOQUEADO aberto; depois de toda correção, os dois de novo, cada um numa invocação nova; `git
