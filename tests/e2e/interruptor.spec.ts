@@ -196,17 +196,27 @@ test.describe('site NAO publicado (3001)', () => {
 
   /*
    * Item 4: arquivos pedidos direto (D4, Q6). A logo escapa do interruptor e
-   * chega como imagem; /vitrine.rsc e /robots.txt tem extensao, mas nao de
-   * imagem nem de fonte, entao passam pelo interruptor e levam 307 para /.
-   * Se escapassem, o conteudo da vitrine vazaria antes do lancamento.
+   * chega como imagem; /vitrine.rsc tem extensao, mas nao de imagem nem de
+   * fonte, entao passa pelo interruptor e leva 307 para /. Se escapasse, o
+   * conteudo da vitrine vazaria antes do lancamento.
+   *
+   * Desde a preparar-lancamento (Q3 (a) do gestor, design.md D5), /robots.txt
+   * e /sitemap.xml sao as duas excecoes por endereco EXATO: o robots responde
+   * 200 bloqueando tudo (Disallow: /) e o mapa responde 404, os dois sem
+   * Location. Qualquer outro .txt ou .xml, e o mesmo nome em maiusculas,
+   * continua com 307 para /: nenhuma outra extensao escapou.
    */
-  test('arquivos pedidos direto: a logo responde 200 como imagem, .rsc e .txt levam 307 para /', async ({
+  test('arquivos pedidos direto: a logo 200 como imagem, robots.txt 200 bloqueando, sitemap.xml 404, e .rsc, outro .txt e outro .xml 307 para /', async ({
     request,
   }, informacoes) => {
     const casos = [
-      { rota: '/logo-liacup-256.png', status: 200, destino: null, imagem: true },
-      { rota: '/vitrine.rsc', status: 307, destino: '/', imagem: false },
-      { rota: '/robots.txt', status: 307, destino: '/', imagem: false },
+      { rota: '/logo-liacup-256.png', status: 200, destino: null, imagem: true, corpo: null },
+      { rota: '/vitrine.rsc', status: 307, destino: '/', imagem: false, corpo: null },
+      { rota: '/robots.txt', status: 200, destino: null, imagem: false, corpo: /^Disallow: \/$/m },
+      { rota: '/sitemap.xml', status: 404, destino: null, imagem: false, corpo: null },
+      { rota: '/arquivo.txt', status: 307, destino: '/', imagem: false, corpo: null },
+      { rota: '/outro.xml', status: 307, destino: '/', imagem: false, corpo: null },
+      { rota: '/ROBOTS.TXT', status: 307, destino: '/', imagem: false, corpo: null },
     ] as const
 
     const falhas: string[] = []
@@ -232,6 +242,15 @@ test.describe('site NAO publicado (3001)', () => {
         const tipo = resposta.headers()['content-type'] ?? 'ausente'
         if (!/^image\//.test(tipo)) {
           falhas.push(`${descrever(caso.rota, primeira)}, Content-Type ${tipo} (esperado image/*)`)
+          continue
+        }
+      }
+      if (caso.corpo) {
+        const corpo = await resposta.text()
+        if (!caso.corpo.test(corpo)) {
+          falhas.push(
+            `${descrever(caso.rota, primeira)}, corpo ${JSON.stringify(corpo.slice(0, 80))} (esperado ${caso.corpo})`
+          )
           continue
         }
       }

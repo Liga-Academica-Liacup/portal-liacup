@@ -5,6 +5,7 @@ import { NUMEROS_DA_LIGA } from '@/features/numeros-da-liga/conteudo'
 import { FaixaDaInicial } from '@/features/processo-seletivo/componentes/FaixaDaInicial'
 import { CONTEUDO_DO_PROCESSO_SELETIVO } from '@/features/processo-seletivo/conteudo'
 import { montarMetadados } from '@/lib/utils/metadados'
+import { DadosEstruturadosDaLiga } from './_inicio/DadosEstruturadosDaLiga'
 import { HeroDaInicial } from './_inicio/HeroDaInicial'
 
 /*
@@ -23,6 +24,9 @@ import { HeroDaInicial } from './_inicio/HeroDaInicial'
  *
  * A faixa lê o mesmo CONTEUDO_DO_PROCESSO_SELETIVO da página
  * /processo-seletivo, e não uma cópia: as duas nunca se contradizem.
+ *
+ * Antes do hero, os dados estruturados da liga (JSON-LD), só desta página
+ * (preparar-lancamento, design.md, D6).
  */
 /* Título, descrição, canônico e Open Graph saem da entrada da página na lista
    única, por uma função só (PADROES-DE-CODIGO.md, seção 11). */
@@ -31,6 +35,7 @@ export const metadata = montarMetadados('/')
 export default function PaginaInicial() {
   return (
     <>
+      <DadosEstruturadosDaLiga />
       <HeroDaInicial />
       <NumerosDaLiga numeros={NUMEROS_DA_LIGA} />
       <FaixaDaInicial

@@ -506,4 +506,35 @@
   /* Cartão de cargo da Equipe: o nome de quem ocupa o cargo, abaixo do h3 do
      cargo (D3; Q6 (a) do Gabriel, 07/12/2026) */
   --font-size-nome-do-ocupante: 15.5px; /* protótipo: h3 do nome de cada ligante na Equipe, a letra de nome de pessoa abaixo dos 18 px do h3 do cartão */
+
+  /* ── Tokens da change preparar-lancamento (R1, 16/12/2026) ─────────────────
+     Nenhum token existente foi alterado. */
+
+  /* A 404 ocupa pelo menos a altura da janela, para o rodapé encostar no fim
+     dela (defeito 10 do guardiao-visual). Origem: a altura da janela, não o
+     protótipo, que não tem tela de 404. A dinâmica (dvh) acompanha a barra de
+     endereço do celular; a fixa (vh) é o recuo de navegador sem dvh. */
+  --altura-da-janela: 100vh;
+  --altura-da-janela-dinamica: 100dvh;
+
+  /* Emenda 1 (decisão do Gabriel, 16/12/2026): a 404 publicada com o "404"
+     grande e a arte de blocos à direita. Origem: a composição da referência
+     do Gabriel (liacup-ponte/preparar-lancamento-404/referencia-404-gabriel.png),
+     não o protótipo, que não tem tela de 404; as cores são as da marca, pelos
+     tokens existentes. */
+  --colunas-da-404: minmax(0, 1fr) minmax(0, 1fr); /* referência: texto à esquerda, arte à direita */
+  --font-size-numero-da-404: clamp(
+    104px,
+    14vw,
+    184px
+  ); /* referência: o "404" na altura de um bloco e meio da arte */
+  --line-height-numero-da-404: 0.9; /* referência: o "404" sem respiro acima e abaixo da tinta */
+  --largura-texto-da-404: 44ch; /* referência: o parágrafo em três linhas no desktop */
+  --largura-arte-da-404: 440px; /* referência: a grade 3 × 3 com a altura da coluna do texto */
+  --tamanho-borboleta-do-sobretitulo-da-404: 22px; /* a borboleta pequena antes de "Página não encontrada" */
+  --largura-logo-no-bloco-da-404: 78%; /* a logo da liga no círculo, dentro do bloco */
+  --largura-borboleta-no-bloco-da-404: 62%; /* a borboleta dentro do bloco */
+  --espessura-tracejado-da-404: 2px; /* o bloco vazio, "a página que falta" */
+  --giro-do-bloco-inclinado-da-404: 13deg; /* referência: o bloco inclinado por cima da grade */
+  --deslocamento-do-bloco-inclinado-da-404: -6%; /* referência: o bloco inclinado sai um pouco da grade, embaixo e à direita */
 }

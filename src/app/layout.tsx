@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Caprasimo, Figtree } from 'next/font/google'
+import { connection } from 'next/server'
 import '@/estilos/global.css'
 
 /*
@@ -28,7 +29,16 @@ export const metadata: Metadata = {
     'Portal institucional da Liga Acadêmica Multiprofissional de Cuidados Paliativos da Universidade de Brasília.',
 }
 
-export default function LayoutRaiz({ children }: { children: React.ReactNode }) {
+/*
+ * Toda página é renderizada a cada pedido, e não na compilação: a política de
+ * conteúdo leva um nonce novo a cada pedido (src/proxy.ts), e o Next só o
+ * aplica aos scripts dele numa página montada na hora (Q1 (a) do gestor,
+ * preparar-lancamento; design.md, D1; content-security-policy.md, "Forcing
+ * dynamic rendering"). Página montada na compilação sairia com scripts sem
+ * nonce, e o navegador os barraria.
+ */
+export default async function LayoutRaiz({ children }: { children: React.ReactNode }) {
+  await connection()
   return (
     <html lang="pt-BR" className={`${fonteTitulo.variable} ${fonteCorpo.variable}`}>
       <body>{children}</body>

@@ -1,0 +1,91 @@
+/* A arte da 404 publicada (Emenda 1 da preparar-lancamento, decisão do
+   Gabriel, 16/12/2026). Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. Decorativa, sem texto: as cores dos blocos não
+   carregam informação e não entram na conta de contraste. */
+
+/* A arte é quadrada e guarda o bloco inclinado, que sai um pouco dela. */
+.arte {
+  position: relative;
+  width: 100%;
+  max-width: var(--largura-arte-da-404);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* Cada bloco é um quadrado com o canto de baixo à esquerda bem arredondado,
+   como na referência, e os outros três com o raio pequeno do site. */
+.bloco {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-sm) var(--radius-xl);
+}
+
+.escuro {
+  background: var(--color-accent-800);
+}
+
+.creme {
+  background: var(--color-surface);
+}
+
+.lilas {
+  background: var(--color-accent);
+}
+
+.lilasClaro {
+  background: var(--color-accent-300);
+}
+
+.verde {
+  background: var(--color-accent-2-200);
+}
+
+/* A logo da liga, que já é redonda, num círculo do roxo escuro. */
+.logo {
+  background: var(--color-accent-800);
+}
+
+.imagemDaLogo {
+  width: var(--largura-logo-no-bloco-da-404);
+  height: auto;
+  border-radius: var(--radius-pill);
+}
+
+.borboleta {
+  background: var(--color-accent-100);
+}
+
+/* A borboleta dentro do bloco. */
+.desenhoDaBorboleta {
+  width: var(--largura-borboleta-no-bloco-da-404);
+}
+
+/* A página que falta: vazio, só o contorno tracejado. */
+.vazio {
+  border: var(--espessura-tracejado-da-404) dashed var(--color-accent-400);
+}
+
+/* O bloco inclinado, na largura de uma coluna da grade, por cima do canto de
+   baixo à direita. */
+.inclinado {
+  position: absolute;
+  right: var(--deslocamento-do-bloco-inclinado-da-404);
+  bottom: var(--deslocamento-do-bloco-inclinado-da-404);
+  width: calc((100% - 2 * var(--space-3)) / 3);
+  background: var(--color-accent-2-500);
+  box-shadow: var(--shadow-md);
+  transform: rotate(var(--giro-do-bloco-inclinado-da-404));
+}
+
+/* Emenda 2, decisão do Gabriel, 17/12/2026: a arte aparece só com as duas
+   colunas (acima de 1024 px). Em uma coluna, a 404 mostra só o texto e o botão. */
+@media (max-width: 1024px) {
+  .arte {
+    display: none;
+  }
+}
