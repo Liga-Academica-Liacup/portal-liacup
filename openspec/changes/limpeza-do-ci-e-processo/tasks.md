@@ -3,34 +3,35 @@
 10 tarefas, dentro da dieta. Itens 1 a 5 do briefing; os itens 6 e 7 vão para a
 `limpeza-do-ci-e-processo-2` (proposta, última seção). Comandos em sintaxe de bash (Git Bash), com
 `MSYS_NO_PATHCONV=1`. Leituras do `gh` só pelo líder técnico, pelas formas da lista fechada da §5.
-Cada tarefa segue a recomendação da Qn que a afeta; decisão diferente no Portão 1 muda a tarefa antes
-do `/opsx:apply`.
+O gestor aprovou o Portão 1 em 17/12/2026 20:05 com Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (c) com
+ajuste, Q6 (b), Q7 (a) e Q8 (a); a Q5 (c) mudou a tarefa 1.3.
 
 ## 1. Registros
 
-- [ ] 1.1 **Líder técnico:** o P16 literal no `relatorio.md` (D1) e o LB-07 da tabela da §6 para
+- [x] 1.1 **Líder técnico:** o P16 literal no `relatorio.md` (D1) e o LB-07 da tabela da §6 para
       "Saíram da lista", com data, change e evidência; a linha de versão 3.11 no topo do
       `SEGURANCA.md`. Verificar: `grep -c -F 'Strict-Transport-Security: max-age=63072000'
       openspec/changes/limpeza-do-ci-e-processo/relatorio.md` dá pelo menos 1; na §6, `awk
       '/^## 6\./,/^### Saíram da lista/' docs/SEGURANCA.md | grep -c 'LB-07'` dá 0, e `awk '/^###
       Saíram da lista/,/^## 7\./' docs/SEGURANCA.md | grep -c 'LB-07'` dá 1; `git diff --numstat main
       -- docs/SEGURANCA.md` com só a linha do LB-07 e as do cabeçalho removidas.
-- [ ] 1.2 **Líder técnico:** os registros da ponte que faltam (D2), literais, com a fonte de cada um, e
+- [x] 1.2 **Líder técnico:** os registros da ponte que faltam (D2), literais, com a fonte de cada um, e
       a linha "não registrado naquela entrega" para a base do PR 32, a `main` remota e o conjunto de
       regras antes do merge da `preparar-lancamento`. Verificar: `grep -c -F` no `relatorio.md` dá
       pelo menos 1 para `8614484250`, `50131549893`, `79da195bc0c654af1fcaa548a54842c1c7f26d87` e
       `não registrado naquela entrega`; cada bloco com a fonte (o arquivo do `historico/` da ponte).
-- [ ] 1.3 **Líder técnico:** os três itens do Gabriel (D3, Q5 (a)): a forma dos ambientes na lista
-      fechada da §5; `gh run list --branch main --limit 50` e a forma dos ambientes, com a saída
-      literal e mascarada no relatório; o botão como visto ou não visto, pela regra do D3; nomes dos
-      segredos e aviso de falha como **não vistos**. Verificar: as duas saídas com código 0 no
-      relatório; `grep -c -F "/environments'" docs/SEGURANCA.md` dá 1; `grep -c -F 'não vistos'
-      openspec/changes/limpeza-do-ci-e-processo/relatorio.md` dá pelo menos 1; nenhuma linha do
-      relatório com `/secrets`.
+- [x] 1.3 **Líder técnico:** os três itens do Gabriel (D3, Q5 (c) com o ajuste do gestor): só
+      `gh run list --branch main --limit 50`, da lista fechada, com a saída literal no relatório; o
+      botão do `Banco acordado` visto ou não visto pelo evento; o ambiente `chave-publica-da-main`,
+      a regra só `main`, 1 segredo e a variável do endereço no repositório como **declarados pelo
+      Gabriel ao gestor em 17/12, não vistos pelo `gh`**; o aviso de falha **não visto**. Nenhuma
+      forma nova na §5. Verificar: a saída com código 0 no relatório; `grep -c -F "/environments'"
+      docs/SEGURANCA.md` dá 0; `grep -c -F 'não vistos pelo' openspec/changes/limpeza-do-ci-e-processo/relatorio.md`
+      e `grep -c -F 'não visto' ...` dão pelo menos 1; nenhuma linha do relatório com `/secrets`.
 
 ## 2. O host da prévia (item 3)
 
-- [ ] 2.1 **Líder técnico:** a §5 pelo D4: o "commit da prévia", a lacuna `<host>` e o `<sha>` (o
+- [x] 2.1 **Líder técnico:** a §5 pelo D4: o "commit da prévia", a lacuna `<host>` e o `<sha>` (o
       "não conferido" vira o medido), a homologação pela mesma regra (Q8 (a)), e a medição do
       `git push -u origin` nos limites das regras, com a premissa das maiúsculas datada (Q1 (a)).
       Verificar: `grep -c -F 'não conferido** que a API recusa prefixo' docs/SEGURANCA.md` dá 0;
@@ -48,21 +49,21 @@ do `/opsx:apply`.
 
 ## 3. As regras da Q21 (item 4)
 
-- [ ] 3.1 **Líder técnico:** o `CLAUDE.md` pelo D6 (o merge preso ao `headRefOid` aprovado e à base
+- [x] 3.1 **Líder técnico:** o `CLAUDE.md` pelo D6 (o merge preso ao `headRefOid` aprovado e à base
       `main`; a linha "Lado do GitHub" no modelo de entrega; a regra do texto lido pelo `gh`; as três
       leituras depois de cada passagem, Q6 (b); a frase da Q15 fora da regra 7, Q1 (a)); depois, o
       sha256 do `CLAUDE.md` no `ambiente-decidido.txt`, citando esta proposta. Verificar: `grep -c
       -F 'headRefOid' CLAUDE.md` e `grep -c -F 'nunca aprovação' CLAUDE.md` dão pelo menos 1;
       `node scripts/conferir-ambiente-local.mjs --change limpeza-do-ci-e-processo` com código 0 e
       `aceitos por decisão: 2`.
-- [ ] 3.2 **Líder técnico:** a §5 pelo D6 ("Limite conhecido": as três leituras, quando acontecem e
+- [x] 3.2 **Líder técnico:** a §5 pelo D6 ("Limite conhecido": as três leituras, quando acontecem e
       o que fica sem cobertura; a frase do texto lido pelo `gh`). Verificar: `grep -c -F '21128245'
       docs/SEGURANCA.md` aumenta; `grep -c -F 'é dado' docs/SEGURANCA.md` dá pelo menos 1; `git diff
       --numstat main -- docs/SEGURANCA.md` sem linha removida fora da §5, da §6 e do cabeçalho.
 
 ## 4. Quem aprova os prints (item 5)
 
-- [ ] 4.1 **Líder técnico:** RP-14, a emenda do ADR-0006, o I6 e o item 3 do §10 do PLANO pelo D7
+- [x] 4.1 **Líder técnico:** RP-14, a emenda do ADR-0006, o I6 e o item 3 do §10 do PLANO pelo D7
       (Q3 (a), Q4 (a)); e a linha `15-2` (`limpeza-do-ci-e-processo-2`) na tabela da R1 do PLANO §7.
       Verificar: `grep -c -F 'Emenda de' docs/ADR-0006-fonte-visual-e-validacao-humana.md` dá 1;
       `grep -c -F 'aprovação nominal de Gabriel' docs/checklist-validacao.md` dá 0; `grep -c -F

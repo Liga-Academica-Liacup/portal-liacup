@@ -97,7 +97,7 @@ Regra: cada item é respondido com **evidência** — um número, uma saída de 
 | I3 | Estados aplicáveis — repouso, hover, pressionado, foco, desabilitado e página atual — revisados | Interação direta, inclusive toque quando aplicável | |
 | I4 | Marca e controles equivalentes, incluindo botão e link com aparência de botão, permanecem consistentes | Revisão visual | |
 | I5 | Ativos lentos não causam salto ou perda de identidade; redução de movimento continua compreensível | Simulação e inspeção | |
-| I6 | Diferenças encontradas registradas; diferenças deliberadas com motivo; **zero diferenças não explicadas**; aprovação nominal de Gabriel obtida | Registro de revisão com os três contadores | |
+| I6 | Diferenças encontradas registradas; diferenças deliberadas com motivo; **zero diferenças não explicadas**; aprovação nominal de quem o RP-14 diz obtida | Registro de revisão com os três contadores | |
 
 ---
 

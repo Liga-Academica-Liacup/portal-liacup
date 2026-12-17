@@ -83,6 +83,11 @@ ponte".
 
 ### D3 — Os três itens do Gabriel
 
+**Decidido no Portão 1: Q5 (c), com o ajuste do gestor** (literal no `relatorio.md`). Só o
+`gh run list`; nenhuma forma nova na §5; o ambiente e o segredo ficam "declarados pelo Gabriel ao
+gestor em 17/12, não vistos pelo `gh`", e o aviso de falha "não visto". O texto abaixo é o da
+recomendação (a), mantido como registro; o item "Os ambientes" não vale.
+
 Pela Q5 (a):
 
 - **Botão do `Banco acordado`:** `gh run list --branch main --limit 50`, forma da lista fechada. A

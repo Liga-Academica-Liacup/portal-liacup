@@ -119,6 +119,7 @@ Conteúdo fixo, vindo do `conteudo-institucional.md`. Nenhum banco, nenhum formu
 | 14 | `preparar-lancamento` | Tudo o que o lançamento precisa e não depende da liga, com o `SITE_PUBLICADO` desligado: cabeçalhos de segurança em toda resposta, com a política de script por nonce (Q1 (a)); a página 404 com cabeçalho e rodapé (Q2 (a)); `robots.txt` e `sitemap.xml` gerados da lista única, que bloqueiam e somem enquanto o site não está publicado (Q3 (a)); os dados estruturados da liga na inicial e a imagem de compartilhamento (Q4 (a)). Dividida no Portão 1 pela dieta; decisões do gestor, 16/12/2026 |
 | 14-2 | `preparar-lancamento-2` | Os itens 5 a 8 do briefing da R1-14: o anel de foco dos links do Instagram nas duas faixas escuras, o token órfão `--font-size-nome-do-fundador`, os nomes da diretoria no `DADOS-PESSOAIS.md` e a nota de privacidade. Os conflitos com a constitution e as specs vão ao Gabriel antes do briefing (gestor, 16/12/2026) |
 | 15 | `limpeza-do-ci-e-processo` | As ressalvas de CI e de processo guardadas pelas changes anteriores, a começar pelas da `autonomia-dos-agentes` (Q16 (a) e Q23 (a) dela) |
+| 15-2 | `limpeza-do-ci-e-processo-2` | Os itens 6 e 7 do briefing da R1-15: a tabela única das ressalvas, com o inventário de 52 linhas da proposta da `limpeza-do-ci-e-processo`, e o host de onde o CI baixa o WebKit (A3 da `homologacao-r1`). Dividida no Portão 1 da R1-15 (gestor, 17/12/2026) |
 | 12 | `lancamento-r1` | Aplica o que a liga mandou na homologação, os achados da auditoria para a R1 que ainda faltarem (os cabeçalhos de segurança, os metadados, o `robots.txt`, o `sitemap.xml` e a 404 vieram na linha 14, e a nota de privacidade vem na 14-2), a inversão do redirecionamento do domínio para `liacup.com.br`, passo do Gabriel (Q5 (a) da `preparar-lancamento`), o Search Console, auditoria completa do guardião e o interruptor ligado em produção. Também a pasta `.agents/` no AS-17 e na conferência do ambiente, versionada, apagada ou comparada (E-A2 da `endurecer-agentes-e-git-local`, Q7 (b) da `completar-ci-do-novo-fluxo`, Gabriel, 23/11/2026) |
 
 Ficam para depois, na página inicial: próximos eventos e notícias (R2) e conteúdo educativo (R5).
@@ -176,7 +177,7 @@ Uma change está pronta quando:
 
 1. os critérios de aceite da proposta passam;
 2. o CI está verde, com todas as verificações que ele já tem: tipos, lint, formatação, tokens, unidade, e2e (zero violações do axe e sem rolagem horizontal em 360, 390, 430, 480, 768, 1024 e 1280 px no Chromium, e no WebKit em 390 e 1280 px; Q6 (a) da `homologacao-r1`) e Lighthouse;
-3. o PR traz os prints do protótipo e do site lado a lado em 390 e 1280 px, com as diferenças listadas e aceitas pelo Gabriel;
+3. o PR traz os prints do protótipo e do site lado a lado em 390 e 1280 px, com as diferenças listadas e aceitas por quem o RP-14 diz (o Gabriel, para página com gabarito, com texto da liga ou pedida por ele; o gestor no Portão 2, para as outras);
 4. todo texto vem do `conteudo-institucional.md`, e nada foi inventado;
 5. alvos de toque têm pelo menos 44 px, campos usam fonte de 16 px, os pares de cor seguem o ADR-0003 e cada controle mostra os estados interativos do ADR-0006;
 6. o subagente revisor aprovou;
