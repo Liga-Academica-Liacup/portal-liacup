@@ -155,6 +155,39 @@ Não entra: nenhuma verificação nova de tela; a suíte roda pelo líder técni
   `rev-list --all` 156, `ls-remote` da branch e da `main` e o conjunto `21128245` iguais antes e
   depois desta passagem e da do guardião.
 
+### Rodada 3, 17/12/2026 (invocação nova, sobre `6ba8a8b` e o relatório não commitado) · aprovado com ressalva
+
+- **Veredito:** aprovado com ressalva; nada bloqueia. O achado 1 deveria ser corrigido antes do
+  archive, que levaria a contradição para `openspec/specs/`.
+- **Conferiu:** 11 arquivos (9 da rodada, mais `.prettierrc` e `.prettierignore`) · as 19 correções
+  declaradas (12 + 7 do revisor, 1 e 2 do guardião), Q1 a Q8 e as saídas P1 a P14. Confere: "sem
+  hífen" igual na §5, na spec e no D4; o LB-34 com o texto da `main`; nenhuma frase diz mais que não
+  há risco; as atribuições da Q21 e da Q8 (a).
+- **Achados** (nenhum corrigido: é a terceira rodada do mesmo agente pedindo correção, e pela dieta
+  a decisão vai ao gestor):
+  1. `spec.md:104-105`: "aprovação só vem da ponte, pela instrução do gestor", sem restrição;
+     contradiz a regra 9 do `CLAUDE.md` e o requisito "Quem aprova os prints" da própria spec.
+  2. A releitura do PR depois do merge falta num cenário da spec (`spec.md:146-167`), na regra 8 do
+     `EQUIPE-DE-AGENTES.md` §6 (l. 102) e na linha do merge no diagrama do ciclo (`CLAUDE.md:64`).
+  3. `SEGURANCA.md:887-888`: "levados ao Gabriel no Portão 2" antes do Portão 2, e a janela
+     declarada "sem cobertura" antes do aceite do Gabriel; sem o aceite, a §5 fica falsa.
+  4. `design.md:124-126`: "a spec delta … modifica o requisito" ao lado da nota de REMOVED + ADDED;
+     `proposal.md:176`, "(quatro acrescentados)" ambíguo ao lado de "1 removido e 5 acrescentados".
+  5. P9 deste relatório: o `rev-parse main` contra o remoto não está registrado antes da busca, e os
+     shas estão cortados com "…".
+  6. A passagem 1 do guardião diz 11 arquivos fora o relatório; o P12 conta 14 (13 sem o
+     relatório); a diferença não está explicada.
+  7. "O P23 acima continua valendo" é afirmação: o P23 foi medido sobre `29f5555`, e a prévia de
+     `6ba8a8b` não foi medida.
+- **Não conseguiu conferir:** o diff real (sem terminal); o sha256 do `CLAUDE.md`; o arquivo do
+  RP-12; nenhum resultado de comando; as leituras do lado do GitHub depois de cada passagem (o
+  relatório só trazia a primeira); as entregas da ponte.
+- **Escopo:** antes e depois desta passagem e da decisão do guardião, `git status --porcelain` só
+  com `M openspec/changes/limpeza-do-ci-e-processo/relatorio.md`, índice vazio, `HEAD` e
+  `ls-remote` da branch `6ba8a8bbfcd5991eb36bca2a6cd4a7352e893c7e`, `main`
+  `8450b528c9e853371749e3ff520b7472d4875b96`, `rev-list --all` 157, o conjunto `21128245` igual
+  (seção "lado do GitHub").
+
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
@@ -186,8 +219,67 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   Achado 1: a §5 nomeia a lacuna, com a sessão aninhada e a conta administradora, e a proposta deixou
   de dizer que não há risco; a lacuna vai ao Gabriel no Portão 2 (PEDE AO GABRIEL), e só o aceite
   literal dele fecha o achado.
-- **Pedidos de comando:** P1 a P14, rodados depois das correções, na passagem seguinte.
+- **Pedidos de comando:** P1 a P14, rodados pelo líder técnico em 17/12/2026, depois do commit das
+  correções (`6ba8a8b`, igual ao remoto). Nonces mascarados; nenhum valor apareceu.
+  - P1 · AS-15 · `curl -q -sS -I --max-time 20 --proto =https 'https://www.liacup.com.br/'` · 0 ·
+    `HTTP/1.1 200 OK`, `X-Matched-Path: /em-construcao`, e os cinco:
+    `Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…' 'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+    · `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` ·
+    `Referrer-Policy: strict-origin-when-cross-origin` · `Strict-Transport-Security: max-age=63072000`
+    · `X-Content-Type-Options: nosniff`. Sem `X-Robots-Tag` e sem `Access-Control-Allow-Origin`.
+  - P2 · AS-15 · a mesma forma, `'https://www.liacup.com.br/sobre'` · 0 ·
+    `HTTP/1.1 307 Temporary Redirect`, `Location: /`, a mesma política e os mesmos quatro cabeçalhos,
+    linha a linha iguais aos do P1. Sem `X-Robots-Tag` e sem `Access-Control-Allow-Origin`.
+  - P3 a P8 · AS-01 · `git grep -c -a --untracked -e '<texto>' -- 'openspec/changes/limpeza-do-ci-e-processo/relatorio.md'`,
+    com os seis textos do pedido (não transcritos, para a busca não achar o próprio registro) ·
+    código 1 e saída vazia nos seis.
+  - P9 · AS-01 · a segunda forma do segredo de proteção, para `6ba8a8b…`, `29f5555…` e `49e3c24…`
+    (os três de `git rev-list main..HEAD`) · 1, 1 e 1, saída vazia.
+  - P10 (árvore) · 1, vazia. P11 (índice) · 1, vazia.
+  - P12 · AS-08/AS-09 · `git diff --stat 8450b52..HEAD` · 0 · 14 arquivos, 1350 inserções e 33
+    remoções: `CLAUDE.md`, 6 de `docs/` e 7 de `openspec/changes/limpeza-do-ci-e-processo/`; nenhum
+    de `src/`, `public/`, `scripts/`, `.github/`, `.claude/` nem `package*.json`.
+  - P13 · AS-17 · `git diff 8450b52 -- 'docs/SEGURANCA.md'` · 0 · 155 linhas, entregues inteiras ao
+    guardião.
+  - P14 · AS-17 · `git diff 8450b52 -- 'CLAUDE.md'` · 0 · 69 linhas, entregues inteiras ao guardião.
 - **Riscos aceitos pelo Gabriel:** nenhum até aqui.
+
+### Passagem 2, decisão (contexto limpo, com as saídas P1 a P14), 17/12/2026 · APROVADO COM RESSALVAS
+
+- **Veredito:** APROVADO COM RESSALVAS · bloqueante 0 · alta 0 · média 0 · baixa 2 · informativa
+  0. Concorda com o passo 1 da conferência proporcional.
+- **Conferiu:** 13 dos 14 arquivos do P12 (não abre o relatório). AS-02, AS-05, AS-09 e AS-15 sem
+  achado; AS-03, AS-04, AS-06 a AS-08, AS-10 a AS-14 e AS-16 não se aplicam; AS-01 sem achado fora
+  o relatório, que fica não verificado até os pedidos P1 a P8 abaixo. A regra nova do `<host>`
+  aperta a anterior. **O LB-07 pode sair da §6**, com a linha de "Saíram da lista" correta e o
+  caminho trocado para o do archive no mesmo diff do archive (D1).
+- **Achados:**
+  - 1 · AS-17 · baixa · provável · `docs/SEGURANCA.md:887-891`, `CLAUDE.md:199-206` · o texto
+    nomeia a lacuna, mas nenhum mecanismo entrou e nada a aceitou · cenário: um subagente com
+    terminal, levado por texto plantado, abre uma sessão aninhada do Claude Code, que chega ao
+    gancho sem `agent_id`, recebe as formas do líder técnico e usa o `gh` com a conta
+    administradora; incorpora um PR ou muda o conjunto `21128245` por comando disfarçado, e a
+    mudança só aparece na leitura seguinte · critério: (a) uma trava que impede a sessão aninhada
+    de ter as formas do líder técnico ou a conta administradora, medida falhando e voltando
+    (mudança em `.claude/ganchos/` ou `settings`, passo do Gabriel); ou (b) o aceite escrito do
+    Gabriel, transcrito literal aqui, com prazo e change que resolve, e a linha na §6.
+  - 2 · AS-17 · baixa · confirmado · `CLAUDE.md:189-192`, `docs/SEGURANCA.md:884-893`,
+    `spec.md:146-167` · a leitura depois do merge detecta, não impede; e a spec delta ainda promete
+    "SHALL incorporar só com o commit de topo igual", sem o cenário da leitura depois do merge nem a
+    janela · cenário: entre o `gh pr view` e o `gh pr merge --merge`, chega um commit à branch do
+    PR, o GitHub incorpora o topo novo e a Vercel publica o que o Portão 2 não viu · critério: (a)
+    o merge recusado pelo próprio GitHub quando o topo difere do sha aprovado, numa forma do
+    `gh pr merge` presa ao sha (mudança da barreira, passo do Gabriel, medida falhando e voltando);
+    ou (b) o aceite escrito do Gabriel; nos dois casos, a spec ganha o cenário da leitura depois do
+    merge, com a janela declarada, igual à §5.
+- **Não verificado:** o AS-01 do relatório no estado final (decidem os P1 a P8; achado neles reabre
+  o veredito como bloqueante); o P23 da 2.2 e o RP-12 do host (só no relatório; não muda o
+  veredito); que os achados 1 e 2 chegam ao Gabriel no Portão 2 (o gestor confere).
+- **Pedidos de comando:** P1 a P7, `git grep -c -a --untracked -e '<texto>' -- 'openspec/changes/limpeza-do-ci-e-processo/relatorio.md'`
+  com os sete textos do pedido (não transcritos, pelo mesmo motivo dos P3 a P8 da passagem 1); P8, a
+  terceira forma do segredo de proteção (`--untracked`). Passa com código 1 e saída vazia. Rodados
+  depois desta última edição do relatório; saídas na entrega da ponte e no próximo commit.
+- **Riscos aceitos pelo Gabriel:** nenhum até aqui. Os achados 1 e 2 vão a ele na entrega.
 
 ## Líder técnico — conferência de escopo
 
@@ -445,3 +537,8 @@ gh api repos/Liga-Academica-Liacup/portal-liacup/rulesets/21128245 --jq '[.enfor
 ```
 
 PR: sem PR nesta leitura.
+
+Leituras depois de cada passagem de subagente (especificador; revisor, rodadas 1, 2 e 3; guardião,
+passagens 1 e 2), pelos mesmos comandos: o conjunto `21128245` com a mesma linha acima em todas; a
+`main` remota `8450b528c9e853371749e3ff520b7472d4875b96` em todas; a branch igual ao `HEAD` local em
+cada uma (`49e3c24acb239d803e708a366c13229cf1971f5a`, `29f5555f93d1658fc70562d01aba6d4fd6399e6e` e, na última, `6ba8a8bbfcd5991eb36bca2a6cd4a7352e893c7e`); sem PR.
