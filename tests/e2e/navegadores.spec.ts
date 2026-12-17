@@ -4,6 +4,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { TAGS_DO_AXE, esperarAnimacoes, primeiraLinha } from './apoio'
+import { LINK_PARA_A_INICIAL, medirNaoEncontrada } from './nao-encontrada'
+import { instalarDetector, medirImagens } from './politica'
 
 /*
  * O MOTOR DO IPHONE (homologacao-r1, design.md D4; spec fundacao-e-ci, "O motor
@@ -284,4 +286,143 @@ test('cada página da lista e a raiz não publicada, no motor do iPhone: 200, ax
       PAGINAS_PUBLICAS.length
     )
   }
+})
+
+/*
+ * A POLÍTICA DE CONTEÚDO NO MOTOR DO IPHONE (preparar-lancamento, Q8 (a) do
+ * gestor, 16/12/2026; design.md D3).
+ *
+ * Condição da Q8 (a): o WebKit aceita o 'unsafe-hashes' com o hash do
+ * style="color:transparent" do next/image. Aqui se mede: nenhuma violação da
+ * política (evento securitypolicyviolation e console) nas páginas da lista,
+ * na 404 e na raiz não publicada; toda imagem visível chega; e a cor
+ * transparente do estilo está aplicada (se o WebKit barrasse o estilo, a cor
+ * calculada não seria transparente). Proibida a opção do contexto que desliga a política.
+ */
+const PAGINAS_DA_POLITICA: readonly { nome: string; url: string; status: number }[] = [
+  ...PAGINAS_PUBLICAS.map(({ endereco }) => ({
+    nome: endereco,
+    url: `${ORIGEM_PUBLICADO}${endereco}`,
+    status: 200,
+  })),
+  { nome: '404', url: `${ORIGEM_PUBLICADO}/endereco-que-nao-existe`, status: 404 },
+  { nome: RAIZ_NAO_PUBLICADA, url: `${ORIGEM_NAO_PUBLICADO}/`, status: 200 },
+]
+
+test('no motor do iPhone, nenhuma violação da política, as imagens chegam e o estilo da imagem vale', async ({
+  page,
+  browserName,
+}, informacoes) => {
+  const projeto = informacoes.project.name
+  const largura = page.viewportSize()?.width ?? 0
+  const detector = await instalarDetector(page)
+  const falhas: string[] = []
+  const linhas: string[] = []
+  let medidas = 0
+  let violacoes = 0
+  let visiveis = 0
+  let carregadas = 0
+  let estilos = 0
+  let aplicados = 0
+
+  for (const pagina of PAGINAS_DA_POLITICA) {
+    const onde = `${browserName} ${largura} px, ${pagina.nome}`
+    try {
+      const resposta = await page.goto(pagina.url, { waitUntil: 'networkidle' })
+      if (resposta?.status() !== pagina.status)
+        falhas.push(`${onde}: respondeu ${resposta?.status()}, e não ${pagina.status}`)
+      const imagens = await medirImagens(page)
+      visiveis += imagens.visiveis
+      carregadas += imagens.carregadas
+      estilos += imagens.comEstiloDaImagem
+      aplicados += imagens.estiloAplicado
+      falhas.push(...imagens.problemas.map((problema) => `${onde}: ${problema}`))
+      const { eventos, console: doConsole } = await detector.ler()
+      violacoes += eventos.length + doConsole.length
+      falhas.push(...[...eventos, ...doConsole].map((linha) => `${onde}: ${linha}`))
+      linhas.push(
+        `${pagina.nome}: violações ${eventos.length + doConsole.length}` +
+          ` · imagens ${imagens.carregadas}/${imagens.visiveis}` +
+          ` · color:transparent aplicado ${imagens.estiloAplicado}/${imagens.comEstiloDaImagem}`
+      )
+      medidas += 1
+    } catch (erro) {
+      falhas.push(`${onde}: ${primeiraLinha(erro)}`)
+    }
+  }
+
+  console.log(
+    `[${projeto}] motor ${browserName} · páginas medidas pelo detector: ${medidas} de ${PAGINAS_DA_POLITICA.length}` +
+      ` · violações da política: ${violacoes} · imagens carregadas: ${carregadas} de ${visiveis}` +
+      ` · color:transparent aplicado: ${aplicados} de ${estilos}\n  ${linhas.join('\n  ')}`
+  )
+  expect(falhas, `defeitos sob a política no motor do iPhone:\n${falhas.join('\n')}`).toEqual([])
+  expect(medidas).toBe(PAGINAS_DA_POLITICA.length)
+  expect(visiveis, 'o detector precisa ter visto alguma imagem').toBeGreaterThan(0)
+  expect(estilos, 'alguma imagem precisa trazer o style do next/image').toBeGreaterThan(0)
+})
+
+/* A página de não encontrada no motor do iPhone (tarefa 3.3: WebKit em 390 e 1280 px). */
+test('no motor do iPhone, a página de não encontrada: 404, moldura, link para a inicial, axe, rolagem e alvos', async ({
+  page,
+  browserName,
+}, informacoes) => {
+  const largura = page.viewportSize()?.width ?? 0
+  const comToque = informacoes.project.use.hasTouch === true
+  const medida = await medirNaoEncontrada(
+    page,
+    `${ORIGEM_PUBLICADO}/endereco-que-nao-existe`,
+    comToque
+  )
+  console.log(
+    `[${informacoes.project.name}] motor ${browserName} · 404 em ${largura} px: status ${medida.status}` +
+      ` · Violacoes de acessibilidade: ${medida.axe} (regras aplicadas ${medida.regrasDoAxe})` +
+      ` · rolagem ${medida.rolagem} · alvos medidos: ${medida.alvos} · abaixo de 44 px: ${medida.alvosPequenos}` +
+      ` · link "${LINK_PARA_A_INICIAL}": ${medida.link} · externos ${medida.externos} · menu: ${medida.menu}`
+  )
+  expect(
+    medida.problemas,
+    medida.problemas.map((linha) => `${browserName} ${largura} px: ${linha}`).join('\n')
+  ).toEqual([])
+  expect(medida.alvos).toBeGreaterThan(0)
+  expect(medida.regrasDoAxe).toBeGreaterThan(0)
+})
+
+/*
+ * O controle do detector no motor do iPhone: "0 violações" só vale se o mesmo
+ * detector, no mesmo motor, acusa uma violação de verdade. O teste põe no
+ * documento um script sem nonce e um style que não é o do hash liberado: os
+ * dois têm de ser barrados e registrados.
+ */
+test('no motor do iPhone, o detector acusa o script sem nonce e o estilo fora do hash', async ({
+  page,
+  browserName,
+}, informacoes) => {
+  const detector = await instalarDetector(page)
+  const alvo = `${ORIGEM_PUBLICADO}/sobre`
+  await page.route(alvo, async (rota) => {
+    const resposta = await rota.fetch()
+    const corpo = (await resposta.text()).replace(
+      '</body>',
+      '<p id="qa-estilo" style="color:red">x</p><script>window.__scriptInjetado = true</script></body>'
+    )
+    await rota.fulfill({ response: resposta, body: corpo })
+  })
+  await page.goto(alvo, { waitUntil: 'networkidle' })
+  const rodou = await page.evaluate(
+    () => (window as unknown as { __scriptInjetado?: boolean }).__scriptInjetado === true
+  )
+  const cor = await page.locator('#qa-estilo').evaluate((p) => window.getComputedStyle(p).color)
+  const { eventos, console: doConsole } = await detector.ler()
+  const deScript = eventos.filter((linha) => linha.startsWith('script-src'))
+  const deEstilo = eventos.filter((linha) => linha.startsWith('style-src'))
+  console.log(
+    `[${informacoes.project.name}] motor ${browserName} · controle: script rodou ${rodou ? 'sim' : 'não'}` +
+      ` · cor do style injetado ${cor} · violações registradas: ${eventos.length}` +
+      ` (script ${deScript.length}, estilo ${deEstilo.length}) · no console: ${doConsole.length}\n  ${eventos.join('\n  ')}`
+  )
+  expect(rodou, 'o script sem nonce rodou').toBe(false)
+  expect(cor, 'o style="color:red" injetado foi aplicado').not.toBe('rgb(255, 0, 0)')
+  expect(deScript.length, 'o detector não registrou o script').toBeGreaterThanOrEqual(1)
+  expect(deEstilo.length, 'o detector não registrou o estilo').toBeGreaterThanOrEqual(1)
 })

@@ -138,6 +138,125 @@ Tarefas 2.1, 3.2, 4.1 e 4.2, em 16/12/2026.
   política (o `style-src` só com nonce pode quebrar o estilo em desenvolvimento; a documentação do Next usa ali
   `'unsafe-inline'`, que eu não pus), a imagem nas redes de verdade e o comportamento na Vercel.
 
+### Rodada Q8 e Q9, 16/12/2026
+
+- **Arquivos:** M `src/lib/utils/politica-de-conteudo.ts` (`HASH_DO_ESTILO_DA_IMAGEM` com o comentário de
+  origem, alcance e recálculo; recebe o `NODE_ENV` em vez de booleano) · M `.test.ts` (13 testes) · M
+  `src/proxy.ts` (passa `process.env.NODE_ENV`). `style-src` fora do desenvolvimento: `'self' 'nonce-…'
+  'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='`; em desenvolvimento: `'self'
+  'unsafe-inline'`.
+- **Desvio:** o hash e o nonce **não** vão ao `style-src` de desenvolvimento. Com os três juntos, o navegador
+  ignora o `'unsafe-inline'` (regra da CSP; medido no `npm run dev`, Chromium: 33 violações `style-src-elem`
+  em `/`, `/sobre` e `/contato`). Só com `'self' 'unsafe-inline'`, como na documentação do Next: 0, 0, 0.
+- **RP-12:** `'unsafe-inline'` plantado no `style-src` de produção: código 1, `Tests 5 failed | 8 passed
+  (13)`, `AssertionError: 'unsafe-inline' nas diretivas: style-src: expected [ 'style-src' ] to deeply equal
+  []`. Desfeito: código 0, `Tests 13 passed (13)`.
+- **Comandos:** `npm run verificar` 0 (181 arquivos de tokens, 0 valor à mão) · `npm test` 0, 30 arquivos,
+  2565 testes, 0 falhas · `npm run build` 0 · `npx playwright test` 1: 572 passaram, 7 falharam, 18 pulados,
+  as mesmas 7 de `interruptor.spec.ts:203` (`/robots.txt`, do `qa-acessibilidade`).
+- **Violações (`next start`, 3000 publicado e 3001 não):** raiz não publicada, inicial publicada, `/sobre` e
+  `/contato`: **0 em todas**, no Chromium 1280, WebKit iPhone 14 e WebKit 1280. Imagens carregadas no WebKit:
+  1/1, 4/4, 2/2, 4/4, com `color` calculado `rgba(0, 0, 0, 0)` (o estilo vale). Controle nos dois motores:
+  `style="color:red"` injetado gera 1 `style-src-attr` e fica barrado; `color:transparent` passa.
+- **Incompleto:** nenhum teste de ponta a ponta novo (é do `qa-acessibilidade`); o script de medição ficou
+  fora do repositório.
+
+### Rodada do defeito 10, 16/12/2026
+
+- **Arquivos:** M `src/app/not-found.tsx` (envoltório `div` em coluna; `<main>` cresce) · M
+  `not-found.module.css` (`.pagina` com `min-height: var(--altura-da-janela)` e, sob
+  `@supports (min-height: 1dvh)`, `var(--altura-da-janela-dinamica)`; `.principal` com `flex: 1 0 auto`) · M
+  `src/estilos/tokens.css` (2 tokens novos, `100vh` e `100dvh`, com origem; nenhum existente alterado). Layout
+  raiz e das páginas públicas intactos. Escolha: `dvh`, com recuo em `vh` para navegador sem `dvh`.
+- **Medida (`next start` publicado, `/endereco-que-nao-existe`), folga abaixo do rodapé antes → depois:**
+  360 × 640: 0 → 0 · 390 × 844: 0 → 0 · 768 × 1024: 0 → 0 · 1280 × 900: 160 → 0 (rodapé 740 → 900) ·
+  1920 × 1080: 340 → 0 (740 → 1080). Depois: rolagem horizontal 0 e altura do documento igual ao fim do
+  rodapé nas cinco.
+- **Comandos:** `npm run verificar` 0 · `npm test` 0, 30 arquivos, 2565 testes, 0 falhas ·
+  `npx playwright test tests/e2e/pagina-nao-encontrada.spec.ts` 0, 21 passaram.
+
+### Rodada de correção do revisor e do guardião, 16/12/2026
+
+- **Arquivos:** M `src/app/not-found.tsx` (lê `sitePublicado` na hora do pedido, com `connection()`;
+  publicada, a moldura; não publicada, a 404 do próprio framework, importada de
+  `next/dist/client/components/builtin/not-found`; comentário corrigido) · M `next.config.ts` e M
+  `src/lib/utils/politica-de-conteudo.ts` (`montarPoliticaSemNonce`, só nos endereços que o matcher
+  exclui) · M `politica-de-conteudo.test.ts` (+3) · M `src/lib/utils/metadados.ts` (`ICONES_DA_ABA`;
+  a 404 com ícone e `description: null`) e `.test.ts` · M `(publicas)/layout.tsx` (usa
+  `ICONES_DA_ABA`) · M `dados-da-organizacao.ts` (A4) · M `src/proxy.ts` (só comentário).
+- **A3, o caminho:** `headers()` do config com o espelho do matcher
+  (`/:caminho(_next/(?:static|image).*|.*\\.(?:png|…|woff2))`) e a política "Without Nonces" da
+  documentação do Next, sem `upgrade-insecure-requests`. Sem proxy não há nonce, e pôr imagem e fonte
+  no proxy o faria rodar a cada arquivo. O config não diferencia maiúsculas: em `/LOGO.PNG` sai uma
+  política só, a do proxy (medido).
+- **Curl** (`next start`, 3012 publicado, 3013 não): `/qualquer.png` e `/x.woff2`: publicado 404,
+  1 política sem nonce com `frame-ancestors 'none'`, moldura ("Processo seletivo" 6); não publicado
+  404, a mesma política, "Processo seletivo" 0, `/sobre` 0, `/equipe` 0, h1 e h2 iguais aos da
+  produção. `/logo-liacup-256.png` 200 `image/png` nos dois. Raiz não publicada, corpo bruto:
+  "Processo seletivo" 0, `/sobre` 0, `/equipe` 0 (antes, no build anterior: 4, 9, 9). 404 publicada:
+  4 ícones, 0 `description`.
+- **Navegador** (Chromium 390 px): 0 violações em `/qualquer.png` nos dois modos e em
+  `/endereco-que-nao-existe`; menu abre na 404 publicada. JavaScript da raiz não publicada: 7
+  scripts, 147.618 bytes transferidos (antes da change 141.272; depois 151.491). Raiz não publicada
+  contra a produção, pixel a pixel: `390 px: {"diferentes":0,"total":351000}`,
+  `1280 px: {"diferentes":0,"total":1152000}`.
+- **Comandos:** `npm run verificar` 0 (181 arquivos de tokens, 0 valor à mão; 547 arquivos da chave)
+  · `npm test` 0, 30 arquivos, 2568 testes, 0 falhas · `npm run build` 0 · `npx playwright test` 0,
+  662 passaram, 18 pulados.
+- **Incompleto:** nenhum e2e novo para A2 e A3 (é do `qa-acessibilidade`), nenhum visto vermelho.
+  Diferença medida: na 404 não publicada de `/qualquer.png` o primeiro `<title>` é "Portal LIACUP" e
+  o segundo "404: This page could not be found."; na produção, a ordem é a inversa (o layout raiz
+  agora é dinâmico); não corrigi. O caminho `next/dist/...` é interno do Next.
+
+### Segunda rodada de correção, 16/12/2026 (A1 do revisor e do guardião; A5 e A6 do revisor)
+
+- **Arquivos:** M `src/lib/utils/politica-de-conteudo.ts` (`montarPoliticaSemNonce` fora do
+  desenvolvimento: `script-src 'self'`, `style-src 'self' 'unsafe-hashes' <hash da imagem>`; em
+  desenvolvimento, `'unsafe-inline'` e `'unsafe-eval'`; comentário com a consequência aceita) · M
+  `politica-de-conteudo.test.ts` (as duas políticas × 4 ambientes, sem `'unsafe-inline'`) · M
+  `dados-da-organizacao.ts` (A5: `<` vira o texto `<`) · M `metadados.ts` (A6: `ICONES_DA_ABA`).
+  `next.config.ts` sem mudança.
+- **RP-12:** planto `'unsafe-inline'` no script sem nonce: `Tests  5 failed | 20 passed (25)`, com
+  `política sem nonce (NODE_ENV production) leva 'unsafe-inline' em: script-src`; desfaço:
+  `Tests  25 passed (25)`.
+- **Navegador** (Chromium 390 px, `next start`, 3012 publicado, 3013 não), `/qualquer.png`:
+  publicado 404, título "Página não encontrada · LIACUP", h1 "Página não encontrada", 5 links para
+  `/`, cabeçalho e rodapé, 3 violações de `script-src`, 0 de estilo; o menu não abre. Não publicado
+  404, título "Portal LIACUP", h1 "404", h2 "This page could not be found.", 0 links para `/`, sem
+  moldura, 3 violações de `script-src` e **5 de `style-src`**: a 404 do framework perde a
+  centralização (estilo embutido). `/` nos dois modos e `/endereco-que-nao-existe`: 0 violações.
+  `/logo-liacup-256.png`, um `.js`, um `.css` e um `.woff2` de `_next/static` e `_next/image`: 200
+  nos dois modos.
+- **Comandos:** `npm run verificar` 0 (181 arquivos de tokens; 547 arquivos da chave, 0
+  ocorrências) · `npm test` 0, 30 arquivos, 2577 testes, 0 falhas · `npm run build` 0 ·
+  `npx playwright test` 0, 683 passaram, 18 pulados. Nenhum e2e quebrou.
+- **Incompleto:** as 5 violações de estilo da 404 não publicada de `/qualquer.png` não estavam na
+  consequência declarada pelo gestor; não as corrigi (liberar exigiria hash novo, decisão do
+  gestor). Nenhum e2e mede essa página nesse modo (é do `qa-acessibilidade`).
+
+## Questões Q8 e Q9, entregues ao gestor na ponte em 16/12/2026 21:05
+
+Literais em `liacup-ponte/historico/2026-12-16-2105-preparar-lancamento-parada-q8-q9.md`, seção 1.
+Q8: o `style="color:transparent"` do `next/image` barrado pela política de estilo; (a)
+`'unsafe-hashes'` com o hash exato, (b) `<img>` simples nas 5 imagens, (c) `'unsafe-inline'` em
+`style-src-attr`; recomendado (a). Q9: 72 violações de estilo embutido no `npm run dev`; (a)
+`'unsafe-inline'` em `style-src` só em desenvolvimento, (b) deixar e documentar; recomendado (a).
+
+## Decisões do gestor sobre Q8 e Q9, 16/12/2026 21:15 — literal (`para-o-dev.md`)
+
+````
+Change: preparar-lancamento · Etapa: decisões Q8 e Q9 · Data: 2026-12-16 21:15
+
+# Para o líder técnico
+
+Parada conferida: branch `feat/preparar-lancamento` em `7a00711`, igual ao remoto, status limpo. Decisões do gestor, 16/12/2026. Registre literal no `relatorio.md`.
+
+- **Q8 (a):** `'unsafe-hashes'` com o hash exato de `color:transparent` em `style-src`. Condições: o e2e no WebKit confere que a imagem aparece e que não há violação de estilo (se o Safari não aceitar `'unsafe-hashes'`, pare e traga como Qn com o que o WebKit mostrou); o teste de unidade da política confere que o único hash de estilo é esse; um comentário no código explica de onde ele vem e o que fazer se o Next mudar o texto.
+- **Q9 (a):** `'unsafe-inline'` em `style-src` só com `NODE_ENV === 'development'`. O teste de unidade prova que o build e a política de produção não levam `'unsafe-inline'` em lugar nenhum (RP-12: planta e vê falhar).
+
+Próximo passo: o que a entrega já previa, até o Portão 2 na ponte. Pare no Portão 2.
+````
+
 ## dev-dados
 
 - **Migrações:** `<números>` · **tabelas:** `<nomes>`
@@ -147,45 +266,337 @@ Tarefas 2.1, 3.2, 4.1 e 4.2, em 16/12/2026.
 
 ## guardiao-visual
 
-- **Comparado:** <n> páginas × <larguras> · lado a lado em `openspec/changes/<change>/prints/`
-- **Diferenças:** <n> — <n> adaptação aprovada · <n> correção obrigatória · <n> melhoria a
-  aprovar · <n> defeito
-- **Cada diferença, uma linha:** <onde · o que mudou · caso>
-- **Não comparado:** <qual página e por quê, ou "nada">
+Tarefa 3.4, 16/12/2026. A 404 (`/endereco-que-nao-existe`, status 404, `npm run build` e `next start`
+com `SITE_PUBLICADO=true`) contra o cabeçalho e o rodapé do protótipo (RP-14) e contra o título e o
+botão já aprovados. Não há tela de 404 no protótipo; o gabarito foi `contato` e `processo-seletivo`.
+
+- **Comparado:** 1 página × 390 e 1280 px · lado a lado em
+  `openspec/changes/preparar-lancamento/prints/` (`404-lado-a-lado-contato-{390,1280}.png` e
+  `404-lado-a-lado-processo-seletivo-{390,1280}.png`). Cabeçalho e rodapé medidos iguais aos de
+  `/contato` do site (62/125 px e 843/345 px de altura); título igual ao de Contato (29 e 52 px,
+  `#4e3260`).
+- **Diferenças:** 10 — 8 adaptação aprovada · 1 correção obrigatória · 0 melhoria a aprovar · 1
+  defeito
+- **Cada diferença, uma linha:**
+  1. Cabeçalho 1280 · sem o botão "Painel" · adaptação aprovada (§4, painel só na R3)
+  2. Cabeçalho 1280 · 5 destinos em vez de 10, altura 125 px contra 114,4 · adaptação aprovada,
+     herdada: idêntico ao de `/contato` já aprovado; não está na tabela da §3, não é nova aqui
+  3. Cabeçalho · nenhum destino sublinhado como atual · adaptação aprovada (a 404 não é destino)
+  4. Rodapé · colunas "Portal" e "Conteúdo" só com as páginas da R1 · adaptação aprovada, herdada
+     de `/contato`, mesma ressalva do item 2
+  5. Rodapé, contato · `liacup.unb@gmail.com`, "FCTS · Campus UnB Ceilândia", ícones e
+     `liacup.unb` sem @ · correção obrigatória (§6 e §7)
+  6. Rodapé, última linha · centralizada, sem "Protótipo do Portal LIACUP…" · adaptação aprovada (§7)
+  7. Rodapé 390 · sem o botão "Painel da diretoria" · adaptação aprovada (§4, R3)
+  8. Rodapé 1280 · passo de 44 px nas colunas · adaptação aprovada (§7)
+  9. Botão "Voltar para a página inicial" · fundo `#82558f` em vez de `#9B6AAF`, 44 px de altura ·
+     adaptação aprovada (§3, ADR-0003 e alvo de toque)
+  10. Página inteira, 1280 × 900 · a página é mais curta que a janela: o rodapé termina em 740 px e
+      fica uma faixa creme de 160 px abaixo dele · **defeito** (divergência sem explicação; em 390
+      não ocorre, a página tem 1151 px)
+- **Não comparado:** a 404 contra uma tela de 404 do protótipo, que não existe; as larguras 360,
+  768 e 1024 (o defeito 10 pode aparecer em toda janela mais alta que a página, não medido); o
+  menu lateral aberto na 404.
+
+### Segunda passagem, 16/12/2026 (depois da rodada do defeito 10)
+
+Mesmo método (`npm run build`, `next start` com `SITE_PUBLICADO=true`, `/endereco-que-nao-existe` status
+404, gabarito `contato` e `processo-seletivo`). Janelas: 360 × 640, 390 × 844, 768 × 1024, 1024 × 768,
+1280 × 800 e 1280 × 900. Em 390 e 1280 o protótipo é o print oficial; em 360, 768, 1024 e 1280 × 900 é
+print gerado por mim do `prototipo/Portal-LIACUP.html` aprovado, no scratchpad, e marcado assim no lado a
+lado. Lado a lado: `prints/404-lado-a-lado-{contato,processo-seletivo}-{360,390,768,1024,1280,1280x900}.png`
+(12, substituindo os 4 da primeira passagem).
+
+- **Defeito 10: sumiu.** Fim do rodapé = altura da janela = altura do documento em 1280 × 800 (800) e
+  1280 × 900 (900, antes 740 com 160 px creme); 1024 × 768: 802 (página maior que a janela); 360, 390 e
+  768: 1181, 1151 e 1154. Rolagem horizontal 0 nas seis.
+- **Diferença nova: nenhuma.** Cabeçalho e rodapé da 404 com o mesmo texto e a mesma altura dos de
+  `/contato` do site nas seis janelas (62/843 até 768, 62/478 em 1024, 125/345 em 1280). O main agora cresce
+  e empurra o rodapé para o fim da janela: é o fim do defeito, não diferença nova.
+- **As 9 diferenças restantes da primeira passagem continuam iguais** (itens 1 a 9: 8 adaptação aprovada,
+  1 correção obrigatória), também em 360, 768 e 1024: rodapé sem "Painel da diretoria" e sem a linha
+  "Protótipo do Portal LIACUP…", colunas só com as páginas da R1, contato corrigido. Em 360 o título quebra
+  em duas linhas, sem rolagem horizontal: é o texto, não diferença de estilo.
+- **Diferenças: 9** — 8 adaptação aprovada · 1 correção obrigatória · 0 melhoria · 0 defeito.
+- **Não comparado:** a 404 contra uma 404 do protótipo, que não existe; o menu lateral aberto na 404; 430
+  e 480 px; prints oficiais do protótipo em 360, 768 e 1024 (não existem; usei os gerados do HTML).
 
 ## qa-acessibilidade
 
-- **Cobertura:** <páginas> × <larguras>
-- **Medições:** axe <n> violações · rolagem horizontal <n> larguras com defeito · alvos <n>
-  medidos / <n> abaixo de 44 px · foco <n> / <n> sem foco visível
-- **Verificação nova demonstrada falhando:** <qual, ou "nenhuma verificação nova">
-- **Defeitos:** <arquivo · largura · o que> · **sem cobertura:** <o que, ou "nada">
+Tarefas 2.2, 3.3 e 4.3, em 16/12/2026. Arquivos: A `tests/e2e/cabecalhos-de-seguranca.spec.ts`,
+`pagina-nao-encontrada.spec.ts`, `seo.spec.ts`, `politica.ts` e `nao-encontrada.ts` (apoio) · M
+`interruptor.spec.ts` (Q3 (a)) e `navegadores.spec.ts` (WebKit). `playwright.config.ts` intocado.
+
+- **Cobertura:** 7 larguras do Chromium (360 a 1280) + WebKit 390 (iPhone 14) e 1280. Cabeçalhos: 16
+  rotas nos dois modos (6 da lista, 404, `/em-construcao`, robots, sitemap, imagem; raiz, `/sobre`
+  307, inexistente 307, robots e sitemap não publicados). Detector: 9 páginas (6 da lista, 404 por dois
+  endereços, raiz não publicada) por largura; no WebKit, 8.
+- **Medições (`npx playwright test` inteiro, código 0: 662 passaram, 0 falharam, 18 pulados):**
+  cabeçalhos `80 de 80` por largura · nonce diferente nas duas respostas `6 de 6`, 132 scripts com o
+  nonce da própria resposta · `violações da política: 0` nas 7 larguras e no WebKit 390/1280 ·
+  imagens `21 de 21` (WebKit `19 de 19`), `color:transparent` aplicado em todas (Q8 (a) vale no
+  WebKit) · script injetado sem nonce: não roda, 1 violação registrada; controle no WebKit: script e
+  `style="color:red"` barrados, 2 violações. **404:** axe 0 nas 7 larguras e no WebKit (25 regras
+  aplicadas, 23 em 1280) · rolagem 0 · alvos 279 medidos / 0 abaixo de 44 px (link 226×44) · foco
+  7 / 0 sem foco visível (contorno 2 px só no foco) · 0 pedido externo · nenhum `aria-current`.
+  **SEO:** `endereços conferidos: 6 de 6` · robots nos dois modos e sitemap 404 sem `Location` `3 de 3`
+  · JSON-LD só na inicial publicada, `9 de 9` campos · imagem `6 de 6` (200 `image/png` 1200×630), 0
+  na raiz não publicada · `/arquivo.txt`, `/outro.xml`, `/ROBOTS.TXT` não publicados: 307.
+  `git grep -c --untracked bypassCSP -- tests playwright.config.ts`: código 1. O axe roda sob a
+  política (pelo `page.evaluate`, por fora da página); não precisou de outra injeção.
+- **RP-12**, cada uma com `git status --porcelain` igual antes e depois (diff vazio, anotado):
+  (1) sem `X-Content-Type-Options` no `next.config.ts`: código 1, `rotas conferidas: 0 de 16 ·
+  cabeçalhos conferidos: 64 de 80`, `publicado /: X-Content-Type-Options ausente` (as 16 rotas
+  nomeadas); de volta: 0, `16 de 16 · 80 de 80`. (2) sem o nonce no `script-src`: código 1,
+  `violações da política: 200`, `390 px, /: script-src-elem barrou
+  http://localhost:3000/_next/static/chunks/1pcw6gskne7pf.js`; de volta: 0, `violações da política:
+  0`; sha256 do arquivo do dev igual antes e depois. (3) `/contato` fora da lista: `endereços no mapa: 5
+  · endereços conferidos: 5 de 5`; de volta, `6 de 6`. (4) link tirado da 404: código 1, 6 falhas,
+  `360 px: link "Voltar para a página inicial" para /: 0 na página, e não 1` (e 1280 px); de volta: 6
+  passaram. (5, a mais) `/vitrine` acrescentado ao `sitemap.ts`: código 1, `fora da lista: 1`, `/vitrine
+  aparece no mapa`; de volta, verde.
+- **Desvios das plantas:** na (3) o build recusa a entrada tirada com a página no lugar (`O endereço
+  "/contato" não está na lista`), então a pasta `contato/` saiu junto, e o `.next/dev` (tipos velhos do
+  `npm run dev`, ignorado pelo Git) foi afastado e devolvido. Na (4) o link virou `{false && …}`,
+  porque import sem uso para o build.
+- **Defeitos:** nenhum. **Para o líder técnico:** o mapa escreve a inicial `https://liacup.com.br/` e o
+  canônico `https://liacup.com.br` (mesmo endereço; o teste compara normalizado e imprime os dois); o
+  `PADROES-DE-CODIGO.md` §11.2 diz que o vínculo com a UnB só entra no JSON-LD depois de a liga
+  confirmar o uso do nome, e a spec e o Portão 1 o puseram.
+- **Sem cobertura:** o detector nas páginas abertas pelos outros specs (rodei uma passada própria
+  sobre as mesmas páginas); a 404 no WebKit por `/em-construcao`; robots, JSON-LD e imagem não vistos
+  vermelhos por este agente (o JSON-LD foi pelo `dev-frontend`); a prévia e a produção (tarefa 2.3).
+
+### Rodada dos achados, 16/12/2026 (A2 e A3 do guardião, A2 do revisor)
+
+Arquivos: A `tests/e2e/nao-publicado-sem-moldura.spec.ts` (A2 do guardião, 2 testes) · M
+`cabecalhos-de-seguranca.spec.ts` (+1 teste, A3). Fora de `tests/`, só as plantas, desfeitas.
+
+- **A2 do guardião:** não publicado, corpo lido como texto, 14 marcadores da lista única (5 endereços,
+  6 rótulos, 2 colunas, `rodape-coluna-`): `raiz / (HTML): 200 · 14897 bytes · marcadores da
+  moldura: 0` (com 1 bloco `self.__next_f.push`) · `/qualquer.png: 404 · 9078 bytes · 0`. Publicado:
+  `/qualquer.png: 404 · marcadores presentes: 14 de 14`, `<header>`, `<footer>` e o h1. A raiz pedida
+  com `RSC: 1` responde **307 sem corpo** (o proxy não a vê como `/`): 0 bytes, 0 marcadores, nada
+  vaza; fica registrado para o líder técnico.
+- **A3 do guardião:** `respostas fora do interruptor conferidas: 6 de 6`: `.png` e `.woff2`
+  inexistentes 404 com 1 cabeçalho e 1 política, `frame-ancestors 'none'`, nos dois modos;
+  `/logo-liacup-256.png` 200 `image/png` nos dois.
+- **RP-12.** Build 1, sete plantas juntas, cada uma em arquivo e teste diferentes (a falha nomeia a
+  própria): código 1, 7 falharam, 13 passaram (largura-390):
+  - nonce fixo no proxy: `páginas com nonce diferente nas duas respostas: 0 de 6`, `/: o mesmo nonce
+    nas duas respostas`;
+  - exceções alargadas a todo `.txt`/`.xml` (a mais): `/arquivo.txt`, `/outro.xml` e `/ROBOTS.TXT`
+    `recebeu 404, Location ausente (esperado 307 para /)`;
+  - robots publicado com `Sitemap` em `/mapa.xml`: `sem a linha "Sitemap:
+    https://liacup.com.br/sitemap.xml"`, `2 de 3`;
+  - `UNIVERSIDADE = 'UnB'`: `campo "parentOrganization.name" com "UnB"`, `8 de 9`;
+  - `altura: 600`: `/: og:image:height ["600"]`, `0 de 6`;
+  - 404 com a moldura sempre: `raiz / (HTML): marcadores da moldura: 90 (endereço "/sobre" 9, …)`,
+    `/qualquer.png: 128`. A primeira versão via só `rodape-coluna-` 8 na raiz: o RSC embutido escreve
+    `\"`, e o padrão exigia `"`. Corrigido no teste e visto vermelho de novo (90);
+  - política tirada do `next.config.ts`: `respostas fora do interruptor conferidas: 0 de 6`, `0
+    cabeçalho(s) Content-Security-Policy`.
+  Build 2, só `/sitemap.xml` tirado das exceções: código 1, `/sitemap.xml recebeu 307, Location /
+  (esperado 404 sem Location)`. Verde de volta: a execução inteira abaixo, com tudo desfeito.
+- **Plantas desfeitas** por cópia do original guardado antes; sha256 antes = depois: `proxy.ts
+  c4b0a1dd…0f89` · `next.config.ts 942f28b1…4b45` · `not-found.tsx 48467235…c1b9` · `robots.ts
+  c30895e1…275a` · `dados-da-organizacao.ts 5196b64b…9e06` · `metadados.ts fded5ea8…c343`.
+  `git status --porcelain` igual ao de antes, fora `?? tests/e2e/nao-publicado-sem-moldura.spec.ts`.
+- **`npx playwright test` inteiro (Chromium 7 larguras, WebKit 390 e 1280): código 0, 683 passaram,
+  0 falharam, 18 pulados** (antes 662; +21 = 3 testes × 7). Novos: `6 de 6` em 7 larguras,
+  `marcadores da moldura: 0` em 21 corpos, `14 de 14` em 7. Servidores parados; 3000 e 3001 livres.
+- **Defeitos:** nenhum. **Sem cobertura:** prévia e produção; os testes novos no WebKit (são pedidos
+  sem navegador, só no Chromium); extensões do matcher além de `.png` e `.woff2`.
 
 ## revisor
 
-- **Veredito:** <aprovado | aprovado com ressalva | reprovado>
-- **Conferiu:** <n> arquivos · <n> critérios de aceite · <n> regras
-- **Achados:** <arquivo · o que está errado · regra violada, ou "nenhum">
-- **Não conseguiu conferir:** <o que, ou "nada">
+### Primeira rodada, 16/12/2026 · reprovado
+
+- **Veredito:** reprovado, por um achado de nível 1 lido no código (A1), que o líder técnico
+  confirmou em execução (abaixo).
+- **Conferiu:** 41 arquivos (7 da change, 22 de `src/`, 7 de `tests/e2e/`, o `next.config.ts` e as
+  partes tocadas de `README.md`, PLANO §7, REFERENCIA-VISUAL §7 e SEGURANCA §3) · 6 critérios de
+  aceite · 11 requisitos · as decisões Q1 a Q9 · 15 regras (RP-02, 03, 04, 05, 07, 12, 13 e 14;
+  padrões §1, §2.2, §2.6 e §3; princípios 5, 8 e 10). Interruptor fiel ao design fora as duas
+  exceções; nonce nos três caminhos; fora do desenvolvimento nenhum `'unsafe-inline'` e um único
+  hash; nenhum valor à mão em CSS; `tokens.css` só com o bloco novo; JSON-LD fiel ao §1; os 5
+  desenhos da borboleta iguais ao protótipo.
+- **Achados:**
+  - A1 · alta · `src/proxy.ts:123-127` com `src/app/not-found.tsx`: endereço inexistente com
+    extensão de imagem ou fonte escapa do interruptor e cai na 404 com cabeçalho e rodapé, inclusive
+    com o site não publicado, e sem `Content-Security-Policy` · princípio 8, critério 5 da proposta,
+    requisito "Toda resposta do site traz os cabeçalhos de segurança".
+  - A2 · RP-12 · verificações novas não vistas falhando: robots, JSON-LD e imagem no `seo.spec.ts`
+    (declarados pelo `qa-acessibilidade`), o nonce diferente a cada resposta em
+    `cabecalhos-de-seguranca.spec.ts:156-196` e os casos novos de `interruptor.spec.ts:215-219`
+    (não declarados, princípio 10).
+  - A3 · baixa · `relatorio.md`, tabela da 4.4: `verificar` e `build` sem contador · RP-12.
+  - A4 · baixa · `dados-da-organizacao.ts:6`: o comentário diz "nenhum valor escrito aqui", e as
+    linhas 21 e 24 escrevem `SIGLA` e `UNIVERSIDADE` · princípio 10.
+  - A5 · baixa · `not-found.tsx`: sem o ícone da aba e com a `description` do layout raiz.
+  - A6 · baixa · `PLANO-DE-DESENVOLVIMENTO.md:122`: a linha 12 ainda lista o que veio na 14 ·
+    princípio 10.
+  - Observação: as medidas do esboço em `ComposicaoDaImagem.tsx:20-22` como constantes comentadas,
+    não token; a interpretação do RP-02 para a imagem gerada fica com o gestor.
+- **Não conseguiu conferir:** nenhum comando (sem terminal); a comparação linha a linha com a
+  `main`; os 12 prints; o `README.md` inteiro; `package.json` sem mudança; a prévia (tarefa 2.3).
+
+**A1 em execução, pelo líder técnico** (build desta árvore, `node scripts/iniciar-servidor.mjs
+nao-publicado 3007`, subido e parado por mim):
+
+```
+curl -sS -i http://localhost:3007/qualquer.png  (cabeçalhos filtrados)
+HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+Content-Type: text/html; charset=utf-8
+corpo: "Processo seletivo" 6 vezes · "Página não encontrada" 5 · "Voltar para a página inicial" 3
+curl -sS -i https://www.liacup.com.br/qualquer.png
+HTTP/1.1 404 Not Found
+<title>404: This page could not be found.
+```
+
+Confirmado: sem `Content-Security-Policy` e com a moldura, no modo não publicado; a produção de
+hoje mostra o 404 cru do framework.
+
+### Segunda rodada, 16/12/2026 · reprovado
+
+- **Veredito:** reprovado, por A1 (contradiz a Q9 (a) literal e não foi levado como Qn).
+- **Conferiu:** 43 arquivos (7 da change sem os PNG; 23 de `src/`, 20 inteiros; 8 de `tests/e2e/`,
+  6 inteiros); 6 critérios, 11 requisitos, Q1 a Q9; 16 regras. Fiel: interruptor com as duas
+  exceções; nonce nos três caminhos; a 404 não publicada sem moldura, no HTML da raiz e em
+  `/qualquer.png`, com teste sobre o corpo; nenhum componente acima de 150 linhas (o maior, 120).
+- **Achados:**
+  - A1 · alta · `politica-de-conteudo.ts:106-124` e `next.config.ts:58-66`: a política dos
+    endereços que escapam do interruptor leva `'unsafe-inline'` em `script-src` e `style-src` em
+    produção · Q9 (a) e Q1 (a), spec `cabecalhos-de-seguranca`, princípio 10.
+  - A2 · média · `SEGURANCA.md:978`: os 12 prints como "Ativo aprovado" com a aprovação só pedida;
+    RP-14, ADR-0006 e checklist I6 pedem aprovação nominal humana · princípio 10, RP-14.
+  - A3 · baixa · `not-found.tsx:2` e `:57`: importa a 404 interna do Next
+    (`next/dist/client/components/builtin/not-found`), fora da API pública; o primeiro `<title>` da
+    404 não publicada é "Portal LIACUP", e na produção de hoje é "404: This page could not be
+    found."; nenhum teste fixa isso · princípios 8 e 10.
+  - A4 · baixa · tabela da 4.4: Lighthouse e comparação pixel a pixel anteriores à rodada de
+    correção · RP-12, princípio 10.
+  - A5 · baixa · `dados-da-organizacao.ts:54`: o comentário não diz pelo que `<` é trocado.
+  - A6 · baixa · `metadados.ts:14-15`: o comentário diz que os ícones vêm do layout.
+  - A7 · baixa · a conferência de escopo do líder técnico com o texto do modelo.
+  - Observação: as medidas da imagem como constantes comentadas (RP-02), decisão do gestor.
+- **Não conseguiu conferir:** nenhum comando; os 12 prints; três arquivos de teste não abertos; o
+  `package.json`; se a 404 interna do Next é igual à da produção; a prévia.
 
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
 de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
 
-- **Veredito:** <BLOQUEADO | APROVADO COM RESSALVAS | APROVADO> · bloqueante <n> · alta <n> ·
-  média <n> · baixa <n> · informativa <n> · conferência <completa | curta (AS-01 e AS-09)>
-- **Achados:** <código · severidade · confiança · arquivo:linha · cenário · critério, ou "nenhum">
-- **Pedidos de comando:** <Pn · AS-xx · comando · saída literal, mascarada · código de saída; ou
-  Pn · AS-xx · recusado · motivo; ou "nenhum">
-- **Riscos aceitos pelo Gabriel:** <código · achado · aceite literal do Gabriel · motivo · prazo ·
-  change que resolve · data, ou "nenhum">
+### Primeira passagem, modo diff, checklist inteiro (passo 1), 16/12/2026 · BLOQUEADO
+
+- **Veredito:** BLOQUEADO · bloqueante 0 · alta 1 · média 1 · baixa 1 · informativa 0 ·
+  conferência completa. 55 arquivos no diff: 28 lidos inteiros, 14 em parte ou por busca, 13 não
+  abertos (o `relatorio.md`, por regra, e os 12 PNG). AS-03 a AS-09 e AS-17 sem achado; AS-10 a
+  AS-14 e AS-16 não se aplicam. Política correta nas respostas que passam pelo proxy (nonce de
+  `randomUUID` por pedido, `'strict-dynamic'`, `object-src 'none'`, `base-uri 'self'`,
+  `frame-ancestors 'none'`; Q8 (a) libera um único valor; Q9 (a) só com `NODE_ENV=development`).
+  LB-07 não sai da §6 ainda: sai pela P12, depois do merge. `Access-Control-Allow-Origin: *` não
+  importa na R1 (sem resposta que dependa de cookie ou sessão; LB-34 aberto até a R3).
+- **Achados:**
+  - A1 · AS-01 · alta · confirmado · `openspec/changes/preparar-lancamento/prints/` (12 PNG) sem
+    linha na §7 do `SEGURANCA.md` (`:956-983`, total 127) · binário sem origem declarada entra no
+    repositório público · critério: linha na §7 com caminho, 12 arquivos, origem, quem aprovou e
+    quando, total 139, e o caminho movido no archive.
+  - A2 · AS-02 · média · confirmado pela documentação e pelo código · `src/app/not-found.tsx:39`,
+    `:52`; `not-found.md:138` ("sends each not-found.js file with every route"); comentário de
+    `not-found.tsx:20-23` errado · (a) com o site não publicado, o corpo bruto da raiz (dados do
+    RSC) leva o cabeçalho e o rodapé da moldura, rótulos e endereços das páginas não lançadas; (b)
+    `/qualquer.png` mostra a 404 com a moldura em produção · critério: nenhum dos dois corpos contém
+    menu nem colunas do rodapé com o site não publicado, um e2e lê o corpo como texto e foi visto
+    vermelho antes da correção, e o comentário fica fiel.
+  - A3 · AS-15 · baixa · provável · `src/proxy.ts:125` e `next.config.ts:20-28` · a 404 HTML em
+    `/inexistente.png` sai sem `frame-ancestors`; um site pode embutir a moldura verdadeira da liga
+    num iframe · critério: toda resposta HTML, inclusive essa, traz `frame-ancestors 'none'` nos
+    dois modos (ou a spec nomeia a exceção); o e2e de cabeçalhos pede `/arquivo-que-nao-existe.png`
+    nos dois modos e foi visto vermelho antes.
+- **Pedidos de comando:**
+
+| Pedido | AS | Comando | Saída | Código |
+| --- | --- | --- | --- | --- |
+| P1 | AS-01 | `git grep -c -a --untracked -e 'eyJhbGciOi' -- 'openspec/changes/preparar-lancamento/relatorio.md'` | vazia | 1 |
+| P2 | AS-01 | o mesmo com `'sbp_[0-9a-z]'` | vazia | 1 |
+| P3 | AS-01 | o mesmo com `'gh[pousr]_[A-Za-z0-9]'` | vazia | 1 |
+| P4 | AS-01 | o mesmo com `'github_pat_[A-Za-z0-9]'` | vazia | 1 |
+| P5 | AS-01 | o mesmo com `'sb_secret_[A-Za-z0-9]'` | vazia | 1 |
+| P6 | AS-01 | o mesmo com `'BEGIN [A-Z ]*PRIVATE KEY'` | vazia | 1 |
+| P7 | AS-01 | o mesmo com `'_vercel_share=[A-Za-z0-9_-]'` | vazia | 1 |
+| P8 | AS-01 | forma da linha no `.env`, por contagem com `grep -c`, sem ler o valor: 1 linha com o nome, 0 com aspas, `#`, valor vazio ou espaço depois do `=`, 0 com espaço ou tab no fim depois de tirar o `\r`; depois `sed -n 's/^VERCEL_AUTOMATION_BYPASS_SECRET=//p' .env \| tr -d '\r\n' \| git grep -c -a -F --untracked -f -` | vazia | 1 |
+| P9 | AS-17 | `git diff main -- 'docs/SEGURANCA.md'` | 0 linha removida; um bloco, `@@ -132,6 +132,18 @@` (§3 da R1) | — |
+| P10 | AS-17 | `git diff main -- 'docs/PLANO-DE-DESENVOLVIMENTO.md'` | 0 linha removida; um bloco, `@@ -116,6 +116,9 @@` (tabela da R1) | — |
+| P11 | AS-15 | depois do push (tarefa 2.3) | pendente | — |
+| P12 | AS-15 | depois do merge | pendente | — |
+
+P9 e P10 foram rodados antes da correção do A1 do guardião e do A6 do revisor, que mexem na §7 e no
+cabeçalho do `SEGURANCA.md` e na linha 12 do PLANO; a passagem seguinte os recebe de novo.
+
+- **Riscos aceitos pelo Gabriel:** nenhum.
+
+### Segunda passagem, modo diff, checklist inteiro, 16/12/2026 · APROVADO (provisório)
+
+- **Veredito:** APROVADO, provisório até as saídas dos pedidos · bloqueante 0 · alta 0 · média 0 ·
+  baixa 0 · informativa 1 · conferência completa (30 arquivos inteiros, 7 por busca, 6 de texto ou
+  teste não abertos, os 12 PNG pela origem na §7, o `relatorio.md` não aberto por regra). AS-02 sem
+  achado (exceções exatas; a 404 não publicada sem moldura, com teste sobre o corpo). LB-07: o
+  código resolve; sai da §6 depois do merge, pela P16. `Access-Control-Allow-Origin: *` não importa
+  na R1; LB-34 segue até a R3.
+- **Achados:**
+  - A1 · AS-15 · informativa · confirmado · `politica-de-conteudo.ts:106-124`,
+    `next.config.ts:43-44,58-66`, `cabecalhos-de-seguranca.spec.ts:381-390`,
+    `politica-de-conteudo.test.ts:106-108` · a política dos endereços que escapam do interruptor
+    leva `'unsafe-inline'` em `script-src` e `style-src` em produção, sem decisão que a nomeie nem
+    medida; sem cenário concreto hoje · critério: (a) decisão registrada do gestor e a §3 descrevendo
+    essa política, ou (b) a política sem `'unsafe-inline'` fora do desenvolvimento; nos dois, o e2e
+    de `FORA_DO_INTERRUPTOR` vermelho se a política diferir da decidida (RP-12).
+- **Pedidos de comando:** P1 a P12 (AS-01: commits da branch, `git diff --stat main..HEAD`, as
+  buscas de padrão no `relatorio.md`, as três buscas do segredo da Vercel), P13 a P15 (AS-15, a
+  prévia depois do push) e P16 (AS-15, a produção depois do merge). Rodam no estado final, antes do
+  Portão 2; as saídas entram na passagem seguinte.
+- **Riscos aceitos pelo Gabriel:** nenhum.
 
 ## Líder técnico — conferência de escopo
 
-Escopo de escrita é instrução, não trava: depois de cada passagem, o `git status` só pode mostrar
-arquivos do escopo daquele agente. Escopos esperados — `especificador` `openspec/` ·
-`dev-frontend` `src/` · `dev-dados` `src/` e `supabase/` · `guardiao-visual` prints da change ·
-`qa-acessibilidade` `tests/` · `revisor` nenhum · `guardiao-appsec` nenhum.
+Depois de cada passagem: `git status --porcelain --untracked-files=all`, `git diff --cached
+--name-only` (vazio em todas), `git rev-parse HEAD` e `git ls-remote origin <branch>` iguais aos de
+antes, e `node scripts/conferir-ambiente-local.mjs --change preparar-lancamento` com código 0
+(21 comparados, 1 aceito por decisão).
 
-- **Arquivos fora do escopo, por agente:** <agente · arquivo, ou "nenhum em nenhuma passagem">
+- **especificador:** só `openspec/changes/preparar-lancamento/`.
+- **dev-frontend (cinco passagens):** `src/` e `next.config.ts` (exceção aprovada no D10), e a
+  própria seção do relatório.
+- **qa-acessibilidade (duas passagens):** `tests/e2e/` e a própria seção; as plantas do RP-12 em
+  `src/`, `next.config.ts` e `src/app/` desfeitas, com o sha256 igual antes e depois (6 OK).
+- **guardiao-visual (duas passagens):** `openspec/changes/preparar-lancamento/prints/` e a própria
+  seção.
+- **revisor e guardiao-appsec (duas passagens cada):** nenhum arquivo; `git status` igual antes e
+  depois.
+- **Arquivos fora do escopo, por agente:** nenhum em nenhuma passagem.
+
+## Líder técnico — tarefas 4.4, 4.5 e 4.6, 16/12/2026
+
+**4.4, a suíte inteira e a produção intacta** (depois da correção do defeito 10):
+
+| Comando | Código de saída | Contadores |
+| --- | --- | --- |
+| `npm run verificar` | 0 | artefatos: 678 arquivos rastreados examinados · ações: 14 referências presas por commit, 0 fora da regra · specs: 15 passed, 0 failed · tokens: 181 arquivos varridos em `src/`, nenhuma cor ou medida à mão · chave: 547 arquivos varridos |
+| `npm test` | 0 | `Test Files  30 passed (30)` · `Tests  2565 passed (2565)` |
+| `npm run test:e2e` (7 projetos do Chromium e 2 do WebKit) | 0 | `662 passed` · `18 skipped` · `páginas verificadas: 6 de 6 na lista` em 360, 390, 430, 480, 768, 1024 e 1280 |
+| `npm run build` | 0 | 12 rotas: 11 dinâmicas (`ƒ`) e `/imagem-de-compartilhamento` estática (`○`), mais o proxy |
+| `npm run test:desempenho` | 0 | publicado, `páginas medidas: 6 de 6 pedidas`: desempenho 100, acessibilidade 100 e SEO 100 em `/`, `/sobre`, `/processo-seletivo`, `/projetos`, `/equipe` e `/contato`; não publicado, a raiz: desempenho 100, acessibilidade 100, SEO 66 (só impresso, sem mínimo) |
+| `git diff --exit-code main -- docs/conteudo-institucional.md` | 0 | — |
+| `git diff main -- src/estilos/tokens.css`, linhas removidas | — | 0 (só os dois tokens novos da 404, `--altura-da-janela` e `--altura-da-janela-dinamica`) |
+
+- O nonce deixou as páginas dinâmicas, e o desempenho continua 100: a condição da Q1 (a) não disparou.
+- O SEO 66 da raiz não publicada é o `robots.txt` com `Disallow: /` da Q3 (a): o Lighthouse marca a página como não rastreável. É o efeito pedido.
+- A raiz não publicada contra a produção de hoje (`https://www.liacup.com.br/`, a página em construção da `main`), print da página inteira, pixel a pixel, com o servidor local desta branch no modo não publicado (porta 3007, subido e parado por mim): `390 px: {"diferentes":0,"total":351000}` e `1280 px: {"diferentes":0,"total":1152000}`. Não havia print arquivado da raiz; a produção serviu de gabarito.
+- Desvio do "Verificar": a tarefa pedia `git diff --exit-code main -- src/estilos/tokens.css` com código 0, mas a correção do defeito 10 acrescentou dois tokens (RP-03 permite token novo); a conferência feita foi a de nenhuma linha removida.
+
+**4.5, os documentos:** `docs/SEGURANCA.md` §3 da R1 com o parágrafo "Desde a `preparar-lancamento`" (`grep -c -F 'preparar-lancamento' docs/SEGURANCA.md` dá 1); o `README.md`, na tabela do interruptor, com `/robots.txt` e `/sitemap.xml` nos dois modos e o parágrafo de que ligar o interruptor os libera sozinho. `git diff --numstat main -- docs README.md`: `README.md 11 5` (as 5 são as linhas da tabela realinhadas pelo Prettier), `PLANO-DE-DESENVOLVIMENTO.md 3 0`, `REFERENCIA-VISUAL.md 1 0`, `SEGURANCA.md 12 0`.
+
+**4.6, o PLANO §7:** as linhas 14, 14-2 e 15 antes da linha 12 (`lancamento-r1`, que vem por último); `grep -c -F 'preparar-lancamento-2' docs/PLANO-DE-DESENVOLVIMENTO.md` dá 1.

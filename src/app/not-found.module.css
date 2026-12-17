@@ -5,6 +5,26 @@
 
    Sobre --color-bg #f5ead8 (RP-09): título --color-accent-800 #4e3260, 9,05:1. */
 
+/* O envoltório da página: em coluna, com pelo menos a altura da janela, e o
+   <main> crescendo, para o rodapé encostar no fim da janela quando a página é
+   mais curta que ela. A altura fixa (vh) é o recuo; quem entende dvh usa a
+   dinâmica, que acompanha a barra de endereço do celular. */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--altura-da-janela);
+}
+
+@supports (min-height: 1dvh) {
+  .pagina {
+    min-height: var(--altura-da-janela-dinamica);
+  }
+}
+
+.principal {
+  flex: 1 0 auto;
+}
+
 .secao {
   padding: var(--espaco-secao) var(--space-6) var(--espaco-fim-da-secao-de-contato);
 }

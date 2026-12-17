@@ -506,4 +506,14 @@
   /* Cartão de cargo da Equipe: o nome de quem ocupa o cargo, abaixo do h3 do
      cargo (D3; Q6 (a) do Gabriel, 07/12/2026) */
   --font-size-nome-do-ocupante: 15.5px; /* protótipo: h3 do nome de cada ligante na Equipe, a letra de nome de pessoa abaixo dos 18 px do h3 do cartão */
+
+  /* ── Tokens da change preparar-lancamento (R1, 16/12/2026) ─────────────────
+     Nenhum token existente foi alterado. */
+
+  /* A 404 ocupa pelo menos a altura da janela, para o rodapé encostar no fim
+     dela (defeito 10 do guardiao-visual). Origem: a altura da janela, não o
+     protótipo, que não tem tela de 404. A dinâmica (dvh) acompanha a barra de
+     endereço do celular; a fixa (vh) é o recuo de navegador sem dvh. */
+  --altura-da-janela: 100vh;
+  --altura-da-janela-dinamica: 100dvh;
 }

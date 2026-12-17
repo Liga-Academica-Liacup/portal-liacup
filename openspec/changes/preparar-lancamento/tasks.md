@@ -18,11 +18,11 @@ acrescentou a tarefa 4.6.
 
 ## 2. Cabeçalhos de segurança
 
-- [ ] 2.1 **dev-frontend:** os cabeçalhos do D1 e a política do D2, com a Q1 decidida. Verificar:
+- [x] 2.1 **dev-frontend:** os cabeçalhos do D1 e a política do D2, com a Q1 decidida. Verificar:
       `npm run verificar` e `npm test` com código 0; `npm run build` com código 0; com `npm run start`
       local, `curl -sS -I http://localhost:3000/` mostrando os cinco cabeçalhos; `git diff --stat main
       -- package.json package-lock.json` vazio (nenhuma dependência).
-- [ ] 2.2 **qa-acessibilidade:** o spec de cabeçalhos e o detector de violação do D3. Verificar: `npx
+- [x] 2.2 **qa-acessibilidade:** o spec de cabeçalhos e o detector de violação do D3. Verificar: `npx
       playwright test` do spec novo com código 0 nos dois modos, imprimindo rotas e cabeçalhos
       conferidos e `violações da política: 0`; a 307 de `/sobre` e a 404 com os cabeçalhos; nenhum
       `bypassCSP` (`git grep -c bypassCSP -- tests playwright.config.ts` com código 1); RP-12, as três
@@ -42,49 +42,49 @@ acrescentou a tarefa 4.6.
       §7, como rótulo de interface, com a fonte "gestor, Portão 1, Q2". Verificar: `grep -c -F
       'Página não encontrada' docs/REFERENCIA-VISUAL.md` (ou o texto da opção decidida) dá 1; `git
       diff --numstat main -- docs/REFERENCIA-VISUAL.md` com 0 linhas removidas.
-- [ ] 3.2 **dev-frontend:** a 404 do D4. Verificar: `npm run build` com código 0; local, `curl -sS -o
+- [x] 3.2 **dev-frontend:** a 404 do D4. Verificar: `npm run build` com código 0; local, `curl -sS -o
       /dev/null -w '%{http_code}' http://localhost:3000/endereco-que-nao-existe` dá `404` no modo
       publicado e `307` no não publicado; o tamanho do JavaScript baixado pela raiz não publicada,
       antes e depois, no relatório (risco do D4).
-- [ ] 3.3 **qa-acessibilidade:** o e2e da 404 (cenários da `navegacao-publica`). Verificar: código 0
+- [x] 3.3 **qa-acessibilidade:** o e2e da 404 (cenários da `navegacao-publica`). Verificar: código 0
       nas 7 larguras e no WebKit em 390 e 1280 px, imprimindo larguras medidas, axe 0, rolagem 0 e o
       alvo do link medido; `/em-construcao` publicado com a mesma página; RP-12: o link para a inicial
       tirado deixa o teste vermelho, nomeando largura e link, e volta ao verde.
-- [ ] 3.4 **guardiao-visual:** a 404 em 390 e 1280 px, ao lado do cabeçalho e do rodapé do protótipo
+- [x] 3.4 **guardiao-visual:** a 404 em 390 e 1280 px, ao lado do cabeçalho e do rodapé do protótipo
       (RP-14). Verificar: os prints em `openspec/changes/preparar-lancamento/prints/`, as diferenças
       contadas e classificadas no relatório, e `git status --porcelain` só com a pasta de prints a
       mais.
 
 ## 4. SEO
 
-- [ ] 4.1 **dev-frontend:** `robots.txt`, `sitemap.xml` e as duas exceções do interruptor (D5), com
+- [x] 4.1 **dev-frontend:** `robots.txt`, `sitemap.xml` e as duas exceções do interruptor (D5), com
       a Q3 decidida. Verificar: `npm run build` com código 0; local, nos dois modos, `curl -sS -i` nos
       dois endereços com o status e o corpo esperados pela spec, sem `Location`; `curl -sS -o /dev/null
       -w '%{http_code}' http://localhost:3001/arquivo.txt` dá `307` no não publicado (nenhuma outra
       extensão escapou); `npm test` com código 0, inclusive o teste do interruptor.
-- [ ] 4.2 **dev-frontend:** o JSON-LD da inicial (D6) e a imagem de compartilhamento (D7), com a Q4
+- [x] 4.2 **dev-frontend:** o JSON-LD da inicial (D6) e a imagem de compartilhamento (D7), com a Q4
       decidida, pela função de metadados. Verificar: teste de unidade conferindo cada valor do JSON-LD
       contra o `conteudo-institucional.md` §1, imprimindo os campos conferidos, e vermelho com um
       valor trocado (RP-12); local, a imagem responde `200`, `image/png`, 1200 × 630; `git diff --stat
       main -- public assets` vazio (nenhum binário novo).
-- [ ] 4.3 **qa-acessibilidade:** o e2e de SEO (cenários da `seo` desta change). Verificar: código 0
+- [x] 4.3 **qa-acessibilidade:** o e2e de SEO (cenários da `seo` desta change). Verificar: código 0
       nos dois modos; o mapa com `endereços conferidos: 6 de 6`; robots nos dois modos; JSON-LD só na
       inicial publicada; imagem de compartilhamento nas 6 páginas e ausente na raiz não publicada;
       RP-12: uma entrada tirada da lista some do mapa e o contador cai para `5 de 5`, e volta.
-- [ ] 4.4 **Líder técnico:** a suíte inteira e a produção intacta. Verificar: `npm run verificar`,
+- [x] 4.4 **Líder técnico:** a suíte inteira e a produção intacta. Verificar: `npm run verificar`,
       `npm test` e `npx playwright test` com código 0, nos 7 projetos do Chromium e nos 2 do WebKit,
       com `páginas verificadas: 6 de 6`; `npm run build && npm run test:desempenho` com código 0, as
       notas de desempenho, acessibilidade e SEO de cada página no relatório (≥ 90, ≥ 95, ≥ 95); a raiz
       não publicada contra o print arquivado, `0 de N` pixels diferentes em 390 e 1280 px; `git diff
       --exit-code main -- src/estilos/tokens.css docs/conteudo-institucional.md` com código 0.
-- [ ] 4.5 **Líder técnico:** os documentos (D10). Verificar: `docs/SEGURANCA.md` §3 da R1 com a
+- [x] 4.5 **Líder técnico:** os documentos (D10). Verificar: `docs/SEGURANCA.md` §3 da R1 com a
       linha "Desde a `preparar-lancamento`" (cabeçalhos, política, 404, `robots.txt`, `sitemap.xml`,
       JSON-LD, imagem de compartilhamento e as exceções do interruptor; AS-02, AS-04, AS-15), por
       `grep -c -F 'preparar-lancamento' docs/SEGURANCA.md`; o `README.md` dizendo o que o
       `robots.txt` responde em cada modo e que ligar o interruptor o libera sozinho; `git diff
       --numstat main -- docs README.md` sem linha removida fora dessas seções.
 
-- [ ] 4.6 **Líder técnico:** as linhas da R1-14 (`preparar-lancamento`), da `preparar-lancamento-2`
+- [x] 4.6 **Líder técnico:** as linhas da R1-14 (`preparar-lancamento`), da `preparar-lancamento-2`
       e da R1-15 (`limpeza-do-ci-e-processo`) na tabela da R1 do `PLANO-DE-DESENVOLVIMENTO.md` §7,
       pela Q7 (a) do gestor. Verificar: `grep -c -F 'preparar-lancamento-2'
       docs/PLANO-DE-DESENVOLVIMENTO.md` dá pelo menos 1; `git diff --numstat main --

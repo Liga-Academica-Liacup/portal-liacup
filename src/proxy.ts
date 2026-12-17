@@ -61,7 +61,7 @@ const ENDERECOS_DOS_BUSCADORES: readonly string[] = ['/robots.txt', '/sitemap.xm
 const CAMINHO_SEM_PAGINA = '/_sem-pagina'
 
 export function proxy(request: NextRequest) {
-  const politica = montarPoliticaDeConteudo(gerarNonce(), process.env.NODE_ENV === 'development')
+  const politica = montarPoliticaDeConteudo(gerarNonce(), process.env.NODE_ENV)
   const cabecalhosDoPedido = new Headers(request.headers)
   cabecalhosDoPedido.set('Content-Security-Policy', politica)
 
@@ -101,8 +101,10 @@ function decidir(
  *   - endereco terminado em uma destas 9 extensoes de imagem ou fonte:
  *     png, jpg, jpeg, webp, avif, svg, ico, woff, woff2. Ex.:
  *     /logo-liacup-256.png, da pasta public/.
- * Sem isso, a pagina em construcao perderia a logo e o estilo. Esses arquivos
- * nao sao documento, e nao precisam da politica de conteudo.
+ * Sem isso, a pagina em construcao perderia a logo e o estilo. Esses
+ * enderecos levam a politica sem nonce do next.config.ts, por causa da 404 em
+ * HTML de um arquivo que nao existe, como /qualquer.png (guardiao, A3). Quem
+ * mudar esta lista muda tambem ENDERECOS_FORA_DO_INTERRUPTOR, la.
  *
  * Por que so essas, e nao "qualquer arquivo": o Next guarda o conteudo das
  * paginas tambem em arquivos com extensao, como /vitrine.rsc e /vitrine.html.

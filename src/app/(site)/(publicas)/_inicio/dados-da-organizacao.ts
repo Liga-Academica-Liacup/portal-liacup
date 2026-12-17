@@ -3,12 +3,14 @@
  * a liga é, dito ao buscador numa forma que ele lê sem interpretar a página
  * (preparar-lancamento, design.md, D6; PADROES-DE-CODIGO.md, seção 11.2).
  *
- * Nenhum valor é escrito aqui: o nome vem da lista de páginas públicas, o
- * endereço do site da função de metadados, e o e-mail e o Instagram dos dados
- * de contato da liga, que vêm do conteudo-institucional.md, seção 1. O
- * vínculo é com a Universidade de Brasília, com o uso do nome liberado pela
- * liga em 07/12/2026 (a mesma seção). O teste ao lado confere cada valor
- * contra o documento.
+ * Dois valores são escritos aqui, copiados do conteudo-institucional.md:
+ * SIGLA, da seção 1, e UNIVERSIDADE, o nome por extenso que o documento usa (e
+ * o rodapé do site). O resto vem de outro lugar: o nome da lista de páginas
+ * públicas, o endereço do site da função de metadados, e o e-mail e o
+ * Instagram dos dados de contato da liga, que vêm da seção 1. O vínculo é com
+ * a Universidade de Brasília, com o uso do nome liberado pela liga em
+ * 07/12/2026 (a mesma seção). O teste ao lado confere cada valor, inclusive os
+ * dois escritos aqui, contra o documento.
  *
  * Mora na rota, e não em lib/, porque junta dados de dois lugares (lib e
  * componentes/padroes), e só a rota pode importar dos dois.
@@ -49,7 +51,8 @@ export function montarDadosDaOrganizacao(): DadosDaOrganizacao {
 
 /**
  * O texto que vai dentro do <script type="application/ld+json">. Troca todo
- * "<" pelo código <, como manda a documentação do Next (json-ld.md): assim
+ * "<" pelo texto \u003c (seis caracteres: barra invertida, u, 0, 0, 3, c), o
+ * código do "<" no JSON, como manda a documentação do Next (json-ld.md): assim
  * nenhum valor consegue fechar a tag e abrir outra.
  */
 export function serializarDados(dados: DadosDaOrganizacao): string {

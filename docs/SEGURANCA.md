@@ -1,6 +1,9 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.9 · 16 de dezembro de 2026** · change `autonomia-dos-agentes`, pelo acordo de autonomia
+**Versão 3.10 · 16 de dezembro de 2026** · change `preparar-lancamento`: na §3, a linha dos
+cabeçalhos de segurança, da 404, do `robots.txt`, do `sitemap.xml`, dos dados estruturados e da
+imagem de compartilhamento; na §7, a linha de origem dos 12 prints da change e o total de 139. A
+versão 3.9, também de 16/12, veio da change `autonomia-dos-agentes`, pelo acordo de autonomia
 do Gabriel (`C:\Projetos\liacup-ponte\acordo-de-autonomia.md`): na §3, a escrita no Git e a
 ferramenta `gh` do líder técnico e a homologação atualizada por ele; no AS-17, o que pede também o
 aceite escrito do Gabriel (Q7 (a)); na §5, a barreira com as formas seguras do líder técnico, a
@@ -972,6 +975,7 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-11-23-pagina-contato/prints/q3-opcao-{a,b,c}-{390,1280}.png` | 6 | Ativo aprovado: esboços estáticos da Q3, gerados pelo líder técnico com um script Playwright temporário, fora do repositório, sobre o protótipo, com o método escrito no `relatorio.md` da change. Vistos e decididos pelo Gabriel no Portão 1 da `pagina-contato` (Q3 (b), 23/11/2026) |
 | `openspec/changes/archive/2026-11-23-pagina-contato/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 10 | Ativo aprovado: 8 lado a lado do protótipo, do esboço da Q3 (b) e do site, e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel na Q6 (a), 23/11/2026, antes do Portão 2 |
 | `openspec/changes/archive/2026-11-23-inicio-completo/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 10 | Ativo aprovado: 8 lado a lado (a raiz contra o protótipo, a faixa com foco e o recorte ampliado do link, e `/contato` e `/processo-seletivo` contra os prints arquivados) e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel na Q15 (a), 23/11/2026, Portão 2 |
+| `openspec/changes/preparar-lancamento/prints/404-lado-a-lado-{contato,processo-seletivo}-{360,390,768,1024,1280,1280x900}.png` | 12 | Ativo aprovado: lado a lado da página 404 nova (`/endereco-que-nao-existe`) com o cabeçalho e o rodapé dos prints do protótipo de `/contato` e `/processo-seletivo` (390 e 1280 px, prints de `prototipo/prints/`; 360, 768, 1024 e 1280 × 900, tirados do `prototipo/Portal-LIACUP.html` aprovado), montados pelo `guardiao-visual` na segunda passagem da tarefa 3.4, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). Aprovação pedida ao gestor no Portão 2 da `preparar-lancamento` (acordo de autonomia de 16/12/2026) |
 | `openspec/changes/archive/2026-12-10-respostas-da-liga/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 12 | Ativo aprovado: 10 lado a lado (`/`, `/equipe`, `/sobre` e `/processo-seletivo` contra os prints do protótipo exportado em 07/12/2026, e a raiz contra o print arquivado da `inicio-completo`, com a máscara dos pixels diferentes) e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel, 10/12/2026, Q12 (a), antes do Portão 2 |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -980,7 +984,8 @@ pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 pr
 tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma regra, e os 19 da
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
-`inicio-completo`, e os 12 da `respostas-da-liga`. Total: 127 arquivos.
+`inicio-completo`, e os 12 da `respostas-da-liga`, e os 12 da `preparar-lancamento`. Total: 139
+arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

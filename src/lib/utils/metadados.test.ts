@@ -4,6 +4,7 @@ import {
   IMAGEM_DE_COMPARTILHAMENTO,
   enderecoAbsoluto,
   montarMetadados,
+  ICONES_DA_ABA,
   montarMetadadosDaPaginaNaoEncontrada,
 } from './metadados'
 import { PAGINAS_PUBLICAS } from './paginas-publicas'
@@ -63,9 +64,11 @@ describe('montarMetadados', () => {
     expect(() => montarMetadados('/processo')).toThrow('"/processo" não está na lista')
   })
 
-  it('a página de não encontrada tem só o título da aba, no formato do site', () => {
+  it('a página de não encontrada tem o título no formato do site, o ícone das públicas e nenhuma descrição', () => {
     expect(montarMetadadosDaPaginaNaoEncontrada()).toEqual({
       title: { absolute: 'Página não encontrada · LIACUP' },
+      description: null,
+      icons: ICONES_DA_ABA,
     })
   })
 
