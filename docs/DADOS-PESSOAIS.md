@@ -6,14 +6,16 @@ Este documento existe para uma pergunta que a liga vai receber mais cedo ou mais
 escreveu pelo formulário: **o que vocês guardam de mim, por quê, e por quanto tempo?** A resposta
 precisa estar escrita antes de a pergunta chegar.
 
-Ele descreve o que o **banco de dados** faz. A política de privacidade publicada no site é da
+Ele descreve o que o **banco de dados** guarda (seções 1 a 5) e os **nomes que o site publica**
+(seção 6), que estão também nos dados iniciais do banco (seção 6.3). A política de privacidade publicada no site é da
 **F24**, e vai se apoiar neste texto.
 
 ---
 
-## 1. O que o portal guarda
+## 1. O que o banco de dados guarda
 
-Só duas coisas, e as duas vêm do formulário de contato.
+De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. Os dados iniciais da
+F02 trazem também nomes de pessoas da liga: ver a seção 6.3.
 
 ### 1.1 A mensagem
 
@@ -112,3 +114,59 @@ efetivamente no ar hoje, e é assim que deve ser lido.
   mais — quem investiga um erro não precisa saber quem estava do outro lado.
 - **Não compartilha dado com terceiros**, com uma exceção necessária e nomeada: o envio de e-mail
   passa pelo serviço do ADR-0002, que vê o e-mail de destino porque é o que entrega a mensagem.
+
+---
+
+## 6. Os nomes que o site publica
+
+### 6.1 A diretoria, na página Equipe
+
+| Item | Valor |
+| --- | --- |
+| **Dado** | Nome completo e cargo das cinco pessoas da diretoria, como na seção 4.3 do `conteudo-institucional.md`. Sem foto, curso, semestre nem contato |
+| **Finalidade declarada** | Identificar quem responde pela liga |
+| **Base legal** | Legítimo interesse em identificar quem responde pela liga. **Esta escolha não passou por revisão jurídica** |
+| **Autorização** | Da liga, pelo Christian, em 07/12/2026, registrada na seção 4.3 do `conteudo-institucional.md` |
+| **Prazo** | O mandato da diretoria, de 1 ano (Estatuto, Art. 11º, § 4º). O mês em que ele termina está **a confirmar pela liga (LIG-05 da solicitação de insumos)** |
+| **Quem pede a troca** | A pessoa que a liga indicar no LIG-05. Até a resposta, a presidência |
+| **Quem troca** | Quem mantém o repositório, por uma change. O passo está no [README](../README.md), seção **"Trocar a diretoria"** |
+
+**O que a autorização cobre.** Em 07/12/2026 a liga mandou os **primeiros nomes** e os cargos. Os nomes
+completos vieram da seção 4.2 do `conteudo-institucional.md`, por decisão do Gabriel, no mesmo dia. A
+liga confirma os nomes completos ao revisar a página Equipe, antes do lançamento; até lá, essa
+confirmação está pendente.
+
+**A troca não é automática.** Enquanto o painel não existe, o nome só sai quando alguém pede e alguém
+troca. O comando da seção 3 não alcança estes nomes: ele só apaga mensagens e registros de envio.
+
+**Tirar o nome do site não o tira do histórico.** O código do portal é público, e o Git guarda as
+versões antigas. O nome de quem saiu da diretoria deixa de aparecer na página, mas continua legível no
+histórico do repositório e nos documentos dele.
+
+### 6.2 As docentes orientadoras, nas páginas Sobre e Equipe
+
+O site também publica o nome, o cargo e a formação das duas docentes orientadoras (seção 4.1 do
+`conteudo-institucional.md`). **A entrada delas está pendente:** o mandato de 1 ano não vale para elas,
+e falta decidir o prazo e quem pede a retirada. Fica para a change `lancamento-r1`.
+
+### 6.3 Os mesmos nomes nos dados iniciais do banco
+
+O arquivo `supabase/seed.sql` traz, desde a F02, o nome completo das cinco pessoas, como fundadoras, e o
+das duas docentes, com a marca de publicado, nas tabelas `ligantes` e `docentes`. Onde ele foi carregado,
+e com as políticas de leitura aplicadas (`supabase/migrations/0009_politicas_conteudo.sql`, linhas 35 a
+37), quem tem a chave pública lê esses nomes, embora nenhuma página do site use essas tabelas.
+
+**Não foi medido** em qual dos dois projetos, teste ou produção, eles estão hoje. Em 14/12/2026, a `faq`
+de produção, preenchida pelo mesmo arquivo, devolveu 0 linhas à chave pública.
+
+**Tirar o nome só da página não basta.** Quem pede a retirada do próprio nome precisa dela nos lugares do
+passo "Trocar a diretoria" do [README](../README.md), no `seed.sql` e no banco. Enquanto a linha estiver
+no `seed.sql`, o nome volta a cada carga. O passo do banco ainda não existe, e o `npm run banco:semear`
+não serve para isso: ele apaga 11 coleções inteiras. A retirada destes nomes do `seed.sql` e do banco é
+da change `papeis-da-diretoria-no-banco` (R2).
+
+### 6.4 O que falta decidir
+
+Como a própria pessoa pede a retirada do nome dela, e em quanto tempo. Fica para a change
+`lancamento-r1`, com a entrada das docentes, e fecha com o LIG-11 da solicitação de insumos aprovado pela
+liga: a nota de privacidade proposta ali já dá o caminho, escrever para o e-mail da liga.

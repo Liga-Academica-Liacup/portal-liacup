@@ -27,8 +27,8 @@ Nas duas faixas, só na regra `.link:focus-visible`:
 - a caixa do link, o preenchimento e os 44 px do alvo **não mudam**;
 - o contorno do próprio link deixa de aparecer, e um pseudo-elemento decorativo, sem texto, desenha o
   anel: altura de uma linha de texto (`--line-height-apresentacao`, 1,6 em), cerca de 4 px de folga de
-  cada lado (`--focus-ring-width` mais `--focus-ring-offset`) e traço de 2 px **por dentro** desse
-  limite, em `--color-bg`;
+  cada lado (`--focus-ring-width` mais `--focus-ring-offset`) e traço de 2 px em `--color-bg`, **por
+  fora** dessa altura em cima e embaixo, e por dentro da folga nos lados (Q11 (a));
 - só tokens que já existem: token novo contrariaria o critério da diferença do `tokens.css`;
 - o traço precisa continuar visível no modo de cores forçadas do sistema: desenhar com borda ou
   contorno, e não com sombra.
@@ -36,11 +36,15 @@ Nas duas faixas, só na regra `.link:focus-visible`:
 Alternativas descartadas: `outline-offset` negativo, sozinho, encolhe também na horizontal e cortaria o
 `@liacup.unb`; reduzir a caixa do link tira os 44 px, contra a decisão do Gabriel de 17/12/2026.
 
-Contraste, pelos valores já registrados: 9,11:1 no topo de `/processo-seletivo` e 4,84:1 no cartão da
-inicial. **Remedir no apply**, inclusive sobre os círculos decorativos (RP-09).
+Contraste, medido no apply (18/12/2026, tarefa 3.1), `--color-bg` `#f5ead8` contra: no topo de
+`/processo-seletivo`, 9,05:1 na faixa `#4e3260` e 6,47:1 no círculo `#68457b`; na inicial, 4,84:1 no
+cartão `#82558f` e 6,06:1 no círculo `#6f487f`. O CSS e a primeira versão deste
+documento diziam 9,11:1 no topo, errado.
 
-**Não medido:** a maquete só cobriu 390 e 1280 px. Se em outra largura o anel encostar na letra do lado,
-o `dev-frontend` para e o caso volta como Qn.
+**Q11 (a), gestor, 18/12/2026:** a primeira versão punha o traço todo por dentro, e a base do
+anel tocava o próprio `@liacup.unb` (de 1 a 3 pixels na inicial, nas sete larguras, e 1 no topo de
+`/processo-seletivo`, em 360 px). Em cima e embaixo, o traço de 2 px passou para **fora** do limite: 0
+pixels sobre letra nas 14 medidas. Dos lados, nada mudou.
 
 ### D2. O teste do anel
 
@@ -51,6 +55,9 @@ Três capturas da mesma faixa, na mesma posição de rolagem e sem animação:
 Os pixels de letra são os que mudam entre 1 e 2; os do anel, os que mudam entre 1 e 3. **A interseção
 tem de ser vazia.** O teste também exige os dois conjuntos não vazios, e imprime o tamanho deles (RP-12).
 Sem a captura 2, a suavização das letras e a borda do círculo decorativo seriam confundidas com letra.
+
+**Mudado no apply (18/12/2026):** os pixels do anel saem de duas capturas **sem texto**, com e sem foco,
+e não de 1 e 3. Na inicial, anel e letra têm a mesma cor, e o traço sobre a letra não contaria.
 
 O contraste compara a cor do anel com a superfície e com o círculo, mínimo 3:1; o alvo, com 44 × 44 px.
 Roda nas duas faixas e nas sete larguras. O teste do anel que já existe na inicial
@@ -71,10 +78,15 @@ passa a ler o desenho novo; para o botão, fica como está.
 | Cargo | parágrafo | fonte do texto, 13 px (`--font-size-cargo`), `--color-accent-700` |
 | Descrição | parágrafo | fonte do texto, 13 px, `--color-neutral-700`, 5,53:1 (Q5 (a)) |
 
-- No cartão do Christian, o par cargo e descrição se repete, com um espaço maior entre os dois pares.
+- **Quem ocupa dois cargos** (ajuste do Gabriel, 18/12/2026, 18:47): uma linha de cargo só, os nomes
+  ligados por "e", do segundo em diante com a primeira letra minúscula; e uma descrição só, ligada por
+  ". ". A junção é da função pura, e o `conteudo.ts` continua com os textos do documento. No cartão do
+  Christian: "Vice-presidente e diretor(a) financeiro(a)" e "Substitui e supervisiona junto à presidência; também coordena o processo seletivo. Tesouraria, balanços semestrais e captação de recursos".
+  A primeira versão repetia o par cargo e descrição.
 - O nome `--font-size-nome-do-cargo` fica impreciso, mas token não se renomeia (RP-03).
-- A grade não muda: 4 colunas acima de 1024 px e 2 até 1024 px (Q2 (a)). Alturas na maquete: em 390 px,
-  248 px no do Christian e 150 px no da Eloah; em 1280 px, 167 px contra 89 a 110 px.
+- A grade não muda: 4 colunas acima de 1024 px e 2 até 1024 px (Q2 (a)). Alturas na maquete, antes do
+  ajuste do cartão: em 390 px, 248 px no do Christian e 150 px no da Eloah; em 1280 px, 167 px contra 89
+  a 110 px.
 - A lista continua com o papel de lista explícito, por causa do Safari.
 
 ### D4. Os tokens
@@ -98,13 +110,17 @@ passa a ler o desenho novo; para o botão, fica como está.
 | Base legal | legítimo interesse, sem revisão jurídica | Q7 (a) |
 | Autorização | a liga, pelo Christian, em 07/12/2026, com os primeiros nomes; os completos, do Estatuto, por decisão do Gabriel | Q8 (a) |
 | Prazo | o mandato, de 1 ano (Estatuto, Art. 11º, § 4º); o mês do fim, "a confirmar pela liga (LIG-05 da solicitação de insumos)" | briefing |
-| Quem retira | a nova presidência pede, quem mantém o repositório troca | Q6 (a) |
+| Quem retira | a pessoa que a liga indicar no LIG-05 pede, e até a resposta, a presidência; quem mantém o repositório troca | Q6 (a), ajustada |
 
 - **O limite declarado:** o nome retirado do site continua no histórico público do Git.
 - **As docentes:** uma linha diz que os nomes delas também estão no site, com a entrada pendente (Q9 (a)).
 - **README:** um passo curto, "Trocar a diretoria", com os dois lugares que mudam juntos: o §4.3 do
-  documento de conteúdo, que pede decisão escrita do Gabriel, e o `conteudo.ts`. Se mudar o número de
-  pessoas, muda também o teste de unidade que conta cinco.
+  documento de conteúdo, que pede decisão escrita do Gabriel, e o `conteudo.ts`. Diz também quando mudam
+  a spec e os testes, e que o nome está também no `supabase/seed.sql`.
+- **O banco** (achado A1 do guardião, 18/12/2026): o `supabase/seed.sql` traz os nomes, para
+  as tabelas `ligantes` e `docentes`, desde a F02. Não foi medido em qual projeto, teste ou produção, eles
+  estão hoje. O documento diz isso; os dados não mudam nesta change, e a retirada é da
+  `papeis-da-diretoria-no-banco` (Q13 (a), gestor, 18/12/2026).
 
 ### D6. Os outros documentos
 
@@ -149,4 +165,4 @@ reverter o merge por um PR.
 
 ## Questões em aberto
 
-Q1 a Q10 da proposta. As tarefas e as specs seguem as recomendações.
+Nenhuma. A Q1 a Q10 foram decididas no Portão 1 e a Q11 em 18/12/2026; estão literais no `relatorio.md`.

@@ -20,8 +20,9 @@
  *     romanos, com os títulos do Estatuto (Q7 (a) da respostas-da-liga);
  *   - ocupantes: seção 4.3, lista "Quem ocupa cada cargo" (liga, pelo
  *     Christian, e Gabriel, 07/12/2026). O Christian ocupa dois cargos, e o
- *     nome aparece nos dois, de propósito. A lista de fundadores da seção 4.2
- *     não vai à tela desde 07/12/2026;
+ *     nome se repete aqui, de propósito: a página junta os cargos e as
+ *     linhas de cada pessoa num cartão só, pela regra do `regras.ts`. A lista de
+ *     fundadores da seção 4.2 não vai à tela desde 07/12/2026;
  *   - docentes: seção 4.1, com o nome completo "Kerolyn Ramos Garcia", o
  *     cargo "Orientadora Geral" com G maiúsculo, como o documento, e o cargo
  *     "Orientadora" da Kerolyn (Q6 (b)).

@@ -434,9 +434,9 @@ agente que esconde o comando (ver o **Limite conhecido** mais abaixo nesta seç�
   `;` ou `&&`, dentro de `$(…)`), o push forçado ou que apaga referência, `reset`, `rebase`,
   `stash`, `tag`, `config`, `commit --amend`, `gh` com `--admin`, `gh secret`, `gh repo`,
   `gh auth token`, o `-c` e as variáveis `GIT_*`, e o que ele não conseguir analisar. Também
-  recusa um comando que só **cita** uma escrita fora da lista, como `grep "git push --force"
-arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a ferramenta de leitura ou de
-  edição.
+  recusa um comando que só **cita** uma escrita fora da lista, como
+  `grep "git push --force" arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a
+  ferramenta de leitura ou de edição.
 - **As regras de negação** do mesmo arquivo seguram as formas diretas do que segue proibido se os
   ganchos forem desligados; as disfarçadas, com `git -C .` ou dentro de `bash -c`, não são pegas
   por elas (medido em 21/11/2026 com as regras de antes; a tarefa 4.1 da `autonomia-dos-agentes`
@@ -690,9 +690,9 @@ valer, a rotina passa a dar "chave recusada", e a troca vem com a migração das
 
 ## Apagar dado pessoal
 
-O portal guarda dado de duas coisas, as duas vindas do formulário de contato: **as mensagens**, por
-**24 meses**, e um **resumo do endereço de quem enviou** — que não permite voltar ao endereço —, por
-**24 horas**. Passado o prazo, esse dado precisa sair do banco. É uma obrigação, não uma faxina.
+De quem escreve para a liga, o banco do portal guarda duas coisas, as duas vindas do formulário de
+contato: **as mensagens**, por **24 meses**, e um **resumo do endereço de quem enviou** — que não
+permite voltar ao endereço —, por **24 horas**. Passado o prazo, esse dado precisa sair do banco. É uma obrigação, não uma faxina.
 
 **Enquanto isso não é automático, depende de alguém rodar um comando.** A automação é da F25.
 Rode isto **uma vez por mês** — anote no calendário da diretoria, junto das outras tarefas fixas:
@@ -727,6 +727,41 @@ arquiva, e o banco recusa a remoção definitiva até para a diretoria.
 
 Finalidade, base legal e o que exatamente é guardado estão em
 [docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
+
+## Trocar a diretoria
+
+A página Equipe mostra o nome de quem está na diretoria, e o mandato é de 1 ano. Quando a gestão muda,
+os nomes de quem saiu precisam sair do site. Quem pede a troca está em
+[docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md), seção 6.
+
+São dois lugares, que mudam juntos, na mesma change:
+
+1. **`docs/conteudo-institucional.md`, seção 4.3**, a lista "Quem ocupa cada cargo". Este documento só
+   muda com decisão escrita do Gabriel.
+2. **`src/features/equipe/conteudo.ts`**, o campo `ocupante` de cada cargo, com o nome igual ao do
+   documento, letra por letra.
+
+Quem ocupa dois cargos aparece num cartão só, e a página junta os dois cargos e as duas descrições
+sozinha: basta escrever o mesmo nome nos dois.
+
+Na mesma change, mudam também:
+
+- **sempre**, a spec `openspec/specs/pagina-equipe`, que cita os nomes;
+- se mudar **quantas pessoas são ou quem acumula dois cargos**, o
+  `src/features/equipe/conteudo.test.ts`, que hoje espera cinco pessoas e o vice-presidente também como
+  diretor financeiro;
+- se entrar **alguém que não está na lista de fundadores da seção 4.2**, o `tests/e2e/equipe.spec.ts`,
+  que ainda exige que toda pessoa da diretoria esteja naquela lista.
+
+**Quem pede a retirada do próprio nome** precisa dela também no `supabase/seed.sql`, que traz os nomes
+nas tabelas `ligantes` e `docentes`, e no banco, onde esse arquivo tiver sido carregado (não foi medido em
+qual projeto). Trocar a página não mexe neles. O passo do banco ainda não existe, e o
+`npm run banco:semear` **não serve para isso**: ele apaga 11 coleções inteiras. Se o nome sair também da
+seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores. Veja a seção 6.3 do
+[docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
+
+**Como saber que deu certo.** `npm test` e `npm run test:e2e` terminam sem falha. O segundo compara a
+página com o documento e nomeia o que estiver diferente.
 
 ## O design system: onde ver o sistema inteiro
 

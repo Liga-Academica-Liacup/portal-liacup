@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
+import { medirAnelDoLink } from './anel-de-foco'
 import { TAGS_DO_AXE, esperarAnimacoes, primeiraLinha } from './apoio'
 import {
   LINK_PARA_A_INICIAL,
@@ -506,3 +507,25 @@ test('o detector acusa a linha de console sobre script que não é a recusa do e
   )
   expect(medidas).toHaveLength(LINHAS_PLANTADAS.length)
 })
+
+/*
+ * O anel de foco do link do aviso no motor do iPhone (preparar-lancamento-2, D1
+ * e D2): a mesma medida do Chromium, nas duas faixas que têm o link. O foco vem
+ * do focus(), porque aqui o Tab não para em link (ver ModoDoFoco).
+ */
+for (const endereco of ['/', '/processo-seletivo']) {
+  test(`no motor do iPhone, o anel de foco do link do aviso de ${endereco} não cruza letra, com contraste e alvo de 44 px`, async ({
+    page,
+    browserName,
+  }, informacoes) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`${ORIGEM_PUBLICADO}${endereco}`, { waitUntil: 'networkidle' })
+    const link = page.getByRole('main').locator('section p > a[target="_blank"]')
+    const secao = link.locator('xpath=ancestor::section[1]')
+    const { registro, falhas } = await medirAnelDoLink(page, secao, link, 'focus()')
+    console.log(
+      `[${informacoes.project.name}] motor ${browserName} · anel do link em ${endereco}: ${registro}`
+    )
+    expect(falhas, `anel do link em ${endereco}, ${browserName}:\n${falhas.join('\n')}`).toEqual([])
+  })
+}

@@ -3,7 +3,8 @@
    (RP-09), no pixel, sobre o cartão --color-accent-600 #82558f; o círculo o
    escurece (#6f487f), e o pior ponto é o cartão: texto e link --color-bg
    #f5ead8, 4,84:1; selo #4e3260 sobre --color-bg, 9,05:1; link em hover e
-   pressionado, 5,26:1 e 5,68:1; anel --color-bg, 4,84:1. Botão: Botao.module.css. */
+   pressionado, 5,26:1 e 5,68:1; anel --color-bg, 4,84:1, e 6,06:1 sobre o
+   círculo. Botão: Botao.module.css. */
 
 /* Protótipo: padding 72 px 28 px; 28 px no degrau --space-6 (26,4 px). */
 .secao {
@@ -113,9 +114,27 @@
 /* O anel do site, --color-accent-700, mede 1,42:1 sobre o cartão. Aqui ele é
    creme, como na FaixaDoTopo; largura e deslocamento são os do site
    (acréscimo do Gabriel à Q9 (a)). */
-.link:focus-visible,
 .botao:focus-visible {
   outline-color: var(--color-bg);
+}
+
+/* O do link é a borda do ::after, na altura da linha de texto mais a largura
+   do traço em cima e embaixo, para não cruzar letra, como na FaixaDoTopo
+   (preparar-lancamento-2, D1). */
+.link:focus-visible {
+  position: relative;
+  outline-style: none;
+}
+
+.link:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: calc(
+      (var(--alvo-de-toque) - var(--line-height-apresentacao) * 1em) / 2 - var(--focus-ring-width)
+    )
+    calc(-1 * (var(--focus-ring-width) + var(--focus-ring-offset)));
+  border: var(--focus-ring-width) solid var(--color-bg);
+  border-radius: var(--radius-sm);
 }
 
 /* O corte do protótipo: [data-resp] passa a uma coluna, gap 34 px (no degrau

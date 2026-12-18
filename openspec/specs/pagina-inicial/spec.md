@@ -173,7 +173,8 @@ sem nenhum texto de exemplo do protótipo.
 O botão da faixa SHALL ter fundo diferente do fundo do cartão. O texto do botão, do selo "Inscrições
 fechadas" e do link do aviso SHALL medir pelo menos 4,5:1 contra a superfície em que está, e a borda
 do botão e o contorno de foco SHALL medir pelo menos 3:1 contra o cartão, em cada estado, no pior
-ponto, inclusive sobre o círculo decorativo.
+ponto, inclusive sobre o círculo decorativo. O contorno de foco do link do aviso NÃO SHALL cruzar letra
+nenhuma, nem a do próprio link nem a das linhas vizinhas.
 
 #### Scenario: O botão em cada estado
 
@@ -195,6 +196,14 @@ ponto, inclusive sobre o círculo decorativo.
   `#f5ead8`, e não na cor do contorno de foco do resto do site, `--color-accent-700` `#683f74`
 - **AND** o contorno mede 4,84:1 contra o cartão `#82558f`, e o registro nomeia as duas cores e a
   superfície
+
+#### Scenario: O anel do link do aviso não cruza o texto
+
+- **WHEN** o link do aviso recebe foco pelo teclado, em cada uma das sete larguras
+- **THEN** nenhum pixel do contorno de foco cai sobre pixel de letra do aviso
+- **AND** o link continua com alvo de pelo menos 44 × 44 px, e o texto em volta não se move
+- **AND** a saída imprime quantos pixels do contorno e quantos de letra comparou, os dois maiores que
+  zero
 
 #### Scenario: O selo e o link do aviso
 

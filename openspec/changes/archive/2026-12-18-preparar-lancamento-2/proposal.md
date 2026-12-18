@@ -18,7 +18,8 @@ os nomes da diretoria estão publicados no código sem finalidade, base legal ne
    um token que já existe, de 18 px.
 4. **`docs/DADOS-PESSOAIS.md`** ganha a entrada dos nomes da diretoria.
 5. **A Equipe com cinco cartões, um por pessoa:** o nome é o título; embaixo, o cargo e a descrição. O
-   cartão do Christian traz os dois cargos, com as duas descrições.
+   cartão do Christian traz os dois cargos numa linha e as duas descrições num parágrafo (ajuste do
+   Gabriel, 18/12/2026).
 
 **Dieta: o item 5 cabe.** São 13 tarefas, numa sessão. Se o Portão 1 ou o apply passar de 15, o item 5
 sai para uma change própria, logo depois desta.

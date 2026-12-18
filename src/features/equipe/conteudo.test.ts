@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { CONTEUDO_DA_EQUIPE } from './conteudo'
-import { iniciaisDoNome, problemasDoConteudo } from './regras'
+import { iniciaisDoNome, pessoasDaDiretoria, problemasDoConteudo } from './regras'
 import type { ConteudoDaEquipe } from './tipos'
 
 /*
- * Confere o conteúdo da página Equipe e a regra das iniciais dos docentes
- * (design.md da change pagina-sobre-e-equipe, D6 e D8, e da respostas-da-liga,
- * D3).
+ * Confere o conteúdo da página Equipe, o agrupamento dos cargos por pessoa e a
+ * regra das iniciais dos docentes (design.md das changes pagina-sobre-e-equipe,
+ * D6 e D8, respostas-da-liga, D3, e preparar-lancamento-2, D3).
  *
  * O primeiro teste é o que importa: ele lê o conteúdo de verdade e fica
  * vermelho nomeando o item errado. Os outros mostram que a conferência pega
@@ -35,7 +35,7 @@ describe('conteúdo da Equipe', () => {
     contagens = {
       cargos: conteudo.cargos.length,
       ocupantes: ocupantes.length,
-      pessoas: new Set(ocupantes).size,
+      pessoas: pessoasDaDiretoria(conteudo.cargos).length,
       docentes: conteudo.docentes.length,
     }
     expect(problemas, `Problemas no conteúdo: ${problemas.join('; ')}`).toEqual([])
@@ -60,8 +60,8 @@ describe('conteúdo da Equipe', () => {
 
   /*
    * A estrutura, e não os nomes: quem confere os nomes contra a seção 4.3 é o
-   * teste de ponta a ponta. Assim, trocar a diretoria não pede mudar este
-   * teste, só se mudar quantas pessoas ocupam os seis cargos.
+   * teste de ponta a ponta. Assim, trocar a diretoria só pede mudar este
+   * arquivo se mudar quantas pessoas são ou quem acumula dois cargos.
    */
   it('cada cargo tem quem o ocupa, e uma pessoa ocupa dois, de propósito', () => {
     const ocupantes = conteudo.cargos.map((item) => item.ocupante.trim())
@@ -97,6 +97,80 @@ describe('conteúdo da Equipe', () => {
   })
 })
 
+describe('um cartão por pessoa da diretoria', () => {
+  const pessoas = pessoasDaDiretoria(conteudo.cargos)
+  const cargosDe = (nome: string) => conteudo.cargos.filter((item) => item.ocupante === nome)
+
+  it('são cinco pessoas, na ordem do primeiro cargo de cada uma', () => {
+    expect(pessoas.map((pessoa) => pessoa.cargo)).toEqual([
+      'Presidente',
+      'Vice-presidente e diretor(a) financeiro(a)',
+      'Secretário(a)-Geral',
+      'Diretor(a) de ensino e extensão',
+      'Diretor(a) de pesquisa e mídia',
+    ])
+    expect(new Set(pessoas.map((pessoa) => pessoa.nome)).size, 'nomes diferentes').toBe(5)
+  })
+
+  it('quem ocupa dois cargos tem uma linha de cargo e uma descrição, com os dois', () => {
+    const comDoisCargos = pessoas.filter((pessoa) => cargosDe(pessoa.nome).length > 1)
+    expect(comDoisCargos.map(({ cargo, descricao }) => ({ cargo, descricao }))).toEqual([
+      {
+        cargo: 'Vice-presidente e diretor(a) financeiro(a)',
+        descricao:
+          'Substitui e supervisiona junto à presidência; também coordena o processo seletivo. Tesouraria, balanços semestrais e captação de recursos',
+      },
+    ])
+  })
+
+  it('quem ocupa um cargo só sai idêntico ao documento', () => {
+    const comUmCargo = pessoas.filter((pessoa) => cargosDe(pessoa.nome).length === 1)
+    expect(comUmCargo).toHaveLength(4)
+    for (const pessoa of comUmCargo) {
+      const [item] = cargosDe(pessoa.nome)
+      expect(pessoa).toEqual({ nome: item?.ocupante, cargo: item?.cargo, descricao: item?.linha })
+    }
+  })
+
+  /* Tira do cartão cada peça do documento; no fim, só podem sobrar as ligações. */
+  it('nenhum cargo nem descrição se perde, peça por peça, no cartão de quem o ocupa', () => {
+    let pecas = 0
+    for (const pessoa of pessoas) {
+      let cargo = pessoa.cargo.toLocaleLowerCase('pt-BR')
+      let descricao = pessoa.descricao
+      const itens = cargosDe(pessoa.nome)
+      for (const item of itens) {
+        const doCargo = item.cargo.toLocaleLowerCase('pt-BR')
+        expect(cargo, `cargo "${item.cargo}" no cartão de ${pessoa.nome}`).toContain(doCargo)
+        expect(descricao, `linha de "${item.cargo}" no cartão de ${pessoa.nome}`).toContain(
+          item.linha
+        )
+        cargo = cargo.replace(doCargo, '')
+        descricao = descricao.replace(item.linha, '')
+        pecas += 1
+      }
+      expect(cargo, `sobra na linha de cargo de ${pessoa.nome}`).toBe(
+        ' e '.repeat(itens.length - 1)
+      )
+      expect(descricao, `sobra na descrição de ${pessoa.nome}`).toBe('. '.repeat(itens.length - 1))
+    }
+    expect(pecas, 'cargos conferidos').toBe(conteudo.cargos.length)
+  })
+
+  it('junta cargos separados na lista, e lista vazia dá lista vazia', () => {
+    const separados = [
+      { cargo: 'Alfa Um', ocupante: 'Ana', linha: 'Linha A' },
+      { cargo: 'Beta', ocupante: 'Bia', linha: 'Linha B' },
+      { cargo: 'Gama Dois', ocupante: 'Ana', linha: 'Linha C' },
+    ]
+    expect(pessoasDaDiretoria(separados)).toEqual([
+      { nome: 'Ana', cargo: 'Alfa Um e gama Dois', descricao: 'Linha A. Linha C' },
+      { nome: 'Bia', cargo: 'Beta', descricao: 'Linha B' },
+    ])
+    expect(pessoasDaDiretoria([])).toEqual([])
+  })
+})
+
 describe('iniciais do círculo dos docentes', () => {
   it('os dois docentes do documento dão "MC" e "KG"', () => {
     iniciais = conteudo.docentes.map((docente) => iniciaisDoNome(docente.nome))
@@ -126,7 +200,7 @@ describe('iniciais do círculo dos docentes', () => {
   afterAll(() => {
     process.stdout.write(
       `Equipe · cargos: ${contagens.cargos} · ocupantes: ${contagens.ocupantes} ` +
-        `(${contagens.pessoas} pessoas) · docentes: ${contagens.docentes}\n` +
+        `· pessoas: ${contagens.pessoas} · docentes: ${contagens.docentes}\n` +
         `Equipe · iniciais: ${iniciais.join(', ')}\n`
     )
   })

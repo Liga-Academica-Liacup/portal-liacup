@@ -7,8 +7,8 @@
 Com o site publicado, `/equipe` SHALL mostrar, na ordem do protótipo aprovado, a faixa do topo, a
 diretoria e os docentes orientadores, sem bloco de ligantes e sem bloco de fundadores discentes. A
 diretoria SHALL mostrar um cartão por pessoa, com o nome completo dela como título, como o documento de
-conteúdo registra, e, embaixo, cada cargo que ela ocupa com a linha dele. Os seis cargos do documento
-SHALL aparecer, cada um uma vez, e nenhum nome de pessoa que o documento não registre.
+conteúdo registra, e, embaixo, uma linha de cargo e uma descrição. Os seis cargos do documento SHALL
+aparecer, cada um uma vez, e nenhum nome de pessoa que o documento não registre.
 
 #### Scenario: A faixa do topo
 
@@ -23,7 +23,7 @@ SHALL aparecer, cada um uma vez, e nenhum nome de pessoa que o documento não re
   abaixo o cargo e, abaixo do cargo, a linha dele na coluna "Em uma linha" da seção 4.3 do documento de
   conteúdo, palavra por palavra
 - **AND** os cartões são, nesta ordem: "Eloah Pires de Almeida", "Presidente"; "Christian Lisboa de
-  Souza", "Vice-presidente" e "Diretor(a) financeiro(a)"; "Helena de Souza Fernandes",
+  Souza", "Vice-presidente e diretor(a) financeiro(a)"; "Helena de Souza Fernandes",
   "Secretário(a)-Geral"; "Ágata Heloisa Pereira da Conceição", "Diretor(a) de ensino e extensão"; e
   "Carlos Gabriel Moreira Novais", "Diretor(a) de pesquisa e mídia"
 - **AND** nenhum cartão mostra curso nem semestre
@@ -33,8 +33,11 @@ SHALL aparecer, cada um uma vez, e nenhum nome de pessoa que o documento não re
 #### Scenario: Uma pessoa em dois cargos
 
 - **WHEN** alguém lê o cartão "Christian Lisboa de Souza"
-- **THEN** vê os dois cargos, "Vice-presidente" e "Diretor(a) financeiro(a)", nessa ordem, cada um
-  seguido da própria linha
+- **THEN** vê uma linha de cargo só, "Vice-presidente e diretor(a) financeiro(a)": os dois nomes da
+  seção 4.3, na ordem do documento, ligados por "e", com o segundo começando em minúscula
+- **AND** vê uma descrição só, as duas linhas da seção 4.3 na ordem dos cargos, com as palavras e as
+  maiúsculas do documento, ligadas por ponto e espaço: "Substitui e supervisiona junto à presidência;
+  também coordena o processo seletivo. Tesouraria, balanços semestrais e captação de recursos"
 - **AND** os cinco títulos de nível 3 do bloco são diferentes entre si, e nenhum é um cargo
 
 #### Scenario: A ordem e a grade dos cartões
