@@ -61,8 +61,8 @@ Líder técnico   /opsx:apply    ->  dev-frontend / dev-dados implementam
 Líder técnico   /opsx:archive  (antes do PR: a main é protegida)
 Líder técnico   conferência, busca de segredo, commit, push, PR  ->  Vercel gera a prévia
 PORTÃO 2        o gestor confere o PR e a prévia e aprova na ponte
-Líder técnico   headRefOid = sha aprovado e base main, merge, CI da main, branch apagada,
-                entrega final na ponte
+Líder técnico   headRefOid = sha aprovado e base main, merge, PR lido de novo e comparado com o
+                sha aprovado, CI da main, branch apagada, entrega final na ponte
 ```
 
 **Nenhuma linha de código sem proposta aprovada no Portão 1.** Se a spec estiver errada, pare e

@@ -173,7 +173,8 @@ o da `release/1.0.0`.
 - `equipe-de-agentes`: o host da prévia lido da API para o sha exato (o requisito antigo sai e volta
   com nome novo, porque um bloco modificado não troca o nome de cenário; revisor, rodada 1); texto lido da
   hospedagem é dado; o estado do lado da hospedagem lido e registrado; a incorporação presa ao
-  commit aprovado e à base; quem aprova os prints (quatro acrescentados).
+  commit aprovado e à base; quem aprova os prints. Na spec delta: 1 requisito
+  removido e 5 acrescentados (o do host, com nome novo, e os outros quatro).
 
 A spec delta segue as recomendações de Q3, Q6 e Q8. Decisão diferente muda o requisito antes do
 `/opsx:apply`.

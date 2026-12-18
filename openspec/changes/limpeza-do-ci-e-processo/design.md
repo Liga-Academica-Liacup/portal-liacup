@@ -121,9 +121,10 @@ O `<endereço>` da forma sem segredo segue igual. A medição do `git push -u or
 o comando exato. Com a Q1 (a), a mesma frase deixa de dizer "medido" sobre maiúsculas sem a ressalva:
 a premissa de que as regras de `Bash` se aplicam foi medida em 21/11/2026, com as regras de antes.
 
-(No apply, o requisito saiu como REMOVED e voltou como ADDED com nome novo, pelo achado 2 do
-`revisor`, rodada 1.) A spec delta de `equipe-de-agentes` modifica o requisito "Os cabeçalhos da prévia são conferidos
-sem expor o segredo de acesso" (cenários do host, do commit e do sha curto).
+A spec delta de `equipe-de-agentes` retira (REMOVED) o requisito "Os cabeçalhos da prévia são
+conferidos sem expor o segredo de acesso" e o repõe (ADDED) com nome novo, "Os cabeçalhos da prévia
+são conferidos no host da implantação do commit, sem expor o segredo", com os cenários do host, do
+commit e do sha curto (achado 2 do `revisor`, rodada 1).
 
 ### D5 — O P23 nesta change (Q7 (a))
 

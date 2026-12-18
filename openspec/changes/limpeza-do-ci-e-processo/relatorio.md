@@ -197,7 +197,10 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
 
 - **Veredito:** APROVADO COM RESSALVAS, provisório · bloqueante 0 · alta 0 · média 0 · baixa 2 ·
   informativa 0 · conferência completa · AS-01 e AS-15 não verificados até os pedidos P1 a P14.
-- **Conferiu:** 11 arquivos do diff fora o relatório (não o abre, por regra própria). AS-02, AS-04,
+- **Conferiu:** 11 arquivos do diff fora o relatório, pela contagem dele (não o abre, por regra
+  própria). A lista que ele deu tem 12 nomes (7 lidos inteiros e 5 nas seções tocadas), e o diff tem
+  13 fora o relatório: o que falta na lista é o `.openspec.yaml`, lido na passagem 2. A contagem 11
+  é erro do relatório do guardião (explicado na correção do achado 6 do `revisor`, rodada 3). AS-02, AS-04,
   AS-07 e AS-09 sem achado; AS-03, AS-05, AS-06, AS-10 a AS-14 e AS-16 não se aplicam; AS-08 não se
   aplica se o P12 confirmar. A regra nova do `<host>` cumpre o I1 da `preparar-lancamento` e a Q23;
   nenhum caminho para o segredo ir a host fora da Vercel do projeto. A2 da `autonomia-dos-agentes`
@@ -233,8 +236,11 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   - P3 a P8 · AS-01 · `git grep -c -a --untracked -e '<texto>' -- 'openspec/changes/limpeza-do-ci-e-processo/relatorio.md'`,
     com os seis textos do pedido (não transcritos, para a busca não achar o próprio registro) ·
     código 1 e saída vazia nos seis.
-  - P9 · AS-01 · a segunda forma do segredo de proteção, para `6ba8a8b…`, `29f5555…` e `49e3c24…`
-    (os três de `git rev-list main..HEAD`) · 1, 1 e 1, saída vazia.
+  - P9 · AS-01 · a segunda forma do segredo de proteção, para
+    `6ba8a8bbfcd5991eb36bca2a6cd4a7352e893c7e`, `29f5555f93d1658fc70562d01aba6d4fd6399e6e` e
+    `49e3c24acb239d803e708a366c13229cf1971f5a` (os três de `git rev-list main..HEAD`) · 1, 1 e 1,
+    saída vazia. A igualdade da `main` local com a remota não foi registrada antes desta busca; a
+    busca foi refeita com o registro (seção "correções da rodada 3").
   - P10 (árvore) · 1, vazia. P11 (índice) · 1, vazia.
   - P12 · AS-08/AS-09 · `git diff --stat 8450b52..HEAD` · 0 · 14 arquivos, 1350 inserções e 33
     remoções: `CLAUDE.md`, 6 de `docs/` e 7 de `openspec/changes/limpeza-do-ci-e-processo/`; nenhum
@@ -513,7 +519,8 @@ RECUSADA · host fora do padrão · portal-liacup.vercel.app · host fora do pad
 entradas conferidas: 5 · aceitas: 1 · recusadas: 4
 ```
 
-O host desta change (`dx6swl7zi`) passa também pelo padrão novo; o P23 acima continua valendo.
+O host desta change (`dx6swl7zi`) passa também pelo padrão novo. O P23 acima foi medido em
+`29f5555` e vale só para esse commit.
 
 Antes da busca commit a commit (§5): `git rev-parse main` e `git ls-remote origin refs/heads/main`,
 `8450b528c9e853371749e3ff520b7472d4875b96` nos dois (lido depois das buscas, na correção do achado
@@ -522,6 +529,42 @@ Antes da busca commit a commit (§5): `git rev-parse main` e `git ls-remote orig
 As buscas do segredo, pelas formas da §5, código 1 e saída vazia nas quatro: `<rev>`
 `49e3c24acb239d803e708a366c13229cf1971f5a`; `<rev>` `29f5555f93d1658fc70562d01aba6d4fd6399e6e`
 (os dois de `git rev-list main..HEAD`); a árvore (`--untracked`); o índice (`--cached`).
+
+## Líder técnico — correções da rodada 3 (Q9 (a))
+
+Decisão do gestor, literal (`para-o-dev.md`, 2026-12-17 22:15):
+
+> ## Q9: (a), com o limite da dieta
+>
+> Corrija os 7 achados do revisor. O 3 espera a Q10. Depois:
+>
+> 1. Meça o P23 na prévia do HEAD novo, pela regra nova (host do deployment do sha). O achado 7 deixa de existir.
+> 2. Rode o revisor e o guardião uma última vez, cada um numa invocação nova, **só sobre o diff desta rodada** (`git diff 65bd541..HEAD`). Não é uma 4ª rodada completa.
+> 3. Se o revisor voltar com achado de texto que não bloqueia, não corrija: registre como desvio e siga para o archive. Só volta para mim um BLOQUEADO.
+
+A Q10 está com o Gabriel; nenhum risco aceito até aqui.
+
+| Achado | O que mudou |
+| --- | --- |
+| 1 | spec: a aprovação do gestor vem da ponte, e a do Gabriel, da palavra dele, transcrita |
+| 2 | a releitura do PR depois do merge: cenário novo e texto do requisito na spec, regra 8 do `EQUIPE-DE-AGENTES.md` §6, diagrama do ciclo no `CLAUDE.md` (sha256 novo no `ambiente-decidido.txt`) |
+| 3 | **aberto**: espera a resposta do Gabriel à Q10 |
+| 4 | `design.md` (retira e repõe, com nome novo) e `proposal.md` (1 removido, 5 acrescentados) |
+| 5 | P9 com os shas inteiros; busca refeita, abaixo |
+| 6 | a contagem do guardião explicada na passagem 1 |
+| 7 | a frase saiu; o P23 do commit novo é medido depois do push |
+
+Busca commit a commit refeita, 17/12/2026. Antes dela: `git rev-parse main` e `git ls-remote origin
+refs/heads/main`, `8450b528c9e853371749e3ff520b7472d4875b96` nos dois. Segunda forma da §5, código 1
+e saída vazia nos quatro commits de `git rev-list main..HEAD`:
+`65bd541b6952d50f7d2acf8250077bab834fdfd0`, `6ba8a8bbfcd5991eb36bca2a6cd4a7352e893c7e`,
+`29f5555f93d1658fc70562d01aba6d4fd6399e6e` e `49e3c24acb239d803e708a366c13229cf1971f5a`. A forma da
+linha do `.env` foi contada logo **depois** dessas quatro buscas, e não antes, como a §5 pede: nome 1,
+formas erradas 0, 0 e 0.
+
+**A opção de prender o merge ao sha, pedida na Q10: não verificada.** A barreira recusou
+`gh pr merge --help` ("gh pr merge só na forma gh pr merge --merge [--delete-branch], sem número").
+A recusa não foi contornada.
 
 ## Líder técnico — lado do GitHub (Q6 (b))
 
