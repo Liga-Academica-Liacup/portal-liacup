@@ -64,12 +64,12 @@ jobs:
       # O checkout nao guarda a credencial da execucao na copia do codigo: um
       # passo posterior que leia a configuracao do Git nao a encontra (LB-08).
       - name: Baixar o codigo
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Preparar o Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -148,7 +148,7 @@ jobs:
       # o anexo pode ser baixado por qualquer conta enquanto nao expira, e mostra
       # o site publicado, cujos textos ja estao no repositorio.
       - name: Guardar os prints das paginas
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: prints-do-site
           path: test-results/prints-do-site/
@@ -160,14 +160,17 @@ jobs:
       - name: Desempenho e acessibilidade por pagina
         run: npm run test:desempenho
 
+      # O .lighthouseci/ comeca com ponto: sem o include-hidden-files, ele ficaria
+      # fora do anexo.
       - name: Guardar relatorios quando algo falha
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: relatorios
           path: |
             playwright-report/
             .lighthouseci/
+          include-hidden-files: true
           retention-days: 7
 
   # O `if:` dos tres jobs abaixo e do EVENTO, e nao da presenca do segredo, e a
@@ -187,16 +190,19 @@ jobs:
 
     steps:
       - name: Baixar o codigo
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # Sem cache: custa uns 30 s de download e tira a duvida sobre o escopo do
-      # cache entre ramos.
+      # cache entre ramos. O package-manager-cache: false, aqui e nos outros dois jobs
+      # sem cache, impede a acao de ligar o cache sozinha se o package.json ganhar o
+      # campo packageManager.
       - name: Preparar o Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
 
       - name: Instalar dependencias sem scripts de instalacao
         run: npm ci --ignore-scripts
@@ -208,7 +214,7 @@ jobs:
       # caminho que comeca com ponto: sem o include-hidden-files, o anexo sairia
       # vazio. Um dia de retencao: o anexo so serve a esta execucao.
       - name: Guardar o build para a barreira da chave
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-para-a-chave
           path: |
@@ -231,14 +237,15 @@ jobs:
 
     steps:
       - name: Baixar o codigo
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Preparar o Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
 
       # Instala sem rodar nenhum script de instalacao de dependencia. A CLI do
       # Supabase nao precisa deles: o binario vem pela dependencia opcional da
@@ -273,22 +280,26 @@ jobs:
 
     steps:
       - name: Baixar o codigo
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Preparar o Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
 
       # Anexo que falta faz este passo falhar; anexo vazio faz a barreira
-      # terminar como NAO VERIFICADO. Nos dois casos o job fica vermelho.
+      # terminar como NAO VERIFICADO. Nos dois casos o job fica vermelho. O
+      # digest-mismatch: error faz falhar tambem o anexo cujo resumo nao confere; e o
+      # padrao da acao, escrito aqui para nao depender dele.
       - name: Baixar o build sem segredo
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-para-a-chave
           path: .next
+          digest-mismatch: error
 
       # A BARREIRA 3: a unica que verifica o artefato entregue ao navegador, e
       # nao o codigo-fonte. As barreiras 1 e 2 ficam verdes quando um componente

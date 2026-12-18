@@ -9,25 +9,25 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
 
 ## 1. Registros e textos
 
-- [ ] 1.1 **Líder técnico:** no `relatorio.md`, a entrega final da `limpeza-do-ci-e-processo` (ponte,
+- [x] 1.1 **Líder técnico:** no `relatorio.md`, a entrega final da `limpeza-do-ci-e-processo` (ponte,
       17/12, 23:26), literal e com a fonte; a tabela única confirmada linha a linha; e o destino de A1
       a A4 e dos desvios C, D e E, dizendo que o D6 arquivado não foi editado. Verificar:
       `grep -c -F` no relatório dá pelo menos 1 para `50207014266`,
       `38655fcdc1bc31dc80272eaf427457c983a87048` e `8651562791`; a tabela tem 52 linhas e a soma por
       destino dá 52; `git diff --exit-code main -- openspec/changes/archive` com código 0.
-- [ ] 1.2 **Líder técnico:** a forma nova do merge (D1) no `CLAUDE.md`, na §5, no
+- [x] 1.2 **Líder técnico:** a forma nova do merge (D1) no `CLAUDE.md`, na §5, no
       `EQUIPE-DE-AGENTES.md` e no `README.md`; no diagrama do ciclo do `EQUIPE-DE-AGENTES.md`, o
       `headRefOid`, a base e a releitura (A4); o sha256 do `CLAUDE.md` no `ambiente-decidido.txt`.
       Verificar: `grep -c -F 'match-head-commit'` dá pelo menos 1 em cada um dos quatro; `grep -n -F
       'gh pr merge'` nos quatro, no relatório, sem nenhuma linha que ensine a forma sem o sha;
       `node scripts/conferir-ambiente-local.mjs --change limpeza-do-ci-e-processo-2` com código 0.
-- [ ] 1.3 **Líder técnico:** a §6 e a §5 pelo D4 (A1, A2, A3, a saída do Achado 2 pela Q1 (a), o
+- [x] 1.3 **Líder técnico:** a §6 e a §5 pelo D4 (A1, A2, A3, a saída do Achado 2 pela Q1 (a), o
       motivo pela Q5, os desvios C e E), e no PLANO a linha da `papeis-da-diretoria-no-banco` com a
       troca da conta do `gh`, a 12 com as três ressalvas de `src/` e a 15-2 com o escopo desta change.
       Verificar: `grep -c -F 'A definir na R2' docs/SEGURANCA.md` dá 0; `awk '/^## 6\./,/^### Saíram
       da lista/' docs/SEGURANCA.md | grep -c -F 'Achado 2 da passagem 2'` dá 0, e o mesmo entre
       "Saíram da lista" e a §7 dá 1; o diff do PLANO só nas linhas citadas e na da PP-1.
-- [ ] 1.4 **Líder técnico, depois dos grupos 2 e 3:** os textos do D5, o H3 do checklist (Q6 (a)), a
+- [x] 1.4 **Líder técnico, depois dos grupos 2 e 3:** os textos do D5, o H3 do checklist (Q6 (a)), a
       versão 3.12 do `SEGURANCA.md` e o inventário de leitura de ambiente da §5 relido. Verificar:
       `grep -c -F 'plan.md' docs/PADROES-DE-CODIGO.md docs/checklist-validacao.md` dá 0 nos dois;
       `grep -c -F 'Implementado na branch' docs/PLANO-DE-DESENVOLVIMENTO.md` dá 0; cada
@@ -36,15 +36,15 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
 
 ## 2. Scripts e CI
 
-- [ ] 2.1 **`dev-frontend`:** a busca de segredo pelo D6 (A-R2, C-R1-3). Verificar:
+- [x] 2.1 **`dev-frontend`:** a busca de segredo pelo D6 (A-R2, C-R1-3). Verificar:
       `node scripts/buscar-segredo-antes-do-envio.mjs` com código 0 e `formatos: 12`; nenhum arquivo
       novo casa com a busca do link da regra de Git 2 (código 1, saída vazia).
-- [ ] 2.2 **`dev-frontend`:** as ações em várias linhas, a validação das specs, a porta dos prints e o
+- [x] 2.2 **`dev-frontend`:** as ações em várias linhas, a validação das specs, a porta dos prints e o
       anexo de falha, pelo D6 (C-R1-4, C-R1-11, C-R1-12, C-R1-7). Verificar: `npm run
       verificar:acoes`, `npm run verificar:specs` e `npm run prints:site` (depois do build) com código
       0 e os contadores no relatório; `include-hidden-files: true` no passo do anexo, lido no
       `ci.yml`, e **"não visto"** no relatório, com essas palavras.
-- [ ] 2.3 **`dev-frontend`** (item 5, Q3 (a); a primeira a sair): as notas de versão das quatro ações
+- [x] 2.3 **`dev-frontend`** (item 5, Q3 (a); a primeira a sair): as notas de versão das quatro ações
       lidas antes, com as mudanças que tocam o nosso uso numa linha cada; depois, os shas do D7 nos dois
       fluxos e `package-manager-cache: false` nos quatro usos sem cache. Verificar: cada sha igual ao
       que `git ls-remote --tags` do repositório oficial devolve, lido de novo; `npm run
@@ -53,12 +53,12 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
 
 ## 3. Testes
 
-- [ ] 3.1 **`qa-acessibilidade`:** os casos da 2.1 e da 2.2 em `tests/barreiras/`, com o valor falso do
+- [x] 3.1 **`qa-acessibilidade`:** os casos da 2.1 e da 2.2 em `tests/barreiras/`, com o valor falso do
       link montado em tempo de execução, para o arquivo não casar com a busca. **RP-12:** cada caso novo
       visto falhando contra o script de antes; a porta 3002 ocupada por um servidor de teste dá código 1
       nomeando a porta, e livre dá 0. Verificar: `npx vitest run` nos arquivos tocados com código 0; as
       duas execuções e os contadores no relatório.
-- [ ] 3.2 **`qa-acessibilidade`:** o interruptor pela lista única e o detector do console, pelo D8
+- [x] 3.2 **`qa-acessibilidade`:** o interruptor pela lista única e o detector do console, pelo D8
       (PP-7, P-rev5). **RP-12:** o interruptor desligado temporariamente deixa vermelhas as 6 rotas,
       nomeadas; uma linha de console plantada, que cita script sem ser a recusa do embutido, deixa o
       detector vermelho; as duas voltam ao verde. Verificar: `rotas verificadas: 6` nos dois modos; `npx
@@ -67,11 +67,11 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
 
 ## 4. A barreira
 
-- [ ] 4.1 **`dev-frontend`:** o módulo do pacote pelo D1 e o `COMANDOS-PARA-O-GABRIEL.md` novo, com os
+- [x] 4.1 **`dev-frontend`:** o módulo do pacote pelo D1 e o `COMANDOS-PARA-O-GABRIEL.md` novo, com os
       dois blocos do D2. Antes, o líder técnico guarda o antigo em `historico\`. Verificar: o diff
       descrito no relatório toca só `conferirPrMerge` e o comentário da forma; os blocos, lidos pelo
       líder técnico, sem `rm`, sem escrita do Git, com um `cp` só, depois do `sha256sum -c`.
-- [ ] 4.2 **`qa-acessibilidade`:** os casos do D1 no teste de tabela, rodados contra o pacote pela
+- [x] 4.2 **`qa-acessibilidade`:** os casos do D1 no teste de tabela, rodados contra o pacote pela
       configuração temporária do D2. **RP-12:** a mesma tabela contra o módulo do repositório, o antigo,
       falha nos casos da forma, com a contagem; contra o do pacote, código 0. Verificar: as duas
       execuções, o contador por grupo e a configuração literal no relatório; a configuração apagada.
@@ -84,7 +84,7 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
 
 ## 5. Conferência
 
-- [ ] 5.1 **Líder técnico:** o host do download do WebKit no CI, por `gh run view 50207014266 --log`
+- [x] 5.1 **Líder técnico:** o host do download do WebKit no CI, por `gh run view 50207014266 --log`
       (forma da lista fechada), e a linha do WebKit na §7 com o host, a execução e a data. Verificar: a
       linha do log, literal, no relatório; se o log não trouxer o endereço, a §7 continua dizendo "não
       conferida", e o relatório diz "não visto".

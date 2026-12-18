@@ -341,6 +341,150 @@ describe('o que fica fora da regra', () => {
   })
 })
 
+/*
+ * A lista ou o mapa compactos que abrem numa linha e fecham em outra (change
+ * limpeza-do-ci-e-processo-2, D6, C-R1-4): todo `uses` dali é recusado, na linha dele, mesmo
+ * preso por commit. Antes, o `uses` que não começava a linha sumia da conta, em silêncio.
+ */
+const MOTIVO_DE_VARIAS_LINHAS =
+  '`uses:` em lista ou mapa compacto de várias linhas: escreva em bloco ou numa linha só'
+const passos = (...linhas) => ({
+  '.github/workflows/ci.yml': ['jobs:', '  x:', '    steps:', ...linhas, ''].join('\n'),
+})
+
+describe('a lista e o mapa de várias linhas', () => {
+  caso('mapa que fecha em outra linha, com a ação presa ou por etiqueta: vermelho', () => {
+    const resultado = rodar(
+      passos(
+        '      - { name: A,',
+        `          uses: dono/repo@${SHA} } # v1`,
+        '      - { name: B,',
+        '          with: { a: b }, uses: actions/x@v4',
+        '        }',
+        `      - uses: dono/repo@${SHA} # v1`
+      )
+    )
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain(`ci.yml:5 · ${MOTIVO_DE_VARIAS_LINHAS}`)
+    expect(resultado.saida).toContain(`ci.yml:7 · ${MOTIVO_DE_VARIAS_LINHAS}`)
+    expect(resultado.saida).toContain(
+      'referências: 3 · presas por commit: 1 · locais: 0 · fora da regra: 2'
+    )
+  })
+  caso('lista que fecha em outra linha, com um uses em cada uma: vermelho', () => {
+    const resultado = rodar({
+      '.github/workflows/ci.yml': [
+        'jobs:',
+        '  x:',
+        `    steps: [{ uses: dono/repo@${SHA} }, # v1`,
+        `      { name: B, uses: dono/b@${SHA} }] # v2`,
+        '',
+      ].join('\n'),
+    })
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain(`ci.yml:3 · ${MOTIVO_DE_VARIAS_LINHAS}`)
+    expect(resultado.saida).toContain(`ci.yml:4 · ${MOTIVO_DE_VARIAS_LINHAS}`)
+    expect(resultado.saida).toContain('referências: 2 · presas por commit: 0')
+  })
+  caso('lista que nunca fecha não esconde o uses do bloco seguinte', () => {
+    const resultado = rodar(
+      passos('      - { name: A,', '          with: 1', '      - uses: actions/x@v4')
+    )
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain(`ci.yml:6 · ${MOTIVO_DE_VARIAS_LINHAS}`)
+    expect(resultado.saida).toContain('referências: 1 ·')
+  })
+  caso('mapa de várias linhas sem uses: não conta, e o bloco seguinte é lido', () => {
+    const resultado = rodar(
+      passos(
+        '      - run: x',
+        '        env: { A: 1,',
+        '          B: 2 }',
+        `      - uses: dono/repo@${SHA} # v1`
+      )
+    )
+    expect(resultado.codigo).toBe(0)
+    expect(resultado.saida).toContain('referências: 1 · presas por commit: 1')
+  })
+  caso('o texto de run: | que abre chave não abre mapa: o bloco seguinte é lido', () => {
+    const resultado = rodar(
+      passos(
+        '      - run: |',
+        '          { echo um',
+        '          [ -f x',
+        `      - uses: dono/repo@${SHA} # v1`,
+        '      - { uses: actions/x@v4 }'
+      )
+    )
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain('ci.yml:8 · presa por etiqueta ou ramo (@v4)')
+    expect(resultado.saida).not.toContain(MOTIVO_DE_VARIAS_LINHAS)
+    expect(resultado.saida).toContain(
+      'referências: 2 · presas por commit: 1 · locais: 0 · fora da regra: 1'
+    )
+  })
+})
+
+/*
+ * A âncora (`&nome`) e a etiqueta do YAML (`!tag`, `!!map`) antes do valor ou da chave (achado
+ * do revisor na limpeza-do-ci-e-processo-2): sem pulá-las, o `uses` sumia da conta.
+ */
+describe('a âncora e a etiqueta do YAML antes do uses', () => {
+  caso('mapa de uma linha com âncora, por etiqueta de versão: vermelho, na linha dele', () => {
+    const resultado = rodar(passos('      - &a { uses: actions/x@v4 }'))
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain('ci.yml:4 · presa por etiqueta ou ramo (@v4)')
+    expect(resultado.saida).toContain('referências: 1 · presas por commit: 0')
+  })
+  caso('mapa de uma linha com âncora, preso por commit: contado, verde', () => {
+    const resultado = rodar(passos(`      - &a { uses: dono/repo@${SHA} } # v1`))
+    expect(resultado.codigo).toBe(0)
+    expect(resultado.saida).toContain(
+      'referências: 1 · presas por commit: 1 · locais: 0 · fora da regra: 0'
+    )
+  })
+  caso('mapa de várias linhas com âncora: vermelho, na linha do uses', () => {
+    const resultado = rodar(
+      passos('      - &a { name: A,', `          shell: bash, uses: dono/repo@${SHA} } # v1`)
+    )
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain(`ci.yml:5 · ${MOTIVO_DE_VARIAS_LINHAS}`)
+    expect(resultado.saida).toContain('referências: 1 · presas por commit: 0')
+  })
+  caso('mapa de uma linha com !!map, por etiqueta de versão: vermelho', () => {
+    const resultado = rodar(passos('      - !!map { uses: actions/x@v4 }'))
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain('ci.yml:4 · presa por etiqueta ou ramo (@v4)')
+  })
+  caso('uses no bloco com âncora antes da chave, por etiqueta de versão: vermelho', () => {
+    const resultado = rodar(passos('      - &a uses: actions/x@v4'))
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain('ci.yml:4 · presa por etiqueta ou ramo (@v4)')
+  })
+  caso('o texto de run: &a | que abre chave não abre mapa: o bloco seguinte é lido', () => {
+    const resultado = rodar(
+      passos('      - run: &a |', '          { echo um', `      - uses: dono/repo@${SHA} # v1`)
+    )
+    expect(resultado.codigo).toBe(0)
+    expect(resultado.saida).toContain('referências: 1 · presas por commit: 1')
+  })
+  // Recusa a mais, de propósito: o cabeçalho do script a declara. O bloco seguinte é lido.
+  caso('o texto de run: &a | com { uses: … } fechado na linha também é recusado', () => {
+    const resultado = rodar(
+      passos(
+        '      - run: &a |',
+        '          { uses: actions/x@v4 }',
+        `      - uses: dono/repo@${SHA} # v1`
+      )
+    )
+    expect(resultado.saida).toContain(
+      'referências: 2 · presas por commit: 1 · locais: 0 · fora da regra: 1'
+    )
+    expect(resultado.saida).toContain('ci.yml:5 · presa por etiqueta ou ramo (@v4)')
+    expect(resultado.codigo).toBe(1)
+  })
+})
+
 describe('o que não verifica', () => {
   caso('sem nenhum arquivo de fluxo: não verificado, com código 1', () => {
     const resultado = rodar({

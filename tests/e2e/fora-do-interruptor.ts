@@ -20,7 +20,9 @@
  *      dados, sem defeito nenhum; este critério continua dizendo a mesma coisa
  *      (só o framework foi recusado, e todo ele) e ainda acusa um script de
  *      arquivo recusado, uma recusa a mais ou a menos. O número medido sai no
- *      log.
+ *      log. No console vale a mesma exceção (limpeza-do-ci-e-processo-2, D8): só
+ *      passa a linha com o texto da recusa do script embutido, e nunca em número
+ *      maior que o de eventos. Citar "script" não basta.
  *
  *   2. OS CINCO ESTILOS DA 404 DO NEXT, com o site não publicado (Q10 (b)).
  *      Cada hash de src/lib/utils/hashes-da-404-do-next.ts libera um texto; cada
@@ -53,6 +55,39 @@ export const ENDERECO_FORA_DO_INTERRUPTOR = '/qualquer.png'
 export const PRIMEIRO_TITULO_DA_404_NAO_PUBLICADA = 'Portal LIACUP'
 export const H1_DA_404_DO_NEXT = '404'
 export const H2_DA_404_DO_NEXT = 'This page could not be found.'
+
+/*
+ * A recusa do script embutido no console, com o texto de cada motor, medido em
+ * 18/12/2026 no Chromium e no WebKit do Playwright 1.62.1. O `console error: ` é
+ * do detector (politica.ts), que guarda os 200 primeiros caracteres. A recusa de
+ * um script de arquivo ou de um onclick tem outro texto nos dois motores, e por
+ * isso não passa. Motor que mude o texto deixa o teste vermelho, com a linha.
+ */
+const RECUSAS_DO_EMBUTIDO_NO_CONSOLE = [
+  /^console error: Executing inline script violates the following Content Security Policy directive 'script-src /,
+  /^console error: Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive of the Content Security Policy\.$/,
+]
+
+/*
+ * As linhas que o teste planta no console, para provar a cada execução que o
+ * detector as acusa. `acusa` é o trecho do problema esperado.
+ */
+export const LINHAS_PLANTADAS = [
+  {
+    nome: 'cita script, e não é a recusa do embutido',
+    texto:
+      "Refused to load the script 'https://exemplo.invalid/a.js' because it violates the " +
+      'Content Security Policy.',
+    acusa: 'recusa de script no console que não é a do script embutido',
+  },
+  {
+    nome: 'uma recusa do embutido a mais que os eventos',
+    texto:
+      "Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not " +
+      'appear in the script-src directive of the Content Security Policy.',
+    acusa: 'recusa(s) de script embutido no console para',
+  },
+] as const
 
 /* Folga da centralização, em px (arredondamento de fonte entre motores). */
 const FOLGA = 2
@@ -130,15 +165,29 @@ export async function medirRecusas(
       r.problemas.push(`${onde}: recusa de outra diretiva: ${linha}`)
     }
   }
-  /* O console repete o evento, com o texto do motor: só se olha o que ele diz de estilo. */
+  /* O console repete o evento, com o texto do motor: só a recusa do script embutido é aceita. */
+  let embutidosNoConsole = 0
   for (const linha of doConsole) {
-    if (/style/i.test(linha)) {
+    if (RECUSAS_DO_EMBUTIDO_NO_CONSOLE.some((texto) => texto.test(linha))) {
+      embutidosNoConsole += 1
+    } else if (/style/i.test(linha)) {
       r.estilo += 1
       r.problemas.push(`${onde}: recusa de estilo no console: ${linha}`)
-    } else if (!/script/i.test(linha)) {
+    } else if (/script/i.test(linha)) {
+      r.problemas.push(
+        `${onde}: recusa de script no console que não é a do script embutido: ${linha}`
+      )
+    } else {
       r.outras += 1
       r.problemas.push(`${onde}: recusa no console que não é de script: ${linha}`)
     }
+  }
+
+  if (embutidosNoConsole > recusasDeScriptEmbutido.length) {
+    r.problemas.push(
+      `${onde}: ${embutidosNoConsole} recusa(s) de script embutido no console para ` +
+        `${recusasDeScriptEmbutido.length} evento(s)`
+    )
   }
 
   if (r.scriptsEmbutidos === 0)
@@ -150,6 +199,24 @@ export async function medirRecusas(
     )
   }
   return r
+}
+
+/*
+ * Planta cada linha de LINHAS_PLANTADAS no console, numa página nova, e devolve
+ * o que o detector disse dela. O certo é um problema só, o da linha plantada.
+ * O `addInitScript` escreve por fora da página: a política não o barra.
+ */
+export async function medirLinhasPlantadas(page: Page, url: string, onde: string) {
+  const medidas: { nome: string; acusa: string; problemas: string[] }[] = []
+  for (const { nome, texto, acusa } of LINHAS_PLANTADAS) {
+    const aba = await page.context().newPage()
+    const detector = await prepararDetector(aba)
+    await aba.addInitScript((linha) => console.error(linha), texto)
+    const { problemas } = await medirRecusas(aba, detector, url, onde)
+    medidas.push({ nome, acusa, problemas })
+    await aba.close()
+  }
+  return medidas
 }
 
 export type MedidaDaNaoPublicada = {
