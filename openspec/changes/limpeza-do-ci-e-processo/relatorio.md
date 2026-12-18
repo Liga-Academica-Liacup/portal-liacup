@@ -285,7 +285,8 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   com os sete textos do pedido (não transcritos, pelo mesmo motivo dos P3 a P8 da passagem 1); P8, a
   terceira forma do segredo de proteção (`--untracked`). Passa com código 1 e saída vazia. Rodados
   depois desta última edição do relatório; saídas na entrega da ponte e no próximo commit.
-- **Riscos aceitos pelo Gabriel:** nenhum até aqui. Os achados 1 e 2 vão a ele na entrega.
+- **Riscos aceitos pelo Gabriel:** os achados 1 e 2, em 17/12/2026, depois desta passagem (seção
+  "Aceite do Gabriel (Q10)").
 
 ## Líder técnico — conferência de escopo
 
@@ -542,13 +543,13 @@ Decisão do gestor, literal (`para-o-dev.md`, 2026-12-17 22:15):
 > 2. Rode o revisor e o guardião uma última vez, cada um numa invocação nova, **só sobre o diff desta rodada** (`git diff 65bd541..HEAD`). Não é uma 4ª rodada completa.
 > 3. Se o revisor voltar com achado de texto que não bloqueia, não corrija: registre como desvio e siga para o archive. Só volta para mim um BLOQUEADO.
 
-A Q10 está com o Gabriel; nenhum risco aceito até aqui.
+A Q10 foi respondida depois (seção "Aceite do Gabriel (Q10)").
 
 | Achado | O que mudou |
 | --- | --- |
 | 1 | spec: a aprovação do gestor vem da ponte, e a do Gabriel, da palavra dele, transcrita |
 | 2 | a releitura do PR depois do merge: cenário novo e texto do requisito na spec, regra 8 do `EQUIPE-DE-AGENTES.md` §6, diagrama do ciclo no `CLAUDE.md` (sha256 novo no `ambiente-decidido.txt`) |
-| 3 | **aberto**: espera a resposta do Gabriel à Q10 |
+| 3 | depois do aceite: a §5 diz "aceitos pelo Gabriel em 17/12/2026, cada um com o prazo da §6", e a §6 tem as duas linhas |
 | 4 | `design.md` (retira e repõe, com nome novo) e `proposal.md` (1 removido, 5 acrescentados) |
 | 5 | P9 com os shas inteiros; busca refeita, abaixo |
 | 6 | a contagem do guardião explicada na passagem 1 |
@@ -593,6 +594,22 @@ Vale só para esse commit. Os posteriores não foram medidos.
 **A opção de prender o merge ao sha, pedida na Q10: não verificada.** A barreira recusou
 `gh pr merge --help` ("gh pr merge só na forma gh pr merge --merge [--delete-branch], sem número").
 A recusa não foi contornada.
+
+## Aceite do Gabriel (Q10)
+
+Recebido pela ponte (`para-o-dev.md`, 2026-12-17 22:20), com a pergunta e a resposta transcritas pelo
+gestor. Literal:
+
+> Pergunta do gestor ao Gabriel, 17/12/2026 22:17: "Você aceita os dois riscos: a sessão aninhada com o `gh` da sua conta de administrador até a R2, e o commit que entra logo antes do merge até a `limpeza-do-ci-e-processo-2`?"
+>
+> Resposta do Gabriel, 17/12/2026 22:18, literal: "sim aceito"
+
+- **Achado 1 da passagem 2 do guardião** (sessão aninhada com o `gh` da conta administradora): aceito
+  até a **R2**, antes de o banco ter dado pessoal real. Saída prevista: conta ou token sem poder de
+  administrador, passo do Gabriel no GitHub. A change que resolve ainda não tem nome.
+- **Achado 2 da passagem 2 do guardião** (commit novo entre o `gh pr view` e o merge): aceito até a
+  **`limpeza-do-ci-e-processo-2`**. Saída prevista: a forma do merge presa ao sha, no pacote de
+  `.claude/` dela, com a opção do `gh` medida antes.
 
 ## Líder técnico — lado do GitHub (Q6 (b))
 

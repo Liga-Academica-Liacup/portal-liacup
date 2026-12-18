@@ -5,7 +5,8 @@ da forma do `curl` passa a ser o do deployment, só do status `success` de `verc
 exato, na change e na homologação (Q23 (a) da `autonomia-dos-agentes` e Q8 (a) do Portão 1, que
 muda o que a Q13 (a) da `preparar-lancamento` supunha para a homologação); o sha curto medido; a medição do primeiro envio e a
 premissa das maiúsculas datada; o lado do GitHub lido e registrado, e o texto lido pelo `gh` como
-dado (Q21 (a)); na §6, o LB-07 sai da lista, pelo P16 de 17/12/2026. A versão 3.10, de 16/12, veio
+dado (Q21 (a)); na §6, o LB-07 sai da lista, pelo P16 de 17/12/2026, e entram
+os dois riscos do lado do GitHub que o Gabriel aceitou com prazo (Q10, 17/12/2026). A versão 3.10, de 16/12, veio
 da change `preparar-lancamento`: na §3, a linha dos
 cabeçalhos de segurança, da 404, do `robots.txt`, do `sitemap.xml`, dos dados estruturados e da
 imagem de compartilhamento; na §7, as linhas de origem dos 22 prints da change (12, os 8 da Emenda 1 e os 2 da Emenda 2) e o total de 149. A
@@ -884,8 +885,8 @@ leitura anterior; diferença que a change não explica para o ciclo e vai ao ges
 proteção da `main` continua sendo do Gabriel). Antes do merge, o `headRefOid` é igual, letra por letra, ao sha aprovado no Portão
 2, e a base é `main`; diferente, não há merge. Depois do merge, a entrega final lê de novo o PR
 incorporado (`gh pr view`, o `headRefOid` e o commit de merge) e o compara com o sha aprovado.
-**Fica sem cobertura** (achados 1 e 2 do `guardiao-appsec` da `limpeza-do-ci-e-processo`, levados
-ao Gabriel no Portão 2 dela): uma escrita do lado do GitHub entre duas leituras só aparece na
+**Fica sem cobertura** (achados 1 e 2 do `guardiao-appsec` da `limpeza-do-ci-e-processo`,
+passagem 2, aceitos pelo Gabriel em 17/12/2026, cada um com o prazo da §6): uma escrita do lado do GitHub entre duas leituras só aparece na
 leitura seguinte, e não antes, inclusive a de uma sessão aninhada do Claude Code, que chega sem
 `agent_id` e por isso tem as formas do líder técnico, com a conta do `gh`, que é administradora;
 e o merge não é preso ao sha de forma atômica: um commit enviado à branch do PR entre o `gh pr
@@ -974,6 +975,8 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 | LB-33 · AS-06 · informativa | A mensagem crua do banco volta ao chamador | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-34 · AS-15 · informativa | Produção responde `Access-Control-Allow-Origin: *`, que não pode ir para página com sessão | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-35 · AS-08 · informativa | O Node 22 do `.nvmrc` sai de suporte em 30/04/2027 | R1 (o Node 22 sai de suporte em 30/04/2027) | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
+| Achado 1 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Uma sessão aninhada do Claude Code, sem `agent_id`, tem as formas do líder técnico e o `gh` com a conta administradora: pode incorporar um PR ou mudar o conjunto `21128245` entre duas leituras, e isso só aparece na leitura seguinte. Saída prevista: o agente usar conta ou token sem poder de administrador (passo do Gabriel no GitHub) | R2, antes de o banco ter dado pessoal real | A definir na R2 | `openspec/changes/limpeza-do-ci-e-processo/relatorio.md`, "Aceite do Gabriel (Q10)", 17/12/2026: "sim aceito" |
+| Achado 2 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Um commit que chega à branch do PR entre o `gh pr view` e o `gh pr merge` entra no merge sem o Portão 2, e só a leitura de depois do merge o mostra. Saída prevista: a forma do merge com `--match-head-commit <sha de 40 caracteres>`, com a opção medida antes | `limpeza-do-ci-e-processo-2` | `limpeza-do-ci-e-processo-2` | `openspec/changes/limpeza-do-ci-e-processo/relatorio.md`, "Aceite do Gabriel (Q10)", 17/12/2026: "sim aceito" |
 
 ### Saíram da lista
 
