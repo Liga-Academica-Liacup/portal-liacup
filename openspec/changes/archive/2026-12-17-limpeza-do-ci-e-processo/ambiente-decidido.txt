@@ -1,0 +1,6 @@
+# Diferenças decididas da change limpeza-do-ci-e-processo, contra a main.
+# Só o líder técnico escreve este arquivo (docs/SEGURANCA.md §5, "A conferência do ambiente local").
+# Formato: arquivo <caminho> <sha256 do disco, ou "ausente">  # decisão
+#          exclude <regra do .git/info/exclude>  # decisão
+arquivo .claude/settings.local.json e2fa3cba0e8f63113191147a218142cece58a259e39eae0497e76719a296f33c  # Q6 (a) da proposta da autonomia-dos-agentes, aprovada pelo gestor no Portão 1, 16/12/2026: só permissions.additionalDirectories com a ponte, copiado pelo Gabriel com o aceite escrito de 16/12/2026; conteúdo igual ao registrado naquela change
+arquivo CLAUDE.md 4bd1e56b8d58c78be7527629f8903f247a4df7b4eac3f8fb2d93fb2dfc472033  # tarefa 3.1 desta change, com as correções dos achados 3 a 6 do revisor (rodada 1) e do achado 2 do guardiao-appsec (17/12/2026), e do achado 2 do revisor (rodada 3, Q9 (a) do gestor em 17/12/2026 22:15: a releitura do PR no diagrama do ciclo) (design D6), Portão 1 aprovado pelo gestor em 17/12/2026 20:05 com Q1 (a) e Q6 (b): regras de Git 8 a 10, a nota de transição da Q15 fora da regra 7, a leitura do lado do GitHub na obrigação do líder técnico e a linha "Lado do GitHub" no modelo de entrega

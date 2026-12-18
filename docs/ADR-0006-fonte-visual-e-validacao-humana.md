@@ -41,3 +41,14 @@ Este ADR restringe a expressão “`liacup.css` é a fonte da verdade”, presen
 de paleta, tokens e primitivas. Também amplia o método do ADR-0004: a comparação tabular de CSS é
 necessária, mas insuficiente. Não revoga nenhuma decisão já aprovada sobre acessibilidade, contraste,
 alvo de toque, tipografia ou estado desabilitado.
+
+## Emenda de 17 de dezembro de 2026 · quem aprova a comparação
+
+Pelo acordo de autonomia do Gabriel (`C:\Projetos\liacup-ponte\acordo-de-autonomia.md`, 16/12/2026),
+que vale sobre documento antigo no que diz quem aprova, e pela Q11 (a) da `preparar-lancamento`
+(gestor, 16/12/2026), com a Q3 (a) do Portão 1 da `limpeza-do-ci-e-processo` (gestor, 17/12/2026):
+a "aprovação nominal" da comparação humana é **do Gabriel** quando a página tem gabarito do
+protótipo, tem texto da liga ou foi pedida por ele, registrada antes do fechamento; nas outras
+páginas, **do gestor no Portão 2**. Melhoria de interface continua sendo decisão do Gabriel
+(constitution, princípio 4). O corpo, o decisor e as consequências acima não mudam; o RP-14, o I6 do
+checklist e o item 3 da definição de pronto do plano dizem o mesmo.
