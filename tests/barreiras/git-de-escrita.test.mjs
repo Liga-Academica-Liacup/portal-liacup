@@ -41,6 +41,10 @@
  * `commit` é recusado com a branch atual `main`, `release/…` ou ilegível, e o `pull` só vale
  * sem argumento (Q13). Os casos que a regra nova mudou foram movidos ou ajustados, sem
  * apagar nenhum, cada um com um comentário "(2.4)".
+ *
+ * Change limpeza-do-ci-e-processo-2 (D1): o `gh pr merge` só passa com `--merge`,
+ * `--delete-branch` e `--match-head-commit <sha de 40 caracteres>`, nesta ordem. As três formas
+ * de antes passaram aos barrados, e cada recusa pela forma confere o motivo exato.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -235,6 +239,13 @@ const PASTA = 'mensagens-do-envio'
 const MENSAGEM = `${PASTA}/mensagem.txt`
 const CORPO = `${PASTA}/corpo.md`
 
+/*
+ * A forma do merge (limpeza-do-ci-e-processo-2, D1), presa ao sha aprovado: quatro palavras
+ * depois de `gh pr merge`, nesta ordem. As formas de antes mudaram de lado: estão em
+ * MERGE_FORA_DA_FORMA, nos barrados.
+ */
+const MERGE = `gh pr merge --merge --delete-branch --match-head-commit ${SHA_40}`
+
 const LIBERADOS = [
   // git switch [-c] <branch>; sem -c, main e release/1.0.0 passam (A6 só recusa criar)
   'git switch feat/y',
@@ -282,10 +293,8 @@ const LIBERADOS = [
   `gh pr create --base main --title "Título com espaço" --body-file ${CORPO}`,
   `gh pr create --base main --title 'outro título' --body-file ${CORPO}`,
   `gh pr create --base main --body-file ${CORPO} --title 'o título no fim'`,
-  // gh pr merge --merge [--delete-branch], sem número
-  'gh pr merge --merge',
-  'gh pr merge --merge --delete-branch',
-  'gh pr merge --delete-branch --merge',
+  // gh pr merge preso ao sha, com 40 hexadecimais minúsculos
+  MERGE,
   // As leituras do gh
   'gh pr view',
   'gh pr view 30',
@@ -411,7 +420,67 @@ const ASPAS_FORA_DO_TITULO = [
   `gh pr create '--base' main --title t --body-file ${CORPO}`,
   "gh pr merge '--merge'",
   "gh pr merge --merge '--delete-branch'",
+  // A forma nova do merge, com o sha ou uma opção entre aspas (D1)
+  `gh pr merge --merge --delete-branch --match-head-commit '${SHA_40}'`,
+  `gh pr merge --merge --delete-branch --match-head-commit "${SHA_40}"`,
+  `gh pr merge --merge --delete-branch '--match-head-commit' ${SHA_40}`,
+  `gh pr merge --merge --delete-branch "--match-head-commit" ${SHA_40}`,
 ]
+
+/*
+ * O merge fora da forma (limpeza-do-ci-e-processo-2, D1). Cada um entra nos barrados, aos
+ * dois, e na tabela dos motivos exatos do líder técnico.
+ */
+const MERGE_FORA_DA_FORMA = [
+  // A forma antiga, liberada até esta change
+  'gh pr merge --merge',
+  'gh pr merge --merge --delete-branch',
+  'gh pr merge --delete-branch --merge',
+  // O sha errado: sem valor, curto, comprido, maiúscula, fora de a-f, referência e branch
+  'gh pr merge --merge --delete-branch --match-head-commit',
+  ...[
+    SHA_40.slice(0, 7),
+    SHA_40.slice(0, 39),
+    `${SHA_40}0`,
+    SHA_40.toUpperCase(),
+    `${SHA_40.slice(0, 39)}g`,
+    'HEAD',
+    'feat/x',
+  ].map((sha) => `gh pr merge --merge --delete-branch --match-head-commit ${sha}`),
+  // A grafia com `=`
+  `gh pr merge --merge --delete-branch --match-head-commit=${SHA_40}`,
+  // Falta uma opção
+  `gh pr merge --delete-branch --match-head-commit ${SHA_40}`,
+  `gh pr merge --merge --match-head-commit ${SHA_40}`,
+  `gh pr merge --match-head-commit ${SHA_40}`,
+  // Cada opção duas vezes
+  `gh pr merge --merge --merge --delete-branch --match-head-commit ${SHA_40}`,
+  `gh pr merge --merge --delete-branch --delete-branch --match-head-commit ${SHA_40}`,
+  `${MERGE} --match-head-commit ${SHA_40}`,
+  // Fora da ordem
+  `gh pr merge --delete-branch --merge --match-head-commit ${SHA_40}`,
+  `gh pr merge --match-head-commit ${SHA_40} --merge --delete-branch`,
+  `gh pr merge --merge --match-head-commit ${SHA_40} --delete-branch`,
+  // Uma palavra a mais
+  `gh pr merge 30 --merge --delete-branch --match-head-commit ${SHA_40}`,
+  ...['30', '-R outro/repo', '--admin', '--auto', '--squash', '--rebase'].map(
+    (aMais) => `${MERGE} ${aMais}`
+  ),
+  // Os que já eram recusados antes (D6, Q8 (a) da autonomia-dos-agentes)
+  'gh pr merge --merge --admin',
+  'gh pr merge --admin',
+  'gh pr merge 30',
+  'gh pr merge 30 --merge',
+  'gh pr merge --squash',
+  'gh pr merge --rebase',
+  'gh pr merge --auto --merge',
+  'gh pr merge --disable-auto',
+  'gh pr merge --merge --merge',
+  'gh pr merge --merge -R outro/repo',
+  'gh pr merge',
+]
+// A forma certa dentro de uma composição sai da escrita simples (D4 da autonomia-dos-agentes)
+const MERGE_EM_COMPOSICAO = `${MERGE} && git status`
 
 // A1: git add de caminho com uma parte começando com .env, em qualquer caixa, e com `:.env`
 const ADD_COM_ENV = [
@@ -701,18 +770,9 @@ const BARRADOS = [
   'git pull --ff-only upstream',
   'git pull --ff-only --rebase',
   'git pull --ff-only --upload-pack=x origin',
-  // gh pr merge fora da forma (D6, Q8 (a))
-  'gh pr merge --merge --admin',
-  'gh pr merge --admin',
-  'gh pr merge 30',
-  'gh pr merge 30 --merge',
-  'gh pr merge --squash',
-  'gh pr merge --rebase',
-  'gh pr merge --auto --merge',
-  'gh pr merge --disable-auto',
-  'gh pr merge --merge --merge',
-  'gh pr merge --merge -R outro/repo',
-  'gh pr merge',
+  // gh pr merge fora da forma (limpeza-do-ci-e-processo-2, D1)
+  ...MERGE_FORA_DA_FORMA,
+  MERGE_EM_COMPOSICAO,
   // gh pr create fora da forma
   'gh pr create',
   'gh pr create --title x',
@@ -933,6 +993,12 @@ const MOTIVO_DO_COMMIT_NA_PROTEGIDA =
 const MOTIVO_DA_BRANCH_ILEGIVEL =
   'a branch atual não pôde ser lida (HEAD destacado, .git ausente ou ilegível), e esta ' +
   'escrita depende dela (D2)'
+// O motivo do merge diz a forma nova (limpeza-do-ci-e-processo-2, D1)
+const MOTIVO_DO_MERGE =
+  'gh pr merge só na forma gh pr merge --merge --delete-branch --match-head-commit <sha>, ' +
+  'nesta ordem, sem número, com o sha de 40 caracteres hexadecimais minúsculos (D1)'
+const MOTIVO_DA_CABECA_PROTEGIDA =
+  'a branch atual é main ou release/…, e não é cabeça de pedido (D6)'
 const motivoDaComposicao = (operacao) =>
   `a escrita "${operacao}" só passa como comando simples e sozinho: o comando inteiro, ` +
   'sem opção global, variável antes, separador, substituição nem outro interpretador, ' +
@@ -980,6 +1046,9 @@ const MOTIVOS_DO_LIDER = [
   ...CRIAR_PROTEGIDA.map((comando) => [comando, MOTIVO_DA_PROTEGIDA]),
   ...ENDERECOS_PERTO_DO_EXATO.map((comando) => [comando, MOTIVO_DO_PORTAL]),
   ...PULL_COM_ARGUMENTO.map((comando) => [comando, MOTIVO_DO_PULL]),
+  // O merge preso ao sha (limpeza-do-ci-e-processo-2, D1)
+  ...MERGE_FORA_DA_FORMA.map((comando) => [comando, MOTIVO_DO_MERGE]),
+  [MERGE_EM_COMPOSICAO, motivoDaComposicao('gh pr merge')],
 ]
 
 /*
@@ -1043,8 +1112,10 @@ const POR_BRANCH = [
   // Até a 2.3, [T, F, F, F, F]; o corpo fora da pasta das mensagens é recusado (A2, 2.4)
   ['gh pr create --base main --title x --body-file /tmp/corpo.md', [F, F, F, F, F]],
   [`gh pr create --base main --title x --body-file ${CORPO}`, [T, F, F, F, F]],
-  ['gh pr merge --merge', [T, F, F, F, F]],
-  ['gh pr merge --merge --delete-branch', [T, F, F, F, F]],
+  [MERGE, [T, F, F, F, F]],
+  // Até a limpeza-do-ci-e-processo-2, [T, F, F, F, F]; sem o sha, recusados em toda branch (D1)
+  ['gh pr merge --merge', [F, F, F, F, F]],
+  ['gh pr merge --merge --delete-branch', [F, F, F, F, F]],
   // O commit, na pasta das mensagens, só fora de main, release/… e da ilegível (Q13, 2.4)
   [COMMIT_NA_PASTA, [T, F, F, F, F]],
   [`git commit --file=${PASTA}/a-b-1.md`, [T, F, F, F, F]],
@@ -1127,7 +1198,7 @@ const TABELA_DA_BRANCH = linhas('branch atual', [
     quem: LIDER,
     branch: 'vazia',
     branchAtual: '',
-    comando: 'gh pr merge --merge',
+    comando: MERGE,
     permitido: F,
   },
 ])
@@ -1179,7 +1250,7 @@ const ESCRITAS_DA_PASTA = [
   'git restore -- README.md',
   'git push origin feat/x',
   `gh pr create --base main --title x --body-file ${CORPO}`,
-  'gh pr merge --merge --delete-branch',
+  MERGE,
 ]
 const LEITURAS_DA_PASTA = [
   'git status',
@@ -1337,6 +1408,19 @@ if (!POR_DENTRO_DE_ARQUIVO_PASSA) {
   })
 }
 
+// A forma certa do merge, recusada por quem ou onde: branch protegida, ilegível e outra pasta
+const MOTIVOS_DO_MERGE_POR_LUGAR = [
+  ['branch atual main', { branchAtual: 'main' }, MOTIVO_DA_CABECA_PROTEGIDA],
+  ['branch atual release/1.0.0', { branchAtual: 'release/1.0.0' }, MOTIVO_DA_CABECA_PROTEGIDA],
+  ['branch atual null', { branchAtual: null }, MOTIVO_DA_BRANCH_ILEGIVEL],
+  ['outra pasta', { cwd: OUTRA_PASTA }, MOTIVO_DA_PASTA_DO_REPOSITORIO],
+].map(([onde, extra, motivo]) => ({
+  onde,
+  comando: MERGE,
+  motivo,
+  opcoes: opcoesDe(LIDER, extra),
+}))
+
 const TODOS_OS_MOTIVOS = [
   ...MOTIVOS_DO_LIDER.map(([comando, motivo]) => ({
     onde: 'raiz do repositório',
@@ -1346,6 +1430,7 @@ const TODOS_OS_MOTIVOS = [
   })),
   ...MOTIVOS_DO_COMMIT_POR_BRANCH,
   ...MOTIVOS_DO_DISCO,
+  ...MOTIVOS_DO_MERGE_POR_LUGAR,
 ]
 
 /*
@@ -1409,7 +1494,7 @@ const TABELA_DE_QUEM_CHAMA = linhas('quem chama', [
     permitido: false,
   })),
   // Os valores que não são `false`, em duas formas liberadas
-  ...['git push origin feat/x', 'gh pr merge --merge'].flatMap((comando) => [
+  ...['git push origin feat/x', MERGE].flatMap((comando) => [
     ...VALORES_QUE_NAO_SAO_FALSE.map(({ valor, opcoes }) => ({
       valor,
       opcoes,
@@ -1532,6 +1617,20 @@ const TABELA_DO_GANCHO = linhas(
     },
     { quem: LIDER, comando: 'git reset --hard', status: 2 },
     { quem: LIDER, comando: 'gh pr merge --merge --admin', status: 2 },
+    // O merge (limpeza-do-ci-e-processo-2, D1): a forma antiga é recusada com a forma nova na
+    // mensagem, e a nova passa quando a branch da raiz é a de uma change
+    {
+      quem: LIDER,
+      comando: 'gh pr merge --merge --delete-branch',
+      status: 2,
+      erroContem: ['não está nas formas liberadas', MOTIVO_DO_MERGE],
+    },
+    {
+      quem: `${LIDER} (branch lida: ${BRANCH_DA_RAIZ ?? 'nenhuma'})`,
+      comando: MERGE,
+      status: BRANCH_DA_RAIZ !== null && !ehProtegida(BRANCH_DA_RAIZ) ? 0 : 2,
+    },
+    { quem: SUBAGENTE, campos: COMO_SUBAGENTE, comando: MERGE, status: 2 },
     // A configuração: mensagem própria, aos dois, e a pasta atual dentro de .claude
     {
       quem: LIDER,

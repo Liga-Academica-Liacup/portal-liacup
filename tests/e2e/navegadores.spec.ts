@@ -12,6 +12,8 @@ import {
 import { instalarDetector, medirImagens } from './politica'
 import {
   ENDERECO_FORA_DO_INTERRUPTOR,
+  LINHAS_PLANTADAS,
+  medirLinhasPlantadas,
   medirNaoPublicada,
   medirRecusas,
   prepararDetector,
@@ -486,4 +488,21 @@ test('no motor do iPhone, /qualquer.png: recusas só do script embutido, e a 404
   )
   expect(falhas, `/qualquer.png no motor do iPhone:\n${falhas.join('\n')}`).toEqual([])
   expect(m.estilos).toBe(5)
+})
+
+test('o detector acusa a linha de console sobre script que não é a recusa do embutido (P-rev5)', async ({
+  page,
+  browserName,
+}, informacoes) => {
+  const onde = `${browserName} ${page.viewportSize()?.width ?? 0} px, linha plantada`
+  const url = `${ORIGEM_PUBLICADO}${ENDERECO_FORA_DO_INTERRUPTOR}`
+  const medidas = await medirLinhasPlantadas(page, url, onde)
+  for (const { nome, acusa, problemas } of medidas) {
+    expect(problemas, `${nome}: esperado um problema só`).toHaveLength(1)
+    expect(problemas[0], nome).toContain(acusa)
+  }
+  console.log(
+    `[${informacoes.project.name}] linhas plantadas acusadas: ${medidas.length} de ${LINHAS_PLANTADAS.length}`
+  )
+  expect(medidas).toHaveLength(LINHAS_PLANTADAS.length)
 })

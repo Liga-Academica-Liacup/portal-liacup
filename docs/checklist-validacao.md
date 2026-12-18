@@ -84,7 +84,7 @@ Regra: cada item é respondido com **evidência** — um número, uma saída de 
 | --- | ------------------------------------------------------------- | -------------------------------------------- | --------- |
 | H1  | README atualizado se algo mudou no funcionamento              | Leitura                                      |           |
 | H2  | Decisão técnica com alternativa real virou ADR                | Confiro se há decisão não registrada         |           |
-| H3  | Dependência nova está justificada no plano                    | Comparação do `package.json` com o `plan.md` |           |
+| H3  | Dependência nova está justificada na proposta                 | `package.json` contra a proposta da change   |           |
 | H4  | Código compreensível por quem não participou                  | Leitura crítica do diff                      |           |
 | H5  | Pendências registradas como tarefa, não como comentário solto | Varredura de `TODO` no código                |           |
 

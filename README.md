@@ -423,11 +423,13 @@ agente que esconde o comando (ver o **Limite conhecido** mais abaixo nesta seç�
 - **Deixa passar ao líder técnico**, e não a subagente, as formas seguras, cada uma como comando
   simples e sozinho: `switch`, `checkout -b` (nunca criando `main` nem `release/…`), `add`
   (nunca `-f` nem `.env`), `commit -F mensagens-do-envio/<nome>` (nunca na `main` nem na
-  `release/…`), `fetch`, `pull --ff-only` sem argumentos, `restore` de arquivo nomeado, `branch -d`, o `push` da branch atual para o
-  `origin` (nunca da `main`), o `merge --no-ff --no-edit main` só na `release/1.0.0`; e do `gh`, a
+  `release/…`), `fetch`, `pull --ff-only` sem argumentos, `restore` de arquivo nomeado,
+  `branch -d`, o `push` da branch atual para o `origin` (nunca da `main`), o
+  `merge --no-ff --no-edit main` só na `release/1.0.0`; e do `gh`, a
   leitura (`pr view`, `pr checks`, `pr diff`, `run list`, `run view`, `api` só com GET), o
-  `pr create` e o `pr merge --merge` sem dispensa de administrador. A lista exata está no
-  `docs/SEGURANCA.md` §5.
+  `pr create` e o merge preso ao sha aprovado
+  (`pr merge --merge --delete-branch --match-head-commit <sha>`), sem dispensa de
+  administrador. A lista exata está no `docs/SEGURANCA.md` §5.
 - **Recusa** todo o resto, inclusive disfarçado (`git -C . add`, `bash -c "git add …"`, depois de
   `;` ou `&&`, dentro de `$(…)`), o push forçado ou que apaga referência, `reset`, `rebase`,
   `stash`, `tag`, `config`, `commit --amend`, `gh` com `--admin`, `gh secret`, `gh repo`,
@@ -437,9 +439,8 @@ arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a ferramenta
   edição.
 - **As regras de negação** do mesmo arquivo seguram as formas diretas do que segue proibido se os
   ganchos forem desligados; as disfarçadas, com `git -C .` ou dentro de `bash -c`, não são pegas
-  por elas (medido em 21/11/2026 com as regras de antes; a medição das regras novas é da tarefa 4.1
-  da `autonomia-dos-agentes`), e negam por
-  inteiro a
+  por elas (medido em 21/11/2026 com as regras de antes; a tarefa 4.1 da `autonomia-dos-agentes`
+  mediu só que as regras novas distinguem maiúsculas), e negam por inteiro a
   `mcp__terminal__run_in_terminal`: nenhum agente digita no terminal do Gabriel neste projeto. O que
   o Gabriel digita no próprio terminal não passa por nada disso.
 - **Vale na hora** em que o `.claude/settings.json` é salvo, sem reabrir nada.

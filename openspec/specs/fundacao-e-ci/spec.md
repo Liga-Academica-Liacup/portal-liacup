@@ -218,6 +218,13 @@ quantas referências conferiu.
   escritos numa linha só
 - **THEN** a verificação falha e nomeia o arquivo e a linha, como na forma de várias linhas
 
+#### Scenario: A forma compacta se espalha por várias linhas
+
+- **WHEN** um fluxo do CI refere uma ação dentro de uma lista ou de um mapa compactos que abrem numa
+  linha e fecham em outra
+- **THEN** a verificação falha e nomeia o arquivo e a linha, mesmo que a ação esteja presa pelo commit
+- **AND** a referência nunca deixa de ser contada em silêncio
+
 #### Scenario: A ação do próprio repositório fica fora da pasta de sempre
 
 - **WHEN** um fluxo usa uma ação do próprio repositório guardada em qualquer pasta, e essa ação
@@ -257,6 +264,13 @@ formato SHALL exigir um comprimento mínimo depois do prefixo, e nunca um compri
   comprimento de uma chave real
 - **THEN** a busca não acusa esse arquivo
 
+#### Scenario: O link compartilhável da homologação
+
+- **WHEN** um commit ainda não enviado, um arquivo da árvore de trabalho ou um texto de mensagem já
+  gravado para o envio traz o parâmetro do link compartilhável da homologação seguido de um valor
+- **THEN** a busca falha como faz com uma chave, sem mostrar o valor
+- **AND** um texto que só cita o nome do parâmetro não é acusado
+
 #### Scenario: Chave dentro de arquivo binário
 
 - **WHEN** um arquivo binário a enviar traz, em texto não comprimido, uma chave no formato real
@@ -271,14 +285,23 @@ formato SHALL exigir um comprimento mínimo depois do prefixo, e nunca um compri
 
 #### Scenario: Chave gravada com dois bytes por caractere
 
-- **WHEN** um arquivo a enviar traz uma chave no formato real gravada em UTF-16, de qualquer ordem
-  de bytes, com ou sem a marca de ordem no começo
+- **WHEN** um arquivo a enviar, gravado inteiro em UTF-16, de qualquer ordem de bytes, com ou sem a
+  marca de ordem no começo, traz uma chave no formato real
 - **THEN** a busca falha e nomeia o arquivo, a linha e o formato
+- **AND** o limite do trecho em UTF-16 dentro de um arquivo que, no todo, não é UTF-16 fica declarado
+  na documentação de segurança
 
 #### Scenario: Chave no nome do arquivo
 
 - **WHEN** o nome ou o caminho de um arquivo a enviar contém uma chave no formato real
 - **THEN** a busca falha e diz que o achado está no nome, sem mostrar o valor
+
+#### Scenario: Chave no nome e no conteúdo do mesmo arquivo
+
+- **WHEN** um arquivo a enviar tem uma chave no nome e outra no conteúdo
+- **THEN** a busca traz os dois achados, e cada um diz se está no nome ou no conteúdo
+- **AND** a linha do achado do conteúdo é a do conteúdo, e o nome do arquivo não aparece em nenhum dos
+  dois
 
 ### Requirement: A busca de segredo diz o que achou sem mostrar o valor
 
@@ -379,10 +402,17 @@ SHALL falhar também por aviso, e SHALL dizer quantos itens validou.
 - **WHEN** todas as specs e changes são válidas
 - **THEN** a validação passa e diz quantos itens validou e quantos falharam
 
+#### Scenario: A ferramenta conta falha e termina sem erro
+
+- **WHEN** a ferramenta diz que pelo menos um item falhou, mas termina com código de sucesso
+- **THEN** a validação falha, e diz quantos itens falharam
+
 #### Scenario: A versão da ferramenta
 
 - **WHEN** a validação roda no CI ou na máquina
 - **THEN** ela usa a versão presa no projeto, igual à versão documentada para quem mantém
+- **AND** se a versão instalada for diferente da presa no projeto, ela termina como não verificada,
+  com erro, dizendo as duas versões
 
 ### Requirement: Os prints das páginas públicas acompanham cada execução
 
@@ -409,6 +439,12 @@ job vermelho.
 - **WHEN** a rotina dos prints encontra a lista única vazia, ou termina com menos prints do que
   páginas vezes larguras
 - **THEN** ela termina como não verificada, com erro, e não como aprovada
+
+#### Scenario: A porta da rotina já está em uso
+
+- **WHEN** outro programa já responde na porta que a rotina dos prints usa
+- **THEN** ela termina como não verificada, com erro, nomeando a porta, sem fazer nenhum print
+- **AND** com a porta livre, ela roda normalmente
 
 #### Scenario: Uma página nova entra na lista
 

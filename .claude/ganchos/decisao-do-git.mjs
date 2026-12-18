@@ -14,8 +14,8 @@
  *   change: só a lista de leitura do Git, e todo `gh` recusado, inclusive as leituras.
  * - Q4 (a): o teste de tabela (tests/barreiras/git-de-escrita.test.mjs) importa este módulo
  *   e roda como processo o gancho de CAMINHO_DO_GANCHO, o que mora ao lado dele.
- * - Q8 (a): `gh pr merge --merge`, com `--delete-branch`; todo envio que apaga referência é
- *   recusado.
+ * - Q8 (a): `gh pr merge --merge --delete-branch`, e, desde a limpeza-do-ci-e-processo-2,
+ *   com `--match-head-commit <sha>` obrigatório; todo envio que apaga referência é recusado.
  *
  * Só funções e constantes, sem efeito ao ser importado: quem lê a entrada do Claude Code e
  * sai com 0 ou 2 é o barrar-git-de-escrita.mjs, ao lado deste arquivo. O disco só é lido
@@ -1010,16 +1010,25 @@ function conferirPrCreate(args, trecho, branchAtual) {
   exigirCabecaDaChange(branchAtual, trecho)
 }
 
+/*
+ * O MERGE PRESO AO SHA APROVADO (change limpeza-do-ci-e-processo-2, D1): quatro palavras
+ * depois de `gh pr merge`, nesta ordem, todas obrigatórias, com o sha completo. Se o topo do
+ * pedido for outro, quem recusa é o GitHub. A barreira não sabe se o sha é o aprovado no
+ * Portão 2: isso o líder técnico confere antes, pelo `gh pr view`.
+ */
+const FORMA_DO_PR_MERGE = ['--merge', '--delete-branch', '--match-head-commit']
+const SHA_COMPLETO = /^[0-9a-f]{40}$/
+
 function conferirPrMerge(args, trecho, branchAtual) {
-  const permitidas = ['--merge', '--delete-branch']
   if (
-    !args.includes('--merge') ||
-    new Set(args).size !== args.length ||
-    args.some((a) => !permitidas.includes(a))
+    args.length !== FORMA_DO_PR_MERGE.length + 1 ||
+    FORMA_DO_PR_MERGE.some((opcao, i) => args[i] !== opcao) ||
+    !SHA_COMPLETO.test(args[FORMA_DO_PR_MERGE.length])
   ) {
     throw new Recusa(
       trecho,
-      'gh pr merge só na forma gh pr merge --merge [--delete-branch], sem número (D6, Q8 (a))'
+      'gh pr merge só na forma gh pr merge --merge --delete-branch --match-head-commit <sha>, ' +
+        'nesta ordem, sem número, com o sha de 40 caracteres hexadecimais minúsculos (D1)'
     )
   }
   exigirCabecaDaChange(branchAtual, trecho)

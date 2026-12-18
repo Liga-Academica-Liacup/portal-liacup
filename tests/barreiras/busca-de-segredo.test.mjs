@@ -67,9 +67,12 @@ const MODELOS = [
   { formato: 'token de instalação de app do GitHub', prefixo: junto('gh', 's_'), piso: 30 },
   { formato: 'token de renovação do GitHub', prefixo: junto('gh', 'r_'), piso: 30 },
   { formato: 'token OAuth do Supabase', prefixo: junto('sbp_', 'oauth_'), piso: 20 },
+  // O link compartilhável da homologação (limpeza-do-ci-e-processo-2, A-R2): 1 caractere basta
+  { formato: 'link compartilhável da Vercel', prefixo: junto('_vercel', '_share='), piso: 1 },
 ]
-const NOVOS_DA_Q17 = MODELOS.slice(6)
-// O resumo dizia "formatos: 6" até a Q17 (a); desde ela, "formatos: 11" (ajuste da tarefa 2.4).
+const NOVOS_DA_Q17 = MODELOS.slice(6, 11)
+const LINK = MODELOS[11]
+// O resumo dizia "formatos: 6" até a Q17 (a), "formatos: 11" até o link, e desde ele diz 12.
 const chave = (modelo, comprimento) => modelo.prefixo + 'A'.repeat(comprimento)
 
 /*
@@ -149,11 +152,14 @@ const SHA_1 = '1'.repeat(40)
 const SHA_2 = '2'.repeat(40)
 
 describe('os formatos', () => {
-  // Até a Q17 (a), "são os 6 da proposta"; o ajuste da tarefa 2.4 acrescenta os 5 dela.
-  caso('são os 6 da proposta e os 5 da Q17 (a), e cada expressão termina em {n,}', () => {
+  // Até a Q17 (a), "são os 6 da proposta"; depois, mais os 5 dela; desde o A-R2, mais o link.
+  caso('são os 6 da proposta, os 5 da Q17 (a) e o link, todos com mínimo e sem máximo', () => {
     expect(FORMATOS.map((formato) => formato.nome)).toEqual(MODELOS.map((modelo) => modelo.formato))
-    expect(FORMATOS).toHaveLength(11)
-    for (const { expressao } of FORMATOS) expect(expressao).toMatch(/\{\d+,\}$/)
+    expect(FORMATOS).toHaveLength(12)
+    for (const { nome, expressao } of FORMATOS) {
+      // O mínimo do link é 1, escrito com `+`
+      expect(expressao).toMatch(nome === LINK.formato ? /\]\+$/ : /\{\d+,\}$/)
+    }
   })
   for (const modelo of MODELOS) {
     caso(`${modelo.formato}: acha no piso, e não acha um caractere abaixo`, () => {
@@ -175,9 +181,13 @@ describe('os formatos', () => {
     })
   }
   caso('o prefixo solto e o prefixo com pouco texto depois não acham', () => {
-    const texto = MODELOS.map(
-      (modelo) => `${modelo.prefixo} · ${modelo.prefixo}abc · \`${modelo.prefixo}\``
-    ).join('\n')
+    // No link, 1 caractere já é valor: o "abc" só entra nos formatos com piso maior que 3
+    const comPouco = MODELOS.filter((modelo) => modelo.piso > 3)
+    expect(comPouco).toHaveLength(11)
+    const texto = [
+      ...MODELOS.map((modelo) => `${modelo.prefixo} · \`${modelo.prefixo}\``),
+      ...comPouco.map((modelo) => `${modelo.prefixo}abc`),
+    ].join('\n')
     expect(procurar(texto)).toEqual([])
   })
   caso('o texto de cada expressão, como os documentos citam, não acha', () => {
@@ -220,7 +230,7 @@ describe('os 5 formatos da Q17 (a): no piso, um abaixo, e mascarados', () => {
     expect(resultado.codigo).toBe(0)
     expect(resultado.saida).toContain(
       'arquivos: 5 (dos commits: 0 · da árvore: 5 · do índice: 0) · linhas: 5 · ' +
-        'formatos: 11 · achados: 0'
+        'formatos: 12 · achados: 0'
     )
   })
 })
@@ -253,7 +263,7 @@ describe('a pasta das mensagens', () => {
     )
     expect(resultado.saida).toContain(
       'arquivos: 3 (dos commits: 0 · da árvore: 3 · do índice: 0) · linhas: 5 · ' +
-        'formatos: 11 · achados: 1'
+        'formatos: 12 · achados: 1'
     )
   })
   caso('a subpasta é ignorada: a busca não desce nela, e o nome dela não conta', () => {
@@ -270,7 +280,7 @@ describe('a pasta das mensagens', () => {
     expect(lidos).toEqual([`${PASTA}/mensagem.txt`, `${PASTA}/sub`])
     expect(resultado.saida).toContain(
       'arquivos: 1 (dos commits: 0 · da árvore: 1 · do índice: 0) · linhas: 1 · ' +
-        'formatos: 11 · achados: 0'
+        'formatos: 12 · achados: 0'
     )
   })
   caso('o arquivo da pasta que o status também lista conta uma vez só', () => {
@@ -286,7 +296,7 @@ describe('a pasta das mensagens', () => {
     expect(resultado.saida).toContain(`token OAuth do Supabase · árvore · ${caminho}:1`)
     expect(resultado.saida).toContain(
       'arquivos: 1 (dos commits: 0 · da árvore: 1 · do índice: 0) · linhas: 1 · ' +
-        'formatos: 11 · achados: 1'
+        'formatos: 12 · achados: 1'
     )
   })
   caso('leitor sem arquivosDasMensagens funciona como sem a pasta', () => {
@@ -300,7 +310,7 @@ describe('a pasta das mensagens', () => {
     expect(sem.saida).toBe(vazia.saida)
     expect(sem.saida).toContain(
       'arquivos: 1 (dos commits: 0 · da árvore: 1 · do índice: 0) · linhas: 1 · ' +
-        'formatos: 11 · achados: 0'
+        'formatos: 12 · achados: 0'
     )
   })
 })
@@ -322,7 +332,7 @@ describe('o que a busca examina', () => {
     expect(resultado.saida).not.toContain('2222222')
     expect(resultado.saida).toContain(
       'commits: 2 · mensagens: 2 · arquivos: 2 (dos commits: 2 · da árvore: 0 · do índice: 0) · ' +
-        'linhas: 5 · formatos: 11 · achados: 1'
+        'linhas: 5 · formatos: 12 · achados: 1'
     )
   })
   caso('a chave na mensagem do commit é achada, com o local da mensagem', () => {
@@ -338,7 +348,7 @@ describe('o que a busca examina', () => {
     )
     expect(resultado.saida).toContain(
       'commits: 1 · mensagens: 1 · arquivos: 1 (dos commits: 1 · da árvore: 0 · do índice: 0) · ' +
-        'linhas: 8 · formatos: 11 · achados: 1'
+        'linhas: 8 · formatos: 12 · achados: 1'
     )
   })
   caso('a chave no autor ou em quem fez o commit, no nome ou no e-mail, é achada', () => {
@@ -377,7 +387,7 @@ describe('o que a busca examina', () => {
     expect(resultado.saida).not.toContain('MASCARADO')
     expect(resultado.saida).toContain(
       'commits: 1 · mensagens: 1 · arquivos: 0 (dos commits: 0 · da árvore: 0 · do índice: 0) · ' +
-        'linhas: 5 · formatos: 11 · achados: 0'
+        'linhas: 5 · formatos: 12 · achados: 0'
     )
   })
   caso('a chave num arquivo da árvore é achada, e o apagado é pulado', () => {
@@ -405,7 +415,7 @@ describe('o que a busca examina', () => {
     expect(resultado.saida).not.toContain('· árvore ·')
     expect(resultado.saida).toContain(
       'commits: 0 · mensagens: 0 · arquivos: 2 (dos commits: 0 · da árvore: 1 · do índice: 1) · ' +
-        'linhas: 4 · formatos: 11 · achados: 1'
+        'linhas: 4 · formatos: 12 · achados: 1'
     )
   })
   caso('índice igual ao disco conta uma vez só; apagado do disco e no índice é lido', () => {
@@ -419,7 +429,7 @@ describe('o que a busca examina', () => {
     expect(resultado.saida).not.toContain('índice · igual.txt')
     expect(resultado.saida).toContain('token pessoal do Supabase · índice · sumiu.txt:1')
     expect(resultado.saida).toContain(
-      'arquivos: 2 (dos commits: 0 · da árvore: 1 · do índice: 1) · linhas: 2 · formatos: 11 · ' +
+      'arquivos: 2 (dos commits: 0 · da árvore: 1 · do índice: 1) · linhas: 2 · formatos: 12 · ' +
         'achados: 2'
     )
   })
@@ -443,8 +453,8 @@ describe('o que a busca examina', () => {
       ),
     })
     expect(resultado.codigo).toBe(1)
-    // Um achado por modelo: 6 até a Q17 (a), 11 desde ela (ajuste da tarefa 2.4)
-    expect(resultado.saida).toContain('achados: 11')
+    // Um achado por modelo: 6 até a Q17 (a), 11 até o link, 12 desde ele
+    expect(resultado.saida).toContain('achados: 12')
     expect(resultado.saida).not.toMatch(/A{6}/)
     for (const modelo of MODELOS) expect(resultado.saida).not.toContain(modelo.prefixo.trim())
   })
@@ -457,7 +467,7 @@ describe('o que a busca examina', () => {
     expect(resultado.saida).toContain('NADA ACHADO')
     expect(resultado.saida).toContain(
       'commits: 1 · mensagens: 1 · arquivos: 2 (dos commits: 1 · da árvore: 1 · do índice: 0) · ' +
-        'linhas: 3 · formatos: 11 · achados: 0'
+        'linhas: 3 · formatos: 12 · achados: 0'
     )
   })
   caso('nada a enviar: diz que examinou 0 commits e 0 arquivos, com código 0', () => {
@@ -538,6 +548,59 @@ describe('o conteúdo em UTF-16', () => {
   })
 })
 
+/*
+ * O link compartilhável da homologação (limpeza-do-ci-e-processo-2, A-R2), onde a busca
+ * separada do link não chega: os commits ainda não enviados e a pasta das mensagens.
+ */
+describe('o link compartilhável da homologação', () => {
+  caso('no commit, na mensagem dele, na árvore e na pasta das mensagens: achado, mascarado', () => {
+    const link = `https://exemplo.vercel.app/?${chave(LINK, 32)}`
+    const resultado = rodar({
+      commits: [
+        {
+          sha: SHA_1,
+          arquivos: { 'a.md': `um\n${link}\n` },
+          objeto: objetoDoCommit({ mensagem: `docs: ${link}\n` }),
+        },
+      ],
+      arvore: { 'b.md': link },
+      mensagens: ['corpo.md'],
+      disco: { [`${PASTA}/corpo.md`]: `titulo\n\n${link}&x=1\n` },
+    })
+    expect(resultado.codigo).toBe(1)
+    for (const [origem, lugar] of [
+      ['1111111', 'a.md:2'],
+      ['1111111', 'mensagem do commit:5'],
+      ['árvore', 'b.md:1'],
+      ['árvore', `${PASTA}/corpo.md:3`],
+    ]) {
+      expect(resultado.saida).toContain(
+        `${LINK.formato} · ${origem} · ${lugar} · ` +
+          `[MASCARADO · ${LINK.prefixo.length + 32} caracteres · ${lugar}]`
+      )
+    }
+    expect(resultado.saida).toContain('achados: 4')
+    expect(resultado.saida).not.toContain(LINK.prefixo)
+    expect(resultado.saida).not.toMatch(/A{6}/)
+  })
+  caso('um caractere de valor basta, e o valor com hífen e sublinhado sai inteiro', () => {
+    for (const valor of ['a', '-', 'a-B_9']) {
+      expect(procurar(`${LINK.prefixo}${valor}.fim`)).toEqual([
+        { formato: LINK.formato, linha: 1, caracteres: LINK.prefixo.length + valor.length },
+      ])
+    }
+  })
+  caso('o texto que só cita o parâmetro não é acusado', () => {
+    const nome = LINK.prefixo.slice(0, -1)
+    const texto = `o ${nome}, o \`${LINK.prefixo}\`, ${LINK.prefixo}<valor> e ${LINK.prefixo}\n`
+    const resultado = rodar({ arvore: { 'a.md': texto } })
+    expect(resultado.codigo).toBe(0)
+    expect(resultado.saida).toContain('achados: 0')
+  })
+})
+
+const CONTEUDO_SEM_NOME = 'conteúdo de arquivo com o nome omitido'
+
 describe('o nome do arquivo', () => {
   caso('a chave no caminho de um arquivo da árvore: achada como nome do arquivo, mascarada', () => {
     const resultado = rodar({ arvore: { [`config/${chave(MODELOS[5], 36)}.txt`]: 'sem chave\n' } })
@@ -549,7 +612,7 @@ describe('o nome do arquivo', () => {
     expect(resultado.saida).not.toContain('config/')
     expect(resultado.saida).not.toContain(MODELOS[5].prefixo)
     expect(resultado.saida).toContain(
-      'arquivos: 1 (dos commits: 0 · da árvore: 1 · do índice: 0) · linhas: 1 · formatos: 11 · ' +
+      'arquivos: 1 (dos commits: 0 · da árvore: 1 · do índice: 0) · linhas: 1 · formatos: 12 · ' +
         'achados: 1'
     )
   })
@@ -564,17 +627,33 @@ describe('o nome do arquivo', () => {
         '[MASCARADO · 93 caracteres · nome do arquivo:1]'
     )
     expect(resultado.saida).toContain(
-      'JWT do Supabase · 1111111 · nome do arquivo:2 · [MASCARADO · 48 caracteres · nome do arquivo:2]'
+      `JWT do Supabase · 1111111 · ${CONTEUDO_SEM_NOME}:2 · ` +
+        `[MASCARADO · 48 caracteres · ${CONTEUDO_SEM_NOME}:2]`
     )
+    expect(resultado.saida).not.toContain('nome do arquivo:2')
     expect(resultado.saida).not.toContain('docs/')
     expect(resultado.saida).toContain('achados: 2')
+  })
+  caso('chave no nome e no conteúdo, na árvore e no índice: a linha é a do conteúdo', () => {
+    const caminho = `docs/${chave(MODELOS[5], 36)}.md`
+    const resultado = rodar({
+      arvore: { [caminho]: `a\nb\n${chave(MODELOS[0], 40)}\n` },
+      indice: { [caminho]: `${chave(MODELOS[2], 40)}\n` },
+    })
+    expect(resultado.codigo).toBe(1)
+    expect(resultado.saida).toContain(`JWT do Supabase · árvore · ${CONTEUDO_SEM_NOME}:3 · `)
+    expect(resultado.saida).toContain(
+      `token pessoal do Supabase · índice · ${CONTEUDO_SEM_NOME}:1 · `
+    )
+    expect(resultado.saida).toContain('token clássico do GitHub · árvore · nome do arquivo:1 · ')
+    expect(resultado.saida).not.toContain('docs/')
   })
   caso('o nome de um arquivo que só está no índice também é examinado, uma vez', () => {
     const caminho = `${chave(MODELOS[1], 12)}.env`
     const resultado = rodar({ arvore: { [caminho]: null }, indice: { [caminho]: 'x\n' } })
     expect(resultado.codigo).toBe(1)
     expect(resultado.saida).toContain('chave secreta do Supabase · índice · nome do arquivo:1')
-    expect(resultado.saida).toContain('do índice: 1) · linhas: 1 · formatos: 11 · achados: 1')
+    expect(resultado.saida).toContain('do índice: 1) · linhas: 1 · formatos: 12 · achados: 1')
   })
   caso('o nome que só cita o prefixo não acha', () => {
     const resultado = rodar({ arvore: { [`${MODELOS[5].prefixo}curto.txt`]: 'nada\n' } })
@@ -671,7 +750,7 @@ describe('as leituras da saída do Git', () => {
       })
     ).toBe(
       'commits: 0 · mensagens: 0 · arquivos: 0 (dos commits: 0 · da árvore: 0 · do índice: 0) · ' +
-        'linhas: 0 · formatos: 11 · achados: 0'
+        'linhas: 0 · formatos: 12 · achados: 0'
     )
   })
   caso('buscar devolve a medida sem o trecho achado', () => {

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
+import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 
 /*
  * O interruptor "em construcao" (src/proxy.ts), nos dois modos.
@@ -22,11 +23,25 @@ import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
 
 const TITULO_EM_CONSTRUCAO = 'Portal em construção'
 /*
- * As quatro rotas da spec publicacao-do-site (pagina-sobre-e-equipe): a
- * vitrine e as tres paginas que existem fora da raiz. Todas existem com o site
- * publicado, entao la cada uma responde 200, sem redirecionamento.
+ * As rotas da spec publicacao-do-site (limpeza-do-ci-e-processo-2, D8, PP-7): a
+ * vitrine e cada pagina da lista unica, fora a raiz. Pagina que entra na lista
+ * passa a ser verificada sem ninguem editar este arquivo. Todas existem com o
+ * site publicado, entao la cada uma responde 200, sem redirecionamento.
  */
-const QUATRO_ROTAS = ['/vitrine', '/sobre', '/equipe', '/processo-seletivo'] as const
+const PAGINAS_FORA_DA_RAIZ = PAGINAS_PUBLICAS.map(({ endereco }) => endereco).filter(
+  (endereco) => endereco !== '/'
+)
+const ROTAS_DO_INTERRUPTOR: readonly string[] = ['/vitrine', ...PAGINAS_FORA_DA_RAIZ]
+/*
+ * O esperado do contador vem da lista. Lista vazia deixaria so a vitrine, e o
+ * contador bateria com ele mesmo: por isso os dois testes conferem isto antes.
+ */
+function conferirQueAListaChegou() {
+  expect(
+    PAGINAS_FORA_DA_RAIZ.length,
+    'a lista unica de paginas publicas chegou sem nenhuma pagina fora da raiz'
+  ).toBeGreaterThan(0)
+}
 const TAGS_DO_AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 type PrimeiraResposta = { status: number; location: string | undefined }
@@ -97,14 +112,15 @@ function primeiraLinha(erro: unknown): string {
 
 test.describe('site NAO publicado (3001)', () => {
   /* Item 1. */
-  test('as quatro rotas redirecionam (307) para a raiz e chegam a pagina em construcao', async ({
+  test('a vitrine e as paginas da lista redirecionam (307) para a raiz e chegam a pagina em construcao', async ({
     page,
     request,
   }, informacoes) => {
+    conferirQueAListaChegou()
     const falhas: string[] = []
     let verificadas = 0
 
-    for (const rota of QUATRO_ROTAS) {
+    for (const rota of ROTAS_DO_INTERRUPTOR) {
       const resposta = await primeiraResposta(request, ORIGEM_NAO_PUBLICADO, rota)
       const problema = conferir(rota, resposta, ORIGEM_NAO_PUBLICADO, 307, '/')
       if (problema) {
@@ -126,7 +142,7 @@ test.describe('site NAO publicado (3001)', () => {
       `[${informacoes.project.name}] rotas verificadas: ${verificadas} · modo nao publicado`
     )
     expect(falhas, `rotas com defeito no modo nao publicado:\n${falhas.join('\n')}`).toEqual([])
-    expect(verificadas).toBe(QUATRO_ROTAS.length)
+    expect(verificadas).toBe(ROTAS_DO_INTERRUPTOR.length)
   })
 
   /* Item 2: a raiz, com conteudo. */
@@ -268,14 +284,15 @@ test.describe('site NAO publicado (3001)', () => {
 
 test.describe('site publicado (3000)', () => {
   /* Item 5. */
-  test('as quatro rotas respondem 200 sem redirecionamento e nenhuma mostra a pagina em construcao', async ({
+  test('a vitrine e as paginas da lista respondem 200 sem redirecionamento e nenhuma mostra a pagina em construcao', async ({
     page,
     request,
   }, informacoes) => {
+    conferirQueAListaChegou()
     const falhas: string[] = []
     let verificadas = 0
 
-    for (const rota of QUATRO_ROTAS) {
+    for (const rota of ROTAS_DO_INTERRUPTOR) {
       const resposta = await primeiraResposta(request, ORIGEM_PUBLICADO, rota)
       const problema = conferir(rota, resposta, ORIGEM_PUBLICADO, 200, null)
       if (problema) {
@@ -301,7 +318,7 @@ test.describe('site publicado (3000)', () => {
 
     console.log(`[${informacoes.project.name}] rotas verificadas: ${verificadas} · modo publicado`)
     expect(falhas, `rotas com defeito no modo publicado:\n${falhas.join('\n')}`).toEqual([])
-    expect(verificadas).toBe(QUATRO_ROTAS.length)
+    expect(verificadas).toBe(ROTAS_DO_INTERRUPTOR.length)
   })
 
   /* Item 6. */

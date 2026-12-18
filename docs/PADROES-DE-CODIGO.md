@@ -1,7 +1,7 @@
 # Padrões de código — Portal LIACUP
 
 **Versão 2 · 1º de setembro de 2026**
-Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. Todo `plan.md` do SDD segue este arquivo, e o checklist de validação cobra o cumprimento.
+Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. O `design.md` de toda change segue este arquivo, e o checklist de validação cobra o cumprimento.
 
 O princípio por trás de tudo: **um estudante de saúde, daqui a dois anos, sem nos conhecer, precisa conseguir abrir este código e entender.** Quando uma regra abaixo parecer excessiva, é essa a pergunta que a justifica.
 
@@ -245,7 +245,7 @@ depósito.
 
 | # | Requisito permanente | Origem | Como se verifica |
 |---|---|---|---|
-| **RP-01** | A contagem de **dependências diretas** é declarada, e cada nova é justificada por escrito no `plan.md` **antes** de entrar | F00 FR-025 | Contagem de `dependencies` + `devDependencies`, comparada com a tabela do plano |
+| **RP-01** | A contagem de **dependências diretas** é declarada, e cada nova é justificada por escrito na proposta da change **antes** de entrar | F00 FR-025 | Contagem de `dependencies` + `devDependencies`, comparada com a proposta da change |
 | **RP-02** | **Zero** valores de cor, espaçamento, raio, sombra ou tipografia escritos à mão fora de `tokens.css` | Seção 3 · F00 FR-010 | `npm run verificar:tokens` |
 | **RP-03** | **Nenhum token existente é alterado** sem ADR. Token novo tem **origem nomeada** | ADR-0003 · F01 FR-010 | Diferença do `tokens.css` mostra só linhas acrescentadas |
 | **RP-04** | Alvo de toque de **44 px** em todas as larguras | Princípio II · ADR-0004 2.1 | Medição no teste de ponta a ponta, **com o número de elementos medidos** |

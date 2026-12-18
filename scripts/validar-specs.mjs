@@ -16,9 +16,10 @@
  *                               telemetria da dependência `skills`
  *   OPENSPEC_NO_UPDATE_CHECK=1  desliga a checagem de versão no registro
  *
- * O contador (RP-12): a saída do OpenSpec termina em
- * `Totals: N passed, M failed (N items)`. Sem essa linha, ou com 0 itens, a
- * validação NÃO VERIFICOU nada, e o código é 1, e não 0.
+ * A decisão está em ./validar-specs/funcoes.mjs, que o teste usa (change
+ * limpeza-do-ci-e-processo-2, C-R1-11). Código 0 só com a versão instalada igual à do
+ * package.json, a ferramenta em 0 e zero falhas na linha de totais. Sem essa linha, com
+ * 0 itens ou com outra versão, a validação NÃO VERIFICOU nada (RP-12), com código 1.
  *
  * Ver openspec/changes/completar-ci-do-novo-fluxo/design.md, D3.
  */
@@ -27,6 +28,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { conferirVersao, decidirValidacao, versaoPresa } from './validar-specs/funcoes.mjs'
 
 const raiz = fileURLToPath(new URL('..', import.meta.url))
 const PACOTE = '@fission-ai/openspec'
@@ -68,6 +70,10 @@ if (!binario) {
   naoVerificou(`O pacote ${PACOTE} não está instalado. Rode \`npm ci\` antes.`)
 }
 
+const doProjeto = versaoPresa(readFileSync(join(raiz, 'package.json'), 'utf8'), PACOTE)
+const versaoErrada = conferirVersao({ instalada: binario.versao, doProjeto })
+if (versaoErrada) naoVerificou(versaoErrada)
+
 console.log(`OpenSpec ${binario.versao}, do projeto · telemetria e checagem de versão desligadas`)
 
 const { status, stdout, stderr, error } = spawnSync(
@@ -80,12 +86,9 @@ if (error) naoVerificou(`O OpenSpec não rodou: ${error.message}`)
 process.stdout.write(stdout)
 process.stderr.write(stderr)
 
-const totais = /Totals: (\d+) passed, (\d+) failed \((\d+) items?\)/.exec(`${stdout}\n${stderr}`)
-if (!totais) {
-  naoVerificou('A saída não trouxe a linha "Totals": não se sabe quantos itens foram validados.')
+const decisao = decidirValidacao({ status, saida: `${stdout}\n${stderr}` })
+if (decisao.resultado === 'nao-verificado') naoVerificou(decisao.motivo)
+if (decisao.resultado === 'falhou') {
+  console.error(`\nFALHOU — specs e changes do OpenSpec\n\n  ${decisao.motivo}\n`)
 }
-if (Number(totais[3]) === 0) {
-  naoVerificou('O OpenSpec validou 0 itens: nenhuma spec nem change foi lida.')
-}
-
-process.exit(status ?? 1)
+process.exit(decisao.codigo)
