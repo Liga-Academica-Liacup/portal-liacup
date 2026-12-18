@@ -638,3 +638,45 @@ de antes: `git status --porcelain` com 28 linhas, índice vazio, HEAD `10a64d9`,
   `pagina-equipe`, com 595 caracteres (o limite é 500). Saiu dele a frase sobre juntar os cargos e as
   descrições, que o cenário "Uma pessoa em dois cargos" já diz inteira, na spec e na cópia arquivada.
   Nenhum cenário mudou. O `revisor` e o guardião não viram esta troca; vai declarada ao gestor.
+
+## Antes do envio e P23, 18/12/2026
+
+**Antes do commit `66e1308ff4b724101d54d9f68ad41030e5f54598`**, na árvore final: `npm run verificar` 0;
+`openspec validate --all --strict` 0, 15 de 15; `npm test` 0, 2743 de 2743 (rodado antes do último corte no
+texto da spec); conferência do ambiente 0; busca de segredo 0, 0 achados; busca do link da Vercel 1, saída
+vazia. O `npx playwright test` não foi repetido: desde os 747, só mudaram comentários e documentos, e o CI
+do PR o roda inteiro.
+
+**O segredo de proteção da Vercel.** `curl 8.7.1`. Linha do `.env`, contada com `grep -c` antes do uso: nome
+1, aspas duplas 0, aspas simples 0, `#` 0, vazio ou espaço depois do `=` 0, espaço no fim 0, as duas últimas
+depois de tirar o `\r`. `git rev-parse main` igual à `main` remota, `20ac1b4af7b2ddffadc3fc5f6aa57e7edb3ca4b7`.
+As buscas do valor em `66e1308`, em `10a64d9`, na árvore e no índice: código 1 e saída vazia nas quatro. O
+nome da variável no código: código 1, saída vazia.
+
+**PR 35**, base `main`, `headRefOid` igual ao HEAD.
+
+**P23 na prévia de `66e1308ff4b724101d54d9f68ad41030e5f54598`.** HEAD igual ao `ls-remote` da branch. As
+duas formas do `gh api`, código 0:
+
+```
+deployments?sha=66e1308ff4b724101d54d9f68ad41030e5f54598  ->  8676354317 · Preview · vercel[bot] · o mesmo sha
+deployments/8676354317/statuses  ->  success	https://portal-liacup-qyr9d6tzf-liacup1.vercel.app	vercel[bot]	2026-12-18T22:26:44Z
+```
+
+Host aceito pela regra antes de ler o segredo (`qyr9d6tzf`, sem hífen). `curl` com código 0 em `/`,
+`/processo-seletivo` e `/equipe`. Linha de status e cabeçalhos conferidos, iguais nas três fora o
+`X-Matched-Path`, com os nonces mascarados:
+
+```
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…' 'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000
+X-Content-Type-Options: nosniff
+X-Matched-Path: /  ·  /processo-seletivo  ·  /equipe
+X-Robots-Tag: noindex
+```
+
+Vale para esse commit. O seguinte, que só registra esta seção, é medido de novo, e o resultado vai na
+entrega da ponte.
