@@ -680,3 +680,26 @@ X-Robots-Tag: noindex
 
 Vale para esse commit. O seguinte, que só registra esta seção, é medido de novo, e o resultado vai na
 entrega da ponte.
+
+## O CI do PR reprovou o anel da inicial, 18/12/2026
+
+**Execução `50401777694`, sobre `74b305f`: vermelha.** 741 passam, 18 pulados, 6 falham, as seis na faixa da
+inicial, em 390, 430 e 480 px: o anel de foco cruza 7 pixels de letra em volta do link (6 em cores
+forçadas), e 0 no texto do link. Local, no Windows, as mesmas medidas dão 0.
+
+**Causa:** nessas três larguras o link está no meio da linha, depois de "Instagram". O anel avança 4 px para
+cada lado, e o espaço entre as palavras tem cerca de 4 px: o traço encosta no "m". No Windows sobrava uma
+fração de pixel. É defeito da folga, e não do teste, que não mudou.
+
+**O que o `dev-frontend` mediu**, nas 14 combinações de faixa e largura, no Windows:
+
+| Versão | Pixels sobre letra | Efeito no texto em repouso |
+| --- | --- | --- |
+| Anel com 3 px de cada lado | 1 ou 2, no próprio link, em 10 testes | nenhum · descartada |
+| Anel com 4 px e respiro fixo de 2 px no link | 0 | 4 das 14 quebram a linha em outro ponto; a inicial em 390 px passa de 3 para 4 linhas |
+| Anel com 4 px e respiro fixo de 1 px no link | 0 | só a inicial em 390 px muda, de 3 para 4 linhas; de 320 a 1440 px, 8 de 2242 medidas mudam o número de linhas |
+
+Entrou a de 1 px, para o CI medir no Linux. A escolha muda o texto em repouso e os prints do foco, e vai ao
+gestor como Q15. O `revisor`, o `guardiao-visual` e o guardião ainda não viram esta correção.
+
+Com 1 px: `npm run verificar` 0; os testes do anel e do foco, 61 passam, 6 pulados, 0 falham.
