@@ -562,6 +562,34 @@ e saída vazia nos quatro commits de `git rev-list main..HEAD`:
 linha do `.env` foi contada logo **depois** dessas quatro buscas, e não antes, como a §5 pede: nome 1,
 formas erradas 0, 0 e 0.
 
+**P23 na prévia de `2c50c4a9d4414b265b02d54bb2fcbabc41cd9012`** (achado 7), 17/12/2026 22:10, local.
+`HEAD` igual ao `ls-remote` da branch. Forma da linha do `.env` contada antes: nome 1, formas erradas 0
+e 0. `curl 8.7.1`. As duas formas do `gh api`, código 0:
+
+```
+gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=2c50c4a9d4414b265b02d54bb2fcbabc41cd9012' --jq '.[] | [.id, .environment, .creator.login, .sha] | @tsv'
+  8650579304	Preview	vercel[bot]	2c50c4a9d4414b265b02d54bb2fcbabc41cd9012
+gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/8650579304/statuses' --jq '.[] | [.state, .environment_url, .creator.login, .created_at] | @tsv'
+  success	https://portal-liacup-n2thq3fay-liacup1.vercel.app	vercel[bot]	2026-12-18T01:10:32Z
+```
+
+Host aceito pela regra antes de ler o segredo (`n2thq3fay`, sem hífen). `curl` com código 0 nas seis
+rotas (`/`, `/sobre`, `/processo-seletivo`, `/projetos`, `/equipe`, `/contato`). Linhas de status e
+dos cabeçalhos conferidos, iguais nas seis fora o `X-Matched-Path`, com os nonces mascarados:
+
+```
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…' 'unsafe-hashes' 'sha256-zlqnbDt84zf1iSefLU/ImC54isoprH/MRiVZGskwexk='; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000
+X-Content-Type-Options: nosniff
+X-Matched-Path: /<a rota>
+X-Robots-Tag: noindex
+```
+
+Vale só para esse commit. Os posteriores não foram medidos.
+
 **A opção de prender o merge ao sha, pedida na Q10: não verificada.** A barreira recusou
 `gh pr merge --help` ("gh pr merge só na forma gh pr merge --merge [--delete-branch], sem número").
 A recusa não foi contornada.
