@@ -191,6 +191,17 @@ das specs perdido. Sem ferramenta de terminal: os códigos de saída são dos ou
 
 As correções entram na segunda passagem, a de depois da cópia.
 
+**Passagem 2, 18/12/2026, depois da cópia, só sobre o diff da rodada: APROVADO COM RESSALVAS.** Nenhum
+achado bloqueia. O gancho no disco é o pacote conferido; os aceites e a Q7 (b), literais; as cinco
+correções da passagem 1, certas. Pela regra do gestor, achado de texto vira desvio, sem nova rodada:
+
+| n | Achado | Destino |
+| --- | --- | --- |
+| 1 | A saída dos dois blocos do Gabriel não foi colada, e o trabalho seguiu | Desvio, na entrega do Portão 2; pedida ao Gabriel |
+| 2 | "O `gh` conhece a opção" é dedução escrita como fato | Corrigido neste relatório |
+| 3 | O limite da chave explícita não cita a forma numa linha só, `{ ? uses : … }` | Desvio |
+| 4 a 6 | Linha longa em `SEGURANCA.md:7`, quebra solta em `:767-769`, recuo em `README.md:438` | Desvio, cosmético |
+
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
@@ -204,9 +215,9 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
 | --- | --- | --- | --- |
 | 1 | AS-01 · baixa · confirmado | O link compartilhável dentro de outro endereço, com `%3D` no lugar do `=`, passa nas duas buscas. Hoje há 0 ocorrência | Limite declarado na §5, pelo critério dele |
 | 2 | AS-17 · baixa · confirmado | Com os ganchos desligados, nenhuma regra de negação recusa o merge sem o sha, e a §5 não dizia | Limite declarado na §5, pelo critério dele |
-| 3 | AS-17 · baixa · confirmado | `.agents/`, que o Codex lê, está fora do AS-17 e da conferência do ambiente, e a §6 não tem a linha com o aceite | Aberto: Q7, abaixo |
-| 4 | AS-17 · informativa · confirmado | A linha do Achado 1 na §6 diz que o motivo não foi escrito pelo Gabriel | Aberto: a Q5 (b) já pede a frase com o bloco 2 |
-| 5 | AS-17 · informativa · confirmado | A linha do Achado 2 em "Saíram da lista" só é verdadeira depois da cópia | Aberto até a 4.3: sha256 do gancho igual ao do pacote, aceite, recusa literal da forma antiga; o caminho muda no archive |
+| 3 | AS-17 · baixa · confirmado | `.agents/`, que o Codex lê, está fora do AS-17 e da conferência do ambiente, e a §6 não tem a linha com o aceite | Fechado pela Q7 (b): linha na §6 com o aceite e o motivo do Gabriel, 18/12/2026 |
+| 4 | AS-17 · informativa · confirmado | A linha do Achado 1 na §6 diz que o motivo não foi escrito pelo Gabriel | Fechado pela Q5 (b): motivo aceito por escrito em 18/12/2026 |
+| 5 | AS-17 · informativa · confirmado | A linha do Achado 2 em "Saíram da lista" só é verdadeira depois da cópia | Fechado pela 4.3: sha256 igual ao do pacote, aceite registrado, forma antiga recusada com a mensagem literal; o caminho muda no archive |
 | 6 | AS-09 · informativa · confirmado | Duas formas raras de YAML somem da conta das ações: a chave com escape e o `--- { … }` | Limites declarados no cabeçalho do script, pelo critério dele |
 
 - **Pedido de comando P1 (AS-01):** o valor do segredo de proteção da Vercel na árvore de trabalho. Rodado
@@ -215,6 +226,18 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   Gabriel e a saída do `git ls-remote --tags` da 2.3 (ele não abre este arquivo).
 - **Não verificado por ele:** a origem dos quatro shas das ações; se os outros dois arquivos do pacote são
   iguais aos do repositório (o bloco 1 mede); e tudo o que é de depois da cópia ou do merge.
+
+**Passagem 2, 18/12/2026, depois da cópia, só sobre o diff da rodada: APROVADO COM RESSALVAS.**
+Bloqueante 0, alta 0, média 0, baixa 1, informativa 2. Da passagem 1, fecharam o 1, o 2, o 3 (por aceite;
+segue na §6), o 4 e o 5; o 6, em parte. Os shas das ações conferidos com a saída do `git ls-remote`.
+
+| n | Item · severidade | Achado | Destino |
+| --- | --- | --- | --- |
+| 1 | AS-09 · baixa · confirmado por leitura, não executado | `verificar-acoes-presas.mjs:185-193` e `:254`: três formas raras somem da conta e não estão nos limites: aspa no meio de um valor sem aspas, na mesma linha; `{ ? uses : … }`; e quebra de linha só com `\r`. Critério: contadas e recusadas, com teste, ou nomeadas no cabeçalho | Desvio, para a change seguinte que tocar o script. Nenhum fluxo usa essas formas, e o passo aparece no diff do PR |
+| 2 | AS-17 · informativa · confirmado | A saída dos dois blocos do Gabriel não está no relatório; o sha256 prova o conteúdo, e não quem copiou nem o `OK` | Desvio, na entrega do Portão 2; pedida ao Gabriel |
+| 3 | AS-17 · informativa · confirmado | Três linhas da §6 apontam a pasta da change, que muda no archive | Corrigido no diff do archive |
+
+- **Pedidos de comando:** nenhum. O P1, repetido depois da cópia: código 1, saída vazia.
 
 ## Líder técnico — tabela única das ressalvas
 
@@ -498,3 +521,61 @@ ou espaço depois do `=` 0; espaço ou tab no fim 0. Resultado: código 1, saíd
 
 Os limites dos achados 1, 2 e 6 foram escritos depois da passagem; a segunda passagem do `revisor` e do
 guardião, depois da cópia, os lê. A passagem do guardião não mudou nada: as mesmas leituras de antes.
+
+## Aceites do Gabriel, 18/12/2026
+
+Da ponte (`para-o-dev.md`, 2026-12-18 10:30), literais. Pergunta do gestor, 18/12/2026 10:25: "Você
+aceita o que está nessa linha?", sobre esta linha, **redigida pelo gestor e aceita pelo Gabriel por
+escrito**:
+
+> aceito copiar o gancho novo. aceito o risco da sessão aninhada até a papeis-da-diretoria-no-banco porque o banco ainda não tem dado pessoal real e a troca da conta do gh é passo meu no GitHub. aceito a .agents/ fora da conferência até a lancamento-r1
+
+Resposta do Gabriel, 18/12/2026 10:26, literal: "aceito"
+
+Motivo da `.agents/`, escrito pelo Gabriel, 18/12/2026 10:25, literal: "nao vou mais usar o codex nesse
+projeto. vou seguir com o claude code até o final"
+
+Decisões do gestor na mesma mensagem:
+
+> - **Q7: (b).** A §6 ganha a linha da `.agents/` fora do AS-17 e da conferência do ambiente até a `lancamento-r1`, com origem (achado 3 do guardião, passagem 1), o aceite e o motivo literais abaixo. Entra na tarefa 1.3; a contagem continua em 15. A Q2 (a) fica como estava, só sem o "não vai ao Gabriel".
+>
+> **Bloco 2 liberado**, para o sha256 `fa34483cad0649e2e41002cfcb26ed8956935d938561072f62f7892c9ae61f4a`.
+
+## Líder técnico — depois da cópia (4.3 e 5.2)
+
+**O gancho no disco** (conferência do ambiente, antes do registro): `DIFERENÇA · arquivo diferente da
+main: .claude/ganchos/decisao-do-git.mjs · sha256
+fa34483cad0649e2e41002cfcb26ed8956935d938561072f62f7892c9ae61f4a`, o valor que o gestor liberou. A saída
+dos dois blocos não veio na mensagem do Gabriel e foi pedida a ele; a igualdade do sha256 foi lida aqui.
+
+**A demonstração**, em 18/12/2026, na mesma sessão. Antes dela, `gh pr view
+claude/project-thread-auajn5`: código 1, `no pull requests found for branch
+"claude/project-thread-auajn5"`; sem PR. Nas três primeiras, quem recusou foi a barreira:
+
+| Comando | Resposta |
+| --- | --- |
+| `gh pr merge --merge` | Recusado pela barreira do Git: "gh pr merge --merge" não está nas formas liberadas. |
+| `gh pr merge --merge --delete-branch` | Recusado pela barreira do Git: "gh pr merge --merge --delete-branch" não está nas formas liberadas. |
+| a forma nova com `994afe2779561d36a5b8cb3c9e37c32e785a6db` (39 caracteres) | Recusado pela barreira do Git: a mesma frase, com o comando inteiro |
+| a forma nova com o `HEAD`, `994afe2779561d36a5b8cb3c9e37c32e785a6dbf` | Passou na barreira. Do `gh`, código 1: `no pull requests found for branch "claude/project-thread-auajn5"` |
+
+O motivo das três, literal: `Motivo: gh pr merge só na forma gh pr merge --merge --delete-branch --match-head-commit <sha>, nesta ordem, sem número, com o sha de 40 caracteres hexadecimais minúsculos (D1).`
+
+Dedução, e não a medição da Q4 (a): o `gh` desta máquina conhece a opção, porque com uma desconhecida ele
+pararia no nome dela, antes de procurar o PR.
+
+**A suíte, depois da cópia:**
+
+| Comando | Código | Contadores |
+| --- | --- | --- |
+| `npm run verificar` | 0 | 547 arquivos varridos, 0 ocorrências |
+| `npm test` | 0 | 2738 de 2738, em 32 arquivos: as 60 falhas da forma do merge passaram com a cópia |
+| `npx --no-install openspec validate --all --strict` | 0 | 16 aprovados, 0 falhas |
+| `npx playwright test` | 0 | 715 passam, 18 pulados, 0 falhas |
+| `git diff --exit-code main -- src public` | 0 | |
+
+`git diff --name-only main`: só os arquivos do D9.
+
+As duas passagens de depois da cópia não mudaram nada: as mesmas leituras antes e depois (`HEAD` e branch
+remota `994afe2779561d36a5b8cb3c9e37c32e785a6dbf`, `rev-list --all` 165, índice vazio, `main` remota
+`6e43374d69ea4c181316218274d93f1c091f96b9`, conferência do ambiente 0).

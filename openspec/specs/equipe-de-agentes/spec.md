@@ -794,11 +794,11 @@ barreira.
 
 ### Requirement: A ferramenta da hospedagem só lê, abre a alteração proposta e incorpora sem dispensa
 
-A ferramenta de linha de comando da hospedagem SHALL rodar só nas formas de uma lista fechada: ler
-alteração proposta, verificações, execuções do CI e os logs delas, o estado da autenticação sem o
-token, e consultar a API só por leitura; e, só pelo líder técnico, abrir a alteração proposta da
-branch atual e incorporá-la com commit de merge, sem dispensa de administrador. O resto SHALL ser
-recusado.
+A ferramenta da hospedagem SHALL rodar só nas formas de uma lista fechada: ler alteração
+proposta, verificações, execuções do CI e os logs delas, o estado da autenticação sem o token, e
+consultar a API só por leitura; e, só pelo líder técnico, abrir a alteração proposta da branch atual
+e incorporá-la com commit de merge, presa a um commit e sem dispensa de administrador. O resto SHALL
+ser recusado.
 
 #### Scenario: Uma consulta à API que escreve
 
@@ -811,6 +811,13 @@ recusado.
 - **WHEN** o líder técnico manda incorporar com dispensa de administrador, de forma automática, por
   compressão ou por reaplicação dos commits
 - **THEN** a barreira recusa
+
+#### Scenario: A incorporação sem o commit aprovado no comando
+
+- **WHEN** o líder técnico manda incorporar sem dizer o commit, ou com um identificador que não tem
+  exatamente 40 caracteres hexadecimais minúsculos
+- **THEN** a barreira recusa, e a resposta mostra a forma aceita
+- **AND** a mesma incorporação com o identificador completo, na forma aceita, passa pela barreira
 
 #### Scenario: O token aparece
 
@@ -1061,17 +1068,30 @@ subagente. Diferença que a change não explica SHALL parar o ciclo.
 
 ### Requirement: A incorporação é presa ao commit aprovado e à versão principal
 
-Antes de incorporar, o líder técnico SHALL ler o commit de topo e a base da alteração proposta, e
-SHALL incorporar só com o commit de topo igual, letra por letra, ao aprovado pelo gestor no Portão 2,
-e com a base igual à versão principal. Essa leitura não impede que um commit chegue à branch entre
-ela e a incorporação; por isso, depois de incorporar, o líder técnico SHALL ler de novo a alteração
-proposta e comparar com o commit aprovado.
+Antes de incorporar, o líder técnico SHALL ler o commit de topo e a base da alteração proposta. Ele
+SHALL incorporar só com a base igual à versão principal e com o commit aprovado no Portão 2 escrito
+no próprio comando, para a hospedagem recusar se o topo for outro. Depois de incorporar, SHALL ler de
+novo a alteração proposta e comparar com o commit aprovado.
 
 #### Scenario: O commit de topo mudou depois do Portão 2
 
 - **WHEN** o commit de topo lido difere do aprovado no Portão 2
 - **THEN** o líder técnico não incorpora
 - **AND** a entrega mostra os dois identificadores e pede de novo o Portão 2
+
+#### Scenario: Um commit chega entre a leitura e a incorporação
+
+- **WHEN** o commit de topo da alteração proposta, na hora da incorporação, difere do que está escrito
+  no comando
+- **THEN** a hospedagem recusa a incorporação, e a versão principal fica igual à de antes
+- **AND** o líder técnico para e leva a recusa ao gestor
+
+#### Scenario: A ferramenta instalada não sabe prender ao commit
+
+- **WHEN** a ferramenta da hospedagem instalada não reconhece a opção que prende a incorporação ao
+  commit
+- **THEN** nada é incorporado, e o líder técnico para e leva ao gestor
+- **AND** a forma sem o commit continua recusada
 
 #### Scenario: A base não é a versão principal
 

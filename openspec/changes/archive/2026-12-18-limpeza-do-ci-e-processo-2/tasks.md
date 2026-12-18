@@ -75,7 +75,7 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
       configuração temporária do D2. **RP-12:** a mesma tabela contra o módulo do repositório, o antigo,
       falha nos casos da forma, com a contagem; contra o do pacote, código 0. Verificar: as duas
       execuções, o contador por grupo e a configuração literal no relatório; a configuração apagada.
-- [ ] 4.3 **Líder técnico, depois da cópia e antes de existir PR:** o sha256 no
+- [x] 4.3 **Líder técnico, depois da cópia e antes de existir PR:** o sha256 no
       `ambiente-decidido.txt`, com o aceite do Gabriel literal no relatório, e a demonstração (D2).
       Verificar: o sha256 da saída do Gabriel igual ao do registro; a conferência do ambiente com código
       0; `gh pr merge --merge` e `gh pr merge --merge --delete-branch` recusadas **pela barreira**, com
@@ -88,11 +88,11 @@ líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a confer�
       (forma da lista fechada), e a linha do WebKit na §7 com o host, a execução e a data. Verificar: a
       linha do log, literal, no relatório; se o log não trouxer o endereço, a §7 continua dizendo "não
       conferida", e o relatório diz "não visto".
-- [ ] 5.2 **Líder técnico:** a suíte, depois da cópia. Verificar: `npm run verificar`, `npm test`, `npx
+- [x] 5.2 **Líder técnico:** a suíte, depois da cópia. Verificar: `npm run verificar`, `npm test`, `npx
       playwright test` e `npx --no-install openspec validate --all --strict` com código 0, com os
       contadores; `git diff --exit-code main -- src public` com código 0; `git diff --name-only main` só
       com os arquivos do D9.
-- [ ] 5.3 **`revisor` e `guardiao-appsec`**, checklist inteiro (passo 1 da conferência proporcional),
+- [x] 5.3 **`revisor` e `guardiao-appsec`**, checklist inteiro (passo 1 da conferência proporcional),
       nessa ordem: antes da cópia, sobre o diff e o pacote; depois dela, só sobre o diff da rodada. O
       guardião confere a saída do Achado 2 e o A1. Verificar: o veredito de cada um no relatório;
       nenhum BLOQUEADO aberto; as leituras iguais antes e depois de cada passagem.
