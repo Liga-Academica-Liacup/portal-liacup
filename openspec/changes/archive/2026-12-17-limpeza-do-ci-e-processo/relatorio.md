@@ -611,6 +611,67 @@ gestor. Literal:
   **`limpeza-do-ci-e-processo-2`**. Saída prevista: a forma do merge presa ao sha, no pacote de
   `.claude/` dela, com a opção do `gh` medida antes.
 
+## Passagem final, só sobre `git diff 65bd541..HEAD` (Q9 (a)), em `add5c27`
+
+17/12/2026, cada um numa invocação nova. Nenhum BLOQUEADO. Pela Q9, achado de texto que não bloqueia
+fica como desvio, sem correção.
+
+**`revisor`: aprovado com ressalva, nada bloqueia.** Conferiu os 8 arquivos do diff; os 7 itens da
+rodada feitos; o aceite igual ao da ponte. Achados:
+
+- A. `docs/SEGURANCA.md:978-979`: as duas linhas novas da §6 também apontam para a pasta da change →
+  **resolvido no archive**, as três linhas no mesmo diff.
+- B. Faltava a busca do segredo em `2c50c4a`, `374cc73` e `add5c27` → **feita**, abaixo.
+- C. A forma da linha do `.env` antes do P23 traz duas contagens de erro, e não três → desvio: faltou a
+  de aspas em qualquer lugar. Contada depois: 0.
+- D. A Q9 é de 22:15, e o P23 que ela pediu é de 22:10 → desvio: 22:15 é a hora escrita no cabeçalho
+  da ponte; a cópia dela no `historico/` foi gravada às 22:04, pelo relógio da máquina.
+- E. `design.md`, D6: ainda diz "aprovação só vem da ponte", sem separar a do Gabriel → desvio; valem
+  a spec e a regra 9 do `CLAUDE.md`.
+
+**`guardiao-appsec`: APROVADO COM RESSALVAS** · bloqueante 0 · alta 0 · média 0 · baixa 2 ·
+informativa 3. As linhas da §6 não aumentam o que foi aceito, e nada afrouxa regra. Sem pedido de
+comando. Achados:
+
+- A1 · AS-17 · baixa · confirmado · `docs/SEGURANCA.md:978`: a change que resolve está "A definir na
+  R2", e o motivo do aceite não aparece · cenário: a R2 começa sem nenhuma change com a troca da conta
+  do `gh`, e o banco recebe dado real com a conta administradora ao alcance de uma sessão aninhada ·
+  critério: a linha nomeia uma change do PLANO que cite a troca, e o registro traz o motivo.
+- A2 · AS-17 · baixa · confirmado · `docs/SEGURANCA.md:979`, contra `proposal.md:195-204` e o PLANO
+  (l. 122): o escopo escrito da `limpeza-do-ci-e-processo-2` não cita o merge preso ao sha e diz
+  "Pacote de `.claude/`: nenhum" · cenário: a `-2` fecha sem a forma nova, e a janela continua ·
+  critério: antes do Portão 1 da `-2`, o escopo dela cita o achado, a medição da opção e o pacote; e
+  ela não fecha com a linha aberta sem nova decisão do Gabriel.
+- A3 · AS-17 · informativa · confirmado · `docs/SEGURANCA.md:979`: a linha não diz que a leitura só
+  mostra o commit depois de a produção mudar (a §5 diz) · critério: o mesmo sentido da §5 na linha.
+- A4 · AS-17 · informativa · confirmado · `docs/EQUIPE-DE-AGENTES.md:68`: o diagrama do ciclo ainda não
+  traz o `headRefOid`, a base e a releitura · critério: os dois diagramas com os mesmos passos.
+- A5 · AS-17 · informativa · confirmado: o mesmo do A do `revisor` → **resolvido no archive**.
+
+A1 a A4 ficam como desvio e vão ao gestor na entrega do Portão 2.
+
+**Busca do segredo nos três commits que faltavam.** Antes dela: forma da linha do `.env`, nome 1 e
+formas erradas 0, 0 e 0; `git rev-parse main` e `git ls-remote origin refs/heads/main`,
+`8450b528c9e853371749e3ff520b7472d4875b96` nos dois. Segunda forma da §5, código 1 e saída vazia em
+`2c50c4a9d4414b265b02d54bb2fcbabc41cd9012`, `374cc73b9e22d0011e2e6fe2fdc491fa895eafba` e
+`add5c2770a102c9106f9e08a765c9479d6a4f298`.
+
+**Escopo:** antes e depois das duas passagens, iguais: `git status` vazio, índice vazio, `HEAD` e
+branch remota `add5c2770a102c9106f9e08a765c9479d6a4f298`, `main` remota
+`8450b528c9e853371749e3ff520b7472d4875b96`, `rev-list --all` 161, o conjunto `21128245` igual, sem PR;
+a conferência do ambiente com código 0.
+
+## Líder técnico — tarefa 5.1, a suíte em `add5c27`
+
+| Comando | Código | Contadores |
+| --- | --- | --- |
+| `npm run verificar` | 0 | todas as etapas |
+| `npm test` | 0 | 30 arquivos, 2583 testes |
+| `npx playwright test --trace off` | 0 | 706 passaram, 18 pulados |
+| `npx --no-install openspec validate --all --strict` | 0 | 16 aprovados, 0 falhas |
+| `git diff --exit-code main -- src public` | 0 | saída vazia |
+| `git diff --name-only main` | 0 | 14 arquivos: os do D8, os desta pasta e o `docs/EQUIPE-DE-AGENTES.md` |
+
 ## Líder técnico — lado do GitHub (Q6 (b))
 
 Primeira leitura desta change, 17/12/2026, depois do push da proposta e antes de qualquer

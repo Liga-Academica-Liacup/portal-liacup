@@ -74,12 +74,12 @@ ajuste, Q6 (b), Q7 (a) e Q8 (a); a Q5 (c) mudou a tarefa 1.3.
 
 ## 5. Suíte e revisão
 
-- [ ] 5.1 **Líder técnico:** a suíte e nenhuma tela mudada. Verificar: `npm run verificar`, `npm
+- [x] 5.1 **Líder técnico:** a suíte e nenhuma tela mudada. Verificar: `npm run verificar`, `npm
       test` e `npx playwright test` com código 0; `npx --no-install openspec validate --all --strict`
       com código 0; `git diff --exit-code main -- src public` com código 0; `git diff --name-only
       main` só com os arquivos do D8, desta pasta e o `docs/EQUIPE-DE-AGENTES.md` (achado 7 do
       `revisor`, rodada 1, declarado na entrega).
-- [ ] 5.2 `revisor` sobre o diff e `guardiao-appsec` pelo **checklist inteiro**, passo 1 da
+- [x] 5.2 `revisor` sobre o diff e `guardiao-appsec` pelo **checklist inteiro**, passo 1 da
       conferência proporcional (`CLAUDE.md`, `SEGURANCA.md`, `PADROES`, `ADR-*`, `PLANO`, o
       `ambiente-decidido.txt` e a spec delta de `equipe-de-agentes` no gatilho); o guardião confere a
       saída do LB-07 pela evidência da 1.1. Verificar: o veredito de cada um no relatório; nenhum
