@@ -21,7 +21,7 @@
  */
 import estilos from './Icone.module.css'
 
-type NomeDoIcone = 'instagram' | 'email'
+type NomeDoIcone = 'instagram' | 'email' | 'seta'
 
 type PropsDoIcone = {
   /** Qual desenho mostrar. Nome fora da uniao nao compila. */
@@ -42,6 +42,9 @@ const DESENHOS: Record<NomeDoIcone, React.ReactNode> = {
       <path d="m4 7 8 6 8-6" stroke="currentColor" />
     </>
   ),
+  /* A seta para a frente do botão da 404 (Emenda 1 da preparar-lancamento,
+     decisão do Gabriel, 16/12/2026). */
+  seta: <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" />,
 }
 
 export function Icone({ nome }: PropsDoIcone) {

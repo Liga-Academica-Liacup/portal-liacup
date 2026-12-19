@@ -274,3 +274,82 @@ aprovado, e nenhum desses lugares SHALL precisar de alteração para uma página
   publicado
 - **THEN** cada um leva a um endereço da lista, que responde 200
 - **AND** a saída imprime quantos links conferiu
+
+### Requirement: Endereço sem página mostra a página de não encontrada com a moldura do site
+
+Com o site publicado, todo endereço sem página SHALL responder 404 com o cabeçalho e o rodapé das
+páginas públicas, um título principal, um link para a página inicial e o título da aba no formato
+das páginas do site, dizendo ao buscador que não a indexe. Com o site não publicado, o interruptor
+continua mandando esse endereço para a raiz.
+
+Emenda 1 (Gabriel, 16/12/2026): publicada, ela também mostra o "404", um parágrafo e uma arte
+decorativa.
+
+#### Scenario: Endereço inexistente com o site publicado
+
+- **WHEN** alguém abre `/endereco-que-nao-existe` com o site publicado
+- **THEN** recebe status 404, sem redirecionamento
+- **AND** vê o cabeçalho e o rodapé das páginas públicas, um único título de nível 1 "Página não
+  encontrada" e o link "Voltar para a página inicial", que leva a `/`
+- **AND** o título da aba é "Página não encontrada · LIACUP", e a página diz ao buscador que não a
+  indexe
+
+#### Scenario: O endereço próprio da página em construção, com o site publicado
+
+- **WHEN** alguém abre `/em-construcao` com o site publicado
+- **THEN** recebe a mesma página de não encontrada, com status 404
+
+#### Scenario: Nenhum destino marcado como atual
+
+- **WHEN** alguém abre a página de não encontrada
+- **THEN** nenhum link do cabeçalho, do menu ou do rodapé é anunciado como página atual
+
+#### Scenario: Endereço inexistente com o site não publicado
+
+- **WHEN** alguém pede `/endereco-que-nao-existe` com o site não publicado, sem seguir
+  redirecionamento
+- **THEN** recebe 307 para `/`, como antes desta change
+
+#### Scenario: A página de não encontrada nas sete larguras
+
+- **WHEN** os testes de ponta a ponta abrem a página de não encontrada com o site publicado, em 360,
+  390, 430, 480, 768, 1024 e 1280 px
+- **THEN** ela tem zero violações de acessibilidade, nenhuma rolagem horizontal e nenhum pedido a
+  domínio externo, e o link para a inicial mede pelo menos 44 × 44 px
+- **AND** a saída imprime em quantas larguras mediu
+
+#### Scenario: O link para a inicial some
+
+- **WHEN** a página de não encontrada perde o link para a inicial
+- **THEN** o teste fica vermelho, nomeando a largura e o link que faltou
+
+#### Scenario: O parágrafo e o "404" da página de não encontrada (Emenda 1)
+
+- **WHEN** alguém abre `/endereco-que-nao-existe` com o site publicado
+- **THEN** vê o "404" escrito na página, fora do título da aba
+- **AND** vê o parágrafo "Não encontramos o que você procurava. O link pode estar errado ou
+  desatualizado, ou a página foi removida.", literal
+- **AND** "Página não encontrada" continua sendo o único título de nível 1
+
+#### Scenario: A arte da página de não encontrada fica fora do leitor de tela (Emenda 1)
+
+- **WHEN** o leitor de tela percorre a página de não encontrada com o site publicado
+- **THEN** a arte decorativa, que mostra a logo da liga, não é anunciada e não tem texto
+- **AND** o que se anuncia no conteúdo principal é só o título, o "404", o parágrafo e o link para a
+  inicial
+
+#### Scenario: Sem a arte até 1024 px (Emenda 2, Gabriel, 17/12/2026)
+
+- **WHEN** os testes de ponta a ponta abrem a página de não encontrada com o site publicado em 360,
+  390, 430, 480, 768 e 1024 px
+- **THEN** a arte decorativa não aparece
+- **AND** só o título, o "404", o parágrafo e o link para a inicial aparecem, numa coluna só, sem
+  rolagem horizontal
+- **AND** a saída imprime em quantas larguras mediu
+
+#### Scenario: Texto e arte lado a lado acima de 1024 px (Emenda 1)
+
+- **WHEN** os testes de ponta a ponta abrem a página de não encontrada com o site publicado em
+  1280 px
+- **THEN** o texto fica na coluna da esquerda e a arte na da direita, lado a lado, sem rolagem
+  horizontal

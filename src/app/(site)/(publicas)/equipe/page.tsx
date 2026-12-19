@@ -14,7 +14,7 @@ import estilos from './page.module.css'
  * publicado: nas prévias da Vercel e, depois da lancamento-r1, em produção.
  *
  * A rota só compõe, na ordem do protótipo: a faixa do topo, a diretoria, com
- * quem ocupa cada cargo, e, na faixa de superfície, os docentes orientadores.
+ * um cartão por pessoa, e, na faixa de superfície, os docentes orientadores.
  * Sem bloco de ligantes e sem bloco de fundadores (decisão do Gabriel,
  * 07/12/2026, respostas-da-liga). O texto mora em
  * src/features/equipe/conteudo.ts, e nenhum componente o guarda.

@@ -59,7 +59,11 @@ npm test
 npm run test:e2e
 ```
 
-Na primeira vez, o teste de ponta a ponta pede que voce instale o navegador. Ele diz o comando.
+Na primeira vez, o teste de ponta a ponta pede que voce instale os navegadores. Ele diz o comando:
+`npx playwright install chromium webkit`. O Chromium roda as sete larguras; o WebKit, que é o motor
+de todo navegador do iPhone, roda as páginas em 390 e 1280 px (`homologacao-r1`). A mesma
+conferência roda antes de `npm run prints:site` e `npm run prints:prototipo`, que só usam o
+Chromium: eles também pedem o WebKit (cerca de 60 MiB, baixado uma vez).
 
 O teste de ponta a ponta compila o site uma vez e sobe dois servidores, um em cada modo do
 interruptor `SITE_PUBLICADO`: a porta 3000 publicada e a 3001 não publicada. Antes de rodar, as
@@ -83,7 +87,7 @@ e pode passar testando uma versão antiga do código.
 | `npm run verificar:specs`  | Valida specs e changes com o OpenSpec do projeto, sem telemetria                   |
 | `npm test`                 | Testes de unidade                                                                  |
 | `npm run test:watch`       | Testes de unidade, reexecutando ao salvar                                          |
-| `npm run test:e2e`         | Testes de ponta a ponta, nas 7 larguras                                            |
+| `npm run test:e2e`         | Ponta a ponta: 7 larguras no Chromium, WebKit em 390 e 1280, janelas de 320 e 640  |
 | `npm run test:desempenho`  | Lighthouse contra a versao compilada                                               |
 | `npm run prints:site`      | Prints das paginas da lista unica em 390 e 1280 px, depois do `build`              |
 
@@ -168,7 +172,7 @@ quase sempre uma imagem grande demais. Corrija a causa.
 
 ## Como publicar
 
-Nao ha passo manual. O que entra na `main` vai para o ar sozinho, e toda alteracao proposta ganha
+Nao ha passo manual para a producao. O que entra na `main` vai para o ar sozinho, e toda alteracao proposta ganha
 um endereco de pre-visualizacao proprio. Ate o lancamento da R1, o que vai para o ar fica atras do
 interruptor `SITE_PUBLICADO`: o publico ve so a pagina em construcao (ver "Variaveis de ambiente").
 
@@ -195,6 +199,73 @@ change; o ADR-0005 é anterior ao guardião e não se edita.
 > A F00 foi desenvolvida direto na `main`, como excecao de arranque: nao havia CI nem protecao a
 > respeitar ainda, e o primeiro CI precisa rodar uma vez para que as verificacoes passem a existir.
 
+### A homologação: o site que a liga revisa antes do lançamento
+
+Desde a change `autonomia-dos-agentes` (16/12/2026, acordo de autonomia do Gabriel), quem atualiza
+a homologação é o líder técnico, e só quando o gestor pede na ponte; o link compartilhável continua
+com o responsável do projeto, no painel da Vercel. A liga revisa o site
+publicado pelo **link compartilhável** da Vercel sobre a prévia da branch `release/1.0.0`, o ambiente
+de homologação. A prévia responde `noindex`, e a produção continua mostrando a página em construção.
+
+**Por que um link compartilhável, e não um domínio próprio:** no plano Hobby da Vercel, a Standard
+Protection pede login em tudo, menos no domínio de produção; um domínio de homologação também
+pediria login, e a liga não tem conta na Vercel. Fonte: documentação da Vercel, _Deployment
+Protection_ (https://vercel.com/docs/security/deployment-protection), conferida pelo gestor em
+10/12/2026: a Standard Protection protege todos os domínios, exceto os de produção.
+
+**Para atualizar a homologação** com o que está na `main`, a pedido do gestor, o líder técnico roda,
+cada comando sozinho, que é como a barreira do Git os libera (o `merge` e o `push` da
+`release/1.0.0` só passam com ela como branch atual):
+
+```bash
+git switch main
+git pull --ff-only
+git switch release/1.0.0
+git pull --ff-only
+git merge --no-ff --no-edit main
+git push origin release/1.0.0
+git switch main
+```
+
+O `pull` da `main` vem primeiro porque o merge do PR acontece no GitHub, e a `main` local fica
+atrás: sem ele, a homologação receberia a versão antiga. Logo depois, a entrega na ponte traz a
+comparação abaixo com saída vazia.
+
+**A primeira atualização depois do merge da `autonomia-dos-agentes` é do Gabriel** (Q15 do gestor,
+16/12/2026), com estes mesmos comandos, no terminal dele: até ela, a `release/1.0.0` tem a barreira
+velha, que recusaria ao líder técnico o `merge`, o `push` e a volta à `main` (`docs/SEGURANCA.md`
+§5, "Limite da branch sem a barreira nova").
+
+A Vercel gera a prévia nova sozinha. Que o link compartilhável continua o mesmo depois da
+atualização não foi conferido nesta change: na primeira atualização, abra o link numa janela
+anônima e confira que ele mostra a versão nova sem pedir login.
+
+Ninguém faz commit direto na `release/1.0.0`: ela só recebe a `main`. A branch não tem regra de
+proteção no GitHub (Gabriel, 11/12/2026), então nada impede o push direto: a conferência abaixo é
+obrigatória. **Antes de mandar o link à
+liga**, depois de cada atualização e antes de cada rodada de revisão da liga, confira que a
+homologação tem só o que está na `main`:
+
+```bash
+git fetch origin
+git diff --stat origin/main origin/release/1.0.0
+```
+
+Saída vazia: a homologação é igual à `main`. Qualquer linha quer dizer que a `release/1.0.0` mudou
+sem passar pela `main`: não mande o link e avise o líder técnico.
+
+**Para gerar o link:** no painel da Vercel, abra a implantação da `release/1.0.0` e use a opção de
+compartilhar (_Share_; o nome pode mudar com a interface da Vercel) para copiar o link. **Limite:** um link compartilhável por conta (conferido na tabela de preços da
+Deployment Protection da Vercel em 10/12/2026). Criar outro revoga o anterior: isso veio do briefing
+da `homologacao-r1` e não foi conferido em documentação da Vercel. Se for assim, quem já recebeu o
+link antigo precisa do novo.
+
+**O link é como uma senha:** quem o tem vê o site antes do lançamento, sem login. Mande-o à liga
+por mensagem direta, e nunca o escreva num arquivo do repositório, num commit, num PR ou no
+relatório de uma change. Se ele vazar, desligue-o no mesmo painel em que o gerou e abra o endereço
+antigo numa janela anônima: ele precisa pedir login. Como desligar não foi conferido nesta change;
+se o endereço antigo continuar abrindo, avise o líder técnico.
+
 ### Configuracao inicial — feita uma vez, pelo responsavel do projeto
 
 Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem**:
@@ -217,12 +288,15 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 > vez, porque antes disso o GitHub nao sabe quais verificacoes existem: a protecao fica vazia,
 > parece configurada e nao barra nada.
 
-5. **Criar os dois ambientes dos segredos, um segredo em cada.** No GitHub, _Settings ›
-   Environments › New environment_, duas vezes:
+5. **Criar os três ambientes dos segredos, um segredo em cada.** No GitHub, _Settings ›
+   Environments › New environment_, três vezes:
    - `segredos-da-main`, com um segredo só, `SUPABASE_ACCESS_TOKEN`;
-   - `chave-de-servico-da-main`, com um segredo só, `SUPABASE_SERVICE_ROLE_KEY`.
+   - `chave-de-servico-da-main`, com um segredo só, `SUPABASE_SERVICE_ROLE_KEY`;
+   - `chave-publica-da-main`, com um segredo só, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: a chave pública
+     do projeto de produção. É o ambiente da rotina que mantém o banco acordado (Q3 (a) da
+     `banco-acordado-e-tipos`, Gabriel, 14/12/2026).
 
-   Nos dois, em _Deployment branches and tags_, escolher _Selected branches and tags_ e acrescentar
+   Nos três, em _Deployment branches and tags_, escolher _Selected branches and tags_ e acrescentar
    só a `main`, sem revisor obrigatório. Nenhum segredo fica em _Settings › Secrets and variables ›
    Actions_ no nível do repositório, e nenhum no nível da organização: segredo de organização chega
    a todo job, e desfaria a separação. Os valores vêm do painel do Supabase, porque segredo do
@@ -242,6 +316,13 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 > ambientes a qualquer outro ramo (`docs/SEGURANCA.md` §5). O preço é que esses resultados só
 > aparecem na `main`; se um deles ficar vermelho, a correção é imediata. Na alteração proposta, os
 > três aparecem como pulados, e isso é o esperado.
+>
+> **Há um segundo fluxo, fora do CI: o `Banco acordado`** (`.github/workflows/banco-acordado.yml`,
+> desde a `banco-acordado-e-tipos`). Ele roda todo dia, por agenda, e pelo botão de execução
+> manual, sempre sobre a `main`, no ambiente `chave-publica-da-main`, sem instalar nenhuma
+> dependência. Não roda em alteração proposta nem em push: ali ele não aparece, nem como pulado. O
+> que ele faz, e o que fazer quando fica vermelho, está em
+> [Quando o site fica esquisito num domingo](#quando-o-site-fica-esquisito-num-domingo).
 
 **Depois de configurar, teste — e olhe TRES coisas, nao uma.** Crie um branch, quebre alguma coisa
 de proposito, abra uma alteracao proposta e confira:
@@ -268,9 +349,10 @@ Se der para incorporar com o CI vermelho, a protecao nao esta valendo — e todo
 ### Alteracao vinda de fork e propostas simultaneas
 
 - **Fork:** nenhuma alteracao proposta recebe segredo, venha de fork ou de branch do proprio
-  repositorio. A garantia e que cada segredo fica so no seu ambiente (`segredos-da-main` e
-  `chave-de-servico-da-main`), que o GitHub so entrega a `main`, e nenhum no nivel do repositorio
-  nem no da organizacao (passo 5 acima). O conteudo do
+  repositorio. A garantia e que cada segredo fica so no seu ambiente (`segredos-da-main`,
+  `chave-de-servico-da-main` e `chave-publica-da-main`), que o GitHub so entrega a `main`, e nenhum
+  no nivel do repositorio nem no da organizacao (passo 5 acima). O fluxo `Banco acordado` nao roda
+  em alteracao proposta. O conteudo do
   `ci.yml` ajuda, porque o `Verificacoes` nao pede segredo, mas nao basta sozinho: uma alteracao
   proposta pode mudar o arquivo. Uma alteracao vinda de fork roda as mesmas verificacoes que
   qualquer outra.
@@ -325,7 +407,9 @@ delas — e esse resultado só vale contra a mesma versão do CLI. Numa versão 
 
 ### A barreira do Git
 
-Quem escreve no Git é o Gabriel. Para isso não depender só de instrução, todo comando que um agente
+Desde a change `autonomia-dos-agentes` (16/12/2026), quem escreve no Git é o líder técnico, a
+sessão principal do Claude Code, e só pelas formas seguras da seção 3 do acordo de autonomia do
+Gabriel; subagente não escreve. Para isso não depender só de instrução, todo comando que um agente
 do Claude Code roda neste repositório, pelas três ferramentas que rodam comando (`Bash`,
 `PowerShell` e `mcp__terminal__run_in_terminal`), passa antes pelo gancho
 `.claude/ganchos/barrar-git-de-escrita.mjs`, registrado em `.claude/settings.json`:
@@ -333,21 +417,35 @@ do Claude Code roda neste repositório, pelas três ferramentas que rodam comand
 O "só" e o "todo" abaixo valem pelo texto do comando: a barreira é contra engano, e não contra
 agente que esconde o comando (ver o **Limite conhecido** mais abaixo nesta seção).
 
-- **Deixa passar** só a leitura do `git`: `status`, `diff`, `log`, `show`, `ls-files`, `ls-tree`,
-  `grep`, `check-ignore`, `rev-parse`, `ls-remote`, `rev-list`, `merge-base`, `cat-file`, `blame`,
-  `branch` só para listar e `version`.
+- **Deixa passar a todos** só a leitura do `git`: `status`, `diff`, `log`, `show`, `ls-files`,
+  `ls-tree`, `grep`, `check-ignore`, `rev-parse`, `ls-remote`, `rev-list`, `merge-base`,
+  `cat-file`, `blame`, `branch` só para listar e `version`.
+- **Deixa passar ao líder técnico**, e não a subagente, as formas seguras, cada uma como comando
+  simples e sozinho: `switch`, `checkout -b` (nunca criando `main` nem `release/…`), `add`
+  (nunca `-f` nem `.env`), `commit -F mensagens-do-envio/<nome>` (nunca na `main` nem na
+  `release/…`), `fetch`, `pull --ff-only` sem argumentos, `restore` de arquivo nomeado,
+  `branch -d`, o `push` da branch atual para o `origin` (nunca da `main`), o
+  `merge --no-ff --no-edit main` só na `release/1.0.0`; e do `gh`, a
+  leitura (`pr view`, `pr checks`, `pr diff`, `run list`, `run view`, `api` só com GET), o
+  `pr create` e o merge preso ao sha aprovado
+  (`pr merge --merge --delete-branch --match-head-commit <sha>`), sem dispensa de
+  administrador. A lista exata está no `docs/SEGURANCA.md` §5.
 - **Recusa** todo o resto, inclusive disfarçado (`git -C . add`, `bash -c "git add …"`, depois de
-  `;` ou `&&`, dentro de `$(…)`), todo `gh`, o `git fetch`, o `-c` e as variáveis `GIT_*`, e o que
-  ele não conseguir analisar. Também recusa um comando que só **cita** uma escrita, como
-  `grep "git push" arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a ferramenta
-  de leitura ou de edição.
-- **As regras de negação** do mesmo arquivo seguram as formas diretas se os ganchos forem
-  desligados (medido em 21/11/2026: com os ganchos desligados, `git add -n` foi recusado, e
-  `git -C . add -n` e `bash -c "git add -n …"` passaram), e negam por inteiro a
+  `;` ou `&&`, dentro de `$(…)`), o push forçado ou que apaga referência, `reset`, `rebase`,
+  `stash`, `tag`, `config`, `commit --amend`, `gh` com `--admin`, `gh secret`, `gh repo`,
+  `gh auth token`, o `-c` e as variáveis `GIT_*`, e o que ele não conseguir analisar. Também
+  recusa um comando que só **cita** uma escrita fora da lista, como
+  `grep "git push --force" arquivo`, ou um texto com a palavra "git" sozinha: aí o agente usa a
+  ferramenta de leitura ou de edição.
+- **As regras de negação** do mesmo arquivo seguram as formas diretas do que segue proibido se os
+  ganchos forem desligados; as disfarçadas, com `git -C .` ou dentro de `bash -c`, não são pegas
+  por elas (medido em 21/11/2026 com as regras de antes; a tarefa 4.1 da `autonomia-dos-agentes`
+  mediu só que as regras novas distinguem maiúsculas), e negam por inteiro a
   `mcp__terminal__run_in_terminal`: nenhum agente digita no terminal do Gabriel neste projeto. O que
   o Gabriel digita no próprio terminal não passa por nada disso.
 - **Vale na hora** em que o `.claude/settings.json` é salvo, sem reabrir nada.
-- **Se a barreira não aparecer** (um `git add -n README.md` pedido a um agente não é recusado), o
+- **Se a barreira não aparecer** (um `git add -n README.md` pedido a um subagente não é recusado;
+  ao líder técnico ele passa de propósito), o
   Gabriel reabre a sessão do Claude Code e pede o teste de novo. Se continuar passando, a change
   para.
 
@@ -361,8 +459,8 @@ Ela compara com a `main` os arquivos de configuração e de instrução dos agen
 lê o `.git/config`, os ganchos do Git e o `.git/info/exclude`, e sai com código diferente de 0 em
 toda diferença sem decisão registrada. As regras estão no `docs/SEGURANCA.md` §5.
 
-**A busca de segredo antes do envio** é o segundo comando de toda lista de comandos Git, logo
-depois da conferência do ambiente e antes do `git add`, também com o `node` direto:
+**A busca de segredo antes do envio** roda antes de todo commit do líder técnico, logo depois da
+conferência do ambiente e antes do `git add`, também com o `node` direto:
 
 ```bash
 node scripts/buscar-segredo-antes-do-envio.mjs
@@ -373,15 +471,17 @@ de uma chave real), nunca o nome solto, em cada commit que o push vai publicar
 (`origin/main..HEAD`, com a mensagem e o autor), nos arquivos alterados ou novos da árvore de
 trabalho e na versão já preparada no índice. Diz quantos commits,
 arquivos, linhas e formatos examinou, e nunca imprime o valor achado. Se ela não sair com código 0,
-o Gabriel para e não roda mais nada da lista. Os formatos e os limites estão no
+o líder técnico para e não faz o commit. Os formatos e os limites estão no
 `docs/SEGURANCA.md` §5.
 
 **Limite conhecido: a barreira é contra engano, não contra agente que esconde o comando.** O gancho
 lê o texto do comando, e deixa passar o nome que o shell monta na hora (`${X:-git} add .`,
 `g{i..i}t add .`, `$(printf 'g%s' it)`) e o script ou `npm run` que roda o Git por dentro
-(`sh scripts/x.sh` com `git add` escrito no arquivo). Contra isso valem as leituras depois de cada
-passagem e o fato de que só o Gabriel faz push. O que o líder técnico mede depois de cada
-agente: `git diff --cached --name-only` vazio, `git rev-parse HEAD` e o número de linhas de
+(`sh scripts/x.sh` com `git add` escrito no arquivo). Contra o subagente que faz isso valem as
+leituras depois de cada passagem; contra um envio escondido do líder técnico, a proteção da `main`
+no GitHub, a comparação vazia da homologação e a conferência do gestor no Portão 2. O que o líder
+técnico mede depois de cada subagente: `git diff --cached --name-only` igual ao de antes,
+`git rev-parse HEAD` e o número de linhas de
 `git rev-list --all` iguais aos de antes, `git ls-remote origin <branch>` igual ao de antes, e a
 conferência do ambiente. Mudança que nenhuma dessas leituras mostra não é pega.
 
@@ -444,6 +544,37 @@ Tudo o que define o banco — esquema, políticas de acesso e dados de exemplo �
 banco fica no `.env` — os comandos acima falam com o Supabase pela sua conta, e os identificadores
 dos projetos saem das próprias URLs, que não são segredo.
 
+### Quando `banco:tipos:check` (ou o job `Tipos do banco`) fica vermelho
+
+A conferência regera os tipos a partir do esquema de produção e compara com o arquivo versionado
+`src/lib/supabase/tipos.ts`. Ela termina de um de três jeitos, e só o primeiro é verde:
+
+| Termina em       | O que quer dizer                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `VERIFICADO`     | Os tipos versionados são iguais aos que o banco gera hoje                                    |
+| `DIVERGENTE`     | Comparou, e há linhas diferentes: ela mostra as que só o banco tem e as que só o arquivo tem |
+| `NAO VERIFICADO` | Não conseguiu regerar, e nada foi comparado. A linha `causa:` diz por quê                    |
+
+**`NAO VERIFICADO`, pela causa:**
+
+- **projeto pausado:** o Supabase pausou o projeto por inatividade. Retome-o no painel (seção
+  [Quando o site fica esquisito num domingo](#quando-o-site-fica-esquisito-num-domingo)) e rode de
+  novo. Refazer o login não adianta.
+- **acesso recusado ou ausente:** na máquina, `npx supabase login` e rode de novo; no CI, o segredo
+  `SUPABASE_ACCESS_TOKEN` do ambiente `segredos-da-main` venceu ou foi apagado.
+- **falha de rede:** a ferramenta não alcançou o Supabase. Confira a conexão e rode de novo.
+- **não reconhecida:** leia a mensagem da ferramenta, que a conferência mostra logo acima, mascarada.
+
+**`DIVERGENTE` sem ninguém ter mexido no banco.** Pode ser o próprio Supabase mudando o que o
+gerador escreve, sem o esquema mudar: foi o que aconteceu em dezembro de 2026, quando entraram a
+linha `PostgrestVersion` nova e uma linha `ComputedFields: never` por tabela. O caminho:
+
+1. Rode `npm run banco:tipos` e olhe o diff de `src/lib/supabase/tipos.ts`.
+2. Se **nenhuma** linha for de coluna, tabela, função ou política, é mudança do gerador: abra uma
+   alteração proposta só com o arquivo regerado.
+3. Se alguma for, o banco de produção mudou fora do repositório. Pare e avise o líder técnico:
+   esquema se muda por migração versionada, nunca pelo painel.
+
 **Toda tabela nasce com controle de acesso por linha ativo**, na mesma migração que a cria. Acesso
 ativado sem política recusa tudo — ativa primeiro, abre depois. A chave pública do Supabase vai para
 o navegador de propósito, e é só isso que impede qualquer pessoa de ler e escrever no banco.
@@ -478,18 +609,90 @@ consultando o banco a cada acesso. **Isso não resolve a pausa — resolve que a
 site.** Para quem visita, conteúdo de alguns minutos atrás é indistinguível de estar tudo em dia.
 
 **O que continua quebrado, e está escrito assim de propósito:** o formulário e o painel exigem o
-banco vivo. Não há como contornar isso do lado do site. A rotina que evita a pausa — e o monitor que
-avisa antes de alguém reclamar — é da **F25**.
+banco vivo. Não há como contornar isso do lado do site. O aviso de indisponibilidade na tela é da
+`banco-sempre-acordado`, na R2.
 
 **O que fazer agora, se acontecer:** entre no painel do Supabase com a conta da liga e reative o
 projeto. Ele volta em alguns minutos, e nada foi perdido além das mensagens que alguém tentou enviar
 enquanto estava fora.
 
+### A rotina que mantém o banco acordado
+
+Desde a change `banco-acordado-e-tipos` (dezembro de 2026), o fluxo **`Banco acordado`** do GitHub
+Actions roda **todo dia**, às 09:23 UTC (06:23 em Brasília; o GitHub pode atrasar), e faz 3 leituras
+no banco de produção pela chave pública. Cada leitura pede só o identificador de, no máximo, uma
+linha publicada das perguntas frequentes. Nada é escrito, nenhum dado pessoal é lido, e a saída não
+mostra nem o conteúdo nem a chave.
+
+> **O que não foi medido.** Pela documentação do Supabase, o projeto pausa quando o banco fica uma
+> semana com pouca atividade, e **entrar no painel do projeto conta como atividade**. Não foi medido
+> que a leitura da rotina evita a pausa: a documentação não diz se ela conta, e em 14/12/2026 ela
+> devolveu zero linhas (a chave pública não viu nenhuma pergunta publicada). Se o projeto pausar
+> mesmo assim, a rotina fica vermelha em até um dia, e o caminho é o de baixo.
+
+**Para a rotina funcionar, uma vez:** o ambiente `chave-publica-da-main` existe no GitHub, com a
+chave pública do projeto de produção e a regra só `main` (passo 5 da
+[configuração inicial](#configuracao-inicial--feita-uma-vez-pelo-responsavel-do-projeto)). O
+endereço do banco já é a variável `NEXT_PUBLIC_SUPABASE_URL` do repositório.
+
+**Onde ver:** no GitHub, aba _Actions_, e, na lista da esquerda, _Banco acordado_.
+
+| A execução termina em | Cor      | O que quer dizer                                                                 |
+| --------------------- | -------- | -------------------------------------------------------------------------------- |
+| `EXECUTADA`           | Verde    | O banco respondeu às 3 leituras. A última linha é `leituras: 3 · com sucesso: 3` |
+| `FALHOU`              | Vermelha | O banco não respondeu como esperado. Cada leitura diz a causa                    |
+| `NAO EXECUTADA`       | Vermelha | A chave ou o endereço não chegaram. Nenhum pedido foi feito                      |
+
+**Quando ficar vermelha:**
+
+1. Abra a execução e leia a causa de cada leitura. Resposta `540` é projeto pausado, pela
+   documentação do Supabase. Com qualquer outra causa, o projeto também pode estar pausado: confira
+   no painel.
+2. Entre no painel do Supabase com a conta da liga. Se o projeto estiver pausado, reative-o e espere
+   alguns minutos.
+3. Rode a rotina à mão: aba _Actions_ › _Banco acordado_ › botão _Run workflow_, com a _Branch_ em
+   `main`, e _Run workflow_ de novo. Precisa de permissão de escrita no repositório.
+4. Confira o verde e a linha `leituras: 3 · com sucesso: 3`.
+5. Se a causa for "chave recusada", a chave guardada no ambiente não vale mais: troque o segredo
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` do ambiente `chave-publica-da-main` pelo valor que está no painel
+   do Supabase. Se for `NAO EXECUTADA`, o ambiente ou o segredo não existem: refaça o passo 5 da
+   configuração inicial.
+
+**Na sua máquina,** são as mesmas 3 leituras e o mesmo resultado:
+`node scripts/manter-banco-acordado.mjs`, com as linhas `NEXT_PUBLIC_SUPABASE_URL` e
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` no `.env`. O comando termina com código 0 (`EXECUTADA`), 1
+(`FALHOU`) ou 2 (`NAO EXECUTADA`).
+
+**Quem recebe o aviso de falha.** O próprio GitHub avisa, e a mais ninguém: a quem criou o fluxo
+ou, se alguém mudou a agenda depois, a quem mudou por último, ou, se alguém desativou e reativou o
+fluxo, a quem reativou. Hoje é a conta do Gabriel. O aviso
+segue as preferências de notificação dessa conta: no GitHub, o ícone da caixa de entrada, no alto à
+direita, depois _Manage notifications_ › _Notification settings_, na parte do GitHub Actions; dá
+para receber só quando a execução falha. O aviso chegando ainda não foi visto.
+
+**Na troca de diretoria,** quem assume precisa passar a receber esse aviso. Pela documentação do
+GitHub, há dois caminhos. O mais simples, sem commit: na aba _Actions_, escolha o fluxo
+`Banco acordado`, desative-o (_Disable workflow_, no menu de três pontos) e reative-o (_Enable
+workflow_); o aviso passa a ir para quem reativou. O outro: um commit que muda a linha `cron` do
+arquivo do fluxo (o minuto, por exemplo), por uma alteração proposta, como qualquer outra; o aviso
+passa a ir para quem fez a mudança.
+
+**O limite dos 60 dias.** Em repositório público, o GitHub desativa sozinho o fluxo agendado depois
+de 60 dias sem atividade no repositório. Se acontecer, o fluxo para sem ficar vermelho e sem avisar:
+aba _Actions_ › _Banco acordado_ › _Enable workflow_. Num semestre parado, confira.
+
+**Para desligar a rotina:** aba _Actions_ › _Banco acordado_ › botão das opções do fluxo (os três
+pontos) › _Disable workflow_. O ambiente pode ficar: sem uso, não faz nada.
+
+A forma definitiva da rotina e o aviso na tela são da `banco-sempre-acordado`, na R2. A chave
+pública de hoje (`anon`) tem fim anunciado pelo Supabase para o início de 2027: quando ela deixar de
+valer, a rotina passa a dar "chave recusada", e a troca vem com a migração das chaves, também na R2.
+
 ## Apagar dado pessoal
 
-O portal guarda dado de duas coisas, as duas vindas do formulário de contato: **as mensagens**, por
-**24 meses**, e um **resumo do endereço de quem enviou** — que não permite voltar ao endereço —, por
-**24 horas**. Passado o prazo, esse dado precisa sair do banco. É uma obrigação, não uma faxina.
+De quem escreve para a liga, o banco do portal guarda duas coisas, as duas vindas do formulário de
+contato: **as mensagens**, por **24 meses**, e um **resumo do endereço de quem enviou** — que não
+permite voltar ao endereço —, por **24 horas**. Passado o prazo, esse dado precisa sair do banco. É uma obrigação, não uma faxina.
 
 **Enquanto isso não é automático, depende de alguém rodar um comando.** A automação é da F25.
 Rode isto **uma vez por mês** — anote no calendário da diretoria, junto das outras tarefas fixas:
@@ -524,6 +727,41 @@ arquiva, e o banco recusa a remoção definitiva até para a diretoria.
 
 Finalidade, base legal e o que exatamente é guardado estão em
 [docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
+
+## Trocar a diretoria
+
+A página Equipe mostra o nome de quem está na diretoria, e o mandato é de 1 ano. Quando a gestão muda,
+os nomes de quem saiu precisam sair do site. Quem pede a troca está em
+[docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md), seção 6.
+
+São dois lugares, que mudam juntos, na mesma change:
+
+1. **`docs/conteudo-institucional.md`, seção 4.3**, a lista "Quem ocupa cada cargo". Este documento só
+   muda com decisão escrita do Gabriel.
+2. **`src/features/equipe/conteudo.ts`**, o campo `ocupante` de cada cargo, com o nome igual ao do
+   documento, letra por letra.
+
+Quem ocupa dois cargos aparece num cartão só, e a página junta os dois cargos e as duas descrições
+sozinha: basta escrever o mesmo nome nos dois.
+
+Na mesma change, mudam também:
+
+- **sempre**, a spec `openspec/specs/pagina-equipe`, que cita os nomes;
+- se mudar **quantas pessoas são ou quem acumula dois cargos**, o
+  `src/features/equipe/conteudo.test.ts`, que hoje espera cinco pessoas e o vice-presidente também como
+  diretor financeiro;
+- se entrar **alguém que não está na lista de fundadores da seção 4.2**, o `tests/e2e/equipe.spec.ts`,
+  que ainda exige que toda pessoa da diretoria esteja naquela lista.
+
+**Quem pede a retirada do próprio nome** precisa dela também no `supabase/seed.sql`, que traz os nomes
+nas tabelas `ligantes` e `docentes`, e no banco, onde esse arquivo tiver sido carregado (não foi medido em
+qual projeto). Trocar a página não mexe neles. O passo do banco ainda não existe, e o
+`npm run banco:semear` **não serve para isso**: ele apaga 11 coleções inteiras. Se o nome sair também da
+seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores. Veja a seção 6.3 do
+[docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
+
+**Como saber que deu certo.** `npm test` e `npm run test:e2e` terminam sem falha. O segundo compara a
+página com o documento e nomeia o que estiver diferente.
 
 ## O design system: onde ver o sistema inteiro
 
@@ -639,11 +877,13 @@ expõe antes da hora.
 
 O que o visitante vê em cada modo:
 
-| Endereço                                         | Site não publicado                                                                  | Site publicado (`true`)                                 |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| A raiz (`/`)                                     | A página em construção, com `/` na barra                                            | A página inicial                                        |
-| `/em-construcao`                                 | A página em construção                                                              | Página não encontrada (404)                             |
-| Qualquer outro (`/vitrine`, `/sobre`, inventado) | É levado para a raiz (redirecionamento temporário, 307) e vê a página em construção | A página que existe ali, ou página não encontrada (404) |
+| Endereço                                         | Site não publicado                                                                           | Site publicado (`true`)                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| A raiz (`/`)                                     | A página em construção, com `/` na barra                                                     | A página inicial                                          |
+| `/em-construcao`                                 | A página em construção                                                                       | Página não encontrada (404)                               |
+| `/robots.txt`                                    | Responde direto, sem redirecionar, pedindo aos buscadores que não leiam nada (`Disallow: /`) | Libera o site inteiro (`Allow: /`) e diz onde está o mapa |
+| `/sitemap.xml`                                   | Página não encontrada (404), sem redirecionar                                                | O mapa do site, com as páginas da lista única             |
+| Qualquer outro (`/vitrine`, `/sobre`, inventado) | É levado para a raiz (redirecionamento temporário, 307) e vê a página em construção          | A página que existe ali, ou página não encontrada (404)   |
 
 **Como fica na Vercel.** Na tela do projeto, _Settings › Environment Variables_:
 
@@ -662,6 +902,10 @@ _Redeploy_. Uma alteração nova incorporada na `main` também gera uma nova imp
 - **Voltar atrás:** em _Production_, apagar a variável e pedir uma nova implantação.
 - **Conferir depois:** abra `/vitrine` no endereço oficial. Publicado, ela abre; não publicado, você
   volta para a página em construção.
+
+O `robots.txt` e o `sitemap.xml` acompanham o interruptor sozinhos: ligar o `SITE_PUBLICADO` libera
+o site aos buscadores e publica o mapa na mesma implantação, sem nenhum outro passo. Desligar volta
+a bloquear.
 
 **Na sua máquina.** O `.env.example` já traz `SITE_PUBLICADO=true`: copiado para o `.env.local`,
 `npm run dev` mostra o site inteiro. Para ver o que a produção mostra hoje, apague a linha do

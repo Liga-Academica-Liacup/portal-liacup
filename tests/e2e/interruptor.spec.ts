@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
+import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 
 /*
  * O interruptor "em construcao" (src/proxy.ts), nos dois modos.
@@ -22,11 +23,25 @@ import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
 
 const TITULO_EM_CONSTRUCAO = 'Portal em construção'
 /*
- * As quatro rotas da spec publicacao-do-site (pagina-sobre-e-equipe): a
- * vitrine e as tres paginas que existem fora da raiz. Todas existem com o site
- * publicado, entao la cada uma responde 200, sem redirecionamento.
+ * As rotas da spec publicacao-do-site (limpeza-do-ci-e-processo-2, D8, PP-7): a
+ * vitrine e cada pagina da lista unica, fora a raiz. Pagina que entra na lista
+ * passa a ser verificada sem ninguem editar este arquivo. Todas existem com o
+ * site publicado, entao la cada uma responde 200, sem redirecionamento.
  */
-const QUATRO_ROTAS = ['/vitrine', '/sobre', '/equipe', '/processo-seletivo'] as const
+const PAGINAS_FORA_DA_RAIZ = PAGINAS_PUBLICAS.map(({ endereco }) => endereco).filter(
+  (endereco) => endereco !== '/'
+)
+const ROTAS_DO_INTERRUPTOR: readonly string[] = ['/vitrine', ...PAGINAS_FORA_DA_RAIZ]
+/*
+ * O esperado do contador vem da lista. Lista vazia deixaria so a vitrine, e o
+ * contador bateria com ele mesmo: por isso os dois testes conferem isto antes.
+ */
+function conferirQueAListaChegou() {
+  expect(
+    PAGINAS_FORA_DA_RAIZ.length,
+    'a lista unica de paginas publicas chegou sem nenhuma pagina fora da raiz'
+  ).toBeGreaterThan(0)
+}
 const TAGS_DO_AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 type PrimeiraResposta = { status: number; location: string | undefined }
@@ -97,14 +112,15 @@ function primeiraLinha(erro: unknown): string {
 
 test.describe('site NAO publicado (3001)', () => {
   /* Item 1. */
-  test('as quatro rotas redirecionam (307) para a raiz e chegam a pagina em construcao', async ({
+  test('a vitrine e as paginas da lista redirecionam (307) para a raiz e chegam a pagina em construcao', async ({
     page,
     request,
   }, informacoes) => {
+    conferirQueAListaChegou()
     const falhas: string[] = []
     let verificadas = 0
 
-    for (const rota of QUATRO_ROTAS) {
+    for (const rota of ROTAS_DO_INTERRUPTOR) {
       const resposta = await primeiraResposta(request, ORIGEM_NAO_PUBLICADO, rota)
       const problema = conferir(rota, resposta, ORIGEM_NAO_PUBLICADO, 307, '/')
       if (problema) {
@@ -126,7 +142,7 @@ test.describe('site NAO publicado (3001)', () => {
       `[${informacoes.project.name}] rotas verificadas: ${verificadas} · modo nao publicado`
     )
     expect(falhas, `rotas com defeito no modo nao publicado:\n${falhas.join('\n')}`).toEqual([])
-    expect(verificadas).toBe(QUATRO_ROTAS.length)
+    expect(verificadas).toBe(ROTAS_DO_INTERRUPTOR.length)
   })
 
   /* Item 2: a raiz, com conteudo. */
@@ -196,17 +212,27 @@ test.describe('site NAO publicado (3001)', () => {
 
   /*
    * Item 4: arquivos pedidos direto (D4, Q6). A logo escapa do interruptor e
-   * chega como imagem; /vitrine.rsc e /robots.txt tem extensao, mas nao de
-   * imagem nem de fonte, entao passam pelo interruptor e levam 307 para /.
-   * Se escapassem, o conteudo da vitrine vazaria antes do lancamento.
+   * chega como imagem; /vitrine.rsc tem extensao, mas nao de imagem nem de
+   * fonte, entao passa pelo interruptor e leva 307 para /. Se escapasse, o
+   * conteudo da vitrine vazaria antes do lancamento.
+   *
+   * Desde a preparar-lancamento (Q3 (a) do gestor, design.md D5), /robots.txt
+   * e /sitemap.xml sao as duas excecoes por endereco EXATO: o robots responde
+   * 200 bloqueando tudo (Disallow: /) e o mapa responde 404, os dois sem
+   * Location. Qualquer outro .txt ou .xml, e o mesmo nome em maiusculas,
+   * continua com 307 para /: nenhuma outra extensao escapou.
    */
-  test('arquivos pedidos direto: a logo responde 200 como imagem, .rsc e .txt levam 307 para /', async ({
+  test('arquivos pedidos direto: a logo 200 como imagem, robots.txt 200 bloqueando, sitemap.xml 404, e .rsc, outro .txt e outro .xml 307 para /', async ({
     request,
   }, informacoes) => {
     const casos = [
-      { rota: '/logo-liacup-256.png', status: 200, destino: null, imagem: true },
-      { rota: '/vitrine.rsc', status: 307, destino: '/', imagem: false },
-      { rota: '/robots.txt', status: 307, destino: '/', imagem: false },
+      { rota: '/logo-liacup-256.png', status: 200, destino: null, imagem: true, corpo: null },
+      { rota: '/vitrine.rsc', status: 307, destino: '/', imagem: false, corpo: null },
+      { rota: '/robots.txt', status: 200, destino: null, imagem: false, corpo: /^Disallow: \/$/m },
+      { rota: '/sitemap.xml', status: 404, destino: null, imagem: false, corpo: null },
+      { rota: '/arquivo.txt', status: 307, destino: '/', imagem: false, corpo: null },
+      { rota: '/outro.xml', status: 307, destino: '/', imagem: false, corpo: null },
+      { rota: '/ROBOTS.TXT', status: 307, destino: '/', imagem: false, corpo: null },
     ] as const
 
     const falhas: string[] = []
@@ -235,6 +261,15 @@ test.describe('site NAO publicado (3001)', () => {
           continue
         }
       }
+      if (caso.corpo) {
+        const corpo = await resposta.text()
+        if (!caso.corpo.test(corpo)) {
+          falhas.push(
+            `${descrever(caso.rota, primeira)}, corpo ${JSON.stringify(corpo.slice(0, 80))} (esperado ${caso.corpo})`
+          )
+          continue
+        }
+      }
       conferidos.push(descrever(caso.rota, primeira))
     }
 
@@ -249,14 +284,15 @@ test.describe('site NAO publicado (3001)', () => {
 
 test.describe('site publicado (3000)', () => {
   /* Item 5. */
-  test('as quatro rotas respondem 200 sem redirecionamento e nenhuma mostra a pagina em construcao', async ({
+  test('a vitrine e as paginas da lista respondem 200 sem redirecionamento e nenhuma mostra a pagina em construcao', async ({
     page,
     request,
   }, informacoes) => {
+    conferirQueAListaChegou()
     const falhas: string[] = []
     let verificadas = 0
 
-    for (const rota of QUATRO_ROTAS) {
+    for (const rota of ROTAS_DO_INTERRUPTOR) {
       const resposta = await primeiraResposta(request, ORIGEM_PUBLICADO, rota)
       const problema = conferir(rota, resposta, ORIGEM_PUBLICADO, 200, null)
       if (problema) {
@@ -282,7 +318,7 @@ test.describe('site publicado (3000)', () => {
 
     console.log(`[${informacoes.project.name}] rotas verificadas: ${verificadas} · modo publicado`)
     expect(falhas, `rotas com defeito no modo publicado:\n${falhas.join('\n')}`).toEqual([])
-    expect(verificadas).toBe(QUATRO_ROTAS.length)
+    expect(verificadas).toBe(ROTAS_DO_INTERRUPTOR.length)
   })
 
   /* Item 6. */

@@ -11,17 +11,20 @@
  *
  *   - sobe o `next start` no modo publicado por scripts/iniciar-servidor.mjs,
  *     como o Lighthouse, numa porta só dele (3002), e sempre o derruba no fim;
+ *   - antes, confere que ninguém atende nessa porta: senão, fotografaria o que
+ *     estivesse respondendo ali (limpeza-do-ci-e-processo-2, C-R1-12);
  *   - 390 × 844 e 1280 × 800, as medidas dos prints do protótipo;
  *   - movimento reduzido, e o print só com as fontes e as imagens carregadas;
  *   - grava em test-results/prints-do-site/<pagina>-<largura>.png, com `inicio`
  *     para `/`. A pasta já é ignorada, e é apagada no começo.
  *
  * O contador (RP-12): `páginas: P · larguras: 2 · prints: N`. Página com status
- * diferente de 200 dá código 1 e é nomeada. Lista vazia, ou N diferente de
- * P × 2, é NÃO VERIFICADO, também com código 1.
+ * diferente de 200 dá código 1 e é nomeada. Lista vazia, porta ocupada, ou N
+ * diferente de P × 2, é NÃO VERIFICADO, também com código 1.
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { connect } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -36,6 +39,11 @@ const LARGURAS = [
 ]
 const PRINT = { fullPage: true, animations: 'disabled' }
 const ESPERA_DO_SERVIDOR = 60_000
+const ESPERA_DA_PORTA = 2_000
+// Os dois endereços de `localhost`, e os erros que dizem que ninguém atende neles:
+// conexão recusada, ou máquina sem aquele endereço (sem IPv6).
+const ENDERECOS_LOCAIS = ['127.0.0.1', '::1']
+const NINGUEM_ATENDE = new Set(['ECONNREFUSED', 'EADDRNOTAVAIL', 'EAFNOSUPPORT', 'ENETUNREACH'])
 
 function naoVerificou(motivo) {
   console.error(`\nNÃO VERIFICADO — prints das páginas\n\n  ${motivo}\n`)
@@ -49,6 +57,20 @@ const nomeDaPagina = (endereco) =>
 function lerPaginas() {
   const lista = JSON.parse(readFileSync(join(raiz, 'src/lib/utils/paginas-publicas.json'), 'utf8'))
   return Array.isArray(lista) ? lista.map(({ endereco }) => endereco) : []
+}
+
+/** Diz se a porta está livre num endereço. Na dúvida (outro erro, ou silêncio), não está. */
+function portaLivre(endereco) {
+  return new Promise((pronto) => {
+    const conexao = connect({ host: endereco, port: Number(PORTA) })
+    const responder = (livre) => {
+      conexao.destroy()
+      pronto(livre)
+    }
+    conexao.setTimeout(ESPERA_DA_PORTA, () => responder(false))
+    conexao.once('connect', () => responder(false))
+    conexao.once('error', (erro) => responder(NINGUEM_ATENDE.has(erro.code)))
+  })
 }
 
 /** Espera o servidor responder. Se ele terminar antes, ou o tempo acabar, devolve o motivo. */
@@ -126,6 +148,13 @@ async function principal() {
 
   rmSync(PASTA, { recursive: true, force: true })
   mkdirSync(PASTA, { recursive: true })
+
+  const livres = await Promise.all(ENDERECOS_LOCAIS.map(portaLivre))
+  if (livres.includes(false)) {
+    return naoVerificou(
+      `A porta ${PORTA} já está em uso. Feche o programa que a usa e rode de novo.`
+    )
+  }
 
   const servidor = spawn(process.execPath, ['scripts/iniciar-servidor.mjs', 'publicado', PORTA], {
     cwd: raiz,

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { CDPSession, Locator, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { medirAnelDoLink, medirAnelEmCoresForcadas } from './anel-de-foco'
 import { ALVO_MINIMO, TAGS_DO_AXE, primeiraLinha } from './apoio'
 
 /*
@@ -907,4 +908,27 @@ test('o link do aviso leva ao Instagram em nova aba, sem opener nem Referer, com
       ` · conferências com falha: ${falhas.length}`
   )
   expect(falhas, `link do aviso com defeito:\n${falhas.join('\n')}`).toEqual([])
+})
+
+/* O anel de foco do link (preparar-lancamento-2, D1 e D2): a medida é a mesma da inicial. */
+test('o anel de foco do link do aviso não cruza letra nenhuma, medido no pixel, com contraste, alvo de 44 px e o texto parado', async ({
+  page,
+}, informacoes) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await abrirPagina(page)
+  const faixa = page.getByRole('region', { name: DOC.titulo })
+  const { registro, falhas } = await medirAnelDoLink(page, faixa, faixa.getByRole('link'))
+  console.log(`[${informacoes.project.name}] anel do link, topo de ${ENDERECO}: ${registro}`)
+  expect(falhas, `anel do link no topo de ${ENDERECO}:\n${falhas.join('\n')}`).toEqual([])
+})
+
+test('em cores forçadas, o link do aviso mostra um anel só, o do ::after, sem o contorno próprio', async ({
+  page,
+}, informacoes) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  await abrirPagina(page)
+  const link = page.getByRole('region', { name: DOC.titulo }).getByRole('link')
+  const { registro, falhas } = await medirAnelEmCoresForcadas(page, link)
+  console.log(`[${informacoes.project.name}] cores forçadas, topo de ${ENDERECO}: ${registro}`)
+  expect(falhas, `anel em cores forçadas, ${ENDERECO}:\n${falhas.join('\n')}`).toEqual([])
 })

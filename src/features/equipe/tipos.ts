@@ -26,6 +26,19 @@ export type Docente = {
   readonly formacao: string
 }
 
+/**
+ * Uma pessoa da diretoria: um cartão da página, com uma linha de cargo e uma
+ * descrição, mesmo para quem ocupa mais de um cargo. Sai dos cargos do
+ * conteúdo, por `pessoasDaDiretoria`, e não se escreve à mão.
+ */
+export type PessoaDaDiretoria = {
+  readonly nome: string
+  /** O cargo, ou os cargos ligados por " e ". */
+  readonly cargo: string
+  /** A linha do cargo, ou as linhas ligadas por ". ". */
+  readonly descricao: string
+}
+
 export type ConteudoDaEquipe = {
   /** O sobretítulo e o título principal da faixa, rótulos de interface (Q2 (b)). */
   readonly faixa: {

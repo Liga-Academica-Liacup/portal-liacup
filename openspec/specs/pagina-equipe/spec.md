@@ -13,8 +13,9 @@ própria, quando a liga mandar.
 
 Com o site publicado, `/equipe` SHALL mostrar, na ordem do protótipo aprovado, a faixa do topo, a
 diretoria e os docentes orientadores, sem bloco de ligantes e sem bloco de fundadores discentes. A
-diretoria SHALL mostrar os seis cargos do documento de conteúdo, cada um com o nome completo de quem
-o ocupa, como o documento registra, e nenhum nome de pessoa que o documento não registre.
+diretoria SHALL mostrar um cartão por pessoa, com o nome completo dela como título, como o documento de
+conteúdo registra, e, embaixo, uma linha de cargo e uma descrição. Os seis cargos do documento SHALL
+aparecer, cada um uma vez, e nenhum nome de pessoa que o documento não registre.
 
 #### Scenario: A faixa do topo
 
@@ -25,31 +26,42 @@ o ocupa, como o documento registra, e nenhum nome de pessoa que o documento não
 #### Scenario: Os seis cargos da diretoria
 
 - **WHEN** alguém lê o bloco "Diretoria"
-- **THEN** vê seis cartões, na ordem da seção 4.3 do documento de conteúdo: "Presidente",
-  "Vice-presidente", "Diretor(a) financeiro(a)", "Secretário(a)-Geral", "Diretor(a) de ensino e
-  extensão" e "Diretor(a) de pesquisa e mídia"
-- **AND** cada cartão mostra o cargo como título de nível 3, logo abaixo o nome completo de quem o
-  ocupa e, abaixo do nome, a linha do cargo na coluna "Em uma linha" da seção 4.3, palavra por
-  palavra
-- **AND** os nomes são, na ordem dos cartões, "Eloah Pires de Almeida", "Christian Lisboa de
-  Souza", "Christian Lisboa de Souza", "Helena de Souza Fernandes", "Ágata Heloisa Pereira da
-  Conceição" e "Carlos Gabriel Moreira Novais", como a seção 4.3 registra
+- **THEN** vê cinco cartões, um por pessoa, cada um com o nome completo como título de nível 3, logo
+  abaixo o cargo e, abaixo do cargo, a linha dele na coluna "Em uma linha" da seção 4.3 do documento de
+  conteúdo, palavra por palavra
+- **AND** os cartões são, nesta ordem: "Eloah Pires de Almeida", "Presidente"; "Christian Lisboa de
+  Souza", "Vice-presidente e diretor(a) financeiro(a)"; "Helena de Souza Fernandes",
+  "Secretário(a)-Geral"; "Ágata Heloisa Pereira da Conceição", "Diretor(a) de ensino e extensão"; e
+  "Carlos Gabriel Moreira Novais", "Diretor(a) de pesquisa e mídia"
 - **AND** nenhum cartão mostra curso nem semestre
 - **AND** nenhum cartão tem círculo de foto, borboleta nem imagem no lugar do círculo, porque a liga
   ainda não mandou as fotos
 
 #### Scenario: Uma pessoa em dois cargos
 
-- **WHEN** alguém lê os cartões "Vice-presidente" e "Diretor(a) financeiro(a)"
-- **THEN** os dois mostram "Christian Lisboa de Souza", cada um com o próprio cargo e a própria linha
-- **AND** os seis títulos de nível 3 do bloco continuam diferentes entre si, um por cargo
+- **WHEN** alguém lê o cartão "Christian Lisboa de Souza"
+- **THEN** vê uma linha de cargo só, "Vice-presidente e diretor(a) financeiro(a)": os dois nomes da
+  seção 4.3, na ordem do documento, ligados por "e", com o segundo começando em minúscula
+- **AND** vê uma descrição só, as duas linhas da seção 4.3 na ordem dos cargos, com as palavras e as
+  maiúsculas do documento, ligadas por ponto e espaço: "Substitui e supervisiona junto à presidência;
+  também coordena o processo seletivo. Tesouraria, balanços semestrais e captação de recursos"
+- **AND** os cinco títulos de nível 3 do bloco são diferentes entre si, e nenhum é um cargo
+
+#### Scenario: A ordem e a grade dos cartões
+
+- **WHEN** a página é aberta em 390 px e em 1280 px
+- **THEN** os cartões seguem a ordem da seção 4.3 do documento de conteúdo, pelo primeiro cargo de cada
+  pessoa
+- **AND** os cartões de uma mesma linha da grade ficam alinhados pelo topo, com alturas de texto
+  diferentes
+- **AND** em 1280 px o quinto cartão fica na segunda linha, na primeira coluna
 
 #### Scenario: Os fundadores discentes
 
 - **WHEN** alguém lê a página inteira, em qualquer largura
 - **THEN** não aparece o bloco "Fundadores discentes", nem como título nem como lista
-- **AND** os cinco nomes da seção 4.2 do documento de conteúdo só aparecem nos cartões da diretoria,
-  como ocupantes dos cargos
+- **AND** cada um dos cinco nomes da seção 4.2 do documento de conteúdo aparece uma vez só, como título
+  do cartão da pessoa na diretoria
 
 #### Scenario: Os docentes orientadores
 
@@ -65,7 +77,7 @@ o ocupa, como o documento registra, e nenhum nome de pessoa que o documento não
   diretoria do protótipo (como "Mariana Castro" e "Rafael Nunes"), nem os cargos de exemplo
   "Presidência" e "Vice-presidência", com maiúscula, "Diretoria científica", "Diretoria de
   extensão", "Diretoria de comunicação", "Secretaria" e "Diretoria de eventos"
-- **AND** nenhum título de cargo é "Tesouraria"; a palavra só aparece na linha do Diretor(a)
+- **AND** nenhum cargo mostrado é "Tesouraria"; a palavra só aparece na linha do Diretor(a)
   financeiro(a), que vem da seção 4.3 do documento de conteúdo
 - **AND** nenhum número de ligantes aparece
 
@@ -79,7 +91,7 @@ o ocupa, como o documento registra, e nenhum nome de pessoa que o documento não
 
 ### Requirement: A página Equipe não mostra foto de pessoa nem marcador de conteúdo pendente
 
-Enquanto a liga não manda as fotos da diretoria e das orientadoras, os cartões de cargo SHALL ficar
+Enquanto a liga não manda as fotos da diretoria e das orientadoras, os cartões da diretoria SHALL ficar
 sem círculo de foto, e o círculo da foto de cada docente SHALL mostrar as iniciais do nome dela,
 tiradas do nome por uma regra fixa, como na página Sobre, sem que o leitor de tela as leia, e com
 contraste medido. A página SHALL omitir todo marcador de conteúdo pendente e todo texto de
@@ -105,10 +117,12 @@ demonstração do protótipo.
 
 #### Scenario: O nome no cartão do cargo é legível
 
-- **WHEN** o contraste do nome de quem ocupa o cargo é medido contra o fundo do cartão, nas sete
+- **WHEN** o contraste do nome, do cargo e da linha do cargo é medido contra o fundo do cartão, nas sete
   larguras
-- **THEN** atinge pelo menos 4,5:1
-- **AND** o registro nomeia a cor do nome e a do fundo do cartão
+- **THEN** cada um atinge pelo menos 4,5:1
+- **AND** o cargo aparece em lilás escuro, na fonte do texto, e a linha dele em outra cor, para os dois
+  não se confundirem
+- **AND** o registro nomeia a cor de cada texto e a do fundo do cartão
 
 #### Scenario: Nada pendente nem de demonstração
 
@@ -124,15 +138,17 @@ texto. Os nomes da diretoria SHALL ser lidos da lista de quem ocupa cada cargo, 
 #### Scenario: A página confere com o documento
 
 - **WHEN** os testes de ponta a ponta rodam com o site publicado
-- **THEN** os seis cargos com as linhas, o nome de quem ocupa cada cargo e os dois docentes são
+- **THEN** o nome de cada pessoa da diretoria, os cargos dela com as linhas e os dois docentes são
   idênticos aos do documento de conteúdo
-- **AND** a saída imprime quantos trechos conferiu, quantos cargos leu do documento, seis, quantos
-  nomes de ocupantes, seis, de cinco pessoas, e quantos docentes, dois
+- **AND** o número de cartões da diretoria é o de pessoas diferentes na lista da seção 4.3, e nenhum
+  título se repete
+- **AND** a saída imprime quantos trechos conferiu, quantos cargos leu do documento, seis, quantas
+  pessoas, cinco, e quantos docentes, dois
 
 #### Scenario: Página e documento divergem
 
-- **WHEN** uma palavra da página difere do documento de conteúdo, um nome de ocupante difere do
-  registrado para o cargo, ou um cargo some da página
+- **WHEN** uma palavra da página difere do documento de conteúdo, um cargo aparece no cartão de outra
+  pessoa, um cargo some da página ou uma pessoa tem dois cartões
 - **THEN** o teste fica vermelho, nomeando o trecho, o texto esperado e o recebido
 
 ### Requirement: A página Equipe segue o interruptor

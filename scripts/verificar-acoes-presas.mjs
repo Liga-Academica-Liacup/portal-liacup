@@ -21,7 +21,19 @@
  *   - na lista ou no mapa escritos numa linha só, depois de `- ` e de `chave: `:
  *     `- { uses: … } # v…`, `steps: [{ uses: … }]`, `jobs: { x: { uses: … } }`. Ali,
  *     `uses` é chave logo depois de `{`, de `[` ou de `,`, fora de aspas, e o
- *     comentário do fim da linha vale para cada `uses` dela.
+ *     comentário do fim da linha vale para cada `uses` dela;
+ *   - na lista ou no mapa que abre numa linha e fecha em outra: todo `uses` dele é
+ *     RECUSADO, mesmo preso por commit, com a linha em que está (change
+ *     limpeza-do-ci-e-processo-2, C-R1-4). A saída é escrever em bloco ou numa linha só.
+ *     O texto de um bloco `|` ou `>` (o `run:` de várias linhas) não abre lista nem mapa.
+ * Âncora (`&nome`) e etiqueta (`!tag`, `!!map`), uma ou mais, são puladas antes de uma
+ * chave e antes de um valor, nas três formas: `- &a { uses: … }` conta como `- { uses: … }`.
+ *
+ * LIMITES CONHECIDOS: no texto de um bloco `|` ou `>`, uma linha que pareça uma
+ * referência inteira (`uses: …` ou `{ uses: … }`) conta como referência, o que é recusa a
+ * mais, e não a menos. NÃO são lidas a chave explícita do YAML (`? uses` numa linha e
+ * `: …` na outra), a chave com escape entre aspas duplas (`"us\x65s":`) e o documento
+ * compacto na linha do marcador (`--- { … }`). Nenhum fluxo do projeto usa essas formas.
  *
  * O QUE ACEITA, em toda chave `uses:`:
  *   - ação externa `dono/repo(/caminho)@<40 hex>` seguida de `# v<número>…`;
@@ -53,11 +65,18 @@ const COMENTARIO_DE_VERSAO = /^v\d/
 // O que vem antes do valor numa linha: `- ` de item de lista e `chave: ` de mapa.
 const PREFIXO_DE_ITEM = /^-\s+/
 const PREFIXO_DE_CHAVE = /^(?:"[^"]*"|'[^']*'|[^\s'"#{}[\],-][^:#{}[\],'"]*?)\s*:\s+/
+// As âncoras e as etiquetas do YAML antes de uma chave ou de um valor, com o espaço depois.
+const PROPRIEDADES = /^(?:(?:!<[^>\s]*>|[&!][^\s,[\]{}]*)\s+)+/
 // `uses` como chave, com ou sem aspas: no começo do valor da linha, ou no ponto em que
 // a lista ou o mapa de uma linha espera uma chave.
 const USES_COMO_CHAVE = /^(['"]?)uses\1\s*:/
 // O valor, com ou sem aspas, e o comentário opcional depois dele.
 const VALOR_E_COMENTARIO = /^\s*(['"]?)([^\s'"#]+)\1(?:\s+#\s*(.*?))?\s*$/
+// O valor que abre um texto em bloco: `|` ou `>`, com os indicadores e o comentário.
+const ABRE_TEXTO_EM_BLOCO = /^[|>][-+0-9]*(?:\s+#.*)?\s*$/
+
+const MOTIVO_DE_VARIAS_LINHAS =
+  '`uses:` em lista ou mapa compacto de várias linhas: escreva em bloco ou numa linha só'
 
 /*
  * Classifica o valor de uma linha `uses:`. Devolve { tipo: 'presa' }, { tipo:
@@ -84,7 +103,9 @@ function classificar(restoDaLinha) {
   return { tipo: 'presa' }
 }
 
-const ehEspaco = (caractere) => caractere === ' ' || caractere === '\t'
+const semPropriedades = (texto) => texto.replace(PROPRIEDADES, '')
+
+const ehEspaco = (caractere) => caractere === ' ' || caractere === '\t' || caractere === '\n'
 // `#` só abre comentário no começo ou depois de espaço, como no YAML.
 const abreComentario = (texto, i) => texto[i] === '#' && (i === 0 || ehEspaco(texto[i - 1]))
 
@@ -108,6 +129,7 @@ function fimDasAspas(texto, inicio) {
 function valorNoFluxo(texto, inicio) {
   let i = inicio
   while (i < texto.length && ehEspaco(texto[i])) i += 1
+  i = texto.length - semPropriedades(texto.slice(i)).length
   if (texto[i] === '"' || texto[i] === "'") {
     const fim = fimDasAspas(texto, i)
     return { valor: texto.slice(i, fim), fim }
@@ -121,12 +143,14 @@ function valorNoFluxo(texto, inicio) {
 }
 
 /*
- * Os `uses:` de uma lista ou de um mapa escritos numa linha só (o texto começa em
- * `{` ou `[`). Devolve o resto de cada um, valor e comentário, na forma que
- * classificar() lê.
+ * Lê uma lista ou um mapa compactos (o texto começa em `{` ou `[`), de uma ou de várias
+ * linhas. Devolve { usos: [{ valor, posicao }], comentario, aberto }: cada `uses` com a
+ * posição dele no texto, o primeiro comentário, e se o texto acabou sem fechar a lista
+ * ou o mapa.
  */
-function usesNoFluxo(texto) {
-  const valores = []
+function lerFluxo(texto) {
+  const usos = []
+  let nivel = 0
   let comentario
   let esperaChave = false
   let podeAbrirAspas = true
@@ -138,13 +162,22 @@ function usesNoFluxo(texto) {
       continue
     }
     if (abreComentario(texto, i)) {
-      comentario = texto.slice(i + 1)
-      break
+      const quebra = texto.indexOf('\n', i)
+      const fim = quebra === -1 ? texto.length : quebra
+      comentario ??= texto.slice(i + 1, fim)
+      i = fim
+      continue
+    }
+    // No começo de uma chave ou de um valor, onde as aspas também podem abrir.
+    const propriedades = podeAbrirAspas ? PROPRIEDADES.exec(texto.slice(i)) : null
+    if (propriedades) {
+      i += propriedades[0].length
+      continue
     }
     const chave = esperaChave ? USES_COMO_CHAVE.exec(texto.slice(i)) : null
     if (chave) {
       const { valor, fim } = valorNoFluxo(texto, i + chave[0].length)
-      valores.push(valor)
+      usos.push({ valor, posicao: i })
       i = fim
       esperaChave = podeAbrirAspas = false
       continue
@@ -154,36 +187,102 @@ function usesNoFluxo(texto) {
       esperaChave = podeAbrirAspas = false
       continue
     }
+    if (caractere === '{' || caractere === '[') nivel += 1
+    if (caractere === '}' || caractere === ']') nivel -= 1
     esperaChave = '{[,'.includes(caractere)
     podeAbrirAspas = '{[,:'.includes(caractere)
     i += 1
   }
-  return valores.map((valor) => (comentario === undefined ? valor : `${valor} #${comentario}`))
+  return { usos, comentario, aberto: nivel > 0 }
 }
 
 /*
- * O resto de cada `uses:` da linha: um só no bloco, depois de quantos `- ` houver;
- * nenhum ou vários na lista ou no mapa de uma linha. Linha comentada, ou valor que
- * não é `uses:`, lista nem mapa, dá nenhum.
+ * O começo de uma linha de bloco. Devolve `uses`, o resto depois de `uses:`, ou null;
+ * `valor`, o que vem depois de quantos `- ` e de até uma `chave: ` houver (`a: b: c` não
+ * é YAML de bloco); e `coluna`, a da chave, ou a do último `- ` quando não há chave. A
+ * âncora antes da chave não muda a coluna: é nela que o mapa começa.
  */
-function restosDaLinha(linha) {
+function lerLinhaDeBloco(linha) {
   let resto = linha.trimStart()
-  for (let item; (item = PREFIXO_DE_ITEM.exec(resto));) resto = resto.slice(item[0].length)
-  const noBloco = USES_COMO_CHAVE.exec(resto)
-  if (noBloco) return [resto.slice(noBloco[0].length)]
-  // Uma chave só antes do valor: `a: b: c` não é YAML de bloco.
+  let coluna = linha.length - resto.length
+  let colunaDoItem = coluna
+  for (let item; (item = PREFIXO_DE_ITEM.exec(resto));) {
+    colunaDoItem = coluna
+    coluna += item[0].length
+    resto = resto.slice(item[0].length)
+  }
+  resto = semPropriedades(resto)
+  const uses = USES_COMO_CHAVE.exec(resto)
   const chave = PREFIXO_DE_CHAVE.exec(resto)
-  if (chave) resto = resto.slice(chave[0].length)
-  return resto.startsWith('{') || resto.startsWith('[') ? usesNoFluxo(resto) : []
+  return {
+    uses: uses ? semPropriedades(resto.slice(uses[0].length).trimStart()) : null,
+    valor: chave ? semPropriedades(resto.slice(chave[0].length)) : resto,
+    coluna: chave ? coluna : colunaDoItem,
+  }
 }
 
-// Cada referência de um arquivo, com a linha e a classificação.
-const referenciasDoTexto = (texto) =>
-  texto
-    .split(/\r?\n/)
-    .flatMap((linha, indice) =>
-      restosDaLinha(linha).map((resto) => ({ linha: indice + 1, ...classificar(resto) }))
-    )
+/*
+ * A lista ou o mapa que começa em `primeira`, na linha de índice `indice`, e não fecha
+ * nela: junta as linhas seguintes até fechar, ou até o fim do arquivo. Devolve o índice
+ * da última linha lida e o número da linha de cada `uses`. O `uses:` no começo de uma
+ * linha conta mesmo onde a lista não espera uma chave: se ela nunca fecha, o bloco
+ * seguinte não some em silêncio.
+ */
+function lerFluxoDeVariasLinhas(linhas, indice, primeira) {
+  let ultima = indice
+  let texto = primeira
+  let fluxo = lerFluxo(texto)
+  while (fluxo.aberto && ultima + 1 < linhas.length) {
+    ultima += 1
+    texto += `\n${linhas[ultima]}`
+    fluxo = lerFluxo(texto)
+  }
+  const numeros = fluxo.usos.map(
+    ({ posicao }) => indice + texto.slice(0, posicao).split('\n').length
+  )
+  for (let i = indice + 1; i <= ultima; i++) {
+    if (lerLinhaDeBloco(linhas[i]).uses !== null && !numeros.includes(i + 1)) numeros.push(i + 1)
+  }
+  return { ultima, numeros: numeros.sort((primeiro, segundo) => primeiro - segundo) }
+}
+
+/*
+ * Cada referência de um arquivo, com a linha e a classificação. Linha comentada, ou valor
+ * que não é `uses:`, lista nem mapa, não dá nenhuma.
+ */
+function referenciasDoTexto(texto) {
+  const linhas = texto.split(/\r?\n/)
+  const referencias = []
+  // A coluna da chave do texto em bloco em que a leitura está, ou null fora dele.
+  let colunaDoTexto = null
+  for (let i = 0; i < linhas.length; i++) {
+    const linha = linhas[i]
+    if (linha.trim() === '') continue
+    const recuo = linha.length - linha.trimStart().length
+    if (colunaDoTexto !== null && recuo <= colunaDoTexto) colunaDoTexto = null
+    const { uses, valor, coluna } = lerLinhaDeBloco(linha)
+    if (uses !== null) {
+      referencias.push({ linha: i + 1, ...classificar(uses) })
+      continue
+    }
+    if (colunaDoTexto === null && ABRE_TEXTO_EM_BLOCO.test(valor)) colunaDoTexto = coluna
+    if (!valor.startsWith('{') && !valor.startsWith('[')) continue
+    const { usos, comentario, aberto } = lerFluxo(valor)
+    if (aberto && colunaDoTexto === null) {
+      const { ultima, numeros } = lerFluxoDeVariasLinhas(linhas, i, valor)
+      for (const numero of numeros) {
+        referencias.push({ linha: numero, tipo: 'fora', motivo: MOTIVO_DE_VARIAS_LINHAS })
+      }
+      i = ultima
+      continue
+    }
+    for (const uso of usos) {
+      const resto = comentario === undefined ? uso.valor : `${uso.valor} #${comentario}`
+      referencias.push({ linha: i + 1, ...classificar(resto) })
+    }
+  }
+  return referencias
+}
 
 const ehArquivo = (relativo) => {
   const completo = join(RAIZ, ...relativo.split('/'))

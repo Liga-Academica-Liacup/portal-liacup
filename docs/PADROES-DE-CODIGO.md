@@ -1,7 +1,7 @@
 # Padrões de código — Portal LIACUP
 
 **Versão 2 · 1º de setembro de 2026**
-Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. Todo `plan.md` do SDD segue este arquivo, e o checklist de validação cobra o cumprimento.
+Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. O `design.md` de toda change segue este arquivo, e o checklist de validação cobra o cumprimento.
 
 O princípio por trás de tudo: **um estudante de saúde, daqui a dois anos, sem nos conhecer, precisa conseguir abrir este código e entender.** Quando uma regra abaixo parecer excessiva, é essa a pergunta que a justifica.
 
@@ -245,7 +245,7 @@ depósito.
 
 | # | Requisito permanente | Origem | Como se verifica |
 |---|---|---|---|
-| **RP-01** | A contagem de **dependências diretas** é declarada, e cada nova é justificada por escrito no `plan.md` **antes** de entrar | F00 FR-025 | Contagem de `dependencies` + `devDependencies`, comparada com a tabela do plano |
+| **RP-01** | A contagem de **dependências diretas** é declarada, e cada nova é justificada por escrito na proposta da change **antes** de entrar | F00 FR-025 | Contagem de `dependencies` + `devDependencies`, comparada com a proposta da change |
 | **RP-02** | **Zero** valores de cor, espaçamento, raio, sombra ou tipografia escritos à mão fora de `tokens.css` | Seção 3 · F00 FR-010 | `npm run verificar:tokens` |
 | **RP-03** | **Nenhum token existente é alterado** sem ADR. Token novo tem **origem nomeada** | ADR-0003 · F01 FR-010 | Diferença do `tokens.css` mostra só linhas acrescentadas |
 | **RP-04** | Alvo de toque de **44 px** em todas as larguras | Princípio II · ADR-0004 2.1 | Medição no teste de ponta a ponta, **com o número de elementos medidos** |
@@ -258,7 +258,7 @@ depósito.
 | **RP-11** | Toda tabela nasce com **controle de acesso por linha ativo**, e a política é testada provando que **bloqueia** — não só que permite | Princípio IV · F02 | Suíte de políticas, com o número de células de recusa verificadas |
 | **RP-12** | **Verificação que ninguém viu falhar não conta.** Toda verificação nova é demonstrada **falhando** diante de violação real e voltando ao verde. E toda verificação **diz quanto mediu** — arquivos varridos, elementos medidos, células checadas | F00 (V1–V5) · F01 · F02 | Duas execuções registradas com resultados opostos, **e o contador na saída** |
 | **RP-13** | **Artefato gerado não entra no controle de versão.** O que sai de um comando — build, cache, relatório, estado local de ferramenta — é reconstruível, difere em cada máquina e conflita em todo merge. Exceção é registrada por nome, e o motivo dela **nomeia o comando que demonstra o que quebra se o arquivo sair** — comando que é **executado quando a exceção entra**. A única exceção sem comando é o gabarito visual (`prototipo/prints/`), aprovado pela liga e versionado por decisão do Gabriel em 18/11/2026: ele só se regera quando o arquivo do protótipo muda | F02 · F03 | `npm run verificar:artefatos` — pergunta ao git o que está **rastreado agora**, não o que o `.gitignore` lista |
-| **RP-14** | Toda feature com interface só fecha após portão de fidelidade visual humana: resultado renderizado comparado à referência aprovada, larguras e estados aplicáveis enumerados, diferenças encontradas registradas, diferenças deliberadas justificadas com motivo, **zero diferenças não explicadas** e aprovação nominal | ADR-0006 | Checklist de validação preenchido, registro de fidelidade com os três contadores e aprovação humana registrada antes do fechamento |
+| **RP-14** | Toda feature com interface só fecha após portão de fidelidade visual humana: resultado renderizado comparado à referência aprovada, larguras e estados aplicáveis enumerados, diferenças encontradas registradas, diferenças deliberadas justificadas com motivo, **zero diferenças não explicadas** e aprovação nominal: do Gabriel, para página com gabarito do protótipo, com texto da liga ou pedida por ele, e do gestor no Portão 2, para as outras (acordo de autonomia; Q11 (a) da `preparar-lancamento` e Q3 (a) da `limpeza-do-ci-e-processo`, 17/12/2026). Melhoria de interface é sempre do Gabriel (constitution, princípio 4) | ADR-0006 e a emenda de 17/12/2026 | Checklist de validação preenchido, registro de fidelidade com os três contadores e a aprovação de quem esta linha diz registrada antes do fechamento |
 
 **O RP-12 é o que sustenta os outros doze**, e tem duas metades que se completam:
 

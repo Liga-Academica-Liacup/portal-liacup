@@ -9,19 +9,28 @@
  * NUNCA IMPRIME VALOR: de cada achado sai o formato, o commit ou a árvore, o arquivo,
  * a linha e o número de caracteres do trecho achado, na marca de mascarado da §5 do
  * docs/SEGURANCA.md. Nenhuma função devolve o trecho. Achado no caminho do arquivo
- * sai como `nome do arquivo`, e o caminho não sai.
+ * sai como `nome do arquivo`, e o caminho não sai; achado no conteúdo desse mesmo
+ * arquivo sai como `conteúdo de arquivo com o nome omitido`, com a linha do conteúdo.
  *
  * DUAS LEITURAS DE CADA CONTEÚDO (change completar-ci-do-novo-fluxo, D6, Q6 (a)): byte
  * a byte, como latin1, e, se o conteúdo parece UTF-16, decodificado como UTF-16.
  */
 
 /*
- * Os 6 formatos da proposta, copiados dela. Todos com comprimento MÍNIMO depois do
- * prefixo, e nenhum com comprimento exato (Q3 (b)): uma busca de tamanho exato fica
- * muda quando o formato cresce. O piso dos dois do GitHub, 60 e 30, vem do formato
+ * Os 6 primeiros formatos vêm da proposta da ajustar-ci-ao-novo-fluxo; os 5 seguintes, da
+ * change autonomia-dos-agentes (Q17 (a)): os tokens do `gh` (`gho_`, `ghu_`, `ghs_`,
+ * `ghr_`), com o piso do `ghp_`, e o `sbp_oauth_`, que o `sbp_` não pega por causa do
+ * `_`. Todos com comprimento MÍNIMO depois do prefixo, e nenhum com comprimento exato
+ * (Q3 (b)): uma busca de tamanho exato fica muda quando o formato cresce. O piso do
+ * `github_pat_` e do `ghp_`, 60 e 30, vem do formato
  * publicado (82 e 36), com margem, e não de medição. O texto de cada expressão não
  * casa com ela própria, porque depois do prefixo vem um colchete: é isso que deixa a
  * busca passar pelos documentos que citam os formatos.
+ *
+ * O último é o link compartilhável da homologação (limpeza-do-ci-e-processo-2, A-R2): o
+ * nome do parâmetro, o `=` e pelo menos 1 caractere do valor, como na busca separada da
+ * regra de Git 2 do CLAUDE.md. Aqui ele vale também para os commits ainda não enviados e
+ * para a pasta das mensagens, que aquela busca não lê.
  */
 export const FORMATOS = [
   { nome: 'JWT do Supabase', expressao: 'eyJhbGci[A-Za-z0-9_-]{20,}' },
@@ -33,6 +42,12 @@ export const FORMATOS = [
     expressao: '-----BEGIN[A-Z ]*PRIVATE KEY-----\\s*[A-Za-z0-9+/=]{64,}',
   },
   { nome: 'token clássico do GitHub', expressao: 'ghp_[A-Za-z0-9]{30,}' },
+  { nome: 'token OAuth do gh', expressao: 'gho_[A-Za-z0-9]{30,}' },
+  { nome: 'token de usuário de app do GitHub', expressao: 'ghu_[A-Za-z0-9]{30,}' },
+  { nome: 'token de instalação de app do GitHub', expressao: 'ghs_[A-Za-z0-9]{30,}' },
+  { nome: 'token de renovação do GitHub', expressao: 'ghr_[A-Za-z0-9]{30,}' },
+  { nome: 'token OAuth do Supabase', expressao: 'sbp_oauth_[A-Za-z0-9]{20,}' },
+  { nome: 'link compartilhável da Vercel', expressao: '_vercel_share=[A-Za-z0-9_-]+' },
 ]
 
 // Executáveis que o Windows acharia na pasta atual antes do Git do PATH.
@@ -92,7 +107,7 @@ function decodificarUtf16(bytes, { ordem, inicio }) {
   return (ordem === 'be' ? trecho.swap16() : trecho).toString('utf16le')
 }
 
-// Os achados dos 6 formatos num texto, sem o trecho.
+// Os achados dos formatos num texto, sem o trecho.
 function procurarNoTexto(texto) {
   const achados = []
   for (const { nome, expressao } of FORMATOS) {
@@ -113,7 +128,7 @@ const mesmoAchado = (primeiro, segundo) =>
   primeiro.caracteres === segundo.caracteres
 
 /*
- * Procura os 6 formatos num conteúdo. Recebe texto ou bytes: bytes são lidos como
+ * Procura os formatos num conteúdo. Recebe texto ou bytes: bytes são lidos como
  * latin1, um caractere por byte, para o binário não comprimido também ser lido; e,
  * se parecem UTF-16 (ordemDoUtf16), também decodificados assim. O achado que sai nas
  * duas leituras, com o mesmo formato, linha e número de caracteres, conta uma vez.
@@ -187,6 +202,9 @@ export const LOCAL_DA_MENSAGEM = 'mensagem do commit'
 // O lugar do achado no caminho do arquivo, que nunca sai: `<origem> · nome do arquivo:<linha>`.
 export const LOCAL_DO_NOME = 'nome do arquivo'
 
+// O lugar do achado no conteúdo de um arquivo cujo nome também tem achado, e por isso não sai.
+export const LOCAL_DO_CONTEUDO = 'conteúdo de arquivo com o nome omitido'
+
 // O que fazer com um achado, sem condição: a chave que chegou ao disco já vazou (D6, Q6 (a)).
 export const MENSAGEM_DO_ACHADO = 'Não envie. Tire o valor e troque a chave.'
 
@@ -201,7 +219,15 @@ export const MENSAGEM_DO_ACHADO = 'Não envie. Tire o valor e troque a chave.'
  * árvore. O caminho de cada arquivo examinado, nos commits e na árvore, também passa
  * pelos formatos (examinarNome). Erro do Git lança, e executar() o transforma em não
  * verificado.
+ *
+ * A PASTA DAS MENSAGENS (autonomia-dos-agentes, A2): arquivosDasMensagens() dá os nomes
+ * dos arquivos de PASTA_DAS_MENSAGENS, na raiz, lidos do disco ([] sem a pasta; subpasta
+ * ignorada), porque ela é ignorada pelo `.gitignore` e o `git status` não a lista. Cada
+ * um é examinado como arquivo da árvore, com o caminho `mensagens-do-envio/<nome>`, uma
+ * vez só se o status também o trouxer. Leitor sem a função não tem a pasta.
  */
+export const PASTA_DAS_MENSAGENS = 'mensagens-do-envio'
+
 export function buscar(leitor) {
   const medida = {
     commits: 0,
@@ -217,16 +243,16 @@ export function buscar(leitor) {
     for (const achado of procurar(conteudo)) medida.achados.push({ ...achado, origem, arquivo })
   }
   /*
-   * O caminho também passa pelos formatos. Com achado no nome, todo achado daquele
-   * arquivo sai como `nome do arquivo`, porque o caminho levaria o valor à saída.
-   * Devolve o nome que vai para a saída.
+   * O caminho também passa pelos formatos. Com achado no nome, o caminho não sai, porque
+   * levaria o valor à saída: o achado do nome sai como LOCAL_DO_NOME, e o do conteúdo,
+   * como LOCAL_DO_CONTEUDO. Devolve o lugar que os achados do conteúdo levam.
    */
   const examinarNome = (caminho, origem) => {
     const noNome = procurar(caminho)
     for (const achado of noNome) {
       medida.achados.push({ ...achado, origem, arquivo: LOCAL_DO_NOME })
     }
-    return noNome.length > 0 ? LOCAL_DO_NOME : caminho
+    return noNome.length > 0 ? LOCAL_DO_CONTEUDO : caminho
   }
   for (const commit of leitor.commits()) {
     medida.commits += 1
@@ -239,7 +265,13 @@ export function buscar(leitor) {
       examinar(leitor.conteudoNoCommit(commit.sha, arquivo), shaCurto, nome)
     }
   }
-  for (const { caminho, temVersaoNoIndice } of leitor.arquivosDaArvore()) {
+  const listados = leitor.arquivosDaArvore()
+  const jaListados = new Set(listados.map(({ caminho }) => caminho))
+  for (const nome of leitor.arquivosDasMensagens?.() ?? []) {
+    const caminho = `${PASTA_DAS_MENSAGENS}/${nome}`
+    if (!jaListados.has(caminho)) listados.push({ caminho, temVersaoNoIndice: false })
+  }
+  for (const { caminho, temVersaoNoIndice } of listados) {
     const noDisco = leitor.conteudoNoDisco(caminho)
     const noIndice = temVersaoNoIndice ? leitor.conteudoNoIndice(caminho) : null
     const examinaOIndice =

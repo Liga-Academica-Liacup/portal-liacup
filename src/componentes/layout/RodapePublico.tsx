@@ -13,8 +13,9 @@
  * Na coluna de contato, cada item tem um ícone decorativo ao lado, e o endereço
  * não é link (REFERENCIA-VISUAL.md, seção 7, regras de 21/11).
  *
- * O ano é o da compilação, e não um número escrito: escrito, ele ficaria falso
- * em janeiro sem ninguém perceber, e o site se compila a cada change.
+ * O ano é o do pedido, e não um número escrito: escrito, ele ficaria falso em
+ * janeiro sem ninguém perceber. Desde a preparar-lancamento, toda página é
+ * montada a cada pedido (o nonce da política de conteúdo, src/app/layout.tsx).
  */
 import Image from 'next/image'
 import { Icone } from '@/componentes/ui/Icone'

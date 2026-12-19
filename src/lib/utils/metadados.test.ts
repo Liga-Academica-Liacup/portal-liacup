@@ -1,5 +1,12 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { ENDERECO_DO_SITE, montarMetadados } from './metadados'
+import {
+  ENDERECO_DO_SITE,
+  IMAGEM_DE_COMPARTILHAMENTO,
+  enderecoAbsoluto,
+  montarMetadados,
+  ICONES_DA_ABA,
+  montarMetadadosDaPaginaNaoEncontrada,
+} from './metadados'
 import { PAGINAS_PUBLICAS } from './paginas-publicas'
 
 /*
@@ -33,6 +40,10 @@ describe('montarMetadados', () => {
         url: endereco,
         locale: 'pt_BR',
         type: 'website',
+        // A imagem de compartilhamento (preparar-lancamento, D7): 1200 por 630, com texto alternativo.
+        images: [
+          { url: '/imagem-de-compartilhamento', width: 1200, height: 630, alt: 'Logo da LIACUP' },
+        ],
       })
       paginasConferidas += 1
     }
@@ -51,6 +62,22 @@ describe('montarMetadados', () => {
       '"/endereco-que-nao-existe" não está na lista'
     )
     expect(() => montarMetadados('/processo')).toThrow('"/processo" não está na lista')
+  })
+
+  it('a página de não encontrada tem o título no formato do site, o ícone das públicas e nenhuma descrição', () => {
+    expect(montarMetadadosDaPaginaNaoEncontrada()).toEqual({
+      title: { absolute: 'Página não encontrada · LIACUP' },
+      description: null,
+      icons: ICONES_DA_ABA,
+    })
+  })
+
+  it('o endereço absoluto é o do site seguido do caminho, como o canônico', () => {
+    expect(enderecoAbsoluto('/')).toBe(`${ENDERECO_DO_SITE}/`)
+    expect(enderecoAbsoluto('/sobre')).toBe(`${ENDERECO_DO_SITE}/sobre`)
+    expect(enderecoAbsoluto(IMAGEM_DE_COMPARTILHAMENTO.endereco)).toBe(
+      `${ENDERECO_DO_SITE}/imagem-de-compartilhamento`
+    )
   })
 
   afterAll(() => {

@@ -84,7 +84,7 @@ Regra: cada item é respondido com **evidência** — um número, uma saída de 
 | --- | ------------------------------------------------------------- | -------------------------------------------- | --------- |
 | H1  | README atualizado se algo mudou no funcionamento              | Leitura                                      |           |
 | H2  | Decisão técnica com alternativa real virou ADR                | Confiro se há decisão não registrada         |           |
-| H3  | Dependência nova está justificada no plano                    | Comparação do `package.json` com o `plan.md` |           |
+| H3  | Dependência nova está justificada na proposta                 | `package.json` contra a proposta da change   |           |
 | H4  | Código compreensível por quem não participou                  | Leitura crítica do diff                      |           |
 | H5  | Pendências registradas como tarefa, não como comentário solto | Varredura de `TODO` no código                |           |
 
@@ -97,7 +97,7 @@ Regra: cada item é respondido com **evidência** — um número, uma saída de 
 | I3 | Estados aplicáveis — repouso, hover, pressionado, foco, desabilitado e página atual — revisados | Interação direta, inclusive toque quando aplicável | |
 | I4 | Marca e controles equivalentes, incluindo botão e link com aparência de botão, permanecem consistentes | Revisão visual | |
 | I5 | Ativos lentos não causam salto ou perda de identidade; redução de movimento continua compreensível | Simulação e inspeção | |
-| I6 | Diferenças encontradas registradas; diferenças deliberadas com motivo; **zero diferenças não explicadas**; aprovação nominal de Gabriel obtida | Registro de revisão com os três contadores | |
+| I6 | Diferenças encontradas registradas; diferenças deliberadas com motivo; **zero diferenças não explicadas**; aprovação nominal de quem o RP-14 diz obtida | Registro de revisão com os três contadores | |
 
 ---
 

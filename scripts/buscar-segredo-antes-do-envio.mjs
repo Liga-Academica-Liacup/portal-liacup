@@ -15,7 +15,11 @@
  * rastreado alterado e cada não rastreado que não está ignorado, lido do disco. O
  * apagado é pulado. Um arquivo com versão já preparada no índice (`MM`, `AM`, `M `)
  * tem também essa versão examinada, lida por `cat-file blob :<caminho>`, porque é ela
- * que entra no próximo commit; se for igual à do disco, conta uma vez só. O caminho de
+ * que entra no próximo commit; se for igual à do disco, conta uma vez só. E cada arquivo
+ * da pasta `mensagens-do-envio/` da raiz, lido do disco, porque ela é ignorada pelo
+ * `.gitignore` e o `git status` não a lista: é dela que saem a mensagem do `git commit -F`
+ * e o corpo do `gh pr create` (autonomia-dos-agentes, A2). Sem a pasta, nada muda;
+ * subpasta dentro dela fica de fora. O caminho de
  * cada arquivo examinado também passa pelos formatos, e cada conteúdo é lido byte a
  * byte e, se parece UTF-16, também decodificado assim (change
  * completar-ci-do-novo-fluxo, D6, Q6 (a)). Os formatos, as duas leituras e a saída
@@ -68,6 +72,22 @@ function lerDoDisco(caminho) {
   }
 }
 
+/*
+ * Os nomes dos arquivos da pasta das mensagens, na raiz (A2 da autonomia-dos-agentes):
+ * pasta ausente dá []; subpasta fica de fora, porque a barreira só aceita
+ * `mensagens-do-envio/<nome>`. Outro erro de leitura lança, e a busca não verifica.
+ */
+function lerPastaDasMensagens(pasta) {
+  try {
+    return readdirSync(join(RAIZ, pasta), { withFileTypes: true })
+      .filter((entrada) => !entrada.isDirectory())
+      .map((entrada) => entrada.name)
+  } catch (erro) {
+    if (erro?.code === 'ENOENT') return []
+    throw new Error(`a pasta ${pasta} não pôde ser lida`)
+  }
+}
+
 function montarLeitor(funcoes) {
   return {
     origem: () => rodarGit(['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main']),
@@ -97,6 +117,7 @@ function montarLeitor(funcoes) {
       rodarGit(['cat-file', 'blob', `${sha}:${caminho}`], 'buffer'),
     arquivosDaArvore: () =>
       funcoes.lerStatus(rodarGit(['status', '--porcelain', '-z', '--untracked-files=all'])),
+    arquivosDasMensagens: () => lerPastaDasMensagens(funcoes.PASTA_DAS_MENSAGENS),
     conteudoNoDisco: lerDoDisco,
     // `:<caminho>` é a versão do índice (estágio 0), com o caminho a partir da raiz.
     conteudoNoIndice: (caminho) => rodarGit(['cat-file', 'blob', `:${caminho}`], 'buffer'),

@@ -1,0 +1,78 @@
+# Rotina que mantem o banco de producao em uso (change banco-acordado-e-tipos,
+# D5 e D6; Q1 (a), Q2 (a), Q3 (a) e Q5 (a) do Gabriel, Portao 1, 14/12/2026).
+#
+# O Supabase do plano gratuito pausa o projeto que fica sem uso. Este fluxo faz,
+# todo dia, 3 leituras pela chave publica: cada uma pede so o identificador de,
+# no maximo, uma linha publicada das perguntas frequentes. Nada e escrito, e a
+# saida nao mostra conteudo nem chave. Nao foi medido que a leitura evita a
+# pausa: se o projeto pausar mesmo assim, a execucao fica vermelha em ate um dia,
+# e o README diz como retomar, em "Quando o site fica esquisito num domingo".
+#
+# SEPARADO DO CI, que nao muda. Aqui so ha dois gatilhos: a agenda e o botao de
+# execucao manual, sem campo de entrada. Este fluxo nao roda em alteracao
+# proposta nem em envio para ramo nenhum.
+#
+# UM JOB SO, no ambiente que guarda so a chave publica e so e entregue a
+# execucao da main. Antes do passo que recebe a chave so ha duas formas de
+# passo: baixar o codigo sem guardar a credencial e preparar o Node, sem guardar
+# nada entre execucoes. Nenhuma dependencia e instalada: o script so usa o que o
+# Node ja traz, e e chamado pelo `node` direto.
+#
+# TRES RESULTADOS, e so o primeiro e verde: EXECUTADA (codigo 0), FALHOU (1) e
+# NAO EXECUTADA (2). Sem o ambiente ou sem o segredo, a chave chega vazia e a
+# rotina termina NAO EXECUTADA, vermelha: nenhum passo se pula quando o segredo
+# falta. O aviso de falha e o do proprio GitHub, a conta de quem alterou a
+# agenda por ultimo.
+#
+# As duas acoes sao as mesmas do CI, presas pelo mesmo commit, com a versao no
+# comentario (LB-17). Nenhuma acao nova.
+
+name: Banco acordado
+
+on:
+  # Todo dia, as 09:23 UTC (06:23 em Brasilia). O minuto fica fora do comeco da
+  # hora, quando a fila do GitHub e maior; mesmo assim o horario pode atrasar.
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+# O token da execucao so le o conteudo, e o job nao amplia (LB-08).
+permissions:
+  contents: read
+
+jobs:
+  # A condicao de ramo evita que a execucao manual a partir de outro ramo chegue
+  # a pedir o ambiente. A protecao que vale e a regra do ambiente: um ramo pode
+  # tirar a condicao deste arquivo, e nao a regra.
+  manter-banco-acordado:
+    name: Banco acordado
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: chave-publica-da-main
+
+    steps:
+      # Nao guarda a credencial da execucao na copia do codigo (LB-08).
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A versao fixada no .nvmrc, sem guardar nada entre execucoes: o
+      # package-manager-cache: false impede a acao de ligar o cache sozinha se o
+      # package.json ganhar o campo packageManager.
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # O endereco e a chave chegam so a este passo. O script so importa modulos
+      # nativos do Node e o proprio modulo de funcoes; so faz pedidos de leitura,
+      # e so ao endereco https://<identificador>.supabase.co, sem seguir
+      # redirecionamento.
+      - name: Tres leituras no banco de producao
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: node scripts/manter-banco-acordado.mjs

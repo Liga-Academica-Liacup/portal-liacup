@@ -52,3 +52,13 @@ next-env.d.ts
 # que, se o arquivo voltar, ele nao entra no Git sem decisao (Q4 (c) da
 # endurecer-agentes-e-git-local, AS-17). Sem barra no comeco: pega qualquer pasta.
 AGENTS.md
+
+# Configuracao local do Claude Code, copiada pelo Gabriel (Q6 (a) da
+# autonomia-dos-agentes): o `git add -A` e forma liberada ao lider tecnico, e sem
+# esta linha levaria o arquivo ao repositorio publico (Q11 (a), gestor, 16/12/2026).
+.claude/settings.local.json
+
+# Pasta fixa da mensagem do commit e do corpo do PR (A2 do guardiao, gestor,
+# 16/12/2026): a barreira so aceita `-F` e `--body-file` daqui, e a busca de segredo
+# le cada arquivo dela antes do commit e do `gh pr create`.
+mensagens-do-envio/

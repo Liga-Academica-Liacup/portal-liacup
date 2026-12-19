@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { gerarNonce, montarPoliticaDeConteudo } from '@/lib/utils/politica-de-conteudo'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 
 /*
@@ -20,17 +21,36 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *                     continua / na barra
  *   /em-construcao    passa                             404, a pagina normal
  *                                                       de nao encontrada
+ *   /robots.txt       passa: o arquivo diz "nao         passa: o arquivo libera
+ *                     indexe nada" (Disallow: /)        o site
+ *   /sitemap.xml      passa: responde 404               passa: o mapa da lista
  *   qualquer outro    307 (redirecionamento             passa
  *                     temporario) para /
  *
+ * As duas linhas de /robots.txt e /sitemap.xml sao as duas excecoes por
+ * endereco EXATO da preparar-lancamento (Q3 (a) do gestor; design.md, D5):
+ * quem decide o que cada um responde e src/app/robots.ts e src/app/sitemap.ts,
+ * que leem o mesmo SITE_PUBLICADO na hora do pedido. Nenhum outro endereco
+ * .txt ou .xml escapa: /arquivo.txt continua com 307.
+ *
+ * Em toda resposta, nos tres caminhos (passa, mostra outra pagina e
+ * redireciona), ele poe tambem a politica de conteudo, com um nonce novo a
+ * cada pedido (src/lib/utils/politica-de-conteudo.ts; Q1 (a) do gestor). A
+ * politica vai no pedido, para o Next aplicar o nonce aos scripts dele, e na
+ * resposta, para o navegador cumpri-la. Os outros cabecalhos de seguranca,
+ * que nao mudam por pedido, estao no next.config.ts.
+ *
  * So escapam do interruptor os estilos e scripts compilados, o otimizador de
  * imagem e os arquivos de imagem ou de fonte. Todo o resto passa por aqui,
- * inclusive endereco com extensao, como /vitrine.rsc ou /robots.txt. A lista e
- * o motivo estao no `config.matcher`, no fim do arquivo (D4, Q6).
+ * inclusive endereco com extensao, como /vitrine.rsc. A lista e o motivo estao
+ * no `config.matcher`, no fim do arquivo (D4, Q6).
  */
 
 const RAIZ = '/'
 const PAGINA_EM_CONSTRUCAO = '/em-construcao'
+
+/* As duas excecoes da Q3 (a): passam nos dois modos, por endereco exato. */
+const ENDERECOS_DOS_BUSCADORES: readonly string[] = ['/robots.txt', '/sitemap.xml']
 
 /*
  * Caminho reservado que nao tem pagina nenhuma, de proposito: mandar o pedido
@@ -41,20 +61,34 @@ const PAGINA_EM_CONSTRUCAO = '/em-construcao'
 const CAMINHO_SEM_PAGINA = '/_sem-pagina'
 
 export function proxy(request: NextRequest) {
+  const politica = montarPoliticaDeConteudo(gerarNonce(), process.env.NODE_ENV)
+  const cabecalhosDoPedido = new Headers(request.headers)
+  cabecalhosDoPedido.set('Content-Security-Policy', politica)
+
+  const resposta = decidir(request, { request: { headers: cabecalhosDoPedido } })
+  resposta.headers.set('Content-Security-Policy', politica)
+  return resposta
+}
+
+/** O interruptor em si: o que cada endereco recebe, em cada modo. */
+function decidir(
+  request: NextRequest,
+  comPolitica: { request: { headers: Headers } }
+): NextResponse {
   const { pathname } = request.nextUrl
 
   if (sitePublicado(process.env.SITE_PUBLICADO)) {
     if (pathname === PAGINA_EM_CONSTRUCAO) {
-      return NextResponse.rewrite(new URL(CAMINHO_SEM_PAGINA, request.url))
+      return NextResponse.rewrite(new URL(CAMINHO_SEM_PAGINA, request.url), comPolitica)
     }
-    return NextResponse.next()
+    return NextResponse.next(comPolitica)
   }
 
   if (pathname === RAIZ) {
-    return NextResponse.rewrite(new URL(PAGINA_EM_CONSTRUCAO, request.url))
+    return NextResponse.rewrite(new URL(PAGINA_EM_CONSTRUCAO, request.url), comPolitica)
   }
-  if (pathname === PAGINA_EM_CONSTRUCAO) {
-    return NextResponse.next()
+  if (pathname === PAGINA_EM_CONSTRUCAO || ENDERECOS_DOS_BUSCADORES.includes(pathname)) {
+    return NextResponse.next(comPolitica)
   }
   /* Sem a busca original (?x=1): a raiz nao usa nenhuma. */
   return NextResponse.redirect(new URL(RAIZ, request.url), 307)
@@ -67,14 +101,17 @@ export function proxy(request: NextRequest) {
  *   - endereco terminado em uma destas 9 extensoes de imagem ou fonte:
  *     png, jpg, jpeg, webp, avif, svg, ico, woff, woff2. Ex.:
  *     /logo-liacup-256.png, da pasta public/.
- * Sem isso, a pagina em construcao perderia a logo e o estilo.
+ * Sem isso, a pagina em construcao perderia a logo e o estilo. Esses
+ * enderecos levam a politica sem nonce do next.config.ts, por causa da 404 em
+ * HTML de um arquivo que nao existe, como /qualquer.png (guardiao, A3). Quem
+ * mudar esta lista muda tambem ENDERECOS_FORA_DO_INTERRUPTOR, la.
  *
  * Por que so essas, e nao "qualquer arquivo": o Next guarda o conteudo das
- * paginas tambem em arquivos com extensao, como /vitrine.rsc, /vitrine.html,
- * /robots.txt e /sitemap.xml. Se toda extensao escapasse, a vitrine ou a
- * pagina inicial poderiam vazar por esses enderecos antes do lancamento.
- * Por isso .rsc, .html, .txt, .xml e qualquer outra extensao passam pelo
- * interruptor.
+ * paginas tambem em arquivos com extensao, como /vitrine.rsc e /vitrine.html.
+ * Se toda extensao escapasse, a vitrine ou a pagina inicial poderiam vazar por
+ * esses enderecos antes do lancamento. Por isso .rsc, .html, .txt, .xml e
+ * qualquer outra extensao passam pelo interruptor, e so /robots.txt e
+ * /sitemap.xml, pelo endereco exato, passam por ele sem 307.
  *
  * Consequencia para quem mantem o site: um arquivo de outra extensao posto na
  * pasta public/, como um PDF, leva 307 para / enquanto o site nao estiver

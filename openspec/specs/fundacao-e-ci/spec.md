@@ -34,9 +34,11 @@ avise e deixe passar.
 #### Scenario: As conferências com segredo numa alteração proposta
 
 - **WHEN** o CI roda sobre uma alteração proposta
-- **THEN** os jobs que recebem segredo, e o job sem segredo que prepara o que eles leem, aparecem
-  como pulados, e não como verdes
+- **THEN** os jobs de conferência que recebem segredo, e o job sem segredo que prepara o que eles
+  leem, aparecem como pulados, e não como verdes
 - **AND** o job `Verificacoes` roda inteiro, sem eles
+- **AND** a rotina agendada do banco, que também recebe segredo, não roda sobre alteração proposta:
+  não aparece, nem como pulada nem como verde
 
 #### Scenario: Conferência com segredo falha na versão principal
 
@@ -54,13 +56,32 @@ avise e deixe passar.
 ### Requirement: Acessibilidade e responsividade medidas, não prometidas
 
 Toda página entregue SHALL ser medida automaticamente quanto a violações de acessibilidade e a
-rolagem horizontal, com o resultado expresso em número.
+rolagem horizontal, com o resultado expresso em número. A medição SHALL rodar também no motor de
+navegador que todo navegador do iPhone usa, em 390 e 1280 px.
 
 #### Scenario: Teste de ponta a ponta roda sobre as páginas
 
 - **WHEN** o CI roda os testes de ponta a ponta
 - **THEN** o axe-core acusa zero violações
 - **AND** nenhuma página tem rolagem horizontal em 360, 390, 430, 480, 768, 1024 e 1280 px
+
+#### Scenario: O motor do iPhone
+
+- **WHEN** o CI roda os testes de ponta a ponta
+- **THEN** cada página da lista única, com o site publicado, e a raiz com o site não publicado são
+  abertas também no motor do iPhone, em 390 e 1280 px, com zero violações de acessibilidade e
+  nenhuma rolagem horizontal
+- **AND** em 390 px, com o menu lateral aberto, não há violação de acessibilidade dentro dele
+- **AND** a saída diz quantas páginas mediu em cada largura nesse motor
+
+#### Scenario: Um defeito só no motor do iPhone
+
+- **WHEN** uma página passa a ter rolagem horizontal ou violação de acessibilidade no motor do
+  iPhone
+- **THEN** o job `Verificacoes` fica vermelho, nomeando a página, a largura e o motor
+- **AND** se o defeito estiver registrado como exceção, pela página, pela largura, pelo motor e pelo
+  elemento, com o destino de correção, só ele deixa de reprovar, e a saída o imprime com o destino
+- **AND** qualquer outro defeito, inclusive na mesma página e no mesmo motor, reprova
 
 ### Requirement: Desempenho medido contra a versão compilada
 
@@ -142,9 +163,9 @@ do CI.
 
 ### Requirement: O CI roda com as permissões mínimas
 
-O fluxo do CI SHALL declarar só a permissão de ler o conteúdo do repositório, e nenhum job SHALL
-ampliá-la. A cópia do código feita no CI SHALL não guardar a credencial da execução depois de
-baixar o código.
+Todo fluxo do CI, o das verificações e o agendado, SHALL declarar só a permissão de ler o conteúdo
+do repositório, e nenhum job SHALL ampliá-la. A cópia do código feita no CI SHALL não guardar a
+credencial da execução depois de baixar o código.
 
 #### Scenario: Um passo tenta escrever no repositório
 
@@ -155,6 +176,12 @@ baixar o código.
 
 - **WHEN** um passo posterior ao download lê a configuração do Git da cópia do código
 - **THEN** não encontra credencial guardada
+
+#### Scenario: O fluxo agendado, lido na configuração
+
+- **WHEN** alguém lê a configuração do fluxo agendado
+- **THEN** ele declara só a permissão de ler o conteúdo do repositório, e nenhum job dele a amplia
+- **AND** a cópia do código que ele faz não guarda a credencial da execução
 
 ### Requirement: Toda ação externa do CI é presa por versão imutável
 
@@ -191,6 +218,13 @@ quantas referências conferiu.
   escritos numa linha só
 - **THEN** a verificação falha e nomeia o arquivo e a linha, como na forma de várias linhas
 
+#### Scenario: A forma compacta se espalha por várias linhas
+
+- **WHEN** um fluxo do CI refere uma ação dentro de uma lista ou de um mapa compactos que abrem numa
+  linha e fecham em outra
+- **THEN** a verificação falha e nomeia o arquivo e a linha, mesmo que a ação esteja presa pelo commit
+- **AND** a referência nunca deixa de ser contada em silêncio
+
 #### Scenario: A ação do próprio repositório fica fora da pasta de sempre
 
 - **WHEN** um fluxo usa uma ação do próprio repositório guardada em qualquer pasta, e essa ação
@@ -199,11 +233,11 @@ quantas referências conferiu.
 
 ### Requirement: A busca de segredo cobre tudo o que o envio publica
 
-O projeto SHALL oferecer uma busca de segredo que o Gabriel roda antes de enviar ao repositório
-remoto, sem o gerenciador de pacotes e com o Git só para leitura. Ela SHALL examinar cada commit
-ainda não enviado à versão principal remota e as mudanças da árvore de trabalho que ainda vão
-entrar num commit, procurando o formato de uma chave real, e não o prefixo solto. Cada formato
-SHALL exigir um comprimento mínimo depois do prefixo, e nunca um comprimento exato.
+O projeto SHALL oferecer uma busca de segredo que quem commita roda antes de cada commit e de cada
+envio ao repositório remoto, sem o gerenciador de pacotes e com o Git só para leitura. Ela SHALL
+examinar cada commit ainda não enviado à versão principal remota e as mudanças da árvore de trabalho
+que ainda vão entrar num commit, procurando o formato de uma chave real, e não o prefixo solto. Cada
+formato SHALL exigir um comprimento mínimo depois do prefixo, e nunca um comprimento exato.
 
 #### Scenario: Chave num commit intermediário
 
@@ -230,6 +264,13 @@ SHALL exigir um comprimento mínimo depois do prefixo, e nunca um comprimento ex
   comprimento de uma chave real
 - **THEN** a busca não acusa esse arquivo
 
+#### Scenario: O link compartilhável da homologação
+
+- **WHEN** um commit ainda não enviado, um arquivo da árvore de trabalho ou um texto de mensagem já
+  gravado para o envio traz o parâmetro do link compartilhável da homologação seguido de um valor
+- **THEN** a busca falha como faz com uma chave, sem mostrar o valor
+- **AND** um texto que só cita o nome do parâmetro não é acusado
+
 #### Scenario: Chave dentro de arquivo binário
 
 - **WHEN** um arquivo binário a enviar traz, em texto não comprimido, uma chave no formato real
@@ -244,14 +285,23 @@ SHALL exigir um comprimento mínimo depois do prefixo, e nunca um comprimento ex
 
 #### Scenario: Chave gravada com dois bytes por caractere
 
-- **WHEN** um arquivo a enviar traz uma chave no formato real gravada em UTF-16, de qualquer ordem
-  de bytes, com ou sem a marca de ordem no começo
+- **WHEN** um arquivo a enviar, gravado inteiro em UTF-16, de qualquer ordem de bytes, com ou sem a
+  marca de ordem no começo, traz uma chave no formato real
 - **THEN** a busca falha e nomeia o arquivo, a linha e o formato
+- **AND** o limite do trecho em UTF-16 dentro de um arquivo que, no todo, não é UTF-16 fica declarado
+  na documentação de segurança
 
 #### Scenario: Chave no nome do arquivo
 
 - **WHEN** o nome ou o caminho de um arquivo a enviar contém uma chave no formato real
 - **THEN** a busca falha e diz que o achado está no nome, sem mostrar o valor
+
+#### Scenario: Chave no nome e no conteúdo do mesmo arquivo
+
+- **WHEN** um arquivo a enviar tem uma chave no nome e outra no conteúdo
+- **THEN** a busca traz os dois achados, e cada um diz se está no nome ou no conteúdo
+- **AND** a linha do achado do conteúdo é a do conteúdo, e o nome do arquivo não aparece em nenhum dos
+  dois
 
 ### Requirement: A busca de segredo diz o que achou sem mostrar o valor
 
@@ -352,10 +402,17 @@ SHALL falhar também por aviso, e SHALL dizer quantos itens validou.
 - **WHEN** todas as specs e changes são válidas
 - **THEN** a validação passa e diz quantos itens validou e quantos falharam
 
+#### Scenario: A ferramenta conta falha e termina sem erro
+
+- **WHEN** a ferramenta diz que pelo menos um item falhou, mas termina com código de sucesso
+- **THEN** a validação falha, e diz quantos itens falharam
+
 #### Scenario: A versão da ferramenta
 
 - **WHEN** a validação roda no CI ou na máquina
 - **THEN** ela usa a versão presa no projeto, igual à versão documentada para quem mantém
+- **AND** se a versão instalada for diferente da presa no projeto, ela termina como não verificada,
+  com erro, dizendo as duas versões
 
 ### Requirement: Os prints das páginas públicas acompanham cada execução
 
@@ -383,7 +440,51 @@ job vermelho.
   páginas vezes larguras
 - **THEN** ela termina como não verificada, com erro, e não como aprovada
 
+#### Scenario: A porta da rotina já está em uso
+
+- **WHEN** outro programa já responde na porta que a rotina dos prints usa
+- **THEN** ela termina como não verificada, com erro, nomeando a porta, sem fazer nenhum print
+- **AND** com a porta livre, ela roda normalmente
+
 #### Scenario: Uma página nova entra na lista
 
 - **WHEN** uma página é acrescentada à lista única
 - **THEN** a execução seguinte traz os prints dela, sem ninguém editar a rotina dos prints
+
+### Requirement: Toda página se reorganiza em 320 px e com o zoom de 200%
+
+Cada página da lista única, com o site publicado, e a raiz com o site não publicado SHALL ser
+medidas em 320 px de largura e numa janela de 640 × 450 px, que é a de uma tela de 1280 × 900 px com
+o zoom do navegador em 200%. Nas duas, SHALL haver zero rolagem horizontal, zero texto cortado e zero
+sobreposição de texto, com o menu lateral fechado e aberto, e a saída SHALL dizer quanto mediu.
+
+#### Scenario: Em 320 px
+
+- **WHEN** os testes de ponta a ponta abrem cada página em 320 px, com o menu fechado e, onde ele
+  existe, aberto
+- **THEN** não há rolagem horizontal
+- **AND** nenhum texto visível é cortado por um elemento que esconde o que transborda, nem fica fora
+  da janela
+- **AND** nenhum par de textos visíveis tem as caixas cruzadas
+- **AND** a saída diz quantas páginas, textos e pares mediu, quantos deixou de fora e por quê, e
+  quantos defeitos achou
+
+#### Scenario: Com o zoom de 200%
+
+- **WHEN** os testes de ponta a ponta abrem cada página na janela de 640 × 450 px, com o menu fechado
+  e, onde ele existe, aberto
+- **THEN** valem as mesmas três medidas de 320 px, com a mesma saída
+
+#### Scenario: Um texto passa a ser cortado
+
+- **WHEN** um texto de uma página passa a transbordar de um elemento que esconde o excesso, em 320
+  px ou com o zoom de 200%
+- **THEN** o teste fica vermelho, nomeando a página, a largura, o estado do menu e o elemento
+- **AND** um texto cortado nunca é registrado como defeito conhecido: ele reprova sempre
+
+#### Scenario: Um defeito conhecido tem destino
+
+- **WHEN** uma medida acha um defeito registrado como exceção, pelo elemento, pela página e pela
+  largura, com o destino de correção
+- **THEN** só esse defeito deixa de reprovar, e a saída o imprime com o destino
+- **AND** qualquer outro defeito, inclusive na mesma página, reprova
