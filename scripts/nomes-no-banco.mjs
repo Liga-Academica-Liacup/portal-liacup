@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+/*
+ * A CONTAGEM DO BANCO E A RETIRADA DOS NOMES (change papeis-da-diretoria-no-banco, D4).
+ *
+ * Uso:
+ *   node scripts/nomes-no-banco.mjs
+ *     Só conta, nos dois projetos: linhas das 13 tabelas, contas, baldes e arquivos.
+ *     Nada é alterado.
+ *   node scripts/nomes-no-banco.mjs --retirar --projeto <teste|producao> --esperado <n>
+ *     Apaga as linhas de `ligantes` e `docentes` de UM projeto, só se a soma delas for
+ *     exatamente <n>, e conta de novo. NÃO TEM VOLTA: nome de pessoa é dado pessoal, e a
+ *     retirada é definitiva (docs/DADOS-PESSOAIS.md).
+ *
+ * Usa a chave secreta de cada projeto, lida só do `.env` da raiz. A saída traz
+ * quantidades: nunca nome, e-mail, conteúdo nem valor de chave.
+ *
+ * TRÊS CÓDIGOS DE SAÍDA (RP-12): 0, executada; 1, quantidade diferente da esperada; 2,
+ * não executada, ou algum número não medido. As regras estão em
+ * ./nomes-no-banco/funcoes.mjs.
+ */
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { executar, SAIDA } from './nomes-no-banco/funcoes.mjs'
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+// O texto do `.env`, ou '' quando ele não existe: aí toda variável sai como ausente.
+function lerEnv() {
+  try {
+    return readFileSync(join(RAIZ, '.env'), 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+try {
+  process.exitCode = await executar({
+    argumentos: process.argv.slice(2),
+    lerEnv,
+    ler: (endereco, opcoes) => fetch(endereco, opcoes),
+    imprimir: (linha) => console.log(linha),
+  })
+} catch {
+  // A mensagem do erro não é mostrada: ela pode citar uma chave ou um conteúdo.
+  console.log('=== NAO EXECUTADA — nomes no banco ===')
+  console.log('  O comando parou por um erro que ele não previu. Se era a retirada, não dá para')
+  console.log('  dizer se algo foi apagado: rode a contagem antes de qualquer outra coisa.')
+  process.exitCode = SAIDA.NAO_EXECUTADA
+}

@@ -29,6 +29,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { mascarar } from './verificar-rls/funcoes.mjs'
 
 const CONSULTA = 'supabase/verificacoes/rls-por-tabela.sql'
 
@@ -53,14 +54,6 @@ const SEM_POLITICA_POR_DECISAO = new Map([
 const PRODUCAO = process.argv.includes('--producao')
 const AMBIENTE = PRODUCAO ? 'PRODUCAO' : 'TESTE'
 const VARIAVEL = PRODUCAO ? 'NEXT_PUBLIC_SUPABASE_URL' : 'SUPABASE_TESTE_URL'
-
-/* Nada com cara de credencial atravessa daqui para a tela, mesmo vindo de uma
-   mensagem de erro que nao controlamos. */
-const mascarar = (texto) =>
-  String(texto ?? '')
-    .replace(/postgres(ql)?:\/\/[^\s"']*/gi, '<CONEXAO-OCULTA>')
-    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9._-]+/g, '<TOKEN-OCULTO>')
-    .replace(/sbp_[A-Za-z0-9]+/g, '<TOKEN-OCULTO>')
 
 /* Encerra pela saida 1: nao verificou. O contador em zero e explicito, e a
    mensagem diz que isto nao e um verde. */

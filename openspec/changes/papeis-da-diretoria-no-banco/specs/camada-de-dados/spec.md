@@ -3,14 +3,19 @@
 ### Requirement: As chaves do banco são revogáveis, e as antigas são recusadas
 
 Todo acesso do portal ao banco por chave SHALL usar chaves que se revogam uma a uma, nos projetos de teste
-e de produção. Os dois projetos SHALL recusar as chaves do formato antigo, inclusive quando a de serviço
-chega junto com uma chave nova válida. Uma conferência SHALL medir isso nos dois projetos, sem mostrar
-valor de chave nem conteúdo do banco, e SHALL dizer quantas medidas fez.
+e de produção, com a publicável como chave pública. Os dois projetos SHALL recusar as chaves do formato
+antigo, inclusive a de serviço que chega junto com uma chave nova válida. Uma conferência SHALL medir isso,
+sem mostrar valor de chave nem conteúdo do banco, e SHALL dizer quantas medidas fez.
 
 #### Scenario: As chaves novas são aceitas
 
 - **WHEN** a conferência usa a chave pública nova e a secreta nova de um projeto
 - **THEN** o banco aceita as duas, cada uma no que o papel dela pode ler
+
+#### Scenario: Alguém preenche a chave pública
+
+- **WHEN** quem mantém preenche a variável da chave pública, que ainda leva o nome da chave antiga
+- **THEN** o modelo do arquivo de ambiente diz que o valor é o da chave publicável
 
 #### Scenario: Uma chave antiga é usada
 
@@ -94,3 +99,25 @@ contar de novo depois. A retirada é definitiva, porque nome de pessoa é dado p
 - **WHEN** uma das contagens não recebe resposta válida
 - **THEN** a saída diz que ela não foi medida, e nunca zero
 - **AND** o comando termina como não executado
+
+## MODIFIED Requirements
+
+### Requirement: Dado pessoal tem prazo, conteúdo do site não se apaga
+
+Dado pessoal SHALL ser removido em definitivo ao fim do prazo declarado, e conteúdo do site
+SHALL ser arquivado em vez de removido. Nome de pessoa guardado no banco SHALL ser tratado como dado
+pessoal, mesmo numa tabela de conteúdo: quando precisa sair, é removido em definitivo, e não arquivado
+(decisão do gestor no Portão 1 da `papeis-da-diretoria-no-banco`, 18/12/2026, com o aceite do Gabriel do
+mesmo dia).
+
+#### Scenario: A purga mensal roda
+
+- **WHEN** alguém roda `npm run purgar:dado-pessoal`
+- **THEN** mensagens com mais de 24 meses e registros de origem com mais de 24 horas são apagados
+- **AND** a saída informa quantos registros saíram, distinguindo "apagados: 0" de "NAO EXECUTADA"
+
+#### Scenario: O nome de uma pessoa sai do banco
+
+- **WHEN** o nome de uma pessoa, guardado numa tabela de conteúdo, precisa sair do banco
+- **THEN** a linha é removida em definitivo, e não fica arquivada
+- **AND** o resto do conteúdo do site continua sendo arquivado, e não removido

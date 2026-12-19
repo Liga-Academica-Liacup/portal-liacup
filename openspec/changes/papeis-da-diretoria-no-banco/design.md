@@ -40,7 +40,8 @@ que importa para a Q2 (b) e (c).
 
 - **Objetivo:** chave exposta sem valor, agentes sem poder de administrador, banco sem nomes, e nada parado
   entre um passo e outro.
-- **Não objetivo:** corrigir os achados LB, mudar o esquema ou proteger a máquina do Gabriel.
+- **Não objetivo:** corrigir os achados LB, mudar o esquema ou proteger a máquina do Gabriel além das
+  credenciais dos passos 12 e 13.
 
 ## Decisões
 
@@ -116,8 +117,10 @@ ficam: são do LB-03. Um teste em `tests/barreiras/` falha se um `insert` nessas
   a contagem tem de dar 0. A §6.3 reescrita cita a política da `0009` e a concessão da `0012` (N2). A §3,
   que chama a purga de "única operação do sistema que remove de verdade", passa a citar também esta
   retirada.
-- **README, também:** a renovação do token do GitHub a cada 180 dias e a nota da chave `anon`, hoje
-  anunciada como troca futura.
+- **README, também:** a renovação do token do GitHub a cada 180 dias; a nota da chave `anon`, hoje
+  anunciada como troca futura; a CLI do Supabase deslogada por padrão, com o que para e como entrar (D10); e
+  a conferência da lista de dispensa no painel antes de cada release (Q7 (a)).
+- **`.env.example`:** `ANON_KEY` guarda a chave publicável, e o nome antigo da variável fica (Q4 (a)).
 - **`SEGURANCA.md`:** versão nova; a superfície da R2 na §3, que a primeira change da release atualiza; na
   §5, as formas `node scripts/conferir-chaves-do-banco.mjs --fase <antes|depois>` e
   `node scripts/nomes-no-banco.mjs`, **sem** a opção de retirar, o inventário de leitura do ambiente, a
@@ -151,6 +154,19 @@ ao gestor.
 | Líder técnico | documentos, `.env.example`, `relatorio.md`, `ambiente-decidido.txt` e a ponte |
 | Gabriel | painéis, `.env`, credenciais e a retirada dos nomes |
 | `revisor`, `guardiao-appsec` | nada |
+
+### D10. O GitHub Desktop e a CLI do Supabase
+
+Aceito pelo Gabriel em 18/12/2026 (22:09): ele sai dos dois nesta máquina e entra de novo só quando precisar.
+
+- **A medição não lê valor nenhum**, antes nem depois: só se a entrada existe no Gerenciador de Credenciais,
+  pelo nome, com `cmdkey /list`.
+- **Com a CLI deslogada, param na máquina:** `banco:tipos`, `banco:tipos:check`, `banco:rls`,
+  `banco:migrar` e `banco:semear`. **Nenhuma tarefa desta change precisa deles:** `npm run verificar` não os
+  chama, `npm run test:banco` usa as chaves do projeto de teste, e o CI tem o token próprio.
+- **A `papeis-da-diretoria-no-banco-2` tem migração e vai precisar.** O Gabriel entra com um token restrito
+  aos dois projetos, e não com a conta inteira, e sai ao terminar. As permissões exatas do token se definem
+  e se medem lá. O README diz o mesmo a quem for usar esses comandos.
 
 ## A lista única do Gabriel
 
@@ -205,17 +221,26 @@ repositório:** copie do painel direto para o destino. Sempre o projeto de **TES
     - Voltar atrás: os valores continuam no painel.
 12. **Trocar a credencial do GitHub.** Crie o token do D8. Rode `gh auth logout` e depois `gh auth login`,
     colando o token quando ele pedir; o que você cola não aparece. Em _Settings › Applications ›
-    Authorized OAuth Apps_, revogue o "GitHub CLI" e o "Git Credential Manager", se estiverem lá. No Gerenciador de Credenciais do
-    Windows, apague `git:https://github.com`; no envio seguinte, quando o Windows pedir a entrada no
-    GitHub, escolha entrar com token, e não pelo navegador, e cole o mesmo token.
+    Authorized OAuth Apps_, revogue o "GitHub CLI" e o "Git Credential Manager", se estiverem lá. No
+    Gerenciador de Credenciais do Windows, apague `git:https://github.com`; depois rode o envio de ensaio
+    (`--dry-run`, que não envia nada) no seu terminal e, quando o Windows pedir a entrada no GitHub, escolha
+    entrar com token, e não pelo navegador, e cole o mesmo token.
     - Muda: o `gh` e o `git push` perdem o poder de administrador.
     - Conferir: `gh auth status` mostra a conta e um token que não é o OAuth; o líder técnico mede as
       formas do D8 e envia a branch. · Voltar atrás: `gh auth login` pelo navegador.
-13. **Ver a recusa.** No seu terminal, rode o comando que o líder técnico entregar: ele tenta criar um
+13. **Sair do GitHub Desktop e da CLI do Supabase nesta máquina.** (a) No GitHub Desktop, saia da conta;
+    depois, no site do GitHub, em _Settings › Applications › Authorized OAuth Apps_, revogue o "GitHub
+    Desktop". (b) No terminal, na pasta do projeto, rode `npx supabase logout`.
+    - Muda: os dois programas deixam de ter acesso às suas contas. Param na máquina os comandos do D10;
+      produção, prévia e CI não mudam.
+    - Conferir: `cmdkey /list`, que mostra só nomes, não traz mais
+      `GitHub - https://api.github.com/g-andradd` nem `Supabase CLI:supabase`.
+    - Voltar atrás: entrar de novo no GitHub Desktop; na CLI, `npx supabase login`.
+14. **Ver a recusa.** No seu terminal, rode o comando que o líder técnico entregar: ele tenta criar um
     conjunto de regras **desligado**.
     - Muda: nada, se for recusado. · Conferir: erro 403.
     - Voltar atrás: se for criado por engano, não protege nem bloqueia nada; apague-o no painel e avise.
-14. **Confirmar por escrito**, com a data: "o segredo JWT legado está revogado nos projetos de teste e de
+15. **Confirmar por escrito**, com a data: "o segredo JWT legado está revogado nos projetos de teste e de
     produção".
     - Muda: nada. · Conferir: a frase vai literal ao `relatorio.md`. · Voltar atrás: não se aplica.
 
@@ -231,10 +256,11 @@ repositório:** copie do painel direto para o destino. Sempre o projeto de **TES
 
 ## Plano de implantação
 
-Código, testes e scripts na branch; parada com a lista do Gabriel na ponte; os 14 passos e as medições; a §6
+Código, testes e scripts na branch; parada com a lista do Gabriel na ponte; os 15 passos e as medições; a §6
 e os documentos; revisor e guardião; archive, PR, Portão 2 e merge preso ao sha. Os passos vêm antes do
 merge para a evidência entrar nesta change. A volta do código é reverter o merge; a das chaves, o passo 7.
 
 ## Questões em aberto
 
-Q1 a Q7, na [proposta](proposal.md).
+Nenhuma. A Q1 a Q7 foram decididas em (a) no Portão 1, em 18/12/2026; o resultado está na
+[proposta](proposal.md).

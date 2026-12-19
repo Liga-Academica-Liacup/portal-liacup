@@ -13,7 +13,8 @@
  * método, nenhuma outra tabela, nenhuma outra coluna. O pedido não segue
  * redirecionamento, para a chave não ir a outro endereço, e o endereço do pedido é
  * montado aqui, a partir do identificador já conferido, e nunca do texto que chegou. A
- * chave vai só no cabeçalho, nunca no endereço.
+ * chave vai só no cabeçalho `apikey`, nunca no endereço nem em `Authorization`: assim o
+ * pedido serve à chave antiga e à do formato novo, que não é um JWT.
  *
  * NUNCA IMPRIME A CHAVE NEM O QUE O BANCO RESPONDEU: de cada leitura sai o código da
  * resposta e a contagem de linhas. O corpo de uma resposta que não é 200 nem é lido. A
@@ -137,7 +138,7 @@ export function montarPedido(identificador, chave, tempoLimiteMs = TEMPO_LIMITE_
     endereco: `https://${identificador}.supabase.co/rest/v1/${TABELA}?select=${COLUNA}&limit=1`,
     opcoes: {
       method: 'GET',
-      headers: { apikey: chave, Authorization: `Bearer ${chave}`, Accept: 'application/json' },
+      headers: { apikey: chave, Accept: 'application/json' },
       redirect: 'manual',
       signal: AbortSignal.timeout(tempoLimiteMs),
     },

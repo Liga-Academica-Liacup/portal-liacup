@@ -33,6 +33,8 @@ arquivos guardados, igual à esperada, antes de qualquer change que leia o banco
    antigas, recusadas. A rotina `Banco acordado` deixa de mandar a chave em dois cabeçalhos.
 3. **O GitHub dos agentes.** O `gh` e o `git push` passam a um token só do repositório do portal, sem
    poder de administrador, com validade de 180 dias.
+   **E as outras duas credenciais de conta inteira saem desta máquina:** o Gabriel sai do GitHub Desktop e
+   da CLI do Supabase, e só entra de novo quando precisar (achado desta proposta, aceito no Portão 1).
 4. **Os nomes.** Saem do `supabase/seed.sql` e das tabelas `ligantes` e `docentes`, nos dois projetos, por
    um script que conta antes e só apaga a quantidade esperada. O README e o `DADOS-PESSOAIS.md` ganham o
    passo para quem pede a retirada do próprio nome.
@@ -45,7 +47,7 @@ arquivos guardados, igual à esperada, antes de qualquer change que leia o banco
 
 - Os passos de painel e de terminal, em **uma lista numerada** no [`design.md`](design.md), cada um com o
   que muda, como conferir e como voltar atrás. Nada começa antes do Portão 1 e da resposta dele.
-- A Q2 e a Q3, que são credenciais dele.
+- A Q2 e a Q3, que são credenciais dele, e a saída do GitHub Desktop e da CLI do Supabase (passo 13).
 - **A retirada dos nomes em produção, que é definitiva**, depois de a contagem ir ao gestor.
 - A confirmação escrita de que o segredo JWT legado foi revogado nos dois projetos.
 
@@ -58,7 +60,8 @@ arquivos guardados, igual à esperada, antes de qualquer change que leia o banco
 3. Com as chaves novas: `Banco acordado` verde, os 4 jobs do CI da `main` verdes, e produção e prévia
    respondendo.
 4. Uma escrita de administrador recusada com a credencial nova; cada forma do `gh` da lista fechada
-   medida, e a que falhar, levada ao gestor.
+   medida, e a que falhar, levada ao gestor. As entradas do GitHub Desktop e da CLI do Supabase fora do
+   Gerenciador de Credenciais, conferidas só pela existência, antes e depois.
 5. Nenhum nome de pessoa no `seed.sql`; 0 linhas em `ligantes` e `docentes`, nos dois projetos.
 6. A contagem de produção (B1) registrada e comparada com a esperada.
 7. `npm run verificar`, `npm test`, `npx playwright test` e `openspec validate --all --strict` com código
@@ -69,7 +72,10 @@ falhando. Esta change não os atende.
 
 ## Questões para o Portão 1
 
-As tarefas seguem as recomendações.
+**Decididas em 18/12/2026: todas em (a).** A Q1, a Q4, a Q5 e a Q7, pelo gestor, no Portão 1 (22:12). A Q2, a
+Q3 e a Q6, com o "sim" do Gabriel (22:09), que aceitou também o achado do GitHub Desktop e da CLI do
+Supabase. A pergunta e a resposta literais ficam no `relatorio.md`. As opções continuam abaixo, como foram
+apresentadas.
 
 **Q1. A divisão.**
 
@@ -132,9 +138,8 @@ a quem pode mudar o conjunto; e a leitura de hoje daria "0 dispensas" sobre um c
 
 ## O que fica dito sem solução
 
-- O agente roda com o usuário do Windows do Gabriel e alcança o que estiver guardado nele. Continuam lá a
-  credencial do GitHub Desktop e a da CLI do Supabase, que tem a conta inteira. **Nenhuma está na §6: é
-  achado desta proposta, e vai ao gestor**, sem correção aqui.
+- O agente roda com o usuário do Windows do Gabriel e alcança o que estiver guardado nele. Enquanto o
+  Gabriel estiver de novo no GitHub Desktop ou na CLI do Supabase, essa credencial volta a ficar ao alcance.
 - A chave de serviço nova mora no mesmo `.env` que a antiga.
 - Os nomes continuam no histórico público do Git.
 
@@ -144,17 +149,17 @@ a quem pode mudar o conjunto; e a leitura de hoje daria "0 dispensas" sobre um c
 - Telas, notícias e eventos (as changes seguintes da R2), o painel (R3) e o formulário (R4).
 - `SITE_PUBLICADO`, a `lancamento-r1` e o `conteudo-institucional.md`.
 - Rodar `npm run banco:semear`, que apaga 11 coleções (LB-03).
-- As credenciais do GitHub Desktop e da CLI do Supabase.
 - `.claude/settings*.json` e `.claude/ganchos/`.
 
 ## Capacidades
 
 ### Modificadas
 
-- `camada-de-dados` (3 requisitos novos): chaves revogáveis e antigas recusadas; dados iniciais sem nome de
-  pessoa; contagem sem conteúdo e retirada que confere a quantidade.
+- `camada-de-dados` (3 requisitos novos e 1 modificado): chaves revogáveis e antigas recusadas; dados
+  iniciais sem nome de pessoa; contagem sem conteúdo e retirada que confere a quantidade; nome de pessoa
+  tratado como dado pessoal, e não como conteúdo do site.
 - `equipe-de-agentes` (1 requisito novo e 1 modificado): a credencial dos agentes não administra o
-  repositório; a lista de dispensa não devolvida é dita como não lida.
+  repositório, e nenhuma outra de administrador fica guardada na máquina; a lista de dispensa não devolvida é dita como não lida.
 
 ## Impacto
 
@@ -162,4 +167,4 @@ a quem pode mudar o conjunto; e a leitura de hoje daria "0 dispensas" sobre um c
   `seed.sql`. Nenhuma dependência nova, nenhuma tela, nenhuma migração.
 - **Documentos:** `SEGURANCA.md`, `DADOS-PESSOAIS.md`, `README.md`, `.env.example`, PLANO e `CLAUDE.md`.
 - **Guardião:** checklist inteiro.
-- **Tamanho:** 15 tarefas, no limite. Se o Portão 1 acrescentar alguma, a change se divide.
+- **Tamanho:** 15 tarefas, no limite. Se passar disso, os textos (item 5) vão para a `-2` (gestor, Portão 1).

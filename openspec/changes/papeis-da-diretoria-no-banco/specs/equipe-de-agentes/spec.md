@@ -2,10 +2,23 @@
 
 ### Requirement: A credencial dos agentes não administra o repositório
 
-A credencial que os agentes usam na ferramenta da hospedagem e no envio ao remoto SHALL alcançar só o
-repositório do portal e NÃO SHALL ter poder de administrador: conjunto de regras, ambientes, segredos,
-variáveis e configurações ficam fora do alcance dela. Ela SHALL ter data de validade, e o passo para
-renová-la SHALL estar escrito no guia do projeto.
+A credencial que os agentes usam na hospedagem e no envio ao remoto SHALL alcançar só o repositório do
+portal, SHALL ter data de validade e NÃO SHALL ter poder de administrador: conjunto de regras, ambientes,
+segredos, variáveis e configurações ficam fora do alcance dela. Nenhuma outra credencial conhecida de
+administrador do repositório ou do banco SHALL ficar guardada na máquina dos agentes, salvo enquanto o
+Gabriel a usa.
+
+#### Scenario: As outras credenciais de administrador saem da máquina
+
+- **WHEN** o Gabriel sai dos programas que guardavam credencial de administrador do repositório ou do banco
+- **THEN** a lista de credenciais da máquina, lida só pelos nomes, não traz mais as entradas deles
+- **AND** nenhum valor de credencial é lido nem registrado, antes ou depois
+
+#### Scenario: O Gabriel precisa de uma delas de novo
+
+- **WHEN** uma tarefa exige um desses programas
+- **THEN** só o Gabriel entra, e sai quando termina
+- **AND** enquanto ele está dentro, a credencial fica ao alcance dos agentes, e o guia do projeto diz isso
 
 #### Scenario: Uma escrita de administrador
 

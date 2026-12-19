@@ -44,11 +44,164 @@ com o `X-Matched-Path` da própria rota, `X-Robots-Tag: noindex` e os cinco cabe
 anônima e conferisse a Equipe nova. Resposta literal, em 18/12/2026, 22:02: "conferi, ta atualizado". O
 link não está em arquivo nenhum.
 
-**O resto do item 1 do briefing** (os quatro prints do foco, o P23 do topo `8f49ad3`, a entrega final da
-`preparar-lancamento-2` e a primeira execução agendada do `Banco acordado`, de 19/12, 09:23 UTC) é a tarefa
-1.1, depois do Portão 1.
+**O resto do item 1 do briefing** está em "Tarefa 1.1", abaixo.
+
+## Portão 1 — aprovado pelo gestor em 18/12/2026, 22:12
+
+Fonte: ponte, `historico/2026-12-18-2212-papeis-da-diretoria-no-banco-portao-1-aprovado.md`. Trechos
+literais.
+
+> Portão 1 da `papeis-da-diretoria-no-banco` **aprovado**. Conferido pelo gestor no disco: branch
+> `claude/project-thread-h84k5u`, HEAD `3f1ae4f8b5dca1f272b7a852d23dd9ea45b04a34` igual ao remoto; base
+> `7f981f2` (`main` local e remota); 8 arquivos novos, todos em
+> `openspec/changes/papeis-da-diretoria-no-banco/`; árvore limpa; 15 tarefas; a lista única do Gabriel lida.
+> A `release/1.0.0` em `a62e345`, com o P23 nas seis rotas e o link conferido pelo Gabriel.
+>
+> Desvios aceitos: a `release/1.0.0` atualizada pelo Gabriel, pela nota "Transição" do `CLAUDE.md`, que sai
+> nesta change; o nome da branch; commit e push da proposta antes do portão; os passos do Gabriel antes do
+> merge.
+>
+> - **Q1: (a).** Três changes: esta (chaves, `gh`, nomes, textos); a `papeis-da-diretoria-no-banco-2`
+>   (LB-01, 03, 09, 19, 20, 29, 30 e 31); a `-3` (LB-10, 11 e 21). Atualize o PLANO com as três linhas.
+> - **Q2: (a)**, decisão do Gabriel abaixo.
+> - **Q3: (a)**, decisão do Gabriel abaixo.
+> - **Q4: (a).** Os nomes das variáveis ficam; a spec e o `.env.example` dizem que `ANON_KEY` guarda a chave
+>   publicável.
+> - **Q5: (a).** Revogar o segredo JWT legado nos dois projetos, como na lista (passos 7, 8 e 14).
+> - **Q6: (a)**, com o aceite do Gabriel abaixo. Concordo com a leitura: o nome de pessoa é dado pessoal e
+>   sai, não é arquivado como conteúdo do site. Registre essa leitura na spec, com a origem.
+> - **Q7: (a).** Meça primeiro se o campo some com o token novo. Se sumir, a leitura diz "não lida", e o
+>   Gabriel confere a lista de dispensa no painel antes de cada release; acrescente esse passo ao checklist
+>   de release.
+> - **Achado novo (GitHub Desktop e CLI do Supabase): entra nesta change**, decisão do Gabriel abaixo. Na
+>   lista dele, logo depois do passo 12: sair do GitHub Desktop nesta máquina e revogar o OAuth App "GitHub
+>   Desktop" em _Settings › Applications_; sair da CLI do Supabase (`supabase logout`). Se o fluxo local
+>   precisar da CLI logada (`npm run banco:tipos`, por exemplo), diga qual passo e traga a saída com um token
+>   restrito, sem parar o resto. **A medição do alcance não lê valor nenhum:** só a existência da entrada
+>   (por exemplo, a lista do Gerenciador de Credenciais sem segredos, ou a presença do arquivo de token da CLI
+>   sem abri-lo), antes e depois. Nenhum valor de credencial em saída, relatório ou log. Se a dieta passar de
+>   15 tarefas, os textos (item 6 do briefing) saem para a `-2`.
+> - **LB-09:** o banco local no CI fica para a `-2`, como você propõe.
+
+**A decisão e o aceite do Gabriel, literais.** Pergunta do gestor, 18/12/2026, 22:08:
+
+> "Você aceita os quatro? Se sim, mande "sim" ou esta linha: "sim: token restrito no gh e no git push, saio do
+> GitHub Desktop e da CLI do Supabase nesta máquina, e os nomes podem sair do banco sem volta""
+>
+> Os quatro eram as recomendações do gestor: (1) no `gh`, um token de granularidade fina só no repositório do
+> portal, renovado a cada 180 dias (Q2 (a)); (2) o mesmo token na credencial do `git push` (Q3 (a)); (3) sair
+> do GitHub Desktop e da CLI do Supabase nesta máquina, entrando de novo só quando ele precisar (achado novo);
+> (4) os nomes saem das duas tabelas do banco de produção, sem volta (Q6 (a)).
+
+Resposta do Gabriel, 18/12/2026, 22:09, literal:
+
+> "sim"
+
+## Tarefa 1.1 — o registro pedido pelo briefing
+
+**A conferência do gestor dos quatro prints do foco**, na aprovação do Portão 2 da `preparar-lancamento-2` no
+sha `8f49ad3ed1940a5d96af79b2573898c3c9ee7033` (ponte,
+`historico/2026-12-18-2140-preparar-lancamento-2-portao-2-aprovado.md`), literal:
+
+> - **os quatro prints do foco, vistos pelo gestor em 18/12/2026 21:35:** a inicial em 390 px é o "depois" que
+>   o Gabriel aprovou; a inicial em 1280 e o topo de `/processo-seletivo` em 390 e 1280 mostram o mesmo anel
+>   2 px por fora, com o respiro de 1 px, sem tocar letra, e o texto com as mesmas quebras do "antes". Isso
+>   fecha o desvio do `revisor` 3 e o I1 do guardião sobre os três prints que não estavam na pergunta ao
+>   Gabriel. Registre esta conferência na primeira tarefa da próxima change, porque mudar o relatório agora
+>   mudaria o sha.
+
+**O P23 do topo `8f49ad3`** (ponte, `historico/2026-12-18-2120-preparar-lancamento-2-portao-2.md`): deployment
+`8677934878`, do sha `8f49ad3…`, `success` por `vercel[bot]`, host
+`portal-liacup-9mk1acu6r-liacup1.vercel.app`.
+
+| Rota                 | Resposta          | `X-Matched-Path`     | Cinco cabeçalhos | `X-Robots-Tag` |
+| -------------------- | ----------------- | -------------------- | ---------------- | -------------- |
+| `/`                  | `HTTP/1.1 200 OK` | `/`                  | presentes        | `noindex`      |
+| `/processo-seletivo` | `HTTP/1.1 200 OK` | `/processo-seletivo` | presentes        | `noindex`      |
+| `/equipe`            | `HTTP/1.1 200 OK` | `/equipe`            | presentes        | `noindex`      |
+
+**A entrega final da `preparar-lancamento-2`** (ponte,
+`historico/2026-12-18-2148-preparar-lancamento-2-entrega-final.md`):
+
+- PR 35 na `main` pelo sha aprovado, `MERGED` em 2026-12-19T00:32:15Z, commit de merge
+  `7f981f20f49eb0f4e4403313d5ba9d52442fa7db`, pais `20ac1b4…` e `8f49ad3…`.
+- CI do push na `main`, execução `50418776753`, verde nos quatro jobs: Verificacoes (747 passam, 18
+  pulados), Build para a barreira da chave, Tipos do banco e Chave fora do pacote.
+- Produção, deployment `8678379065`: `/` em 200 na página em construção, `/equipe` e `/processo-seletivo`
+  em 307 para `/`, com os cinco cabeçalhos.
+
+**O `Banco acordado` com as ações novas:** não visto até 18/12/2026. A primeira execução agendada é a de
+19/12, 09:23 UTC.
+
+## As credenciais desta máquina, antes da troca
+
+Só a existência da entrada, pela lista do Gerenciador de Credenciais, sem ler valor, em 18/12/2026:
+
+| Entrada                                      | De quem é      | Antes    |
+| -------------------------------------------- | -------------- | -------- |
+| `git:https://github.com`                     | envio pelo Git | presente |
+| `gh:github.com:g-andradd`, `gh:github.com:`  | `gh`           | presente |
+| `GitHub - https://api.github.com/g-andradd`  | GitHub Desktop | presente |
+| `Supabase CLI:supabase`                      | CLI do Supabase | presente |
+| arquivo `access-token` na pasta `.supabase`  | CLI do Supabase | ausente  |
+
+## especificador — rodada 2, os ajustes do Portão 1
+
+- **Feito:** Q1 a Q7 resolvidas nos artefatos; o passo 13 novo (GitHub Desktop e CLI do Supabase), com a
+  recusa no 14 e a confirmação no 15; o D10; a leitura da Q6 e a da Q7 nas specs. 6 requisitos, 27 cenários,
+  15 tarefas.
+- **A conferir pelo gestor:** a aprovação cita "passos 7, 8 e 14" na Q5; a confirmação agora é o 15. Nenhum
+  documento se chama "checklist de release": a conferência da lista de dispensa vai ao README, à §5 do
+  `SEGURANCA.md` e à regra 10 do `CLAUDE.md`.
+
+## dev-dados — tarefas 2.1 a 2.4, 18/12/2026
+
+- **Entregue:** `scripts/conferir-chaves-do-banco.mjs`, `scripts/nomes-no-banco.mjs` e as funções deles, com a
+  parte comum em `scripts/projetos-do-banco/funcoes.mjs`; `scripts/verificar-rls/funcoes.mjs`; a rotina
+  `Banco acordado` só com o `apikey`; o `seed.sql` sem os dois `insert`. Cinco arquivos de teste em
+  `tests/barreiras/`, com 185 casos.
+- **RP-12, contra o código de hoje** (código 1, 10 falhas): 6 pelo `Authorization` a mais, 2 pelos nomes no
+  `seed.sql`, 2 pelo `sb_secret_` sem máscara.
+- **RP-12, por mutação:** 32 feitas, 32 pegas, todas desfeitas com o sha256 igual. Entre elas: antiga ainda
+  aceita na fase depois; nova recusada; M1 aceita; falha de rede lida como recusa; pedido que não é `HEAD`;
+  valor de chave na saída; quantidade diferente que apaga mesmo assim; recontagem maior que 0; contagem que
+  falhou saindo como 0; apagar em outra tabela; `insert` de nome de volta.
+- **Escolhas além do design:** a chave antiga tem o papel e o projeto conferidos dentro dela, porque uma chave
+  trocada seria recusada e daria um verde falso; os dois endereços são sempre exigidos, para o de teste não
+  ser o de produção por engano; a retirada para se o banco não confirmar a quantidade apagada.
+- **Não medido:** se a secreta nova só no `apikey` basta nas APIs de contas e de armazenamento (se não, sai
+  como não medido, código 2, no passo 4); a M1 real; conta de outra audiência e balde de análise ou de
+  vetores não são contados; linha que entrar entre a contagem e o apagar é apagada, detectada depois e não
+  impedida.
+
+## Líder técnico — conferência do código, 18/12/2026
+
+| Comando                                                                           | Código | Contadores                                                                         |
+| --------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| `npm test`                                                                        | 0      | 36 arquivos, 2826 testes                                                           |
+| `npm run verificar`                                                               | 0      |                                                                                    |
+| `npx --no-install openspec validate --all --strict`                               | 0      | 16 de 16                                                                           |
+| `git diff --exit-code main -- supabase/migrations package*.json src public`       | 0      | nada mudou                                                                         |
+| `node scripts/manter-banco-acordado.mjs`, só `apikey`, com a chave pública antiga | 0      | leituras: 3, com sucesso: 3, 0 linhas em cada uma                                  |
+| `node scripts/nomes-no-banco.mjs`, antes do passo 3                               | 2      | nenhum pedido feito: o `.env` ainda tem as chaves antigas                          |
+| `node scripts/conferir-chaves-do-banco.mjs --fase antes`, antes do passo 3        | 2      | 0 medidas: idem                                                                    |
+
+A rotina com a chave antiga é a metade "antes do passo 3" da tarefa 3.2. As duas saídas com código 2 são o
+terceiro código visto na execução real. O líder técnico leu o código dos dois scripts inteiro: a única escrita
+é o `DELETE` em `ligantes` e `docentes`, e nenhuma outra tabela aponta para elas.
+
+**A agenda do `Banco acordado`:** a execução das 09:23 UTC tem saído com atraso: 15:51 em 18/12, 15:54 em 17/12 e
+19:31 em 16/12, sempre em UTC.
 
 ## Líder técnico — conferência de escopo
+
+- **Depois do `especificador`, rodada 2, e do `dev-dados`:** `git status` só com os arquivos do escopo de cada
+  um; índice vazio; HEAD e branch remota `3f1ae4f8b5dca1f272b7a852d23dd9ea45b04a34`, 176 linhas em
+  `git rev-list --all`, `main` remota `7f981f20f49eb0f4e4403313d5ba9d52442fa7db` e conjunto `21128245`
+  (`active · 0, campo presente · never · deletion,non_fast_forward,pull_request,required_status_checks`),
+  iguais às de antes, nas duas leituras; conferência do ambiente com código 0, nas duas.
+- **Retoques do líder técnico na rodada 2:** o texto de dois requisitos encurtado, porque a validação estrita
+  recusa mais de 500 caracteres; o envio de ensaio no passo 12.
 
 - **Depois do `especificador`:** `git status` só com os cinco arquivos dele; índice vazio; HEAD
   `7f981f20f49eb0f4e4403313d5ba9d52442fa7db` e 175 linhas em `git rev-list --all`, iguais às de antes; a
