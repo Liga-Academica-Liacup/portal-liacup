@@ -22,7 +22,7 @@ As maquetes foram feitas por injeção de estilo no navegador, sem mudar código
 
 ### D1. O anel
 
-Nas duas faixas, só na regra `.link:focus-visible`:
+Nas duas faixas, na regra `.link:focus-visible`, mais o respiro do `.link` em repouso (Q15 (a), abaixo):
 
 - a caixa do link, o preenchimento e os 44 px do alvo **não mudam**;
 - o contorno do próprio link deixa de aparecer, e um pseudo-elemento decorativo, sem texto, desenha o
@@ -45,6 +45,13 @@ documento diziam 9,11:1 no topo, errado.
 anel tocava o próprio `@liacup.unb` (de 1 a 3 pixels na inicial, nas sete larguras, e 1 no topo de
 `/processo-seletivo`, em 360 px). Em cima e embaixo, o traço de 2 px passou para **fora** do limite: 0
 pixels sobre letra nas 14 medidas. Dos lados, nada mudou.
+
+**Q15 (a), gestor, 18/12/2026:** o CI, no Linux, mostrou o lado do anel encostado na palavra vizinha, na
+inicial, em 390, 430 e 480 px: o anel avança 4 px, e o espaço entre as palavras tem cerca de 4 px. O
+`.link` das duas faixas ganhou 1 px fixo de cada lado, em repouso e no foco
+(`margin-inline: calc(var(--focus-ring-offset) / 2)`), para o foco não mover nada. O custo: em 390 px, o
+aviso da inicial passa de 3 para 4 linhas, aprovado pelo Gabriel. Descartados: 2 px, que muda mais
+quebras, e o anel com 3 px de cada lado, que toca o próprio link.
 
 ### D2. O teste do anel
 
@@ -165,4 +172,5 @@ reverter o merge por um PR.
 
 ## Questões em aberto
 
-Nenhuma. A Q1 a Q10 foram decididas no Portão 1 e a Q11 em 18/12/2026; estão literais no `relatorio.md`.
+Nenhuma. A Q1 a Q10 foram decididas no Portão 1 e a Q11 a Q16 em 18/12/2026; estão literais no
+`relatorio.md`.

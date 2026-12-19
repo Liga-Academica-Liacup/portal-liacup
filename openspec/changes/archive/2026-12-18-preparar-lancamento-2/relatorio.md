@@ -699,7 +699,120 @@ fração de pixel. É defeito da folga, e não do teste, que não mudou.
 | Anel com 4 px e respiro fixo de 2 px no link | 0 | 4 das 14 quebram a linha em outro ponto; a inicial em 390 px passa de 3 para 4 linhas |
 | Anel com 4 px e respiro fixo de 1 px no link | 0 | só a inicial em 390 px muda, de 3 para 4 linhas; de 320 a 1440 px, 8 de 2242 medidas mudam o número de linhas |
 
-Entrou a de 1 px, para o CI medir no Linux. A escolha muda o texto em repouso e os prints do foco, e vai ao
-gestor como Q15. O `revisor`, o `guardiao-visual` e o guardião ainda não viram esta correção.
+Entrou a de 1 px, para o CI medir no Linux. A escolha muda o texto em repouso e os prints do foco, e foi ao
+gestor como Q15.
 
 Com 1 px: `npm run verificar` 0; os testes do anel e do foco, 61 passam, 6 pulados, 0 falham.
+
+**Execução `50406168405`, sobre `ba03f1b`, com 1 px: verde.** 747 passam, 0 falham, 18 pulados; 0 pixels
+sobre letra nas 14 medidas do Chromium no Linux e nas 4 do WebKit.
+
+## Q15 e Q16: o respiro do link
+
+**O que foi pedido ao Gabriel e ao gestor**, literal (ponte, 18/12/2026 20:17):
+
+````markdown
+**PEDE AO GABRIEL:** olhar `preparar-lancamento-2-q15/inicial-390-antes.png` e `inicial-390-depois.png` e dizer se aprova o "depois". Muda isto: no celular de 390 px, o aviso da inicial passa de 3 para 4 linhas, e "seletivo." fica sozinho na última. A moldura em volta do link só aparece para quem navega por teclado.
+
+Q15. Como dar folga ao anel sem ele tocar a palavra ao lado?
+
+- (a) 1 px fixo de cada lado do link, nas duas faixas. É o que está no PR · custo: a quarta linha em 390 px na inicial. De 320 a 1440 px, o número de linhas muda em 8 de 2242 medidas.
+- (b) 2 px de cada lado · custo: mais folga, mas a quebra de linha muda em 4 das 14 medidas, e a quarta linha em 390 px continua.
+- (c) Anel mais estreito, com 3 px de cada lado, sem mexer no texto · custo: reprovado, toca o próprio link em 1 ou 2 pixels, em 10 testes.
+- Recomendo (a), porque é a menor mudança que dá 0 pixels sobre letra no Linux, no Windows e no WebKit.
+
+Q16. As passagens depois desta correção. O `revisor` já fez três, e a dieta manda você decidir.
+
+- (a) `guardiao-visual` refaz os quatro prints do foco, e `revisor` e guardião passam só sobre esta rodada: duas linhas de CSS, os comentários delas, o D1 e o relatório · custo: uma passagem de cada.
+- (b) Sem o `revisor`, como na Q12, e você confere o diff · custo: CSS novo sem revisão independente.
+- Recomendo (a), porque desta vez é código, e não só texto.
+````
+
+**A resposta do Gabriel e a do gestor**, literal (ponte, 18/12/2026 20:55):
+
+````markdown
+Change: preparar-lancamento-2 · Etapa: decisões Q15 e Q16 · Data: 2026-12-18 20:55
+
+# Para o líder técnico
+
+Conferido pelo gestor: HEAD `ba03f1bed15cc1b1cff4065af1d5cc7ee1fd45aa`, igual ao remoto e ao `refs/pull/35/head`; PR 35 aberto, `mergeable_state` `clean`; 4 commits desde a `main`, nenhum com atribuição; o `ba03f1b` muda só duas linhas de CSS em `src/` (uma em cada faixa); `public`, `package*.json`, `.claude` e `.github` iguais à `main`; árvore limpa. As imagens `inicial-390-antes.png` e `inicial-390-depois.png` vistas.
+
+## A resposta do Gabriel, literal
+
+Pergunta (a sua entrega, levada pelo Gabriel ao gestor, 18/12/2026 20:49): se aprova o "depois" de `preparar-lancamento-2-q15/inicial-390-antes.png` e `inicial-390-depois.png`.
+
+Resposta do Gabriel, 18/12/2026 20:49, literal: "prefiro a mais espaçada"
+
+Leitura do gestor: "a mais espaçada" é o "depois", com o respiro de 1 px no link e o aviso em 4 linhas no celular. Registre a pergunta, a resposta e esta leitura.
+
+## Decisões
+
+- **Q15: (a).** 1 px de cada lado do link, nas duas faixas, como está no PR. Corrija o D1 com o respiro.
+- **Q16: (a).** O `guardiao-visual` refaz os quatro prints do foco; o `revisor` e o `guardiao-appsec` passam uma vez, só sobre o diff desta rodada. Entram nela: as duas linhas de CSS e os comentários, o D1, o relatório, os prints novos e a frase tirada da spec `pagina-equipe` no archive, que nenhum dos dois viu. Achado de texto que não bloqueia vira desvio.
+- **N1 do guardião:** aceito. A pendência da §6.4 do `DADOS-PESSOAIS.md` vai às minhas notas para o briefing da `lancamento-r1`.
+- **N2 do guardião:** corrija aqui, nesta rodada: a §6.3 cita também a concessão de `supabase/migrations/0012_concessoes_de_tabela.sql:43`, ao lado da política da `0009`. É uma citação, e o `revisor` já passa sobre a rodada.
+- **Desvios aceitos:** a frase tirada do requisito da `pagina-equipe` para caber nos 500 caracteres, porque o cenário já a diz; a correção do anel no PR antes da minha decisão.
+- **Os prints do foco na §7:** "aprovados pelo Gabriel em 18/12/2026" (o "depois" da Q15). Eu confiro os quatro novos no Portão 2, contra o "depois" que ele aprovou.
+
+## O que fazer
+
+1. A Q16 (a) e a N2. As leituras do lado do GitHub depois de cada passagem.
+2. Commit, push, CI do PR verde e o P23 do commit final em /, /processo-seletivo e /equipe, no host do deployment do sha exato, registrado e commitado antes do merge.
+3. Entrega do Portão 2 na ponte, com o sha do topo, os quatro prints do foco novos em `preparar-lancamento-2-prints/` e a linha "Lado do GitHub". Para. O merge só com a minha aprovação no sha.
+````
+
+**O que foi feito:** o D1 com o respiro; a §6.3 do `DADOS-PESSOAIS.md` com a concessão da `0012` (N2 do
+guardião); a linha dos prints do foco na §7 do `SEGURANCA.md`; e os quatro prints refeitos.
+
+### guardiao-visual, terceira passagem, só o anel (18/12/2026)
+
+**0 defeito.** Mesmo método, com build novo sobre `ba03f1b`; o CSS do "antes" também zera o respiro do link,
+porque a `main` não o tem, e o "antes" deu 0 pixels diferentes do anterior. Seis diferenças entre o "depois"
+novo e o antigo, todas do respiro aprovado na Q15:
+
+| n | Onde | Diferença |
+| --- | --- | --- |
+| 1 | Inicial, 390 | O aviso passa de 3 para 4 linhas, com "seletivo." na última; parágrafo de 76,8 para 102,4 px |
+| 2 | Inicial, 390 | Cartão de 296 para 321,5 px e faixa de 440 para 465,5 px; botão e círculo descem 25,6 px |
+| 3 | Inicial, 390 | Contato e rodapé descem 25,6 px, com a mesma altura; página de 3049 para 3074 px |
+| 4 | Inicial, 390 | Link e anel 1 px à direita; "para", 2 px |
+| 5 | Inicial, 1280 | Link e anel 1 px à direita, 1 px para dentro da margem do texto; o resto da linha, 2 px; quebras e alturas iguais |
+| 6 | `/processo-seletivo`, 390 e 1280 | Link e anel 1 px à direita; o resto da linha, 2 px; quebras e alturas iguais |
+
+- O recorte da inicial em 390 px tem 0 pixels diferentes do `inicial-390-depois.png` que o Gabriel aprovou.
+  Nos outros três há de 13 a 63 pixels com diferença pequena de cor, sem causa investigada.
+- O foco não move nada: 182 elementos da inicial na mesma posição, em 390 e 1280 px.
+- sha256 dos novos, iguais no repositório e na ponte: `bb0f6fe7…` (inicial 390), `a6eacb25…` (inicial 1280),
+  `e4b903e5…` (processo seletivo 390) e `27c790bc…` (processo seletivo 1280). Os outros quatro não mudaram.
+- Não verificado: outras larguras, hover e cores forçadas; a Equipe não foi reaberta.
+
+### revisor, passagem 4, só a rodada do anel (Q16 (a), 18/12/2026)
+
+**Aprovado com ressalva, 0 bloqueante.** Conferiu os 7 itens da rodada: o CSS só com token e sem mover o
+texto no foco, o D1, a §6.3 contra as duas migrações, a §7, a frase tirada da `pagina-equipe`, os blocos
+literais e os quatro prints. Cinco achados de texto, que viram desvio pela decisão do gestor:
+
+| n | Gravidade | Achado |
+| --- | --- | --- |
+| 1 | baixa | `FaixaDoTopo.module.css` passou de 149 para 151 linhas; o limite da PADROES §2.2 fala de componente e não diz se vale para CSS |
+| 2 | baixa | `REFERENCIA-VISUAL.md:130` não cita o respiro de 1 px nem a quarta linha em 390 px |
+| 3 | informativa | `SEGURANCA.md:1075` diz dos quatro prints "o 'depois' que ele aprovou na Q15", e a pergunta ao Gabriel citava só a inicial em 390 px |
+| 4 | informativa | `pagina-equipe`: a regra de juntar os cargos ficou só no cenário do Christian; outra pessoa com dois cargos não teria a forma escrita |
+| 5 | informativa | Aqui, em "Antes do envio e P23", "o seguinte é medido de novo" não aconteceu com `74b305f` nem `ba03f1b`; o P23 que vale é o do commit final |
+
+### guardiao-appsec, passagem 3, só a rodada do anel (Q16 (a), 18/12/2026)
+
+**APROVADO.** Bloqueante 0, alta 0, média 0, baixa 0, informativa 1. O N2, da §6.3, fechado. AS-01, 02, 04,
+07, 10 e 16 sem achado novo; AS-15 fica para o P23; os demais não se aplicam.
+
+- **I1 · AS-01 · informativa · confirmado:** o mesmo ponto do achado 3 do revisor. O Gabriel viu o "depois" da
+  inicial em 390 px; os outros três prints refeitos são conferidos pelo gestor no Portão 2. Critério: a linha
+  ou este relatório distinguir as duas coisas, o que fica dito aqui. Desvio.
+- **Pedidos de comando P1 a P5:** `git grep -c -a --untracked` do link da Vercel neste arquivo e de "vercel" nos
+  quatro prints: código 1 e saída vazia nos cinco.
+- **Riscos aceitos pelo Gabriel:** nenhum.
+
+Depois de cada uma das três passagens desta rodada: HEAD `ba03f1b`, 171 commits, índice vazio, `main` remota
+`20ac1b4`, a branch remota em `ba03f1b`, o ambiente com código 0 e o conjunto `21128245` em
+`active · 0 · never · deletion,non_fast_forward,pull_request,required_status_checks`. O `git status` só mudou
+pelos quatro prints, do `guardiao-visual`, e pelos quatro documentos do líder técnico.

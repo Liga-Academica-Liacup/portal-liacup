@@ -153,8 +153,9 @@ e falta decidir o prazo e quem pede a retirada. Fica para a change `lancamento-r
 
 O arquivo `supabase/seed.sql` traz, desde a F02, o nome completo das cinco pessoas, como fundadoras, e o
 das duas docentes, com a marca de publicado, nas tabelas `ligantes` e `docentes`. Onde ele foi carregado,
-e com as políticas de leitura aplicadas (`supabase/migrations/0009_politicas_conteudo.sql`, linhas 35 a
-37), quem tem a chave pública lê esses nomes, embora nenhuma página do site use essas tabelas.
+e com a política e a concessão de leitura aplicadas (`supabase/migrations/0009_politicas_conteudo.sql`,
+linhas 35 a 37, e `0012_concessoes_de_tabela.sql`, linha 43), quem tem a chave pública lê esses nomes,
+embora nenhuma página do site use essas tabelas.
 
 **Não foi medido** em qual dos dois projetos, teste ou produção, eles estão hoje. Em 14/12/2026, a `faq`
 de produção, preenchida pelo mesmo arquivo, devolveu 0 linhas à chave pública.
