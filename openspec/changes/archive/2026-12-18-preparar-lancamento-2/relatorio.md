@@ -816,3 +816,22 @@ Depois de cada uma das três passagens desta rodada: HEAD `ba03f1b`, 171 commits
 `20ac1b4`, a branch remota em `ba03f1b`, o ambiente com código 0 e o conjunto `21128245` em
 `active · 0 · never · deletion,non_fast_forward,pull_request,required_status_checks`. O `git status` só mudou
 pelos quatro prints, do `guardiao-visual`, e pelos quatro documentos do líder técnico.
+
+## P23 da versão final do site, 18/12/2026
+
+**Na prévia de `e2b1529cb120d4c2c7dcaf47eea446bfd0e26473`**, o commit com a versão final do site. HEAD igual ao
+`ls-remote` da branch. Linha do `.env` contada antes do uso, com `grep -c`: nome 1, aspas duplas 0, aspas
+simples 0, `#` 0, vazio ou espaço depois do `=` 0, espaço no fim 0, as duas últimas depois de tirar o `\r`. As
+buscas do valor do segredo no commit, na árvore e no índice: código 1 e saída vazia nas três.
+
+```
+deployments?sha=e2b1529cb120d4c2c7dcaf47eea446bfd0e26473  ->  8677900755 · Preview · vercel[bot] · o mesmo sha
+deployments/8677900755/statuses  ->  success	https://portal-liacup-1lssslji8-liacup1.vercel.app	vercel[bot]	2026-12-19T00:00:43Z
+```
+
+Host aceito pela regra antes de ler o segredo (`1lssslji8`, sem hífen). `curl` com código 0 em `/`,
+`/processo-seletivo` e `/equipe`: `HTTP/1.1 200 OK` nas três, o `X-Matched-Path` de cada rota, o
+`X-Robots-Tag: noindex` e os cinco cabeçalhos, com os mesmos valores do P23 de `66e1308`, acima.
+
+Este registro entra num commit que só muda este arquivo. A medida desse commit, que é o topo do PR, vai na
+entrega do Portão 2, na ponte.
