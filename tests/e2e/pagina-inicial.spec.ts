@@ -8,6 +8,13 @@ import { CONTEUDO_DO_CONTATO } from '../../src/features/contato/conteudo'
 import { NUMEROS_DA_LIGA } from '../../src/features/numeros-da-liga/conteudo'
 import { CONTEUDO_DO_PROCESSO_SELETIVO } from '../../src/features/processo-seletivo/conteudo'
 import { estaNaLista } from '../../src/lib/utils/paginas-publicas'
+import {
+  compor,
+  lerDesenhoDoAnel,
+  medirAnelDoLink,
+  medirAnelEmCoresForcadas,
+  tabAte,
+} from './anel-de-foco'
 import { ALVO_MINIMO, TAGS_DO_AXE } from './apoio'
 import {
   DOC,
@@ -986,23 +993,6 @@ test('a raiz não traz o exemplo da faixa, o que saiu do contato nem os blocos f
 /* 6. Contraste da faixa (RP-09)                                             */
 /* ------------------------------------------------------------------------ */
 
-/* A cor que o navegador desenha, camada sobre camada, num pixel de canvas. */
-async function compor(page: Page, camadas: string[]): Promise<Rgb> {
-  const cor = await page.evaluate((lista) => {
-    const tela = document.createElement('canvas').getContext('2d')
-    if (!tela) return 'sem canvas'
-    for (const camada of lista) {
-      tela.fillStyle = '#010203'
-      tela.fillStyle = camada
-      if (tela.fillStyle === '#010203') return `cor não lida pelo canvas: ${camada}`
-      tela.fillRect(0, 0, 1, 1)
-    }
-    return Array.from(tela.getImageData(0, 0, 1, 1).data).slice(0, 3)
-  }, camadas)
-  if (typeof cor === 'string') throw new Error(cor)
-  return [cor[0] ?? 0, cor[1] ?? 0, cor[2] ?? 0]
-}
-
 type CoresDoElemento = { cor: string; fundo: string; anel: string; anelLargura: string }
 
 const coresDe = (alvo: Locator): Promise<CoresDoElemento> =>
@@ -1084,17 +1074,6 @@ async function estadosDe(page: Page, alvo: Locator) {
   await page.mouse.move(0, 0)
   await page.mouse.up()
   return lidos
-}
-
-/* Tab, do começo da página, até `alvo` ter o foco. null se o Tab não chega. */
-async function tabAte(page: Page, alvo: Locator, limite = 80): Promise<number | null> {
-  await page.mouse.move(0, 0)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  for (let tecla = 1; tecla <= limite; tecla += 1) {
-    await page.keyboard.press('Tab')
-    if (await alvo.evaluate((elemento) => elemento === document.activeElement)) return tecla
-  }
-  return null
 }
 
 test('a faixa é legível: cada par do D4, sobre o cartão e sobre o círculo, em repouso, hover, pressionado e foco, com as cores nomeadas', async ({
@@ -1255,25 +1234,31 @@ test('o anel de foco da faixa: o Tab chega ao link do aviso e ao botão, e cada 
     }
     /* Da página recém-aberta: o blur() não volta o ponto de partida do Tab ao começo. */
     await abrirRaiz(page)
+    const antes = falhas.length
     const teclas = await tabAte(page, alvo)
     if (teclas === null) {
       falhas.push(`${nome} da faixa: o Tab não chega`)
       continue
     }
-    const anel = await alvo.evaluate((elemento) => {
-      const estilo = getComputedStyle(elemento)
-      return {
-        focoVisivel: elemento.matches(':focus-visible'),
-        estilo: estilo.outlineStyle,
-        largura: parseFloat(estilo.outlineWidth),
-        deslocamento: estilo.outlineOffset,
-        cor: estilo.outlineColor,
-      }
-    })
+    /* O botão desenha o anel no próprio contorno; o link, no ::after (preparar-lancamento-2, D1). */
+    const lido = await lerDesenhoDoAnel(alvo)
+    const anel =
+      nome === 'link do aviso'
+        ? lido.desenho
+        : { origem: `contorno, deslocamento ${lido.deslocamentoDoProprio}`, ...lido.proprio }
+    if (nome === 'link do aviso' && lido.proprio.aparece)
+      falhas.push(
+        `${nome}: o contorno do próprio link aparece (${lido.proprio.estilo} ${lido.proprio.largura} px ${lido.proprio.cor})`
+      )
+    if (!anel) {
+      falhas.push(
+        `${nome}: o ::after não desenha anel, nem contorno nem borda (content ${lido.conteudo})`
+      )
+      continue
+    }
     const cor = await compor(page, [anel.cor])
-    const antes = falhas.length
-    if (!anel.focoVisivel) falhas.push(`${nome}: focado por Tab sem :focus-visible`)
-    if (anel.estilo === 'none' || !(anel.largura > 0))
+    if (!lido.focoVisivel) falhas.push(`${nome}: focado por Tab sem :focus-visible`)
+    if (!anel.aparece)
       falhas.push(`${nome}: sem anel (estilo ${anel.estilo}, largura ${anel.largura} px)`)
     if (hex(cor) !== hex(esperado))
       falhas.push(
@@ -1290,7 +1275,7 @@ test('o anel de foco da faixa: o Tab chega ao link do aviso e ao botão, e cada 
         )
     if (falhas.length === antes) conferidos += 1
     linhas.push(
-      `${nome}: foco na tecla ${teclas} desde o começo da página · anel ${anel.estilo} ${anel.largura} px, deslocamento ${anel.deslocamento}` +
+      `${nome}: foco na tecla ${teclas} desde o começo da página · anel no ${anel.origem}, ${anel.estilo} ${anel.largura} px` +
         ` · cor ${nomeDaCor(cor, REF.faixa.tokenDoAnel)} (esperada ${REF.faixa.tokenDoAnel} ${hex(esperado)})` +
         ` · contra o cartão ${nomeDaCor(superficie.cartaoRgb)}: ${razao(contrasteEntre(cor, superficie.cartaoRgb))} (mín. 3)` +
         ` · contra o círculo ${hex(superficie.circuloRgb)}: ${razao(contrasteEntre(cor, superficie.circuloRgb))} (mín. 3)`
@@ -1304,6 +1289,26 @@ test('o anel de foco da faixa: o Tab chega ao link do aviso e ao botão, e cada 
   )
   expect(falhas, `anel de foco da faixa:\n${falhas.join('\n')}`).toEqual([])
   expect(conferidos).toBe(2)
+})
+
+test('o anel de foco do link do aviso não cruza letra nenhuma, medido no pixel, com contraste, alvo de 44 px e o texto parado', async ({
+  page,
+}, informacoes) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await abrirRaiz(page)
+  const { registro, falhas } = await medirAnelDoLink(page, faixaDe(page), linkDoAvisoDe(page))
+  console.log(`[${informacoes.project.name}] anel do link, faixa da inicial: ${registro}`)
+  expect(falhas, `anel do link na faixa da inicial:\n${falhas.join('\n')}`).toEqual([])
+})
+
+test('em cores forçadas, o link do aviso mostra um anel só, o do ::after, sem o contorno próprio', async ({
+  page,
+}, informacoes) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  await abrirRaiz(page)
+  const { registro, falhas } = await medirAnelEmCoresForcadas(page, linkDoAvisoDe(page))
+  console.log(`[${informacoes.project.name}] cores forçadas, faixa da inicial: ${registro}`)
+  expect(falhas, `anel em cores forçadas, inicial:\n${falhas.join('\n')}`).toEqual([])
 })
 
 /* ------------------------------------------------------------------------ */

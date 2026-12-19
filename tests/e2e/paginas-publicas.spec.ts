@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
+import { lerDesenhoDoAnel } from './anel-de-foco'
 import {
   COLUNAS_DO_RODAPE,
   NOME_DA_LIGA,
@@ -725,43 +726,55 @@ test('o Instagram abre em nova aba, sem window.opener e sem Referer', async ({
  * Constitution e ADR-0006: todo controle alcançado por Tab tem foco visível, e
  * o foco se distingue do hover. Só teclas de verdade para chegar ao foco.
  *
- * O anel é o contorno (outline) e a sombra (box-shadow) calculados. Medidos em
+ * O anel é o contorno (outline) e a sombra (box-shadow) calculados, ou o
+ * contorno ou a borda do ::after, se ele for desenhado (preparar-lancamento-2,
+ * D1; a leitura é a do lerDesenhoDoAnel, do anel-de-foco.ts). Medidos em
  * três estados do MESMO elemento: focado por Tab, em repouso (sem foco e sem
  * ponteiro) e sob o ponteiro, sem foco. Passa só se o foco muda o anel em
  * relação ao repouso, e o hover não muda. Comparar com o repouso, e não só
  * perguntar "tem sombra?", é o que pega um controle que já tem sombra parado e
- * não ganha anel nenhum ao receber o foco.
+ * não ganha anel nenhum ao receber o foco. A parte que muda com o foco tem de
+ * ser ela mesma visível: um ::after decorativo, igual parado, não vale por um
+ * contorno que sumiu.
  */
-type Anel = { contorno: string; sombra: string; visivel: boolean }
+type Anel = { contorno: string; sombra: string; depois: string }
+
+const SEM_DESENHO = { contorno: 'nenhum', sombra: 'none', depois: 'nenhum' } satisfies Anel
+const PARTES = ['contorno', 'sombra', 'depois'] as const
 
 async function anelDe(page: Page, seletor: string): Promise<Anel> {
-  return page.locator(seletor).evaluate((alvo) => {
-    const estilo = window.getComputedStyle(alvo)
-    const transparente = (cor: string) =>
-      cor === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(cor.replace(/\s+/g, ' '))
-    const temContorno =
-      estilo.outlineStyle !== 'none' &&
-      parseFloat(estilo.outlineWidth) > 0 &&
-      !transparente(estilo.outlineColor)
-    const contorno = temContorno
-      ? `${estilo.outlineWidth} ${estilo.outlineStyle} ${estilo.outlineColor} afastado ${estilo.outlineOffset}`
-      : 'nenhum'
-    return {
-      contorno,
-      sombra: estilo.boxShadow,
-      visivel: temContorno || estilo.boxShadow !== 'none',
-    }
-  })
+  const alvo = page.locator(seletor)
+  const { proprio, deslocamentoDoProprio, desenho } = await lerDesenhoDoAnel(alvo)
+  return {
+    contorno: proprio.aparece
+      ? `${proprio.largura}px ${proprio.estilo} ${proprio.cor} afastado ${deslocamentoDoProprio}`
+      : SEM_DESENHO.contorno,
+    sombra: await alvo.evaluate((elemento) => getComputedStyle(elemento).boxShadow),
+    depois: desenho
+      ? `${desenho.origem} ${desenho.largura}px ${desenho.estilo} ${desenho.cor}`
+      : SEM_DESENHO.depois,
+  }
 }
 
-const mesmoAnel = (a: Anel, b: Anel) => a.contorno === b.contorno && a.sombra === b.sombra
-const escreverAnel = (anel: Anel) => `contorno ${anel.contorno}, sombra ${anel.sombra}`
+const mesmoAnel = (a: Anel, b: Anel) => PARTES.every((parte) => a[parte] === b[parte])
+const mostraAnelNovo = (comFoco: Anel, emRepouso: Anel) =>
+  PARTES.some(
+    (parte) => comFoco[parte] !== SEM_DESENHO[parte] && comFoco[parte] !== emRepouso[parte]
+  )
+const escreverAnel = (anel: Anel) =>
+  `contorno ${anel.contorno}, sombra ${anel.sombra}, ::after ${anel.depois}`
 
 test('todo controle alcançado por Tab tem foco visível, que muda do repouso e não aparece no hover', async ({
   page,
 }, informacoes) => {
   const falhas: string[] = []
-  const contagem = { alcancados: 0, semFocusVisible: 0, igualAoRepouso: 0, mudaNoHover: 0 }
+  const contagem = {
+    alcancados: 0,
+    comAnelNoDepois: 0,
+    semFocusVisible: 0,
+    igualAoRepouso: 0,
+    mudaNoHover: 0,
+  }
   const MARCA = '[data-qa-foco]'
 
   for (const { endereco } of PAGINAS_PUBLICAS) {
@@ -811,12 +824,13 @@ test('todo controle alcançado por Tab tem foco visível, que muda do repouso e 
         contagem.semFocusVisible += 1
         falhas.push(`${onde} focado por Tab sem :focus-visible`)
       }
-      if (!comFoco.visivel || mesmoAnel(comFoco, emRepouso)) {
+      if (!mostraAnelNovo(comFoco, emRepouso)) {
         contagem.igualAoRepouso += 1
         falhas.push(
           `${onde}: o foco não mostra anel novo; focado ${escreverAnel(comFoco)} · em repouso ${escreverAnel(emRepouso)}`
         )
       }
+      if (comFoco.depois !== emRepouso.depois) contagem.comAnelNoDepois += 1
       if (!mesmoAnel(noHover, emRepouso)) {
         contagem.mudaNoHover += 1
         falhas.push(
@@ -828,6 +842,7 @@ test('todo controle alcançado por Tab tem foco visível, que muda do repouso e 
 
   console.log(
     `[${informacoes.project.name}] controles alcançados por Tab: ${contagem.alcancados}` +
+      ` · com o anel no ::after: ${contagem.comAnelNoDepois}` +
       ` · sem :focus-visible: ${contagem.semFocusVisible}` +
       ` · foco sem anel novo em relação ao repouso: ${contagem.igualAoRepouso}` +
       ` · anel que muda no hover: ${contagem.mudaNoHover}`

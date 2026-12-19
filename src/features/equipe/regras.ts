@@ -1,17 +1,46 @@
 /*
- * As regras da página Equipe: as iniciais do círculo dos docentes e a
- * conferência do conteúdo.
+ * As regras da página Equipe: os cargos da diretoria agrupados por pessoa, as
+ * iniciais do círculo dos docentes e a conferência do conteúdo.
  *
  * Funções puras, sem React e sem banco, para o teste poder chamá-las com o
  * conteúdo de verdade e com conteúdos inventados (PADROES-DE-CODIGO.md, 4).
  */
-import type { ConteudoDaEquipe } from './tipos'
+import type { CargoDaDiretoria, ConteudoDaEquipe, PessoaDaDiretoria } from './tipos'
 
 /** Os seis cargos da seção 4.3 (Estatuto, Art. 11º). */
 export const NUMERO_DE_CARGOS = 6
 
 /** As duas docentes da seção 4.1. */
 export const NUMERO_DE_DOCENTES = 2
+
+/** "Diretor(a) financeiro(a)" dá "diretor(a) financeiro(a)"; o resto não muda. */
+const comInicialMinuscula = (texto: string) =>
+  texto.charAt(0).toLocaleLowerCase('pt-BR') + texto.slice(1)
+
+/**
+ * Uma entrada por pessoa, na ordem do primeiro cargo de cada uma (design.md da
+ * change preparar-lancamento-2, D3; Q1 (a)). Quem ocupa um cargo só sai com os
+ * textos do documento. Quem ocupa mais de um sai com uma linha de cargo e uma
+ * descrição, na ordem do documento (ajuste do Gabriel, 18/12/2026):
+ *
+ *   - os cargos ligados por " e ", do segundo em diante com a primeira letra
+ *     minúscula;
+ *   - as descrições ligadas por ". ", sem mudar palavra nem maiúscula.
+ */
+export function pessoasDaDiretoria(cargos: readonly CargoDaDiretoria[]): PessoaDaDiretoria[] {
+  const cargosPorNome = new Map<string, CargoDaDiretoria[]>()
+  for (const item of cargos) {
+    const nome = item.ocupante.trim()
+    cargosPorNome.set(nome, [...(cargosPorNome.get(nome) ?? []), item])
+  }
+  return Array.from(cargosPorNome, ([nome, cargosDaPessoa]) => ({
+    nome,
+    cargo: cargosDaPessoa
+      .map((item, indice) => (indice === 0 ? item.cargo : comInicialMinuscula(item.cargo)))
+      .join(' e '),
+    descricao: cargosDaPessoa.map((item) => item.linha).join('. '),
+  }))
+}
 
 /**
  * As iniciais do círculo de um docente, tiradas do nome (design.md da change

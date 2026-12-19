@@ -1,11 +1,14 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.12 · 18 de dezembro de 2026** · change `limpeza-do-ci-e-processo-2`: na §5, o merge
+**Versão 3.13 · 18 de dezembro de 2026** · change `preparar-lancamento-2`: na §6, a linha do
+Achado 2 da `limpeza-do-ci-e-processo` cita a recusa registrada; na §7, as linhas de origem dos 8
+prints da change e o total de 157. A versão 3.12, também de 18/12, veio da change
+`limpeza-do-ci-e-processo-2`: na §5, o merge
 preso ao sha aprovado, o link compartilhável na busca de segredo, o título do pedido na busca, as
 contagens da linha do `.env` sempre escritas, a aprovação dos prints na regra do texto lido pelo
 `gh` e o inventário de leitura do ambiente refeito; na §6, o Achado 2 da `limpeza-do-ci-e-processo`
-sai da lista, o Achado 1 ganha a change que o resolve e o motivo do aceite, e entra a `.agents/`; na §7, o host do
-WebKit no CI. A versão 3.11, de 17/12, veio da change `limpeza-do-ci-e-processo`: na §5, o `<host>`
+sai da lista, o Achado 1 ganha a change que o resolve e o motivo do aceite, e entra a `.agents/`;
+na §7, o host do WebKit no CI. A versão 3.11, de 17/12, veio da change `limpeza-do-ci-e-processo`: na §5, o `<host>`
 da forma do `curl` passa a ser o do deployment, só do status `success` de `vercel[bot]` para o sha
 exato, na change e na homologação (Q23 (a) da `autonomia-dos-agentes` e Q8 (a) do Portão 1, que
 muda o que a Q13 (a) da `preparar-lancamento` supunha para a homologação); o sha curto medido; a medição do primeiro envio e a
@@ -765,8 +768,7 @@ regras de antes (`endurecer-agentes-e-git-local`), e não de novo com as de hoje
 `autonomia-dos-agentes` (16/12/2026):** a regra exata `git push -u origin`, sem `*` no fim, **não**
 pegou o envio com o nome da branch depois: casa só o comando exato (ou a regra de `Bash` não se
 aplica; a outra premissa continua não medida). **Limites das regras, com os ganchos desligados** (só
-o gancho os
-recusa): as formas disfarçadas (`git -C .`, `bash -c`, separadores); as opções abreviadas ou
+o gancho os recusa): as formas disfarçadas (`git -C .`, `bash -c`, separadores); as opções abreviadas ou
 coladas, que o Git e o `gh` aceitam (`git commit --amen`, `git push --delet`, `gh api -X=POST`,
 `gh api … -fa=b`); o envio que apaga outra branch remota pela forma `git push origin :<branch>`
 (as da `main` e da `release/…` têm regra própria, Q14), porque uma regra com `:` logo antes do
@@ -1040,7 +1042,7 @@ linha. A evidência está no relatório da change, na seção citada.
 | LB-02 · AS-09 · alta | O PAT do Supabase e a chave de serviço chegavam a passos do CI que rodavam código do PR e das dependências | 23/11/2026 | `completar-ci-do-novo-fluxo` | `openspec/changes/archive/2026-11-23-completar-ci-do-novo-fluxo/relatorio.md`, tarefa 1.1 e `guardiao-appsec`: a execução `45099474006` do push do merge (`d7cc5c9`), verde nos dois jobs nas duas tentativas, com 2 implantações no `segredos-da-main` e a regra só `main` lidas pela API pública; a confirmação do Gabriel de 22/11/2026 ("tudo verde, Repository secrets e Organization vazia, ci-portal-liacup antigo revogado") e a da Q4 (b) do Portão 1, 23/11/2026 ("2 segredos no ambiente segredos-da-main, regra só main") |
 | A1 da `ajustar-ci-ao-novo-fluxo` · AS-09 · média | No job com segredo, o `Build` rodava código de dependência antes do passo que recebia a chave de serviço | 23/11/2026 | `completar-ci-do-novo-fluxo` | `openspec/changes/archive/2026-11-23-completar-ci-do-novo-fluxo/relatorio.md`, `dev-frontend` (tarefa 2.1) e `guardiao-appsec`: o build num job sem segredo, um job e um ambiente por segredo (Q1 (c)), e no job da chave só checkout, setup-node sem cache e o download do build antes do `secrets.`, lido no `ci.yml` (Q5 (a)) |
 | LB-07 · AS-15 · média | Produção não manda CSP, proteção contra embutimento, `Referrer-Policy`, `Permissions-Policy` nem `nosniff` | 17/12/2026 | `limpeza-do-ci-e-processo` (o código veio da `preparar-lancamento`) | `openspec/changes/archive/2026-12-17-limpeza-do-ci-e-processo/relatorio.md`, "Líder técnico — tarefa 1.1, o P16 literal" e `guardiao-appsec`: o P16 de 17/12/2026, depois do merge da `preparar-lancamento` (`8450b52`), leu em `https://www.liacup.com.br/` (200) e `/sobre` (307 para `/`) os cinco cabeçalhos (`Content-Security-Policy`, `Permissions-Policy`, `Referrer-Policy`, `Strict-Transport-Security` e `X-Content-Type-Options`, com `frame-ancestors 'none'` na política), sem `X-Robots-Tag: noindex` |
-| Achado 2 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Um commit que chegava à branch do PR entre o `gh pr view` e o `gh pr merge` entrava no merge sem o Portão 2, e a leitura de depois do merge só o mostrava com a produção já mudada | 18/12/2026 | `limpeza-do-ci-e-processo-2` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, tarefas 4.2 e 4.3 e `guardiao-appsec`: a barreira só aceita o merge com o sha de 40 caracteres, e o GitHub recusa se o topo for outro. A recusa do GitHub se registra na entrega final desta change e na primeira tarefa da seguinte; **o achado volta à tabela** se ela não acontecer, ou se o merge com o sha errado incorporar |
+| Achado 2 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Um commit que chegava à branch do PR entre o `gh pr view` e o `gh pr merge` entrava no merge sem o Portão 2, e a leitura de depois do merge só o mostrava com a produção já mudada | 18/12/2026 | `limpeza-do-ci-e-processo-2` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, tarefas 4.2 e 4.3 e `guardiao-appsec`: a barreira só aceita o merge com o sha de 40 caracteres, e o GitHub recusa se o topo for outro. A recusa do GitHub ao sha errado aconteceu no merge do PR 34, em 18/12/2026, e está literal em `openspec/changes/archive/2026-12-18-preparar-lancamento-2/relatorio.md`, "Tarefa 1.1": "GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)" |
 
 ## 7. Origem dos arquivos binários
 
@@ -1070,6 +1072,9 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-16-preparar-lancamento/prints/404-lado-a-lado-{contato,processo-seletivo}-{360,390,768,1024,1280,1280x900}.png` | 12 | Ativo aprovado: lado a lado da página 404 nova (`/endereco-que-nao-existe`) com o cabeçalho e o rodapé dos prints do protótipo de `/contato` e `/processo-seletivo` (390 e 1280 px, prints de `prototipo/prints/`; 360, 768, 1024 e 1280 × 900, tirados do `prototipo/Portal-LIACUP.html` aprovado), montados pelo `guardiao-visual` na segunda passagem da tarefa 3.4, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). Aprovado pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), pela Q11 (a) da `preparar-lancamento`: a 404 é página nova, sem gabarito do protótipo nem texto da liga; a validação humana acontece na homologação inteira antes do lançamento |
 | `openspec/changes/archive/2026-12-16-preparar-lancamento/prints/404-emenda-{390,1280,2-390,2-1280,lado-a-lado-contato-{360x640,390x844,768x1024,1024x768,1280x800,1280x900}}.png` | 10 | Ativo aprovado: a 404 publicada da Emenda 1 (decisão do Gabriel, 16/12/2026) e da Emenda 2 (17/12/2026, a arte só com as duas colunas): 4 prints da página inteira (390 e 1280 px de cada emenda, `deviceScaleFactor: 2`), tirados pelo `dev-frontend`, e 6 lado a lado da 404 com `/contato`, montados pelo `guardiao-visual`, com o método escrito no `relatorio.md` da change (scripts temporários, fora do repositório). Aprovado pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), pela Q11 (a); os de 390 e 1280 vão também ao Gabriel, pela Emenda 1 |
 | `openspec/changes/archive/2026-12-10-respostas-da-liga/prints/{lado-a-lado,raiz-nao-publicada}-*.png` | 12 | Ativo aprovado: 10 lado a lado (`/`, `/equipe`, `/sobre` e `/processo-seletivo` contra os prints do protótipo exportado em 07/12/2026, e a raiz contra o print arquivado da `inicio-completo`, com a máscara dos pixels diferentes) e 2 prints da página em construção, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel, 10/12/2026, Q12 (a), antes do Portão 2 |
+| `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/foco-{inicial,processo-seletivo}-{390,1280}.png` | 4 | Ativo aprovado: o anel de foco do link do Instagram, antes e depois, nas duas faixas escuras, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado); o "antes" é o CSS da `main` injetado no site da change. Aprovados pelo Gabriel em 18/12/2026, e refeitos no mesmo dia com o respiro de 1 px do link, o "depois" que ele aprovou na Q15 |
+| `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/em-construcao-{390,1280}.png` | 2 | Ativo aprovado: a página em construção, sem mudança, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 |
+| `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/equipe-lado-a-lado-{390,1280}.png` | 2 | Ativo aprovado: lado a lado do protótipo e de `/equipe`, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 com o ajuste do cartão do Christian, e conferidos pelo gestor em 18/12/2026, antes do Portão 2 (ponte, 19:25) |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1077,8 +1082,8 @@ pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 pr
 tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma regra, e os 19 da
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
-`inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`. Total: 149
-arquivos.
+`inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
+`preparar-lancamento-2`. Total: 157 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

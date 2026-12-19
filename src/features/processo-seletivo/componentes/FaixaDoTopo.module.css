@@ -4,11 +4,12 @@
    Contraste sobre o roxo --color-accent-800 #4e3260 (RP-09):
    - selo, --color-accent-2-900 #272e1b sobre --color-accent-2-300 #ccdbb2:
      9,61:1 (o selo tem fundo próprio);
-   - título e link, --color-bg #f5ead8: 9,11:1;
+   - título, link e anel de foco do link, --color-bg #f5ead8: 9,05:1; o anel
+     sobre o círculo decorativo, 6,47:1;
    - apresentação e aviso, --color-accent-200 #eee0f4: 8,52:1;
    - link em hover, --color-accent-300 #dcc5e8: 6,77:1;
    - sobre o círculo decorativo (o roxo com 35% de --color-accent por cima,
-     #69467c), o pior caso é o hover, --color-accent-300: 4,76:1. */
+     #68457b), o pior caso é o hover, --color-accent-300: 4,84:1. */
 
 .faixa {
   position: relative;
@@ -83,6 +84,8 @@
   min-height: var(--alvo-de-toque);
   padding-block: calc((var(--alvo-de-toque) - var(--line-height-apresentacao) * 1em) / 2);
   margin-block: calc((var(--line-height-apresentacao) * 1em - var(--alvo-de-toque)) / 2);
+  /* Respiro de 1 px dos lados, sempre: o anel não toca a palavra vizinha, e o foco não move nada. */
+  margin-inline: calc(var(--focus-ring-offset) / 2);
   border-radius: var(--radius-sm);
   color: var(--color-bg);
   text-decoration: underline;
@@ -97,16 +100,36 @@
 }
 
 /* Pressionado: um fundo claro sob o link. --color-bg sobre o roxo com 14% de
-   --color-bg por cima (#654c71): 6,28:1. */
+   --color-bg por cima (#664b70): 6,29:1. */
 .link:active {
   color: var(--color-bg);
   background: var(--color-fundo-pressionado-sobre-escuro);
 }
 
 /* O anel de foco do site é --color-accent-700, que some sobre o roxo escuro.
-   Aqui ele é claro: --color-bg sobre --color-accent-800, 9,11:1. */
+   Aqui ele é claro: --color-bg sobre --color-accent-800, 9,05:1.
+
+   O contorno do próprio link teria os 44 px do alvo, mais que a linha, e
+   cruzaria as letras vizinhas. O anel é a borda do ::after: a altura de uma
+   linha de texto mais a largura do traço em cima e embaixo, para não tocar nem
+   o texto do próprio link; de cada lado, a largura e o deslocamento do anel do
+   site.
+   Borda, e não sombra, para aparecer no modo de cores forçadas
+   (preparar-lancamento-2, D1). */
 .link:focus-visible {
-  outline-color: var(--color-bg);
+  position: relative;
+  outline-style: none;
+}
+
+.link:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: calc(
+      (var(--alvo-de-toque) - var(--line-height-apresentacao) * 1em) / 2 - var(--focus-ring-width)
+    )
+    calc(-1 * (var(--focus-ring-width) + var(--focus-ring-offset)));
+  border: var(--focus-ring-width) solid var(--color-bg);
+  border-radius: var(--radius-sm);
 }
 
 /* Os cortes do protótipo: [data-pad] e .t-h1. */

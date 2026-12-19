@@ -8,8 +8,8 @@
  *     frase da faixa do Sobre, respostas-da-liga) e §4.1 a §4.3 (docentes,
  *     fundadores, cargos e a lista "Quem ocupa cada cargo"), como o
  *     processo-seletivo.spec.ts faz. O §4.2 não vai à tela desde 07/12/2026:
- *     ele é lido para o teste provar que o título e os cinco nomes como lista
- *     própria não aparecem;
+ *     ele é lido para o teste provar que o título não aparece e que cada um dos
+ *     cinco nomes aparece uma vez só, no título do cartão da pessoa;
  *   - do docs/REFERENCIA-VISUAL.md §7: os rótulos de interface que o Gabriel
  *     registrou (Q2 (b) e Q4 (a) da pagina-sobre-e-equipe, Q5 (a) da
  *     respostas-da-liga) e o bloco da Equipe que saiu;
@@ -268,6 +268,83 @@ function lerOcupantes(secao: string): { cargo: string; ocupante: string }[] {
   return ocupantes
 }
 
+export type Pessoa = {
+  nome: string
+  cargos: Cargo[]
+  /* O que o cartão mostra embaixo do nome: uma linha de cargo e uma descrição. */
+  cargo: string
+  descricao: string
+}
+
+/* Como o cartão liga os textos de quem ocupa mais de um cargo (D3, ajuste do Gabriel, 18/12/2026). */
+const ENTRE_CARGOS = ' e '
+const ENTRE_LINHAS = '. '
+
+/* Do segundo cargo em diante, a primeira letra vai em minúscula. */
+const cargoNaPosicao = (cargo: string, posicao: number) =>
+  posicao === 0 ? cargo : cargo.charAt(0).toLocaleLowerCase('pt-BR') + cargo.slice(1)
+
+/*
+ * Um cartão por pessoa, na ordem do primeiro cargo dela (preparar-lancamento-2,
+ * Q1 (a)), com os cargos numa linha só e as linhas do §4.3 numa descrição só.
+ * Escrita de novo aqui, e não importada do src, como a regra das iniciais: se
+ * o agrupamento ou a junção do src errar, o teste discorda dele.
+ */
+function agruparPorPessoa(cargos: Cargo[]): Pessoa[] {
+  const nomes = [...new Set(cargos.map((item) => item.ocupante))]
+  return nomes.map((nome) => {
+    const daPessoa = cargos.filter((item) => item.ocupante === nome)
+    return {
+      nome,
+      cargos: daPessoa,
+      cargo: daPessoa.map((item, i) => cargoNaPosicao(item.cargo, i)).join(ENTRE_CARGOS),
+      descricao: daPessoa.map((item) => item.linha).join(ENTRE_LINHAS),
+    }
+  })
+}
+
+/*
+ * O caminho contrário: as peças do §4.3 que um texto do cartão tem, na ordem
+ * em que aparecem, e o que sobrou sem ser reconhecido. Não corta o texto em
+ * " e ", porque "Diretor(a) de ensino e extensão" é um cargo só: em cada ponto
+ * procura a peça mais longa que termina ali ou na ligação.
+ */
+function lerPecas(
+  texto: string,
+  pecas: string[],
+  ligacao: string,
+  escrita: (peca: string, posicao: number) => string
+): { achadas: string[]; sobra: string } {
+  const doMaisLongo = [...pecas].sort((uma, outra) => outra.length - uma.length)
+  const achadas: string[] = []
+  let resto = texto
+  while (resto !== '') {
+    const peca = doMaisLongo.find((candidata) => {
+      const escrito = escrita(candidata, achadas.length)
+      return resto === escrito || resto.startsWith(escrito + ligacao)
+    })
+    if (peca === undefined) break
+    achadas.push(peca)
+    resto = resto.slice(escrita(peca, achadas.length - 1).length + ligacao.length)
+  }
+  return { achadas, sobra: resto }
+}
+
+export const lerCargosDoCartao = (texto: string) =>
+  lerPecas(
+    texto,
+    DOC.cargos.map((item) => item.cargo),
+    ENTRE_CARGOS,
+    cargoNaPosicao
+  )
+export const lerLinhasDoCartao = (texto: string) =>
+  lerPecas(
+    texto,
+    DOC.cargos.map((item) => item.linha),
+    ENTRE_LINHAS,
+    (linha) => linha
+  )
+
 function lerDocumento() {
   const sobre = ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6'].map(lerSecaoDoSobre)
   const [apresentacao, historia, ...itens] = sobre
@@ -303,7 +380,6 @@ function lerDocumento() {
     throw new Error(
       `§4.3: a lista "Quem ocupa cada cargo" tem os cargos "${ordemDosOcupantes}", e a tabela "${ordemDosCargos}"`
     )
-  const pessoas = new Set(cargos.map((item) => item.ocupante))
 
   if (
     docentes.length !== 2 ||
@@ -328,7 +404,8 @@ function lerDocumento() {
     cargos,
     /* Quantos itens a lista "Quem ocupa cada cargo" do §4.3 tem, lidos dela. */
     ocupantes: ocupantes.length,
-    pessoas: pessoas.size,
+    /* As pessoas diferentes da lista, com os cargos de cada uma. */
+    pessoas: agruparPorPessoa(cargos),
   }
 }
 
@@ -351,7 +428,7 @@ if (ROTULOS.equipe.blocoQueSaiu !== DOC.tituloDosFundadores)
 
 /* O registro de contagem da Equipe, igual ao do teste de unidade (design.md, D3). */
 export const CONTAGEM_DA_EQUIPE =
-  `cargos lidos: ${DOC.cargos.length} · ocupantes: ${DOC.ocupantes} (${DOC.pessoas} pessoas)` +
+  `cargos lidos: ${DOC.cargos.length} · ocupantes: ${DOC.ocupantes} (${DOC.pessoas.length} pessoas)` +
   ` · docentes: ${DOC.docentes.length}`
 
 /* ------------------------------------------------------------------------ */
