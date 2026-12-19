@@ -48,7 +48,7 @@ leituras do `CLAUDE.md`, as do lado do GitHub e a conferência do ambiente. Nenh
 
 ## 3. Passos do Gabriel e medições
 
-- [ ] 3.1 **Líder técnico:** a parada. A lista dos 15 passos vai à ponte como PEDE AO GABRIEL, com os
+- [x] 3.1 **Líder técnico:** a parada. A lista dos 15 passos vai à ponte como PEDE AO GABRIEL, com os
       comandos prontos em bash, inclusive o do passo 14. Verificar: a entrega tem os 15 passos, cada um com
       "muda", "conferir" e "voltar atrás"; nenhuma mudança em painel antes da resposta.
 - [ ] 3.2 **Gabriel e líder técnico:** passos 1 a 6. Verificar: o cadastro público e o login anônimo

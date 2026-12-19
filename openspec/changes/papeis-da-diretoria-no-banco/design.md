@@ -58,13 +58,18 @@ Para cada projeto, cinco medidas:
 | pública nova | pública nova | — | `faq` |
 | secreta nova | secreta nova | — | `controle_de_origem` |
 | pública antiga | pública antiga | — | `faq` |
-| serviço antiga | serviço antiga | — | `controle_de_origem` |
+| serviço antiga | serviço antiga | serviço antiga | `controle_de_origem` |
 | M1 | pública nova | serviço antiga | `controle_de_origem` |
 
 O alvo das medidas de serviço é a tabela que só a chave de serviço lê: resposta de sucesso ali prova o
 papel.
 
-- **`--fase antes`:** todas aceitas. É o "visto" do RP-12. **Se a M1 já vier recusada aqui**, a recusa de
+**Corrigido em 19/12/2026 (Q9), depois da primeira medida real.** A chave de serviço antiga vai nos dois
+cabeçalhos. Só no `apikey`, ela dá 401 em `controle_de_origem` e 200 em `faq` mesmo valendo: no formato antigo,
+o papel vem do `Authorization`, e sem ele o pedido cai no papel anônimo. Do jeito de antes, a fase depois daria
+"recusada" sem provar nada.
+
+- **`--fase antes`:** todas aceitas. É o "visto" do RP-12. **Se uma antiga já vier recusada aqui**, a recusa de
   depois não prova nada: registra-se, e vai ao gestor.
 - **`--fase depois`:** as novas aceitas e as três antigas recusadas.
 - **Recusa** é só 401 ou 403. Rede, tempo esgotado, projeto pausado ou outro código não são recusa.

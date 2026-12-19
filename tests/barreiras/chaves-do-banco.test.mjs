@@ -66,7 +66,9 @@ function montarEnv(mudar = {}) {
 }
 
 /*
- * O banco falso. Sem as antigas, a pública antiga, a de serviço antiga e o JWT antigo em
+ * O banco falso, com o papel decidido como no de verdade (medido em 19/12/2026): pela
+ * chave secreta nova no `apikey`, ou pelo JWT em `Authorization`. A chave de serviço antiga
+ * só no `apikey` cai no papel anônimo. Sem as antigas, a pública antiga, a de serviço antiga e o JWT antigo em
  * `Authorization` são recusados. `trocar({ projeto, medida })` muda uma resposta: devolve
  * um código, ou uma função que lança, ou undefined para deixar a de sempre.
  */
@@ -84,14 +86,14 @@ function bancoFalso({ antigasValem, trocar = () => undefined }) {
     const autorizacao = cabecalhos.get('authorization')
     const jwtEnviado = autorizacao === null ? undefined : qual(autorizacao.slice(7))
     const tabela = url.pathname.replace('/rest/v1/', '')
-    const medida = jwtEnviado === undefined ? apikey : 'm1'
+    const medida = jwtEnviado !== undefined && apikey === 'publica' ? 'm1' : apikey
     pedidos.push({ endereco, opcoes, projeto, tabela, medida })
 
     const trocada = trocar({ projeto, medida })
     if (typeof trocada === 'function') return trocada()
     if (trocada !== undefined) return new Response(null, { status: trocada })
     const usadas = [apikey, jwtEnviado].filter((nome) => nome !== undefined)
-    const papel = (jwtEnviado ?? apikey ?? '').startsWith('servico') ? 'servico' : 'anonimo'
+    const papel = apikey === 'servico' || jwtEnviado === 'servicoAntiga' ? 'servico' : 'anonimo'
     if (apikey === undefined) return new Response(null, { status: 401 })
     if (!antigasValem && usadas.some((nome) => nome.endsWith('Antiga'))) {
       return new Response(null, { status: 401 })
@@ -169,7 +171,7 @@ describe('como esperado: código 0', () => {
       [{ apikey: publica }, 'faq'],
       [{ apikey: servico }, 'controle_de_origem'],
       [{ apikey: publicaAntiga }, 'faq'],
-      [{ apikey: servicoAntiga }, 'controle_de_origem'],
+      [{ apikey: servicoAntiga, Authorization: `Bearer ${servicoAntiga}` }, 'controle_de_origem'],
       [{ apikey: publica, Authorization: `Bearer ${servicoAntiga}` }, 'controle_de_origem'],
     ])
   })
@@ -218,13 +220,33 @@ describe('diferente do esperado: código 1, com o projeto e a medida', () => {
       expect(r.linhas.indexOf(diferentes[0])).toBeGreaterThan(r.linhas.indexOf('  PRODUCAO'))
     })
   }
-  it('fase antes com a M1 já recusada: avisa que a recusa de depois não prova nada', async () => {
-    const r = await rodar({
-      argumentos: ANTES,
-      trocar: ({ medida }) => (medida === 'm1' ? 401 : undefined),
+  const avisosDe = (linhas) => linhas.filter((linha) => linha.includes('não vai provar nada'))
+  for (const [medida, nome] of [
+    ['publicaAntiga', 'pública antiga'],
+    ['servicoAntiga', 'serviço antiga'],
+    ['m1', 'M1, pública nova com a de serviço antiga'],
+  ]) {
+    it(`fase antes, ${nome} já recusada: avisa o projeto e a medida`, async () => {
+      const r = await rodar({
+        argumentos: ANTES,
+        trocar: (pedido) =>
+          pedido.projeto === 'producao' && pedido.medida === medida ? 401 : undefined,
+      })
+      expect(r.codigo).toBe(1)
+      expect(avisosDe(r.linhas)).toEqual([
+        `  PRODUCAO · ${nome}: já recusada antes da troca; a recusa de depois não vai provar nada.`,
+      ])
+      expect(r.saida).toContain('leve ao gestor')
     })
-    expect(r.codigo).toBe(1)
-    expect(r.saida).toContain('a recusa de depois não vai provar nada')
+  }
+  it('chave nova recusada antes, ou antiga recusada depois, não traz esse aviso', async () => {
+    const nova = await rodar({
+      argumentos: ANTES,
+      trocar: ({ medida }) => (medida === 'servico' ? 401 : undefined),
+    })
+    expect([nova.codigo, avisosDe(nova.linhas)]).toEqual([1, []])
+    const depois = await rodar({ argumentos: DEPOIS, antigasValem: false })
+    expect([depois.codigo, avisosDe(depois.linhas)]).toEqual([0, []])
   })
   it('uma diferença e uma medida sem resposta: 1, com os dois números', async () => {
     const r = await rodar({

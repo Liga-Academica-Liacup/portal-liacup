@@ -193,6 +193,151 @@ terceiro código visto na execução real. O líder técnico leu o código dos d
 **A agenda do `Banco acordado`:** a execução das 09:23 UTC tem saído com atraso: 15:51 em 18/12, 15:54 em 17/12 e
 19:31 em 16/12, sempre em UTC.
 
+## Parada 3.1 — lista conferida e liberada pelo gestor em 18/12/2026, 23:15
+
+Fonte: ponte, `para-o-dev.md` com essa hora. Trechos literais.
+
+> **A lista dos 15 passos está conferida e liberada.**
+>
+> - **Q8: (a).** README, §5 do `SEGURANCA.md` e regra de Git 10 do `CLAUDE.md`.
+> - **Desvios aceitos:** a numeração nova (a recusa no 14, a confirmação no 15); o ensaio `--dry-run` no
+>   passo 12; os comandos `banco:*` parados na máquina até a `-2`, que define o token restrito.
+>
+> **Passo 10, liberado com condição.** Depois da contagem do passo 4, você pode mandar a ele os comandos da
+> retirada sem passar por mim, **só se** cada projeto tiver exatamente 5 linhas em `ligantes` e 2 em
+> `docentes` (o que o `seed.sql` carregava), ou 0 nas duas. Qualquer outro número, ou contagem "NAO MEDIDO",
+> para e vem a mim com a contagem. A contagem e os comandos que ele rodar vão literais ao relatório.
+
+A Q8 perguntava onde mora a conferência da lista de dispensa antes de cada release: (a) README, §5 do
+`SEGURANCA.md` e regra de Git 10 do `CLAUDE.md`; (b) também a seção E do `docs/checklist-validacao.md`.
+
+Dois acréscimos à lista, pedidos pelo gestor: no 12 (c) e no 13 (a), dizer que a revogação vale para a conta
+inteira, e que outro computador com esses programas pede login de novo; no 12 (a), o Gabriel anota a data de
+vencimento do token que o GitHub mostrar. Os passos 1 a 3 foram ao Gabriel na conversa, logo depois.
+
+## Passos 1 a 4 — 19/12/2026
+
+**Resposta do Gabriel, 19/12/2026, 00:21, literal:**
+
+> Passo 1
+>
+> - TESTE: cadastro desligado, anônimo desligado, 1 conta (diretoria.teste@example.com, a dos testes de
+>   política)
+> - PRODUÇÃO: cadastro desligado, anônimo desligado, 0 contas
+>
+> Passo 2: chaves criadas (ou: já existiam)
+> Passo 3: o primeiro comando mostrou 4, e a conferência mostrou 4 ok
+
+**Primeira medida da fase antes** (00:21), `node scripts/conferir-chaves-do-banco.mjs --fase antes`, código 1,
+literal:
+
+```
+Chaves do banco, fase antes: 5 medidas por projeto, só HEAD
+  TESTE
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 200 · aceita · esperado: aceita
+    serviço antiga · controle_de_origem: resposta 401 · recusada · DIFERENTE DO ESPERADO · esperado: aceita
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 200 · aceita · esperado: aceita
+  PRODUCAO
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 200 · aceita · esperado: aceita
+    serviço antiga · controle_de_origem: resposta 401 · recusada · DIFERENTE DO ESPERADO · esperado: aceita
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 200 · aceita · esperado: aceita
+=== DIFERENTE DO ESPERADO — chaves do banco ===
+  medidas feitas: 10 de 10 · diferentes do esperado: 2 · não medidas: 0
+```
+
+**A causa é a medida, não a chave.** Diagnóstico do líder técnico, só com `HEAD`, num script fora do
+repositório, igual nos dois projetos:
+
+| `apikey`       | `Authorization` | `faq` | `controle_de_origem` |
+| -------------- | --------------- | ----- | -------------------- |
+| serviço antiga | —               | 200   | 401                  |
+| serviço antiga | serviço antiga  | 200   | 200                  |
+| pública antiga | pública antiga  | 200   | 401                  |
+| pública antiga | serviço antiga  | 200   | 200                  |
+
+A chave de serviço antiga vale hoje nos dois projetos. A M1 foi vista aceita: antes do desligamento, ela passa
+junto com a pública nova.
+
+**A correção (`dev-dados`, rodada 2).** A medida passa a mandar a chave nos dois cabeçalhos, e o aviso de
+"já recusada antes da troca" vale para as três antigas, e não só para a M1. RP-12: com o banco falso agindo
+como o real, 5 de 35 casos caíram contra o código de antes; duas mutações, as duas pegas (6 e 2 casos). Depois:
+`npm test` com código 0, 2829 testes; `npm run verificar` com código 0.
+
+**Segunda medida da fase antes** (19/12/2026, código corrigido), código 0, literal:
+
+```
+Chaves do banco, fase antes: 5 medidas por projeto, só HEAD
+  TESTE
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 200 · aceita · esperado: aceita
+    serviço antiga · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 200 · aceita · esperado: aceita
+  PRODUCAO
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 200 · aceita · esperado: aceita
+    serviço antiga · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 200 · aceita · esperado: aceita
+=== COMO ESPERADO — chaves do banco ===
+  medidas feitas: 10 de 10 · diferentes do esperado: 0 · não medidas: 0
+```
+
+**Q9, levada ao gestor:** a correção muda o D1 aprovado. (a) Aceitar a medida com a chave nos dois cabeçalhos;
+(b) manter a de antes e só contar com a M1. Recomendada a (a). O passo 7 espera a resposta.
+
+**A rotina com a pública nova:** `node scripts/manter-banco-acordado.mjs`, código 0, `leituras: 3 · com
+sucesso: 3`, 0 linhas em cada uma.
+
+**A contagem,** `node scripts/nomes-no-banco.mjs`, código 0, literal:
+
+```
+Contagem do banco: só quantidades, sem nome nem conteúdo. Nada é alterado.
+  TESTE
+    noticias: 3
+    eventos: 2
+    conteudos_educativos: 2
+    projetos: 4
+    materiais: 2
+    leituras: 3
+    faq: 8
+    ligantes: 5
+    docentes: 2
+    galeria_albuns: 1
+    galeria_fotos: 2
+    mensagens: 1
+    controle_de_origem: 1
+    contas: 1
+    baldes: 0
+    arquivos guardados: 0
+  PRODUCAO
+    noticias: 0
+    eventos: 0
+    conteudos_educativos: 0
+    projetos: 0
+    materiais: 0
+    leituras: 0
+    faq: 0
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 0
+    galeria_fotos: 0
+    mensagens: 0
+    controle_de_origem: 0
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+=== EXECUTADA — contagem do banco ===
+  contagens: 32 · medidas: 32 · não medidas: 0
+```
+
+Produção está vazia, como o D4 espera (B1). Os nomes só existem no projeto de teste: 5 e 2, a condição do
+gestor para o passo 10, que passa a ter um comando só, com `--projeto teste --esperado 7`.
+
 ## Líder técnico — conferência de escopo
 
 - **Depois do `especificador`, rodada 2, e do `dev-dados`:** `git status` só com os arquivos do escopo de cada
@@ -200,6 +345,9 @@ terceiro código visto na execução real. O líder técnico leu o código dos d
   `git rev-list --all`, `main` remota `7f981f20f49eb0f4e4403313d5ba9d52442fa7db` e conjunto `21128245`
   (`active · 0, campo presente · never · deletion,non_fast_forward,pull_request,required_status_checks`),
   iguais às de antes, nas duas leituras; conferência do ambiente com código 0, nas duas.
+- **Depois do `dev-dados`, rodada 2 (19/12/2026):** só `scripts/conferir-chaves-do-banco/funcoes.mjs` e o teste
+  dele; índice vazio; HEAD e branch remota `eb431121c2ac8ef725ecd52abef121004b19b437`, 177 linhas em
+  `git rev-list --all`, `main` remota e conjunto `21128245` iguais às leituras de antes.
 - **Retoques do líder técnico na rodada 2:** o texto de dois requisitos encurtado, porque a validação estrita
   recusa mais de 500 caracteres; o envio de ensaio no passo 12.
 

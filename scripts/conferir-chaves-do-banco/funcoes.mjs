@@ -13,6 +13,11 @@
  *   - Em `controle_de_origem`, só o papel de serviço tem concessão. O sucesso prova o
  *     papel de serviço, e nada menos que ele. O 401 ou o 403 prova que o pedido NÃO valeu
  *     como serviço, e é isso que a medida quer saber.
+ *   - No formato antigo, o papel vem do `Authorization`, e não do `apikey`. Medido em
+ *     19/12/2026 nos dois projetos: a chave de serviço antiga, valendo, só no `apikey` dá
+ *     401 em `controle_de_origem` e 200 em `faq`, como o papel anônimo; nos dois
+ *     cabeçalhos, dá 200 em `controle_de_origem`. Por isso a medida dela manda os dois:
+ *     só com o `apikey`, a recusa não provaria que a chave foi desligada.
  *   - Na M1 vai junto a pública nova, que é válida. Se a chave de serviço antiga não vale,
  *     o esperado é 401. Se o pedido caísse para o papel anônimo, o banco também daria 401
  *     ou 403, por falta de concessão. Nos dois casos a antiga não deu poder de serviço.
@@ -38,7 +43,13 @@ export const MEDIDAS = [
   { nome: 'pública nova', apikey: 'publica', alvo: 'faq', antiga: false },
   { nome: 'secreta nova', apikey: 'servico', alvo: 'controle_de_origem', antiga: false },
   { nome: 'pública antiga', apikey: 'publicaAntiga', alvo: 'faq', antiga: true },
-  { nome: 'serviço antiga', apikey: 'servicoAntiga', alvo: 'controle_de_origem', antiga: true },
+  {
+    nome: 'serviço antiga',
+    apikey: 'servicoAntiga',
+    autorizacao: 'servicoAntiga',
+    alvo: 'controle_de_origem',
+    antiga: true,
+  },
   {
     nome: 'M1, pública nova com a de serviço antiga',
     apikey: 'publica',
@@ -120,7 +131,7 @@ export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteM
   const total = projetos.length * MEDIDAS.length
   let feitas = 0
   let diferentes = 0
-  let m1JaRecusada = false
+  const antigasJaRecusadas = []
   for (const projeto of projetos) {
     dizer(`  ${projeto.rotulo}`)
     for (const medida of MEDIDAS) {
@@ -134,7 +145,9 @@ export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteM
         if (resultado !== esperado) {
           diferentes += 1
           situacao += ' · DIFERENTE DO ESPERADO'
-          if (medida.autorizacao !== undefined && fase === 'antes') m1JaRecusada = true
+          if (medida.antiga && fase === 'antes') {
+            antigasJaRecusadas.push(`${projeto.rotulo} · ${medida.nome}`)
+          }
         }
       }
       dizer(
@@ -144,10 +157,10 @@ export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteM
     }
   }
 
-  if (m1JaRecusada) {
-    dizer('  A M1 já veio recusada antes da troca: a recusa de depois não vai provar nada.')
-    dizer('  Registre e leve ao gestor antes de seguir.')
+  for (const qual of antigasJaRecusadas) {
+    dizer(`  ${qual}: já recusada antes da troca; a recusa de depois não vai provar nada.`)
   }
+  if (antigasJaRecusadas.length > 0) dizer('  Registre e leve ao gestor antes de seguir.')
   if (diferentes > 0) {
     dizer('=== DIFERENTE DO ESPERADO — chaves do banco ===')
     dizer(resumo(feitas, total, diferentes))
