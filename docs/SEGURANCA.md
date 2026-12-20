@@ -202,8 +202,8 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   confere o endereço com o identificador de produção fixo no código, mesmo com os blocos do `.env` trocados, e
   para na primeira tabela que apagar um número diferente do contado; conta com papel dado a quem não é da
   diretoria, ou não retirado de quem saiu (AS-11); tabela nova criada sem a condição do papel (AS-10): o
-  verificador acusa a política aberta a conta autenticada, mesmo que ela conste na lista nominal, mas a suíte só
-  percorre as tabelas que conhece, e tabela nova entra nela à mão; conta banida no painel que ainda tem o papel e
+  verificador acusa a política aberta a conta autenticada, mesmo que ela conste na lista nominal, mas não a
+  política dada a outro papel do banco de que essa conta faça parte (hoje não há nenhum), e a suíte só percorre as tabelas que conhece, e tabela nova entra nela à mão; conta banida no painel que ainda tem o papel e
   uma sessão aberta (AS-11), que se trata na `seguranca-do-painel`, antes da primeira conta em produção; e imagem
   adulterada do banco local no CI, que vem por versão e não por sha (AS-09), num job sem segredo e só com leitura.
 

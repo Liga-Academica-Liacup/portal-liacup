@@ -294,3 +294,10 @@ exigir `privado.abre_o_banco()`, mesmo constando na lista; `OR`, `NOT`, condiç�
 lista de exceções está vazia. Vermelhos vistos: 20 testes contra o código de antes. A asserção fraca da revisão também
 ganhou força. `npm run test:banco:local` 0, 374 testes e 322 fatos; `npm test` 0, 2978 testes; lint, formatação e tipos 0.
 Limite dito: a regra não vê política dada a um papel próprio do qual `authenticated` seja membro; hoje não há nenhum.
+
+## `revisor` — passagem 3, 20/12/2026, só a segunda correção
+
+**Veredito: APROVADO**, sem correção obrigatória. Não achou expressão do Postgres que contorne a regra do papel. Das quatro
+sugestões, feitas as duas de texto: o README dizia que apagar a conta não fecha a sessão na hora, e a função recusa conta
+que não existe mais; e a §3 passa a dizer o limite da regra. Ficam para depois: dois casos de teste que provem a leitura
+do texto entre aspas, e uma frase no `supabase/README.md`.

@@ -619,8 +619,8 @@ Só conta com papel **administrador** ou **editor**. Conta sem papel não lê ne
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
 aberta. Não há conta em produção até a R3, quando o painel entra.
 
-**Quem sai da diretoria perde primeiro o papel.** Só banir ou apagar a conta no painel do Supabase não fecha na hora
-uma sessão que já esteja aberta: ela ainda vale por até uma hora.
+**Quem sai da diretoria perde primeiro o papel.** Só banir a conta no painel do Supabase não fecha na hora uma
+sessão que já esteja aberta.
 
 ### Contar o que há no banco
 
