@@ -1,0 +1,5 @@
+# Diferenças decididas da change tipos-do-banco-graphql-public, contra a main.
+# Só o líder técnico escreve este arquivo (docs/SEGURANCA.md §5, "A conferência do ambiente local").
+# Formato: arquivo <caminho> <sha256 do disco, ou "ausente">  # decisão
+#          exclude <regra do .git/info/exclude>  # decisão
+arquivo .claude/settings.local.json e2fa3cba0e8f63113191147a218142cece58a259e39eae0497e76719a296f33c  # Q6 (a) da proposta da autonomia-dos-agentes, aprovada pelo gestor no Portão 1, 16/12/2026: só permissions.additionalDirectories com a ponte, copiado pelo Gabriel com o aceite escrito de 16/12/2026; conteúdo igual ao registrado na papeis-da-diretoria-no-banco-2
