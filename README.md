@@ -375,8 +375,9 @@ param com erro de autenticação. O de hoje vence em 19/06/2027. Quem renova é 
    por **token**, e não pelo navegador, com o mesmo valor.
 4. Anote a data nova de vencimento. O token nunca vai para arquivo, conversa ou captura de tela.
 
-**O GitHub Desktop fica sem conta na máquina em que os agentes trabalham.** Enquanto alguém entra nele, a
-credencial de administrador volta a ficar ao alcance deles: entre só quando precisar, e saia depois.
+**O GitHub Desktop, o VS Code e o JetBrains ficam sem conta do GitHub na máquina em que os agentes
+trabalham.** Enquanto alguém entra num desses programas, a credencial de administrador volta a ficar ao
+alcance dos agentes: entre só quando precisar, e saia depois.
 
 ### Antes de cada release: a lista de dispensa
 
@@ -802,7 +803,8 @@ nos arquivos da lista anterior. O das docentes mora na seção 4.1 do mesmo docu
 `ligantes: 0` e `docentes: 0` nos dois projetos. Se houver linha, pare e avise o líder técnico: o mesmo
 comando apaga as duas tabelas inteiras, sem volta, e só com a quantidade conferida. O
 `npm run banco:semear` **não serve para isso**: ele apaga 11 coleções inteiras. Se o nome sair também da
-seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores. **O nome continua no
+seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores; o mesmo arquivo e o
+`src/features/equipe/regras.ts` exigem duas docentes. **O nome continua no
 histórico público do repositório.** Veja a seção 6.3 do [docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
 
 **Como saber que deu certo.** `npm test` e `npm run test:e2e` terminam sem falha. O segundo compara a

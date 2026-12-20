@@ -139,7 +139,7 @@ Ficam para depois, na página inicial: próximos eventos e notícias (R2) e cont
 
 ### R3 · Painel mínimo
 
-Começa pela `seguranca-do-painel` (4 achados da auditoria). Login com recuperação de senha (Supabase Auth com Resend), painel com listar, criar, editar e excluir notícias e eventos, exclusão com confirmação. **Teste de aceite da release:** uma pessoa da liga publica uma notícia sozinha.
+Começa pela `seguranca-do-painel` (4 achados da auditoria, e o que sobrou do token dos agentes: ele ainda incorpora um PR sem a aprovação de outra pessoa, `SEGURANCA.md` §6). Login com recuperação de senha (Supabase Auth com Resend), painel com listar, criar, editar e excluir notícias e eventos, exclusão com confirmação. **Teste de aceite da release:** uma pessoa da liga publica uma notícia sozinha.
 
 - **Edital como arquivo** (Gabriel, 21/11/2026, Portão 2 da `pagina-processo-seletivo`): upload do PDF do edital pelo painel, com "Baixar o edital" baixando esse arquivo; só PDF conferido pelo conteúdo, limite de tamanho, escrita só para a diretoria, download como anexo com nome gerado pelo sistema. Entra no escopo da `seguranca-do-painel`.
 

@@ -500,8 +500,8 @@ não cria regra.
 | `gh:github.com:g-andradd`, `gh:github.com:` | presente | presente, com o token novo (`gh auth status`: `github_pat_`, mascarado) |
 
 Em _Authorized OAuth Apps_ da `g-andradd`, o Gabriel viu só "Insomnia", "JetBrains IDE Integration" e "Visual
-Studio Code"; os três do passo 12 não estavam mais lá. **Não confirmado por ele:** a revogação dos dois
-últimos, que podem guardar nesta máquina um acesso da mesma conta, e a exclusão do token da `liacup`.
+Studio Code"; os três do passo 12 não estavam mais lá. Depois, ele respondeu "revoguei tudo" à
+pergunta sobre os dois últimos, e apagou o token da `liacup` ("Confirmações do Gabriel", abaixo).
 
 **As formas do `gh` da lista fechada, com o token novo, medidas pelo líder técnico:**
 
@@ -553,7 +553,7 @@ Nenhuma verificação afrouxada e nenhum arquivo fora do escopo.
 | 1 | Média: a §5 e a §6 não citavam os acessos não confirmados (JetBrains, VS Code e o token da `liacup`) | Perguntado ao Gabriel; resposta na seção "Confirmações do Gabriel" |
 | 2 | Média: o alcance do token afirmado sem a confirmação das permissões | Idem |
 | 3 | Média: a prévia em 200 não estava medida | Medida, acima |
-| 4 | Média: três pontos da 3.5 sem cumprir | As formas do `gh` medidas; o painel registrado como desvio; o envio da branch, no commit desta rodada |
+| 4 | Média: três pontos da 3.5 sem cumprir | As formas do `gh` medidas; o painel registrado como desvio; a branch enviada com o token novo, `bb03f4e..31bc474`, e a branch remota lida depois em `31bc4744b9c6d842ba1ecb4f1516cb3be1d58b0b` |
 | 5 | Baixa: as outras tabelas sem saída literal depois da retirada | Registradas no passo 10 |
 | 6 | Baixa: o README dizia que a primeira atualização da homologação ainda era do Gabriel | Corrigido, e também no `SEGURANCA.md` §3 |
 | 7 | Baixa: o guia da retirada não dizia onde mora o nome das docentes | Corrigido |
@@ -567,10 +567,97 @@ Depois da passagem: `git status` e índice iguais; HEAD e branch remota
 `bb03f4ea3deb77de7b3b38b7c7d77c285286e620`; 178 linhas em `git rev-list --all`; `main` remota
 `7f981f20f49eb0f4e4403313d5ba9d52442fa7db`; conjunto `21128245` igual; conferência do ambiente com código 0.
 
+## revisor, rodada 2 — 20/12/2026
+
+**Veredito: precisa de correção**, um ponto baixo; os sete achados da rodada 1 resolvidos.
+
+- **C1, baixa:** a §5 do `SEGURANCA.md` dizia que a lacuna entre duas leituras tinha "o prazo da §6", e a linha
+  saiu de lá. Corrigido: é limite conhecido, com a data e o motivo da saída.
+- **S1 a S4, aplicadas:** o sha do envio com o token novo; a resposta do Gabriel só sobre os dois editores; a
+  seção da confirmação escrita na linha A da §6; e o aviso de que os testes exigem duas docentes.
+- **Depois da passagem:** no `git status`, só os arquivos do líder técnico e o `.env.example`, que o Gabriel pôs
+  no índice, porque a barreira recusa ao líder técnico todo caminho com `.env`; HEAD e branch remota
+  `31bc4744b9c6d842ba1ecb4f1516cb3be1d58b0b`; 179 linhas em `git rev-list --all`; `main` remota e conjunto
+  `21128245` iguais; conferência do ambiente com código 0.
+
+## guardiao-appsec — 20/12/2026
+
+**Veredito: APROVADO COM RESSALVAS** (bloqueante 0, alta 0, média 0, baixa 2, informativa 2), provisório até as
+saídas de P1 a P5. Checklist inteiro, 28 arquivos no diff, 27 lidos (o `relatorio.md`, por regra, não).
+
+| # | Achado | O que foi feito |
+| --- | --- | --- |
+| 1 · AS-17 · baixa | O resíduo do Achado 1 (incorporar um PR sem o Portão 2) saiu da §6 sem aceite, prazo nem change | Decisão do Gabriel, abaixo |
+| 2 · AS-09 e AS-17 · baixa | A §5 dizia que os segredos ficam fora do alcance do token; por um workflow incorporado à `main`, não ficam | §5 corrigida. Confirmado: a regra da `main` pede 0 aprovações |
+| 3 · AS-10 · informativa | Dois limites da retirada não escritos: blocos do `.env` trocados por inteiro, e a segunda tabela apagada depois de uma diferença na primeira | Escritos na §3 |
+| 4 · AS-10 · informativa | A linha do LB-01 não trazia a conferência nova da condição | Data e seção acrescentadas |
+
+**Os pedidos, rodados pelo líder técnico:** P1, código 0: a primeira medida da fase antes com 2 diferentes (a Q9),
+e depois 10 de 10 na fase antes, 5 de 5 no teste e 10 de 10 na fase depois, com 0 diferentes. P2: a recusa 403
+literal à criação do conjunto, no passo 14. P3: as autorizações do passo 12 ausentes da lista do Gabriel. P4,
+código 0: `ligantes` 0 e `docentes` 0 nos dois projetos, produção com 0 contas e 0 mensagens, 32 de 32. P5,
+código 1, saída vazia.
+
+**Depois da passagem:** `git status` e índice iguais; HEAD e branch remota
+`31bc4744b9c6d842ba1ecb4f1516cb3be1d58b0b`; 179 linhas em `git rev-list --all`; `main` remota e conjunto
+`21128245` iguais; conferência do ambiente com código 0.
+
+## Decisão sobre o resíduo do token — 20/12/2026
+
+**A pergunta ao Gabriel, resumida da mensagem de 20/12/2026:** você aceita, por escrito, o risco que sobrou no
+GitHub? O token ainda pode abrir um PR e incorporá-lo, porque a regra da `main` exige o CI verde, mas não a
+aprovação de outra pessoa; uma sessão do Claude fora de controle poderia mudar o site sem o Portão 2, ou mudar o
+arquivo do CI para mandar para fora a chave secreta do Supabase.
+
+- (a) Aceitar até a R3, com saída na `seguranca-do-painel`, antes de o banco ter contas ou dado pessoal real;
+  se acontecer, as chaves se trocam na hora. Custo: o risco fica aberto até lá.
+- (b) Exigir já a aprovação de outra conta em cada PR. Custo: o Gabriel aprova todo PR à mão, e muda o acordo de
+  autonomia.
+
+A frase proposta: "Aceito até a R3 o risco de o token dos agentes incorporar um PR sem o Portão 2, inclusive um
+que exponha segredos pelo CI, porque o banco de produção ainda não tem dado pessoal real. A saída fica na
+seguranca-do-painel."
+
+**Recomendação do gestor (ponte, 20/12/2026, 12:05):** a (a). "Se a resposta não vier, a linha fica na §6 como
+risco sem aceite e o Portão 2 traz isso."
+
+**A pergunta final**, 20/12/2026, 12:26: "Você aceita o risco até a R3, como está na frase que mandei? Basta
+responder "aceito"." **Resposta do Gabriel, literal, 20/12/2026, 12:26:** "aceito".
+
+## guardiao-appsec, rodada 2 — 20/12/2026
+
+**Veredito: APROVADO** (bloqueante 0, alta 0, média 0, baixa 0, informativa 3), só sobre o diff da rodada. Os
+quatro achados anteriores resolvidos; o aceite corresponde à linha da §6.
+
+- **I1, AS-17 com AS-09:** a linha nova da §6 não diz o que acontece se a condição cair antes da R3, e o "se
+  acontecer" pode ser lido como a chegada do dado.
+- **I2, AS-10:** os dois limites da retirada se tratam "antes de qualquer página", sem change nomeada.
+- **I3, AS-17:** o cabeçalho da versão 3.14 cita a saída do Achado 1, e não a entrada da linha nova.
+
+## revisor, rodada 3 — 20/12/2026
+
+**Veredito: precisa de correção**, dois pontos de texto.
+
+- **C1, média:** a §5 diz que o token "não lê nem muda diretamente conjunto de regras, ambientes, segredos e
+  variáveis", e a mesma seção diz que ele leu o conjunto de regras. Para ambientes, segredos e variáveis, a
+  leitura não foi medida.
+- **C2, baixa:** o requisito da spec delta `equipe-de-agentes` (linhas 6 e 7) ainda diz que os segredos ficam
+  fora do alcance, o que a §5 agora nega.
+- **S1:** a condição da linha da §6 vem da opção (a) da pergunta, e não da frase aceita. **S2:** alinhar a dona
+  dos dois limites da retirada entre a §3 e este relatório.
+
+**Parada:** é a terceira rodada do `revisor` com pedido de correção. Pela regra do `CLAUDE.md`, nada foi
+corrigido depois dela, e a decisão vai ao gestor (Q10).
+
+**Depois das duas passagens:** nenhum arquivo mudado por elas; HEAD e branch remota
+`31bc4744b9c6d842ba1ecb4f1516cb3be1d58b0b`; `main` remota e conjunto `21128245` iguais; ambiente com código 0.
+
 ## Confirmações do Gabriel
 
 Pedidas em 20/12/2026: a revogação de "Visual Studio Code" e "JetBrains IDE Integration" na conta `g-andradd`, a
-exclusão do token da `liacup` e as permissões do token em uso. **Resposta:** pendente.
+exclusão do token da `liacup` e as permissões do token em uso (só o `portal-liacup`; escrita em Contents, Pull
+requests e Workflows; leitura em Actions, Deployments e Commit statuses). **Resposta literal, 20/12/2026,
+11:45:** "revoguei tudo; apaguei o token; sim".
 
 ## Líder técnico — conferência de escopo
 
