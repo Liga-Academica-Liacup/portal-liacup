@@ -169,3 +169,41 @@ Desvios aceitos pelo gestor: o PR aberto antes do archive; o LB-09 no banco loca
   `supabase/.temp/`, fora do repositório. Não é passo do Gabriel nem tarefa nova.
 - **Recusa da barreira:** um comando do líder técnico que gravava este relatório citando o Git no texto. O texto foi
   gravado pela ferramenta de edição.
+
+## Parada 3.1 e passos do Gabriel, 20/12/2026
+
+- **Liberação do gestor**, na ponte, 20/12/2026 14:50, literal: "**Passos 1 a 3 liberados.**" Aceitas também a permissão
+  "Connection pooling" e os três desvios da parada. Ajustes dele: os tokens partem da predefinição "No access"; o passo 3
+  só vale se o Docker Desktop já estiver instalado; os passos 4 a 6 voltam ao gestor antes.
+- **Passo 1, feito.** Palavras do Gabriel, 20/12/2026 14:33, literais: "20/12/2026: cadastro público e login anônimo
+  desligados nos dois projetos, e 0 contas em produção, e 1 em teste". A conta em teste é a que a contagem de hoje já
+  mostrava.
+
+## Líder técnico — tarefa 3.2, só no projeto de teste, 20/12/2026
+
+- **Passos 2 e 3, feitos.** Palavras do Gabriel, 20/12/2026 14:43: "passos 2 e 3 feitos". A lista de nomes do Windows traz
+  a entrada da CLI do Supabase; o Docker responde, 29.2.1. O token casou com o formato `sbp_` e 40 caracteres.
+- **Banco local, antes de tocar no teste:** `npm run test:banco:local`, código 0, 1m30s, com as imagens baixadas. 16
+  migrações; 27 linhas depois de cada uma das duas cargas do seed; 374 testes; verificador com 322 fatos iguais.
+- **LB-31, medido.** Com a pasta ainda ligada a produção, `db query --linked --project-ref <teste>` respondeu com as linhas
+  do teste (noticias 3, faq 8; em produção são 0): o `--project-ref` vence o projeto ligado.
+- **O token de teste contra produção:** recusado, 403, com `--project-ref` de produção e também só com `--linked`.
+- **LB-29, confirmado.** O dono das 13 tabelas é `postgres`, que não é superusuário e tem `rolbypassrls` verdadeiro:
+  forçar não acrescentaria proteção. Vale a Q6 (a).
+
+| Suíte `npm run test:banco`, no teste | Código | Testes | Células |
+| --- | --- | --- | --- |
+| **Antes** das migrações (RP-12) | 1 | 206 falham, 168 passam | 361 (90 de permissão, 271 de recusa) |
+| **Depois** das migrações | 0 | 374 passam | 412 (90 de permissão, 322 de recusa) |
+
+- As 206 falhas são 175 do papel, 20 dos endereços e 11 da autoria, o número previsto.
+- **Migrações no teste:** `npm run banco:migrar -- --projeto teste`, código 0, `0014` a `0016`. As três permissões do token
+  bastaram, sem projeto ligado. Não foi medido se "Connection pooling" era necessária.
+- **`npm run banco:rls`**, código 0: 322 fatos, 0 sobram, 0 faltam. Os 16 avisos são das concessões padrão do
+  `supabase_admin`, que a migração não alcança (D6).
+- **Contagem**, código 0, 32 de 32: produção com 0 em tudo; teste com as 27 linhas antigas, 1 mensagem, 1 registro de origem
+  e 0 contas.
+- **A CLI desta máquina está ligada ao projeto de TESTE.** Trocados `project-ref` e `linked-project.json` em
+  `supabase/.temp/`, e retirado o `pooler-url`, que era o de produção. Conferido: `--linked` responde com as linhas do teste.
+- **Não feito:** a saída das 27 linhas antigas e o seed novo no projeto de teste. A tarefa 3.2 os pede, e o gestor escreveu
+  que ninguém roda `npm run banco:semear` até a change fechar. Fica parado até a resposta.
