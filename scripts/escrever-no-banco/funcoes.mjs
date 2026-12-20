@@ -66,6 +66,7 @@ function conferirPedido([acao, ...resto]) {
 export function executar({
   argumentos,
   lerEnv,
+  lerOutrosArquivos = () => [],
   criarPasta,
   apagarPasta,
   rodarCli,
@@ -85,6 +86,7 @@ export function executar({
 
   const { projetos, faltas } = lerProjetos({
     textoDoEnv: lerEnv(),
+    outrosArquivos: lerOutrosArquivos(),
     nomes: [projeto],
     chaves: [],
     identificadorDeProducao,

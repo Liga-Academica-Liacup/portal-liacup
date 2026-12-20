@@ -104,6 +104,7 @@ const resumo = (feitas, total, diferentes) =>
 export async function executar({
   argumentos,
   lerEnv,
+  lerOutrosArquivos = () => [],
   ler,
   imprimir,
   tempoLimiteMs,
@@ -129,6 +130,7 @@ export async function executar({
 
   const { projetos, faltas, segredos } = lerProjetos({
     textoDoEnv: lerEnv(),
+    outrosArquivos: lerOutrosArquivos(),
     nomes: pedido === undefined ? NOMES_DOS_PROJETOS : [pedido],
     chaves: ['publica', 'servico', 'publicaAntiga', 'servicoAntiga'],
     identificadorDeProducao,

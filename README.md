@@ -540,6 +540,8 @@ um ADR novo.
   vem os tokens e as correcoes de contraste
 - [`docs/ADR-0006-fonte-visual-e-validacao-humana.md`](docs/ADR-0006-fonte-visual-e-validacao-humana.md)
   — qual fonte decide o visual, e por que a validação final é humana
+- [`docs/ADR-0007-papel-em-app-metadata.md`](docs/ADR-0007-papel-em-app-metadata.md) — onde mora o
+  papel da diretoria, e por que não numa tabela `perfis`
 
 Outros documentos uteis: [`docs/conteudo-institucional.md`](docs/conteudo-institucional.md) (os
 textos aprovados pela liga), [`docs/REFERENCIA-VISUAL.md`](docs/REFERENCIA-VISUAL.md) (como o
@@ -870,7 +872,7 @@ separador, ícone e estado vazio — convertidos do design que a liga aprovou.
 npm run dev
 ```
 
-Depois acesse <http://localhost:3000/vitrine>, com `SITE_PUBLICADO=true` no `.env.local`. Em
+Depois acesse <http://localhost:3000/vitrine>, com `SITE_PUBLICADO=true` no `.env`. Em
 produção, o mesmo endereço, no domínio do portal, só depois do lançamento: até lá, ele leva à
 página em construção (ver "Variaveis de ambiente").
 
@@ -958,8 +960,14 @@ página com conteúdo próprio moram em `src/features/<assunto>/`, como
 
 ## Variaveis de ambiente
 
-Copie `.env.example` para `.env.local` e preencha. **Nenhum segredo real entra no repositorio.**
+Copie `.env.example` para `.env` e preencha. **Nenhum segredo real entra no repositorio.**
 O `.env.example` diz, ao lado de cada nome, para que a variável serve e se ela é segredo.
+
+**Um arquivo só, o `.env`.** O site lê o `.env` e o `.env.local`, e o segundo vence; os scripts
+leem só o `.env`. Por isso não use o `.env.local`: se ele, ou outro arquivo que o site lê antes do
+`.env` (`.env.development`, `.env.production` e as versões `.local` deles), trouxer um nome que um
+script usa, o script termina como não verificado, nomeando a variável e os dois arquivos, para nunca conferir um
+valor diferente do que o site usa (Q2 (c) da `papeis-da-diretoria-no-banco-3`).
 
 ### `SITE_PUBLICADO`: o interruptor "em construção"
 
@@ -1003,9 +1011,9 @@ O `robots.txt` e o `sitemap.xml` acompanham o interruptor sozinhos: ligar o `SIT
 o site aos buscadores e publica o mapa na mesma implantação, sem nenhum outro passo. Desligar volta
 a bloquear.
 
-**Na sua máquina.** O `.env.example` já traz `SITE_PUBLICADO=true`: copiado para o `.env.local`,
+**Na sua máquina.** O `.env.example` já traz `SITE_PUBLICADO=true`: copiado para o `.env`,
 `npm run dev` mostra o site inteiro. Para ver o que a produção mostra hoje, apague a linha do
-`.env.local`, ou troque por `false`, e reinicie o `npm run dev`.
+`.env`, ou troque por `false`, e reinicie o `npm run dev`.
 
 ### `VERCEL_AUTOMATION_BYPASS_SECRET`: segredo de uso local do líder técnico
 

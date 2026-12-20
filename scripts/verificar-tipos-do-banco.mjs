@@ -33,32 +33,27 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { IDENTIFICADOR_DE_PRODUCAO } from './projetos-do-banco/funcoes.mjs'
+import { doAmbienteOuDoArquivo } from './arquivo-de-variaveis/funcoes.mjs'
 import {
   ARQUIVO_VERSIONADO,
   conferir,
   gravar,
+  naoVerificado,
+  OUTRA_CAUSA,
   semEndereco,
 } from './verificar-tipos-do-banco/funcoes.mjs'
 
 const VARIAVEL = 'NEXT_PUBLIC_SUPABASE_URL'
 
-/* Ambiente primeiro (é assim que o CI passa o valor), .env depois. */
+/*
+ * Ambiente primeiro (é assim que o CI passa o valor), .env depois, pelo leitor único
+ * (LB-21). Devolve { ref, falta }: com falta (o nome também no .env.local, ou a linha
+ * ambígua), a conferência termina NAO VERIFICADO, sem chamar a ferramenta.
+ */
 function referencia() {
-  let url = process.env[VARIAVEL]
-  if (!url) {
-    try {
-      const linha = readFileSync('.env', 'utf8')
-        .split('\n')
-        .find((l) => l.startsWith(`${VARIAVEL}=`))
-      url = linha
-        ?.slice(VARIAVEL.length + 1)
-        .trim()
-        .replace(/^"|"$/g, '')
-    } catch {
-      /* Sem .env: o resultado NAO VERIFICADO já cobre. */
-    }
-  }
-  return /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/.exec(url ?? '')?.[1] ?? null
+  const { valor, falta } = doAmbienteOuDoArquivo(VARIAVEL, { raiz: process.cwd() })
+  if (falta !== null) return { ref: null, falta }
+  return { ref: /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/.exec(valor)?.[1] ?? null, falta }
 }
 
 /*
@@ -98,7 +93,8 @@ function lerVersionado() {
 }
 
 function conferirOVersionado() {
-  const ref = referencia()
+  const { ref, falta } = referencia()
+  if (falta !== null) return naoVerificado({ causa: OUTRA_CAUSA.ENDERECO, motivo: [falta] })
   return ref === null
     ? semEndereco(VARIAVEL)
     : conferir({ ref, regeracao: regerar(ref), versionado: lerVersionado() })

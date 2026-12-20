@@ -385,6 +385,7 @@ function conferirOpcoes(argumentos) {
 export async function executar({
   argumentos,
   lerEnv,
+  lerOutrosArquivos = () => [],
   ler,
   imprimir,
   tempoLimiteMs,
@@ -403,6 +404,7 @@ export async function executar({
 
   const { projetos, faltas, segredos } = lerProjetos({
     textoDoEnv: lerEnv(),
+    outrosArquivos: lerOutrosArquivos(),
     nomes: retirada === null ? NOMES_DOS_PROJETOS : [retirada.projeto],
     chaves: ['servico'],
     identificadorDeProducao,

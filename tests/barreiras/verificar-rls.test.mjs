@@ -69,6 +69,15 @@ const semO = (tipo, objeto, papel = '', trecho = '') =>
       !(f.tipo === tipo && f.objeto === objeto && f.papel === papel && f.detalhe.startsWith(trecho))
   )
 
+/*
+ * As linhas que a consulta devolve além dos fatos (-3, D4 e D6): cada esquema lido e o
+ * estado do GraphQL. Os casos sem elas estão em verificar-rls-esquemas.test.mjs.
+ */
+const ESTADO = [
+  ...['public', 'graphql_public', 'privado'].map((nome) => fato('esquema', nome, '', 'lido')),
+  fato('graphql', 'pg_graphql', '', 'desligado'),
+]
+
 // Roda a conferência com uma resposta simulada, e conta as chamadas à CLI.
 function conferir({
   linhas = LISTA_NOMINAL,
@@ -88,7 +97,7 @@ function conferir({
       pedidos.push(alvo)
       return {
         falhou: false,
-        texto: JSON.stringify(linhas),
+        texto: JSON.stringify([...linhas, ...ESTADO]),
         consultado: alvo.identificador ?? null,
         ...resposta,
       }
@@ -103,7 +112,7 @@ describe('a comparação com a lista nominal', () => {
     expect(codigo).toBe(0)
     expect(saida).toContain(`VERIFICADO — TESTE — projeto ${TESTE}`)
     expect(saida).toMatch(
-      /tabelas: 13 · visoes: 0 · funcoes: 3 · politicas: 47 · privilegios: \d{3}\b/
+      /tabelas: 13 · visoes: 0 · funcoes: 4 · politicas: 47 · privilegios: \d{3}\b/
     )
     expect(saida).toContain(`lista nominal: ${LISTA_NOMINAL.length} · sobram: 0 · faltam: 0`)
   })
@@ -376,7 +385,8 @@ describe('a resposta da CLI que não é o catálogo nunca fica verde', () => {
     })
   }
   it('lê também a resposta em objeto, com `rows`', () => {
-    expect(conferir({ texto: JSON.stringify({ rows: LISTA_NOMINAL }) }).codigo).toBe(0)
+    const rows = [...LISTA_NOMINAL, ...ESTADO]
+    expect(conferir({ texto: JSON.stringify({ rows }) }).codigo).toBe(0)
   })
 })
 

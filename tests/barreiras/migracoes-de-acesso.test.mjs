@@ -113,11 +113,13 @@ describe('o corpo das funções', () => {
       ),
     ].map(([, nome, corpo]) => [nome, createHash('md5').update(corpo).digest('hex')])
   )
+  // A do graphql_public é da plataforma e não vem de migração: o corpo dela foi medido no
+  // banco local e no projeto de teste (M2 da papeis-da-diretoria-no-banco-3), e é conferido
+  // em verificar-rls-esquemas.test.mjs.
   const daLista = Object.fromEntries(
-    LISTA_NOMINAL.filter(({ tipo }) => tipo === 'funcao').map(({ objeto, detalhe }) => [
-      objeto,
-      /, corpo md5 ([0-9a-f]{32})$/.exec(detalhe)?.[1],
-    ])
+    LISTA_NOMINAL.filter(
+      ({ tipo, objeto }) => tipo === 'funcao' && !objeto.startsWith('graphql_public.')
+    ).map(({ objeto, detalhe }) => [objeto, /, corpo md5 ([0-9a-f]{32})$/.exec(detalhe)?.[1]])
   )
 
   it('são 3 funções, e o resumo de cada uma na lista é o da migração', () => {

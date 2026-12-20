@@ -11,6 +11,9 @@
  */
 import { lerProjetos, lerOpcoes } from '../projetos-do-banco/funcoes.mjs'
 import {
+  ABERTOS_A_API_POR_DECISAO,
+  ESQUEMA_PRIVADO,
+  ESQUEMAS_EXPOSTOS,
   LISTA_NOMINAL,
   SEM_EXIGIR_PAPEL_POR_DECISAO,
   SEM_POLITICA_POR_DECISAO,
@@ -34,6 +37,99 @@ const NOMES_DOS_TIPOS = {
   privilegio: 'privilegios',
 }
 const TIPOS = Object.keys(NOMES_DOS_TIPOS)
+
+/*
+ * Linhas da consulta que não vão à lista nominal (-3, D4 a D6): o que fica fora do alcance
+ * das migrações, cada esquema lido, quem da API alcança cada visão e o estado do GraphQL.
+ * As regras abaixo as usam.
+ */
+const FORA_DA_LISTA = new Set(['aviso', 'esquema', 'alcance', 'graphql'])
+const ESQUEMAS_LIDOS = [...ESQUEMAS_EXPOSTOS, ESQUEMA_PRIVADO]
+const DA_API = new Set(['anon', 'authenticated', 'PUBLIC'])
+
+const esquemaDe = (objeto) => objeto.split('.')[0]
+const exposto = (objeto) => ESQUEMAS_EXPOSTOS.includes(esquemaDe(objeto))
+
+/*
+ * Os esquemas do `[api] schemas` do supabase/config.toml que a lista não traz (-3, D4). O
+ * banco não guarda a lista que a hospedagem expõe (M3), então esta é a conferência possível,
+ * e um teste a exige.
+ */
+export function esquemasExpostosDesconhecidos(textoDoConfig, lista = ESQUEMAS_EXPOSTOS) {
+  const api = /^\[api\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(String(textoDoConfig))?.[1] ?? ''
+  const nomes = /^schemas\s*=\s*\[([^\]]*)\]/m.exec(api)?.[1] ?? ''
+  return [...nomes.matchAll(/"([^"]+)"/g)]
+    .map(([, nome]) => nome)
+    .filter((nome) => !lista.includes(nome))
+}
+
+/*
+ * A regra do papel em visão, visão materializada e função dos esquemas expostos (-3, D5).
+ * Vale mesmo com o objeto na lista nominal. Devolve { quebras, excecoes }: o objeto que está
+ * em `abertosPorDecisao` não quebra, e sai em `excecoes`, com o motivo.
+ */
+export function regrasDoPapelNaApi(linhas, abertosPorDecisao = ABERTOS_A_API_POR_DECISAO) {
+  const quebras = []
+  const excecoes = []
+  const privilegios = linhas.filter((linha) => linha.tipo === 'privilegio')
+  const quemAlcanca = (objeto) => {
+    const papeis = linhas
+      .filter(
+        ({ tipo, objeto: alvo, papel }) =>
+          (tipo === 'alcance' && alvo === objeto) ||
+          (tipo === 'privilegio' &&
+            (alvo === objeto || alvo.startsWith(`${objeto}.`)) &&
+            DA_API.has(papel))
+      )
+      .map(({ papel }) => papel)
+    return [...new Set(papeis)].sort()
+  }
+  const quebrar = (objeto, texto) => {
+    if (abertosPorDecisao.has(objeto)) {
+      excecoes.push({ objeto, motivo: abertosPorDecisao.get(objeto) })
+    } else {
+      quebras.push(`${objeto}: ${texto}`)
+    }
+  }
+  const POR_DECISAO = 'ou registre o motivo em ABERTOS_A_API_POR_DECISAO.'
+
+  for (const { tipo, objeto, detalhe } of linhas) {
+    if (!exposto(objeto)) continue
+    if (tipo === 'visao') {
+      const papeis = quemAlcanca(objeto)
+      if (papeis.length === 0) continue
+      if (detalhe === 'materializada') {
+        quebrar(
+          objeto,
+          `visao materializada alcancavel por ${papeis.join(', ')}: nela a seguranca por ` +
+            `linha nunca vale. Retire a concessao, ${POR_DECISAO}`
+        )
+      } else if (detalhe !== 'comum, direitos de quem consulta') {
+        quebrar(
+          objeto,
+          `visao com os direitos do dono, alcancavel por ${papeis.join(', ')}: as ` +
+            `politicas das tabelas nao valem. Crie com security_invoker = true, ${POR_DECISAO}`
+        )
+      }
+    }
+    if (tipo === 'funcao' && detalhe.startsWith('security definer')) {
+      const papeis = [
+        ...new Set(
+          privilegios
+            .filter((p) => p.objeto === objeto && DA_API.has(p.papel) && p.detalhe === 'EXECUTE')
+            .map((p) => p.papel)
+        ),
+      ].sort()
+      if (papeis.length === 0) continue
+      quebrar(
+        objeto,
+        `funcao com o poder do dono, executavel por ${papeis.join(', ')}. Retire a ` +
+          `execucao, use security invoker, ${POR_DECISAO}`
+      )
+    }
+  }
+  return { quebras, excecoes }
+}
 
 // Espaço e quebra de linha não são diferença: o Postgres quebra as condições longas.
 const umEspaco = (texto) =>
@@ -105,7 +201,8 @@ function politicaExigeOPapel(detalhe) {
 export function regrasQuebradas(
   linhas,
   semPoliticaPorDecisao = SEM_POLITICA_POR_DECISAO,
-  semExigirPapelPorDecisao = SEM_EXIGIR_PAPEL_POR_DECISAO
+  semExigirPapelPorDecisao = SEM_EXIGIR_PAPEL_POR_DECISAO,
+  abertosPorDecisao = ABERTOS_A_API_POR_DECISAO
 ) {
   const de = (tipo) => linhas.filter((linha) => linha.tipo === tipo)
   const politicas = de('politica')
@@ -156,6 +253,16 @@ export function regrasQuebradas(
       quebras.push(`${objeto}: roda com o poder do dono e nao fixa o search_path.`)
     }
   }
+  quebras.push(...regrasDoPapelNaApi(linhas, abertosPorDecisao).quebras)
+  // Ligado, o GraphQL abre uma segunda porta de leitura, que esta verificacao nao confere (D6).
+  for (const { objeto, detalhe } of de('graphql')) {
+    if (detalhe !== 'desligado') {
+      quebras.push(
+        `${objeto}: GraphQL ligado (${detalhe}). A entrada GraphQL abre uma segunda porta de ` +
+          'leitura, que esta verificacao nao confere. Desligue a extensao.'
+      )
+    }
+  }
   return quebras
 }
 
@@ -189,8 +296,16 @@ export function lerResposta(bruto) {
   return { linhas: linhas.map(normalizar), motivo: null, detalhe: '' }
 }
 
-// Que banco foi pedido, ou o que impede. `lerEnv` só é chamada quando há projeto remoto.
-export function escolherAlvo({ argumentos, lerEnv, identificadorDeProducao }) {
+/*
+ * Que banco foi pedido, ou o que impede. `lerEnv` e `lerOutrosArquivos` só são chamadas
+ * quando há projeto remoto: o modo local não lê arquivo de variáveis nenhum.
+ */
+export function escolherAlvo({
+  argumentos,
+  lerEnv,
+  lerOutrosArquivos = () => [],
+  identificadorDeProducao,
+}) {
   const { opcoes, erros } = lerOpcoes(argumentos, { semValor: ['--local', '--producao'] })
   if (erros.length > 0) return { faltas: [...erros, 'Opcoes aceitas: --local ou --producao.'] }
   if (opcoes['--local'] && opcoes['--producao']) {
@@ -200,6 +315,7 @@ export function escolherAlvo({ argumentos, lerEnv, identificadorDeProducao }) {
   const nome = opcoes['--producao'] ? 'producao' : 'teste'
   const { projetos, faltas } = lerProjetos({
     textoDoEnv: lerEnv(),
+    outrosArquivos: lerOutrosArquivos(),
     nomes: [nome],
     chaves: [],
     ...(identificadorDeProducao === undefined ? {} : { identificadorDeProducao }),
@@ -229,7 +345,14 @@ export const arquivosDaCli = (alvo) =>
  * `consultado` é o identificador que a API do Supabase devolveu para o projeto da consulta,
  * ou null quando não veio.
  */
-export function executar({ argumentos, lerEnv, consultar, imprimir, identificadorDeProducao }) {
+export function executar({
+  argumentos,
+  lerEnv,
+  lerOutrosArquivos,
+  consultar,
+  imprimir,
+  identificadorDeProducao,
+}) {
   const dizer = (linha = '') => imprimir(mascarar(linha))
   let rotulo = '?'
   const naoVerificou = (motivo, detalhe = '') => {
@@ -252,7 +375,7 @@ export function executar({ argumentos, lerEnv, consultar, imprimir, identificado
     return SAIDA.NAO_VERIFICADO
   }
 
-  const alvo = escolherAlvo({ argumentos, lerEnv, identificadorDeProducao })
+  const alvo = escolherAlvo({ argumentos, lerEnv, lerOutrosArquivos, identificadorDeProducao })
   rotulo = alvo.rotulo ?? '?'
   if (alvo.faltas.length > 0) return naoVerificou(alvo.faltas.join('\n  '))
 
@@ -275,11 +398,28 @@ export function executar({ argumentos, lerEnv, consultar, imprimir, identificado
       `O catalogo nao devolveu tabela nenhuma: ${quem}. As migracoes foram aplicadas?`
     )
   }
+  // Sem a linha de cada esquema, nada prova que ele foi lido: "nenhum objeto" seria verde.
+  const lidos = de('esquema').map(({ objeto }) => objeto)
+  const naoLidos = ESQUEMAS_LIDOS.filter((nome) => !lidos.includes(nome))
+  const aMais = lidos.filter((nome) => !ESQUEMAS_LIDOS.includes(nome))
+  if (naoLidos.length + aMais.length > 0) {
+    return naoVerificou(
+      [
+        ...naoLidos.map((nome) => `A consulta nao leu o esquema ${nome}.`),
+        ...aMais.map((nome) => `A consulta leu o esquema ${nome}, que a lista nao traz.`),
+      ].join(' ') + ` Banco: ${quem}.`
+    )
+  }
+  const graphql = de('graphql')
+  if (graphql.length !== 1) {
+    return naoVerificou(`A consulta nao disse o estado da entrada GraphQL: ${quem}.`)
+  }
 
   const avisos = de('aviso')
-  const fatos = linhas.filter(({ tipo }) => tipo !== 'aviso')
+  const fatos = linhas.filter(({ tipo }) => !FORA_DA_LISTA.has(tipo))
   const { sobra, falta } = comparar(fatos)
-  const quebras = regrasQuebradas(fatos)
+  const quebras = regrasQuebradas(linhas.filter(({ tipo }) => tipo !== 'aviso'))
+  const { excecoes } = regrasDoPapelNaApi(linhas)
 
   dizer(`\nControle de acesso por linha — ${rotulo} — ${quem}\n`)
   for (const { objeto, detalhe: situacao } of de('tabela')) {
@@ -295,6 +435,24 @@ export function executar({ argumentos, lerEnv, consultar, imprimir, identificado
   }
   const contagens = TIPOS.map((tipo) => `${NOMES_DOS_TIPOS[tipo]}: ${de(tipo).length}`)
   dizer(`\n  lidas do catalogo — ${contagens.join(' · ')}`)
+  dizer('  esquemas lidos, com os objetos de cada um:')
+  for (const esquema of ESQUEMAS_LIDOS) {
+    const doEsquema = (tipo) =>
+      de(tipo).filter(
+        ({ objeto }) => objeto.startsWith(`${esquema}.`) || objeto === `esquema ${esquema}`
+      ).length
+    const porTipo = TIPOS.map((tipo) => `${NOMES_DOS_TIPOS[tipo]} ${doEsquema(tipo)}`)
+    const qual = ESQUEMAS_EXPOSTOS.includes(esquema) ? 'exposto' : 'nao exposto'
+    dizer(`    ${esquema} (${qual}): ${porTipo.join(' · ')}`)
+  }
+  dizer(
+    '  esquemas expostos: os do [api] schemas do supabase/config.toml; a lista da hospedagem' +
+      ' nao fica no banco e nao foi lida'
+  )
+  dizer(`  entrada GraphQL: ${graphql[0].detalhe}`)
+  for (const { objeto, motivo } of excecoes) {
+    dizer(`  excecao, por decisao: ${objeto} — ${motivo}`)
+  }
   dizer(
     `  lista nominal: ${LISTA_NOMINAL.length} · sobram: ${sobra.length}` +
       ` · faltam: ${falta.length} · regras quebradas: ${quebras.length}`
@@ -318,6 +476,7 @@ export function executar({ argumentos, lerEnv, consultar, imprimir, identificado
     return SAIDA.FALHA
   }
   dizer(`\n=== VERIFICADO — ${rotulo} — ${quem} ===\n`)
-  dizer(`  ${fatos.length} fatos do catalogo, iguais aos da lista nominal.\n`)
+  dizer(`  ${fatos.length} fatos do catalogo, iguais aos da lista nominal.`)
+  dizer(`  esquemas lidos: ${ESQUEMAS_LIDOS.join(', ')} · GraphQL desligado\n`)
   return SAIDA.VERIFICADO
 }

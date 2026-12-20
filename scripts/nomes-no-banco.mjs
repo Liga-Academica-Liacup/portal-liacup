@@ -18,26 +18,23 @@
  * não executada, ou algum número não medido. As regras estão em
  * ./nomes-no-banco/funcoes.mjs.
  */
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lerArquivos } from './arquivo-de-variaveis/funcoes.mjs'
 import { executar, SAIDA } from './nomes-no-banco/funcoes.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-// O texto do `.env`, ou '' quando ele não existe: aí toda variável sai como ausente.
-function lerEnv() {
-  try {
-    return readFileSync(join(RAIZ, '.env'), 'utf8')
-  } catch {
-    return ''
-  }
-}
+// O `.env` da raiz ('' quando ele não existe) e os outros arquivos de variáveis que o site
+// lê, pelo leitor único (LB-21). Lidos uma vez, e só quando pedidos.
+let lidos
+const arquivos = () => (lidos ??= lerArquivos(RAIZ))
 
 try {
   process.exitCode = await executar({
     argumentos: process.argv.slice(2),
-    lerEnv,
+    lerEnv: () => arquivos().textoDoEnv,
+    lerOutrosArquivos: () => arquivos().outros,
     ler: (endereco, opcoes) => fetch(endereco, opcoes),
     imprimir: (linha) => console.log(linha),
   })

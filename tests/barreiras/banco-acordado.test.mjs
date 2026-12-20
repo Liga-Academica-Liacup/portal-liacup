@@ -37,9 +37,12 @@
  * o exercitam, marcados junto deles; se o Gabriel mandar tirar, saem ou mudam junto.
  */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { OUTROS_ARQUIVOS, valorDoArquivo } from '../../scripts/arquivo-de-variaveis/funcoes.mjs'
 import {
   COLUNA,
   executar,
@@ -210,6 +213,7 @@ async function rodar(opcoes = {}) {
     ler: falsa.ler,
     imprimir: (linha) => linhas.push(linha),
     tempoLimiteMs: opcoes.tempoLimiteMs,
+    faltasDoArquivo: opcoes.faltasDoArquivo,
   })
   todasAsExecucoes.push({ chave, linhas })
 
@@ -852,6 +856,154 @@ describe('a linha do .env, na máquina', () => {
     expect([r.codigo, r.resultado, r.leituras, r.comSucesso]).toEqual([0, 'EXECUTADA', 3, 3])
     r.pedidos.forEach(conferirPedido)
   })
+})
+
+/*
+ * A PARADA DO ARQUIVO QUE O SITE LÊ ANTES DO .env (change papeis-da-diretoria-no-banco-3,
+ * D1, Q2 (c)): o nome também no `.env.local` ou num dos outros arquivos de OUTROS_ARQUIVOS
+ * vira falta, e a rotina termina NAO EXECUTADA, sem pedido, nomeando a variável e os dois
+ * arquivos, e nunca o valor. Os dois pontos de scripts/manter-banco-acordado/funcoes.mjs:
+ * o parâmetro `faltasDoArquivo` de executar() e a escolha dele no lugar das faltas de antes
+ * do pedido. Os valores são falsos e sem forma de chave; o processo roda numa cópia dos
+ * scripts, numa pasta temporária apagada no fim, e o `fetch` dele só conta.
+ */
+describe('NAO EXECUTADA: o nome também num arquivo que o site lê antes do .env', () => {
+  // O valor da linha no outro arquivo: falso, sem forma de chave, e não pode sair.
+  const VALOR_NO_OUTRO = junto('Xo7Pq3Lm', 'Vb8Nc2Rt', 'OUTRO')
+  const linha = (nome, valor) => `${nome}=${valor}\n`
+  const TEXTO_DO_ENV = linha(NOME_ENDERECO, ENDERECO) + linha(NOME_CHAVE, CHAVE_SEM_FORMATO)
+
+  // As faltas que o script monta para os dois nomes, pelo mesmo leitor.
+  function faltasPara(outros) {
+    const faltas = []
+    const valores = {}
+    for (const nome of [NOME_ENDERECO, NOME_CHAVE]) {
+      const { valor, falta } = valorDoArquivo({ textoDoEnv: TEXTO_DO_ENV, outros, nome })
+      if (falta !== null) faltas.push(falta)
+      valores[nome] = valor ?? ''
+    }
+    return { faltas, valores }
+  }
+
+  function conferirParada(r, nomes, arquivo) {
+    expect([r.codigo, r.resultado, r.leituras, r.comSucesso]).toEqual([2, 'NAO EXECUTADA', 0, 0])
+    expect(r.pedidos).toHaveLength(0)
+    for (const nome of nomes) {
+      const daFalta = r.linhas.filter((l) => l.includes(`${nome} aparece no ${arquivo}`))
+      expect(daFalta).toHaveLength(1)
+      expect(daFalta[0]).toContain(`o script lê só o .env`)
+      expect(daFalta[0]).toContain(`(o site usaria o do ${arquivo})`)
+    }
+    expect(r.saida).toContain('Nenhum pedido foi feito ao banco')
+    expect(r.saida).not.toContain(VALOR_NO_OUTRO)
+    // A falta do arquivo vence as de antes do pedido: nada de "não chegou".
+    expect(r.saida).not.toContain('não chegou')
+  }
+
+  for (const arquivo of OUTROS_ARQUIVOS) {
+    caso(`a chave também no ${arquivo}: código 2, 0 pedido, os dois arquivos ditos`, async () => {
+      const outros = [{ arquivo, texto: linha(NOME_CHAVE, VALOR_NO_OUTRO) }]
+      const { faltas, valores } = faltasPara(outros)
+      expect(faltas).toHaveLength(1)
+      // Como o script passa: o endereço do .env, e a chave vazia, porque o leitor recusou.
+      const r = await rodar({
+        endereco: valores[NOME_ENDERECO],
+        chave: valores[NOME_CHAVE],
+        faltasDoArquivo: faltas,
+      })
+      conferirParada(r, [NOME_CHAVE], arquivo)
+    })
+  }
+  caso('os dois nomes no .env.local: código 2, 0 pedido, e uma linha para cada nome', async () => {
+    const texto = linha(NOME_ENDERECO, VALOR_NO_OUTRO) + linha(NOME_CHAVE, VALOR_NO_OUTRO)
+    const { faltas, valores } = faltasPara([{ arquivo: '.env.local', texto }])
+    expect(faltas).toHaveLength(2)
+    expect(valores).toEqual({ [NOME_ENDERECO]: '', [NOME_CHAVE]: '' })
+    const r = await rodar({ endereco: '', chave: '', faltasDoArquivo: faltas })
+    conferirParada(r, [NOME_ENDERECO, NOME_CHAVE], '.env.local')
+  })
+  caso(
+    'com endereço e chave em forma de uso, a falta do arquivo ainda impede todo pedido',
+    async () => {
+      const { faltas } = faltasPara([{ arquivo: '.env.local', texto: linha(NOME_CHAVE, 'x') }])
+      const r = await rodar({
+        endereco: ENDERECO,
+        chave: CHAVE_SEM_FORMATO,
+        faltasDoArquivo: faltas,
+      })
+      conferirParada(r, [NOME_CHAVE], '.env.local')
+    }
+  )
+
+  // A cópia dos três arquivos do script numa pasta temporária, com os arquivos de variáveis.
+  const ORIGEM = new URL('../../scripts/', import.meta.url)
+  const ARQUIVOS_DO_SCRIPT = [
+    'manter-banco-acordado.mjs',
+    'manter-banco-acordado/funcoes.mjs',
+    'arquivo-de-variaveis/funcoes.mjs',
+  ]
+  const pastas = []
+  afterAll(() => {
+    for (const pasta of pastas) rmSync(pasta, { recursive: true, force: true })
+  })
+  function copiaDoScript(arquivosDeVariaveis) {
+    const raiz = mkdtempSync(join(tmpdir(), 'banco-acordado-'))
+    pastas.push(raiz)
+    for (const relativo of ARQUIVOS_DO_SCRIPT) {
+      const destino = join(raiz, 'scripts', relativo)
+      mkdirSync(dirname(destino), { recursive: true })
+      copyFileSync(fileURLToPath(new URL(relativo, ORIGEM)), destino)
+    }
+    for (const [arquivo, texto] of Object.entries(arquivosDeVariaveis)) {
+      writeFileSync(join(raiz, arquivo), texto)
+    }
+    return join(raiz, 'scripts', 'manter-banco-acordado.mjs')
+  }
+  const codigoDoProcesso = (script) =>
+    [
+      'let pedidos = 0',
+      'globalThis.fetch = async () => {',
+      '  pedidos += 1',
+      "  throw new Error('pedido barrado pelo teste')",
+      '}',
+      `await import(${JSON.stringify(pathToFileURL(script).href)})`,
+      'process.stderr.write(`pedidos feitos pelo processo: ${pedidos}\\n`)',
+    ].join('\n')
+
+  for (const arquivo of OUTROS_ARQUIVOS) {
+    caso(`o script de verdade, com a chave também no ${arquivo}: código 2 e 0 pedido`, () => {
+      const script = copiaDoScript({
+        '.env': TEXTO_DO_ENV,
+        [arquivo]: linha(NOME_CHAVE, VALOR_NO_OUTRO),
+      })
+      // Ambiente sem os dois nomes: o script vai aos arquivos da cópia.
+      const processo = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', codigoDoProcesso(script)],
+        { env: {}, encoding: 'utf8', timeout: 30_000 }
+      )
+      expect(processo.stderr).toMatch(/^pedidos feitos pelo processo: 0$/m)
+      expect(processo.status).toBe(2)
+      const linhas = processo.stdout.split(/\r?\n/).filter((l) => l !== '')
+      expect(linhas.filter((l) => /^=== .+ — rotina do banco ===$/.test(l))).toEqual([
+        '=== NAO EXECUTADA — rotina do banco ===',
+      ])
+      expect(linhas.at(-1).trim()).toBe('leituras: 0 · com sucesso: 0')
+      const daFalta = linhas.filter((l) => l.includes(`${NOME_CHAVE} aparece no ${arquivo}`))
+      expect(daFalta).toHaveLength(1)
+      expect(daFalta[0]).toContain('o script lê só o .env')
+      // Só a chave: o endereço do .env não tem linha no outro arquivo.
+      expect(processo.stdout).not.toContain(`${NOME_ENDERECO} aparece`)
+      expect(processo.stdout).not.toContain('não chegou')
+      for (const valor of [VALOR_NO_OUTRO, CHAVE_SEM_FORMATO, METADE_1, METADE_2]) {
+        expect(processo.stdout).not.toContain(valor)
+        expect(processo.stderr).not.toContain(valor)
+      }
+      conferirLinhas(linhas, CHAVE_SEM_FORMATO)
+      todasAsExecucoes.push({ chave: CHAVE_SEM_FORMATO, linhas })
+      execucoesDoScript += 1
+    })
+  }
 })
 
 /*

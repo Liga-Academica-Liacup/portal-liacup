@@ -23,8 +23,8 @@
  *
  * NENHUM VALOR DE CHAVE NEM DADO PESSOAL SAI DAQUI. O relatorio traz contagens.
  */
-import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
+import { doAmbienteOuDoArquivo } from './arquivo-de-variaveis/funcoes.mjs'
 
 const TESTE = process.argv.includes('--teste')
 const SIMULAR = process.argv.includes('--simular')
@@ -32,25 +32,19 @@ const SIMULAR = process.argv.includes('--simular')
 const MESES_DE_MENSAGEM = 24
 const HORAS_DE_ORIGEM = 24
 
-function doAmbienteOuDoArquivo(nome) {
-  if (process.env[nome]) return process.env[nome]
-  try {
-    const linha = readFileSync('.env', 'utf8')
-      .split('\n')
-      .find((l) => l.startsWith(`${nome}=`))
-    return (
-      linha
-        ?.slice(nome.length + 1)
-        .trim()
-        .replace(/^"|"$/g, '') || null
-    )
-  } catch {
-    return null
-  }
-}
-
+/*
+ * Ambiente primeiro, .env depois, pelo leitor único (LB-21). O nome também no .env.local,
+ * ou a linha ambígua, param a purga antes de qualquer pedido, sem mostrar valor.
+ */
 function exigir(nome) {
-  const valor = doAmbienteOuDoArquivo(nome)
+  const { valor, falta } = doAmbienteOuDoArquivo(nome, { raiz: process.cwd() })
+  if (falta !== null) {
+    console.error('\n=== NAO EXECUTADA ===\n')
+    console.error('  registros apagados: 0\n')
+    console.error(`  ${falta}\n`)
+    console.error('  Nenhum pedido foi feito ao banco. Ver README, secao "Apagar dado pessoal".\n')
+    process.exit(1)
+  }
   if (!valor) {
     console.error(`\nFalta a variavel ${nome}. Ver README, secao "Apagar dado pessoal".\n`)
     process.exit(1)
