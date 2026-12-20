@@ -49,7 +49,7 @@ produção, e nenhum valor de token ou chave, nem o identificador do projeto de 
 - [x] 3.1 **Líder técnico:** a parada. A lista única vai à ponte como PEDE AO GABRIEL, com os comandos prontos em bash.
       Verificar: os 6 passos, cada um com "muda", "conferir" e "voltar atrás"; nenhum painel mudado antes da
       resposta.
-- [ ] 3.2 **Gabriel (passos 1 a 3) e líder técnico, só no projeto de teste, nesta ordem:** a medida do LB-31; a saída
+- [x] 3.2 **Gabriel (passos 1 a 3) e líder técnico, só no projeto de teste, nesta ordem:** a medida do LB-31; a saída
       das 27 linhas antigas, só se a soma for 27; `npm run test:banco` **antes** das migrações, com as células novas
       do papel, dos endereços e da autoria falhando (**RP-12**); as migrações; a suíte de novo; o seed duas vezes; o
       `banco:rls`; a consulta ao catálogo do LB-29. Verificar: as duas execuções da suíte no relatório, a primeira
@@ -72,10 +72,10 @@ produção, e nenhum valor de token ou chave, nem o identificador do projeto de 
       README.md docs/SEGURANCA.md` devolve os três; o README traz `--projeto`, a renovação em 90 dias e o banco
       local; `npm run formatar:check` e `node scripts/conferir-ambiente-local.mjs --change
       papeis-da-diretoria-no-banco-2` com código 0.
-- [ ] 4.3 **Líder técnico:** a suíte. Verificar: `npm run verificar`, `npm test`, `npx playwright test`, `npm run
+- [x] 4.3 **Líder técnico:** a suíte. Verificar: `npm run verificar`, `npm test`, `npx playwright test`, `npm run
       test:banco` e `npx --no-install openspec validate --all --strict` com código 0, com os contadores; `git diff
       --exit-code main -- src/app public` com código 0.
-- [ ] 4.4 **`revisor` e `guardiao-appsec`**, nessa ordem, com o checklist inteiro; depois de correção, só sobre o diff da
+- [x] 4.4 **`revisor` e `guardiao-appsec`**, nessa ordem, com o checklist inteiro; depois de correção, só sobre o diff da
       rodada. Verificar: o veredito de cada um no relatório; nenhum BLOQUEADO aberto; as leituras iguais antes e
       depois de cada passagem.
 

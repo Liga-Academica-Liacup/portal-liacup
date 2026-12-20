@@ -205,8 +205,8 @@ Desvios aceitos pelo gestor: o PR aberto antes do archive; o LB-09 no banco loca
   e 0 contas.
 - **A CLI desta máquina está ligada ao projeto de TESTE.** Trocados `project-ref` e `linked-project.json` em
   `supabase/.temp/`, e retirado o `pooler-url`, que era o de produção. Conferido: `--linked` responde com as linhas do teste.
-- **Não feito:** a saída das 27 linhas antigas e o seed novo no projeto de teste. A tarefa 3.2 os pede, e o gestor escreveu
-  que ninguém roda `npm run banco:semear` até a change fechar. Fica parado até a resposta.
+- **Parado nesta data e hora:** a saída das 27 linhas antigas e o seed novo no projeto de teste, pela regra do gestor de
+  que ninguém roda `npm run banco:semear` até a change fechar. Liberado e feito depois: última seção.
 
 ## Líder técnico — tarefa 3.3, o CI visto barrando, 20/12/2026
 
@@ -301,3 +301,209 @@ Limite dito: a regra não vê política dada a um papel próprio do qual `authen
 sugestões, feitas as duas de texto: o README dizia que apagar a conta não fecha a sessão na hora, e a função recusa conta
 que não existe mais; e a §3 passa a dizer o limite da regra. Ficam para depois: dois casos de teste que provem a leitura
 do texto entre aspas, e uma frase no `supabase/README.md`.
+
+## `revisor` — passagem 4, 20/12/2026, só as duas frases
+
+**Veredito: APROVADO.** Sugestão, sem mudança: a frase da §3 sobre política dada a outro papel pode ser lida como se ela
+escapasse sempre; fora da lista nominal, ela é acusada como sobra.
+
+## `guardiao-appsec` — passagem 2, 20/12/2026, sobre a rodada `39ff01a..4b1a39e`
+
+**Veredito: APROVADO COM RESSALVAS.** Desta rodada: 1 informativa. De antes: 1 média, aceita na §6, 3 baixas e 1
+informativa. Nenhum bloqueante e nenhuma alta. As seis correções foram conferidas no código. Nenhum pedido de comando. As
+leituras de antes e depois ficaram iguais.
+
+- **Achado 1 · AS-01 com AS-10 · média:** a condição do aceite da chave secreta de produção não cobre a primeira página
+  pública que lê o banco. Decisão do Gabriel. O aceite dele não trazia a severidade: vai dita na entrega.
+- **Achado 2 · AS-11 · baixa** (conta banida com papel) e **achado 3 · AS-11 · baixa** (autoria gravada por outra pessoa):
+  no PLANO, `seguranca-do-painel`. A §3 ainda não cita o achado 3.
+- **Achado 4 · AS-10 · baixa, hipótese, novo:** a regra do papel vale só para política. Uma visão, ou uma função que roda com
+  poder do dono, posta na lista no mesmo diff, ficaria verde. Hoje não há visão. Critério: a regra antes da primeira visão
+  ou função nova exposta à API, e até lá o limite escrito na §3.
+- **Achado 5 · AS-17 · informativa:** o inventário da §5 cita `tipos-do-banco.test.mjs:928` e `:930`; agora são `:931` e
+  `:933`.
+- **Achado 6 · AS-09 · informativa:** as imagens do banco local vêm por versão. Declarado.
+
+**Parado aqui:** os achados 3, 4 e 5 pedem três trocas de texto no `SEGURANCA.md`. O limite é de duas passagens por agente,
+e a terceira vai ao gestor. O `revisor` já passou quatro vezes, as três últimas só sobre a correção da rodada e com
+APROVADO. As trocas esperam a decisão dele (Q8).
+
+## Líder técnico — o registro dos tokens e a suíte no conteúdo final, 20/12/2026
+
+- **Token de teste**, como o gestor o registrou na ponte: `cli-teste-liacup-2026-12`, só o projeto de teste, "Project
+  settings" e "Connection pooling" com leitura, "Database" com leitura e escrita, vence em 20/03/2027. O gestor preencheu
+  o formulário a pedido do Gabriel ("te dou permissao, faça o passo 2 pra mim no meu lugar"); o Gabriel o criou e entrou
+  no terminal dele, e o valor não passou pelo gestor.
+- **Dois tokens antigos da CLI apagados pelo gestor**, com a confirmação do Gabriel ("sim, faça isso", 14:42): tinham
+  acesso total à conta e não venciam. Ficaram na lista o de teste e o do CI.
+- **Suíte, no conteúdo do commit `4b1a39e`:** `npm run verificar` 0; `npm test` 0, 2978 testes; `npm run test:banco` 0,
+  374 testes e 412 células, repetida depois das cargas com o mesmo resultado; `npm run banco:rls` 0, 322 fatos. A de
+  navegador está na última seção.
+
+## Líder técnico — tarefa 3.2, o fim: os exemplos no projeto de teste, 20/12/2026
+
+**Liberação do gestor, na ponte, 20/12/2026 15:25, literal:** "**Liberado:** apagar as 27 linhas de exemplo antigas do
+projeto de TESTE e rodar `npm run banco:semear -- --projeto teste` duas vezes, como a tarefa 3.2 pede." Motivo dele: a
+regra de ninguém semear protegia produção enquanto a CLI estava ligada a ela e o comando não tinha trava. Para todos os
+outros, ela continua até a change fechar.
+
+As 27 linhas antigas saíram, e as duas cargas deram a mesma quantidade. Produção ficou com 0 em tudo, e nenhuma saída
+citou o identificador dela. Saída literal, com o identificador do teste mascarado:
+
+```text
+## contagem: antes
+Contagem do banco: só quantidades, sem nome nem conteúdo. Nada é alterado.
+  TESTE
+    noticias: 3
+    eventos: 2
+    conteudos_educativos: 2
+    projetos: 4
+    materiais: 2
+    leituras: 3
+    faq: 8
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 1
+    galeria_fotos: 2
+    mensagens: 1
+    controle_de_origem: 1
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+  PRODUCAO
+    noticias: 0
+    eventos: 0
+    conteudos_educativos: 0
+    projetos: 0
+    materiais: 0
+    leituras: 0
+    faq: 0
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 0
+    galeria_fotos: 0
+    mensagens: 0
+    controle_de_origem: 0
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+=== EXECUTADA — contagem do banco ===
+  contagens: 32 · medidas: 32 · não medidas: 0
+cod 0
+## retirada
+Initialising login role...
+[]
+A new version of Supabase CLI is available: v3.7.0 (currently installed v2.115.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+cod 0
+## carga 1
+
+> portal-liacup@0.1.0 banco:semear
+> node scripts/escrever-no-banco.mjs semear --projeto teste
+
+semear, no projeto de TESTE
+    Initialising login role...
+    A new version of Supabase CLI is available: v3.7.0 (currently installed v2.115.0)
+    We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+=== EXECUTADO — semear, TESTE ===
+cod 0
+## contagem: depois da carga 1
+Contagem do banco: só quantidades, sem nome nem conteúdo. Nada é alterado.
+  TESTE
+    noticias: 3
+    eventos: 2
+    conteudos_educativos: 2
+    projetos: 4
+    materiais: 2
+    leituras: 3
+    faq: 8
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 1
+    galeria_fotos: 2
+    mensagens: 1
+    controle_de_origem: 1
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+  PRODUCAO
+    noticias: 0
+    eventos: 0
+    conteudos_educativos: 0
+    projetos: 0
+    materiais: 0
+    leituras: 0
+    faq: 0
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 0
+    galeria_fotos: 0
+    mensagens: 0
+    controle_de_origem: 0
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+=== EXECUTADA — contagem do banco ===
+  contagens: 32 · medidas: 32 · não medidas: 0
+cod 0
+## carga 2
+
+> portal-liacup@0.1.0 banco:semear
+> node scripts/escrever-no-banco.mjs semear --projeto teste
+
+semear, no projeto de TESTE
+    Initialising login role...
+    A new version of Supabase CLI is available: v3.7.0 (currently installed v2.115.0)
+    We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+=== EXECUTADO — semear, TESTE ===
+cod 0
+## contagem: depois da carga 2
+Contagem do banco: só quantidades, sem nome nem conteúdo. Nada é alterado.
+  TESTE
+    noticias: 3
+    eventos: 2
+    conteudos_educativos: 2
+    projetos: 4
+    materiais: 2
+    leituras: 3
+    faq: 8
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 1
+    galeria_fotos: 2
+    mensagens: 1
+    controle_de_origem: 1
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+  PRODUCAO
+    noticias: 0
+    eventos: 0
+    conteudos_educativos: 0
+    projetos: 0
+    materiais: 0
+    leituras: 0
+    faq: 0
+    ligantes: 0
+    docentes: 0
+    galeria_albuns: 0
+    galeria_fotos: 0
+    mensagens: 0
+    controle_de_origem: 0
+    contas: 0
+    baldes: 0
+    arquivos guardados: 0
+=== EXECUTADA — contagem do banco ===
+  contagens: 32 · medidas: 32 · não medidas: 0
+cod 0
+```
+
+## Líder técnico — a suíte de navegador e o archive, 20/12/2026
+
+- **`npx playwright test`, primeira vez no `4b1a39e`: código 1**, com 747 testes passando e 18 pulados. A ferramenta acusou
+  dois erros fora de teste: "worker-75 process did not exit within 300000ms after stop, force-killed it". Um processo do
+  WebKit não fechou sozinho; a suíte de banco e outras conferências rodavam ao mesmo tempo. **Repetida sozinha, com a
+  change já arquivada: código 0**, 747 passam e 18 pulados, 2,4 minutos. A causa do processo preso não foi investigada.
+- **Archive** em `2026-12-20-papeis-da-diretoria-no-banco-2`: 7 requisitos novos e 3 mudados em `camada-de-dados`,
+  `equipe-de-agentes` e `fundacao-e-ci`. Os 9 caminhos da §6 foram trocados no mesmo diff. `openspec validate --all
+  --strict` 0, 15 de 15.
