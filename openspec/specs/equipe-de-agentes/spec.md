@@ -1046,7 +1046,8 @@ change.
 O líder técnico SHALL ler e registrar o identificador da versão principal remota, o conjunto de
 regras que a protege (estado, lista de dispensa e regras) e, com alteração proposta aberta, o commit
 de topo e a base dela: em toda entrega na ponte, antes da incorporação e depois de cada passagem de
-subagente. Diferença que a change não explica SHALL parar o ciclo.
+subagente. Diferença que a change não explica SHALL parar o ciclo. Lista de dispensa não devolvida
+SHALL ser registrada como não lida, e o Gabriel a confere no painel antes de cada release.
 
 #### Scenario: Uma entrega vai para a ponte
 
@@ -1065,6 +1066,19 @@ subagente. Diferença que a change não explica SHALL parar o ciclo.
   nas regras
 - **THEN** o líder técnico para, não incorpora nada, e leva ao gestor
 - **AND** mudar a regra de proteção continua sendo do Gabriel
+
+#### Scenario: A hospedagem não devolve a lista de dispensa
+
+- **WHEN** a resposta do conjunto de regras chega sem a lista de dispensa
+- **THEN** o registro diz "não lida" para a lista, e traz o estado e as regras
+- **AND** a entrega não diz que há zero dispensas
+
+#### Scenario: Uma release vai ao ar
+
+- **WHEN** uma release está para ir ao ar e a lista de dispensa não é lida pela credencial dos agentes
+- **THEN** o Gabriel confere no painel que ela está vazia, e a confirmação dele fica registrada com a
+  data
+- **AND** sem essa confirmação, a release não vai ao ar
 
 ### Requirement: A incorporação é presa ao commit aprovado e à versão principal
 
@@ -1134,3 +1148,46 @@ interface SHALL ter sempre o aval do Gabriel.
 
 - **WHEN** o lado a lado mostra uma melhoria de interface proposta, em qualquer página
 - **THEN** ela só entra com o aval do Gabriel, registrado
+
+### Requirement: A credencial dos agentes não administra o repositório
+
+A credencial que os agentes usam na hospedagem e no envio ao remoto SHALL alcançar só o repositório do
+portal, SHALL ter data de validade e NÃO SHALL ter poder de administrador: ela NÃO SHALL mudar diretamente
+conjunto de regras, ambientes, segredos, variáveis nem configurações. Nenhuma outra credencial conhecida de
+administrador do repositório ou do banco SHALL ficar guardada na máquina dos agentes, salvo enquanto o
+Gabriel a usa.
+
+#### Scenario: As outras credenciais de administrador saem da máquina
+
+- **WHEN** o Gabriel sai dos programas que guardavam credencial de administrador do repositório ou do banco
+- **THEN** a lista de credenciais da máquina, lida só pelos nomes, não traz mais as entradas deles
+- **AND** nenhum valor de credencial é lido nem registrado, antes ou depois
+
+#### Scenario: O Gabriel precisa de uma delas de novo
+
+- **WHEN** uma tarefa exige um desses programas
+- **THEN** só o Gabriel entra, e sai quando termina
+- **AND** enquanto ele está dentro, a credencial fica ao alcance dos agentes, e o guia do projeto diz isso
+
+#### Scenario: Uma escrita de administrador
+
+- **WHEN** a credencial dos agentes é usada para criar ou mudar um conjunto de regras do repositório
+- **THEN** a hospedagem recusa, e nada muda
+
+#### Scenario: O trabalho de uma change
+
+- **WHEN** o líder técnico envia a branch da change, abre a alteração proposta, lê as execuções do CI e
+  incorpora a alteração aprovada
+- **THEN** a hospedagem aceita cada uma com essa credencial
+
+#### Scenario: Uma leitura da lista fechada deixa de funcionar
+
+- **WHEN** uma forma de leitura da lista fechada é recusada pela hospedagem por falta de permissão
+- **THEN** o líder técnico registra a recusa e a leva ao gestor
+- **AND** não usa outra credencial para contorná-la
+
+#### Scenario: A credencial vence
+
+- **WHEN** a validade da credencial termina
+- **THEN** o envio e a ferramenta da hospedagem param com erro
+- **AND** o Gabriel a renova pelo passo escrito no guia, com o mesmo alcance

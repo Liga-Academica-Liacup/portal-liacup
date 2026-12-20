@@ -4,8 +4,7 @@
 --
 --   1. Onde existe TEXTO REAL APROVADO pela liga, ele entra literal, sem
 --      reescrita e sem "melhoria" (Principio VI). E o caso das quatro frentes de
---      trabalho, das duas orientadoras, das perguntas frequentes inteiras e dos
---      nomes dos fundadores discentes.
+--      trabalho e das perguntas frequentes inteiras.
 --
 --   2. Onde NAO existe texto aprovado, o espaco reservado entra marcado com
 --      [EXEMPLO], visivel em qualquer tela e em qualquer consulta. Na v1 do
@@ -14,10 +13,12 @@
 --      inventado que parece institucional e o unico erro desta feature que sai
 --      do repositorio e chega a quem le o site.
 --
--- O QUE NAO ENTRA AQUI, e a ausencia e a decisao: nenhum nome de pessoa em
--- cargo de diretoria. Os seis cargos do Estatuto estao no documento
--- institucional; QUEM os ocupa, nao. Inventar essa associacao seria exatamente
--- o erro da regra 2, na informacao mais facil de acreditar.
+-- O QUE NAO ENTRA AQUI, e a ausencia e a decisao: nenhum nome de pessoa da liga.
+-- Nome e dado pessoal, e mora so no documento institucional e no codigo do site.
+-- As tabelas de ligantes e de docentes ficam sem linha enquanto nenhuma pagina as
+-- ler; a contagem e de scripts/nomes-no-banco.mjs. Um teste em tests/barreiras/
+-- fica vermelho se elas voltarem a ser preenchidas aqui (change
+-- papeis-da-diretoria-no-banco, D5).
 --
 -- SOBRE O TEXTO DA SECRETARIA — leia antes de mudar:
 -- Ele e provisorio e esta pendente de confirmacao da liga. A tarefa T046 pede
@@ -65,28 +66,6 @@ insert into public.projetos (titulo, eixo, descricao, ordem, publicado) values
 ('Secretaria', 'secretaria',
  'A Secretaria cuida da vida interna e da comunicação da liga: registro e assinatura das atas de reunião, comunicação com os ligantes sobre encontros e frequência, organização do arquivo físico e digital, cadastro dos membros e o retorno a quem procura a LIACUP. É a frente que mantém a liga funcionando e guarda a memória do que foi feito.',
  4, true);
-
--- As duas orientadoras (secao 4.1) --------------------------------------------
--- "Kerolyn Ramos Garcia", nome completo, e uma das correcoes obrigatorias da
--- secao 7: o prototipo trazia "Kerolyn Ramos".
-insert into public.docentes (nome, titulacao, formacao, ordem, publicado) values
-('Mariana Sodário Cruz', 'Profa. Dra. — Orientadora Geral',
- 'Graduada em Fonoaudiologia e em Ciências Econômicas, mestre e doutora em Saúde Coletiva, pós-doutora em Educação.',
- 1, true),
-('Kerolyn Ramos Garcia', 'Profa. Dra.',
- 'Bacharel em Saúde Coletiva, pós-graduada em Gerontologia, mestre e doutora em Ciências e Tecnologias em Saúde.',
- 2, true);
-
--- Os fundadores discentes (secao 4.2) -----------------------------------------
--- Nomes reais, do Estatuto, Art. 7. `eh_diretoria` fica FALSO em todos: o
--- documento institucional registra que sao fundadores, e NAO diz quem ocupa
--- cargo de diretoria. Marcar alguem como diretoria aqui seria inventar.
-insert into public.ligantes (nome, eh_diretoria, ordem, publicado) values
-('Ágata Heloisa Pereira da Conceição', false, 1, true),
-('Carlos Gabriel Moreira Novais',      false, 2, true),
-('Christian Lisboa de Souza',          false, 3, true),
-('Eloah Pires de Almeida',             false, 4, true),
-('Helena de Souza Fernandes',          false, 5, true);
 
 -- As perguntas frequentes, inteiras (secao 6) ---------------------------------
 insert into public.faq (pergunta, resposta, ordem, publicado) values

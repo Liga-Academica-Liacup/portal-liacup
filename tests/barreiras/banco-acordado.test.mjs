@@ -133,8 +133,10 @@ function conferirLinhas(linhas, chave) {
 /*
  * O que a spec manda cada leitura pedir, e nada além: leitura (GET, sem corpo), uma
  * coluna só (id), no máximo uma linha, da faq, sem seguir redirecionamento, com a
- * chave em cabeçalho e nunca no endereço. Os cabeçalhos são só três: um quarto, como o
- * que troca o esquema lido, mudaria o que a leitura traz sem mudar o endereço.
+ * chave em cabeçalho e nunca no endereço. Os cabeçalhos são só dois: um terceiro, como o
+ * que troca o esquema lido, mudaria o que a leitura traz sem mudar o endereço. A chave vai
+ * só no `apikey`, e nunca em `Authorization`, para servir à chave antiga e à do formato
+ * novo, que não é um JWT (change papeis-da-diretoria-no-banco, D2).
  */
 function conferirPedido({ endereco, opcoes, chave }) {
   const url = new URL(endereco)
@@ -158,9 +160,9 @@ function conferirPedido({ endereco, opcoes, chave }) {
   expect(opcoes.redirect).toBe('manual')
   expect(opcoes.signal).toBeInstanceOf(AbortSignal)
   const cabecalhos = new Headers(opcoes.headers)
-  expect([...cabecalhos.keys()].sort()).toEqual(['accept', 'apikey', 'authorization'])
+  expect([...cabecalhos.keys()].sort()).toEqual(['accept', 'apikey'])
   expect(cabecalhos.get('apikey')).toBe(chave)
-  expect(cabecalhos.get('authorization')).toBe(`Bearer ${chave}`)
+  expect(cabecalhos.has('authorization')).toBe(false)
 }
 
 /*

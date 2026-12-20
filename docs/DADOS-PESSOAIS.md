@@ -7,15 +7,15 @@ escreveu pelo formulário: **o que vocês guardam de mim, por quê, e por quanto
 precisa estar escrita antes de a pergunta chegar.
 
 Ele descreve o que o **banco de dados** guarda (seções 1 a 5) e os **nomes que o site publica**
-(seção 6), que estão também nos dados iniciais do banco (seção 6.3). A política de privacidade publicada no site é da
+(seção 6), que não ficam no banco (seção 6.3). A política de privacidade publicada no site é da
 **F24**, e vai se apoiar neste texto.
 
 ---
 
 ## 1. O que o banco de dados guarda
 
-De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. Os dados iniciais da
-F02 trazem também nomes de pessoas da liga: ver a seção 6.3.
+De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. O nome das pessoas da
+liga não fica no banco: ver a seção 6.3.
 
 ### 1.1 A mensagem
 
@@ -82,8 +82,10 @@ não é apagar, e a pessoa que pediu para sair do banco não saiu.
 
 Vale notar o contraste com o resto do portal. Para o conteúdo — notícias, eventos, projetos —
 **apagar arquiva**, e a remoção definitiva é recusada até para a diretoria, por duas camadas
-independentes no banco. A purga de dado pessoal é a **única** operação do sistema que remove de
-verdade, e ela roda com a credencial de serviço, fora do alcance de qualquer tela.
+independentes no banco. Só **duas** operações removem de verdade, e as duas são de dado pessoal: a purga
+desta seção e a retirada dos nomes do banco (seção 6.3). Elas rodam com a credencial de serviço, fora do
+alcance de qualquer tela. O `npm run banco:semear` também apaga, porque recarrega os dados de exemplo, e
+não é caminho para remover dado pessoal.
 
 ---
 
@@ -149,22 +151,23 @@ O site também publica o nome, o cargo e a formação das duas docentes orientad
 `conteudo-institucional.md`). **A entrada delas está pendente:** o mandato de 1 ano não vale para elas,
 e falta decidir o prazo e quem pede a retirada. Fica para a change `lancamento-r1`.
 
-### 6.3 Os mesmos nomes nos dados iniciais do banco
+### 6.3 O banco não guarda estes nomes
 
-O arquivo `supabase/seed.sql` traz, desde a F02, o nome completo das cinco pessoas, como fundadoras, e o
-das duas docentes, com a marca de publicado, nas tabelas `ligantes` e `docentes`. Onde ele foi carregado,
-e com a política e a concessão de leitura aplicadas (`supabase/migrations/0009_politicas_conteudo.sql`,
-linhas 35 a 37, e `0012_concessoes_de_tabela.sql`, linha 43), quem tem a chave pública lê esses nomes,
-embora nenhuma página do site use essas tabelas.
+Da F02 até 19/12/2026, o `supabase/seed.sql` trazia o nome completo das cinco pessoas, como fundadoras, e
+o das duas docentes, nas tabelas `ligantes` e `docentes`. A change `papeis-da-diretoria-no-banco` os tirou
+do arquivo e do banco: no projeto de teste, 7 linhas foram apagadas; o de produção já tinha 0. Nome de
+pessoa é dado pessoal, e por isso saiu em definitivo, em vez de ser arquivado.
 
-**Não foi medido** em qual dos dois projetos, teste ou produção, eles estão hoje. Em 14/12/2026, a `faq`
-de produção, preenchida pelo mesmo arquivo, devolveu 0 linhas à chave pública.
+**As duas tabelas têm de ficar com 0 linhas** enquanto nenhuma página as ler. Elas continuam existindo, com
+a política e a concessão de leitura (`supabase/migrations/0009_politicas_conteudo.sql`, linhas 35 a 37, e
+`0012_concessoes_de_tabela.sql`, linha 43): uma linha publicada ali seria lida por quem tem a chave pública,
+mesmo sem página. Um teste fica vermelho se o `seed.sql` voltar a preenchê-las, e
+`node scripts/nomes-no-banco.mjs` conta as linhas dos dois projetos, sem mostrar nome nenhum.
 
-**Tirar o nome só da página não basta.** Quem pede a retirada do próprio nome precisa dela nos lugares do
-passo "Trocar a diretoria" do [README](../README.md), no `seed.sql` e no banco. Enquanto a linha estiver
-no `seed.sql`, o nome volta a cada carga. O passo do banco ainda não existe, e o `npm run banco:semear`
-não serve para isso: ele apaga 11 coleções inteiras. A retirada destes nomes do `seed.sql` e do banco é
-da change `papeis-da-diretoria-no-banco` (R2).
+**Quem pede a retirada do próprio nome** precisa dela nos lugares do passo "Trocar a diretoria" do
+[README](../README.md), que traz também a conferência do banco. Se a contagem não der 0, a retirada é pelo
+mesmo comando, que apaga as duas tabelas inteiras, **sem volta**, e só quando a quantidade informada é
+exatamente a achada. O nome continua no histórico público do repositório (seção 6.1).
 
 ### 6.4 O que falta decidir
 

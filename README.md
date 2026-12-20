@@ -231,14 +231,12 @@ O `pull` da `main` vem primeiro porque o merge do PR acontece no GitHub, e a `ma
 atrás: sem ele, a homologação receberia a versão antiga. Logo depois, a entrega na ponte traz a
 comparação abaixo com saída vazia.
 
-**A primeira atualização depois do merge da `autonomia-dos-agentes` é do Gabriel** (Q15 do gestor,
-16/12/2026), com estes mesmos comandos, no terminal dele: até ela, a `release/1.0.0` tem a barreira
-velha, que recusaria ao líder técnico o `merge`, o `push` e a volta à `main` (`docs/SEGURANCA.md`
-§5, "Limite da branch sem a barreira nova").
+A primeira atualização depois do merge da `autonomia-dos-agentes` foi do Gabriel, em 18/12/2026, porque a
+`release/1.0.0` ainda tinha a barreira velha (`docs/SEGURANCA.md` §5, "Limite da branch sem a barreira
+nova"). Desde então, quem atualiza é o líder técnico, quando o gestor pede.
 
-A Vercel gera a prévia nova sozinha. Que o link compartilhável continua o mesmo depois da
-atualização não foi conferido nesta change: na primeira atualização, abra o link numa janela
-anônima e confira que ele mostra a versão nova sem pedir login.
+A Vercel gera a prévia nova sozinha, e o link compartilhável continua o mesmo: o Gabriel conferiu depois
+da atualização de 18/12/2026.
 
 Ninguém faz commit direto na `release/1.0.0`: ela só recebe a `main`. A branch não tem regra de
 proteção no GitHub (Gabriel, 11/12/2026), então nada impede o push direto: a conferência abaixo é
@@ -358,6 +356,35 @@ Se der para incorporar com o CI vermelho, a protecao nao esta valendo — e todo
   qualquer outra.
 - **Duas propostas ao mesmo tempo:** cada uma recebe seu proprio endereco de pre-visualizacao. Uma
   nao sobrescreve a outra.
+
+### Renovar o token do GitHub, a cada 180 dias
+
+Os agentes usam o GitHub com um token que alcança só o `portal-liacup` e não administra nada: não muda
+regra, ambiente nem segredo. Ele serve ao `gh` e ao `git push`, e vence em 180 dias. Vencido, os dois
+param com erro de autenticação. O de hoje vence em 19/06/2027. Quem renova é o Gabriel, com a conta
+`g-andradd`, que precisa ser membro da organização, e não só colaboradora do repositório:
+
+1. Em _Settings › Developer settings › Personal access tokens › Fine-grained tokens_, abra o token e use
+   _Regenerate_, com 180 dias. Se criar outro: dona, a organização `Liga-Academica-Liacup`; só o
+   repositório `portal-liacup`; **leitura e escrita** em _Contents_, _Pull requests_ e _Workflows_;
+   **só leitura** em _Actions_, _Deployments_ e _Commit statuses_; nada mais. Se ele ficar como
+   _pending_, uma conta dona da organização o aprova.
+2. No terminal, `gh auth logout` e depois `gh auth login`: GitHub.com, HTTPS, **No** em "Authenticate Git
+   with your GitHub credentials", e "Paste an authentication token".
+3. No _Gerenciador de Credenciais_ do Windows, remova `git:https://github.com`. No envio seguinte, entre
+   por **token**, e não pelo navegador, com o mesmo valor.
+4. Anote a data nova de vencimento. O token nunca vai para arquivo, conversa ou captura de tela.
+
+**O GitHub Desktop, o VS Code e o JetBrains ficam sem conta do GitHub na máquina em que os agentes
+trabalham.** Enquanto alguém entra num desses programas, a credencial de administrador volta a ficar ao
+alcance dos agentes: entre só quando precisar, e saia depois.
+
+### Antes de cada release: a lista de dispensa
+
+A proteção da `main` só vale para todos se a lista de dispensa estiver vazia. Em 20/12/2026, o token dos
+agentes conseguia lê-la, mas isso pode mudar. Quando a leitura deles disser "não lida", antes da release o
+Gabriel abre _Settings › Rules › Rulesets › `main-protegida`_, confere que _Bypass list_ está vazia e diz
+isso por escrito, com a data. Sem essa confirmação, a release não vai ao ar.
 
 ---
 
@@ -540,9 +567,22 @@ Tudo o que define o banco — esquema, políticas de acesso e dados de exemplo �
 | `npm run banco:tipos:check` | Falha se os tipos versionados estiverem velhos          |
 | `npm run banco:rls`         | Lista tabela por tabela: acesso, políticas e concessões |
 
-**Antes de qualquer comando de banco, entre na sua conta:** `npx supabase login`. Nenhuma senha de
+**Antes de qualquer comando da tabela, entre na CLI do Supabase:** `npx supabase login`. Nenhuma senha de
 banco fica no `.env` — os comandos acima falam com o Supabase pela sua conta, e os identificadores
 dos projetos saem das próprias URLs, que não são segredo.
+
+**Na máquina em que os agentes trabalham, a CLI fica deslogada por padrão** (decisão do Gabriel,
+18/12/2026). Logada, a credencial fica ao alcance deles. Enquanto ela está deslogada, param ali os
+comandos da tabela e o `banco:semear`; o site, a prévia, o CI e o `npm run test:banco` não mudam. Quem
+precisar entra, usa e sai com `npx supabase logout`. A partir da `papeis-da-diretoria-no-banco-2`, a
+entrada é com um token restrito aos dois projetos, e não com a conta inteira.
+
+### Contar o que há no banco
+
+`node scripts/nomes-no-banco.mjs` diz, nos dois projetos, quantas linhas cada tabela tem e quantas
+contas, baldes e arquivos existem. Só mostra quantidades, não altera nada e não precisa da CLI: usa a
+chave secreta do `.env`. **`ligantes` e `docentes` têm de dar 0**, porque o banco não guarda nome de
+pessoa da liga. O que sair como `NAO MEDIDO` não é zero: não se sabe quanto é.
 
 ### Quando `banco:tipos:check` (ou o job `Tipos do banco`) fica vermelho
 
@@ -684,9 +724,12 @@ aba _Actions_ › _Banco acordado_ › _Enable workflow_. Num semestre parado, c
 **Para desligar a rotina:** aba _Actions_ › _Banco acordado_ › botão das opções do fluxo (os três
 pontos) › _Disable workflow_. O ambiente pode ficar: sem uso, não faz nada.
 
-A forma definitiva da rotina e o aviso na tela são da `banco-sempre-acordado`, na R2. A chave
-pública de hoje (`anon`) tem fim anunciado pelo Supabase para o início de 2027: quando ela deixar de
-valer, a rotina passa a dar "chave recusada", e a troca vem com a migração das chaves, também na R2.
+A forma definitiva da rotina e o aviso na tela são da `banco-sempre-acordado`, na R2.
+
+**Qual chave é qual.** Desde 19/12/2026, a chave pública é a **publicável** do Supabase, que começa com
+`sb_publishable_`, e a de serviço é a **secreta**, que começa com `sb_secret_`. As variáveis guardam os
+nomes antigos (`…_ANON_KEY` e `…_SERVICE_ROLE_KEY`). As chaves do formato antigo estão desligadas nos
+dois projetos, e o segredo que as assinava, revogado: não as religue.
 
 ## Apagar dado pessoal
 
@@ -753,12 +796,16 @@ Na mesma change, mudam também:
 - se entrar **alguém que não está na lista de fundadores da seção 4.2**, o `tests/e2e/equipe.spec.ts`,
   que ainda exige que toda pessoa da diretoria esteja naquela lista.
 
-**Quem pede a retirada do próprio nome** precisa dela também no `supabase/seed.sql`, que traz os nomes
-nas tabelas `ligantes` e `docentes`, e no banco, onde esse arquivo tiver sido carregado (não foi medido em
-qual projeto). Trocar a página não mexe neles. O passo do banco ainda não existe, e o
+**Quem pede a retirada do próprio nome.** O nome de quem é da diretoria mora nos dois lugares acima e
+nos arquivos da lista anterior. O das docentes mora na seção 4.1 do mesmo documento, no campo `docentes` do
+`src/features/equipe/conteudo.ts` e nas specs `pagina-equipe` e `pagina-sobre`. Para achar todos, rode
+`git grep -n "<sobrenome>"`. O banco não guarda nome de pessoa da liga: rode `node scripts/nomes-no-banco.mjs` e confira
+`ligantes: 0` e `docentes: 0` nos dois projetos. Se houver linha, pare e avise o líder técnico: o mesmo
+comando apaga as duas tabelas inteiras, sem volta, e só com a quantidade conferida. O
 `npm run banco:semear` **não serve para isso**: ele apaga 11 coleções inteiras. Se o nome sair também da
-seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores. Veja a seção 6.3 do
-[docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
+seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores; o mesmo arquivo e o
+`src/features/equipe/regras.ts` exigem duas docentes. **O nome continua no
+histórico público do repositório.** Veja a seção 6.3 do [docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
 
 **Como saber que deu certo.** `npm test` e `npm run test:e2e` terminam sem falha. O segundo compara a
 página com o documento e nomeia o que estiver diferente.
