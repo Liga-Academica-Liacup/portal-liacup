@@ -78,7 +78,7 @@ leituras do `CLAUDE.md`, as do lado do GitHub e a conferência do ambiente. Nenh
 - [x] 4.2 **Líder técnico:** a suíte. Verificar: `npm run verificar`, `npm test`, `npx playwright test` e
       `npx --no-install openspec validate --all --strict` com código 0, com os contadores; `git diff
       --exit-code main -- src/app public` com código 0; a raiz não publicada idêntica à da `main`.
-- [ ] 4.3 **`revisor` e `guardiao-appsec`**, nessa ordem, com o checklist inteiro; depois de correção, só
+- [x] 4.3 **`revisor` e `guardiao-appsec`**, nessa ordem, com o checklist inteiro; depois de correção, só
       sobre o diff da rodada. Verificar: o veredito de cada um no relatório; nenhum BLOQUEADO aberto; as
       leituras iguais antes e depois de cada passagem.
 

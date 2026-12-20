@@ -5,7 +5,8 @@ com as chaves novas do Supabase, a credencial dos agentes e a retirada dos nomes
 formas de conferência do banco, a lista de dispensa "não lida", a credencial dos agentes sem administração
 do repositório, a chave de serviço exposta que deixou de valer, o inventário de leitura do ambiente e a
 `release/1.0.0` já com a barreira nova; na §6, a saída da linha A e do Achado 1 da
-`limpeza-do-ci-e-processo`, e os 11 achados de banco divididos entre a `-2` e a `-3`. A versão 3.13, de
+`limpeza-do-ci-e-processo`, os 11 achados de banco divididos entre a `-2` e a `-3`, e a entrada do risco que sobrou do token
+dos agentes, aceito pelo Gabriel até a R3. A versão 3.13, de
 18/12, veio da change `preparar-lancamento-2`: na §6, a linha do
 Achado 2 da `limpeza-do-ci-e-processo` cita a recusa registrada; na §7, as linhas de origem dos 8
 prints da change e o total de 157. A versão 3.12, também de 18/12, veio da change
@@ -189,8 +190,8 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   retirada de linhas no projeto errado (AS-10), contra a qual o comando pede o projeto e a quantidade exata.
   Dois limites da retirada: com os dois blocos do `.env` trocados por inteiro (endereço e chaves), o nome do
   projeto engana, e só a quantidade protege; e, se a primeira tabela apagar um número diferente do contado, a
-  segunda ainda é apagada antes de o comando acusar. Os dois se tratam, com teste visto falhando, antes de
-  qualquer página voltar a preencher `ligantes` ou `docentes`.
+  segunda ainda é apagada antes de o comando acusar. Os dois se tratam, com teste visto falhando, na
+  `papeis-da-diretoria-no-banco-2`, antes de qualquer página voltar a preencher `ligantes` ou `docentes`.
 
 ### R3 · login e painel
 
@@ -456,7 +457,7 @@ relatório.
 | `curl -q -sS -I --max-time 20 --proto =https '<endereço>'` | Cabeçalhos que o site devolve (AS-15); o `-q`, primeiro, ignora o `.curlrc` |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=<sha>'` | Os deployments de um commit, para achar o da prévia (AS-15; desde a `autonomia-dos-agentes`) |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/<id>/statuses'` | Os status de um deployment, com o `environment_url` e quem o criou (AS-15) |
-| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/branches/main/protection'` | A proteção clássica da `main`, só leitura (AS-09, AS-17); devolvia 404 "Branch not protected", porque a proteção é o conjunto de regras da linha seguinte; desde 20/12/2026, com o token sem administração, devolve 403, e a leitura que vale é a do conjunto de regras |
+| `gh api 'repos/Liga-Academica-Liacup/portal-liacup/branches/main/protection'` | A proteção clássica da `main`, só leitura (AS-09, AS-17); **indisponível desde 20/12/2026**: com o token sem administração, devolve 403. A proteção em vigor é lida pelo conjunto de regras `21128245`, nas linhas seguintes (gestor, 20/12/2026) |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/rulesets'` | A lista dos conjuntos de regras do repositório, com o `id` de cada um, para a forma da linha seguinte (AS-09, AS-17) |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/rulesets/<id>'` | O conjunto de regras `main-protegida` (id 21128245), com as regras em vigor e a lista de dispensa (`bypass_actors`), só leitura. Resposta sem o campo da lista quer dizer **não lida**, e nunca vazia (AS-09, AS-17; A1 da passagem final da `autonomia-dos-agentes`) |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup'` | Os dados do repositório, com a opção de apagar a branch no merge (`delete_branch_on_merge`), só leitura (Q12 da `autonomia-dos-agentes`) |
@@ -972,14 +973,15 @@ incorporar um PR que as cumpra, risco com linha própria na §6.
 **A credencial dos agentes não administra o repositório** (Q2 (a) e Q3 (a) da
 `papeis-da-diretoria-no-banco`, Gabriel, 18/12/2026). O `gh` e o envio ao remoto usam um token de
 granularidade fina do GitHub: só o repositório do portal, 180 dias, escrita em _Contents_, _Pull requests_ e
-_Workflows_, leitura em _Actions_, _Deployments_ e _Commit statuses_, e mais nada. Ele não
-lê nem muda **diretamente** conjunto de regras, ambientes, segredos e variáveis. **Por via indireta, alcança os
-segredos:** a regra da `main` não exige a aprovação de outra pessoa (0 aprovações, lido em 20/12/2026), e um PR
-incorporado com esta credencial que altere o `ci.yml` roda na `main`, com os segredos dos ambientes. Se isso
-acontecer sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora. O GitHub Desktop, a CLI do Supabase e os editores que entram
-no GitHub (VS Code e JetBrains) ficam sem conta na máquina em que os agentes trabalham; **limite declarado:**
-enquanto o Gabriel entra num deles, aquela credencial volta a ficar ao alcance. Forma da lista fechada recusada por falta de permissão se registra e vai
-ao gestor, e nunca se contorna com outra credencial. A renovação está no README.
+_Workflows_, leitura em _Actions_, _Deployments_ e _Commit statuses_, e mais nada. Ele lê o
+conjunto de regras, mas **não muda diretamente** conjunto de regras, ambientes, segredos e variáveis. **Por via
+indireta, alcança os segredos:** a regra da `main` não exige a aprovação de outra pessoa (0 aprovações, lido em
+20/12/2026), e um PR incorporado com esta credencial que altere o `ci.yml` roda na `main`, com os segredos dos
+ambientes. Se isso acontecer sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora. O GitHub Desktop, a
+CLI do Supabase e os editores que entram no GitHub (VS Code e JetBrains) ficam sem conta na máquina em que os
+agentes trabalham; **limite declarado:** enquanto o Gabriel entra num deles, aquela credencial volta a ficar ao
+alcance. Forma da lista fechada recusada por falta de permissão se registra e vai ao gestor, e nunca se contorna
+com outra credencial. A renovação está no README.
 
 **A lista de dispensa pode não ser lida** (Q7 (a) e Q8 (a) da mesma change, gestor, 18/12/2026). O token
 novo a leu em 20/12/2026, com 0 dispensas, mas a resposta pode deixar de trazê-la. O líder técnico olha primeiro
@@ -1072,7 +1074,7 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 | LB-34 · AS-15 · informativa | Produção responde `Access-Control-Allow-Origin: *`, que não pode ir para página com sessão | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-35 · AS-08 · informativa | O Node 22 do `.nvmrc` sai de suporte em 30/04/2027 | R1 (o Node 22 sai de suporte em 30/04/2027) | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | Achado 3 da passagem 1 do guardião na `limpeza-do-ci-e-processo-2` · AS-17 · baixa | A pasta `.agents/`, com 6 skills que o Codex lê, é ignorada pelo Git e fica fora da lista do AS-17 e da conferência do ambiente: uma instrução plantada ali não aparece em nenhuma leitura. Saída prevista: versionada, apagada ou comparada | `lancamento-r1` | `lancamento-r1` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, "Aceites do Gabriel, 18/12/2026": "aceito a .agents/ fora da conferência até a lancamento-r1", linha redigida pelo gestor, resposta "aceito". Motivo escrito pelo Gabriel: "nao vou mais usar o codex nesse projeto. vou seguir com o claude code até o final" |
-| Achado 1 do guardião na `papeis-da-diretoria-no-banco` · AS-17 com AS-09 · baixa | O token dos agentes não administra o repositório, mas incorpora um PR que cumpra as regras: a da `main` pede o CI verde e 0 aprovações. Uma sessão aninhada do Claude Code pode mudar a `main` sem o Portão 2, e isso só aparece na leitura seguinte, ou incorporar um `ci.yml` que mande para fora os segredos dos ambientes. **Condição:** a saída vem antes de o banco ter contas ou dado pessoal real; se acontecer, as chaves do Supabase e o PAT se trocam na hora | R3 | `seguranca-do-painel` | `openspec/changes/papeis-da-diretoria-no-banco/relatorio.md`, "Decisão sobre o resíduo do token", 20/12/2026: "aceito", resposta à frase proposta pelo líder técnico, com o motivo "porque o banco de produção ainda não tem dado pessoal real" |
+| Achado 1 do guardião na `papeis-da-diretoria-no-banco` · AS-17 com AS-09 · baixa | O token dos agentes não administra o repositório, mas incorpora um PR que cumpra as regras: a da `main` pede o CI verde e 0 aprovações. Uma sessão aninhada do Claude Code pode mudar a `main` sem o Portão 2, e isso só aparece na leitura seguinte, ou incorporar um `ci.yml` que mande para fora os segredos dos ambientes. **Condição:** se o banco de produção ganhar conta ou dado pessoal real antes da `seguranca-do-painel`, o risco volta a bloquear (gestor, Q11 (a), 20/12/2026). Se um PR entrar assim sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Decisão sobre o resíduo do token", 20/12/2026: "aceito", resposta à frase proposta pelo líder técnico, com o motivo "porque o banco de produção ainda não tem dado pessoal real" |
 
 ### Saíram da lista
 
@@ -1094,8 +1096,8 @@ linha. A evidência está no relatório da change, na seção citada.
 | A1 da `ajustar-ci-ao-novo-fluxo` · AS-09 · média | No job com segredo, o `Build` rodava código de dependência antes do passo que recebia a chave de serviço | 23/11/2026 | `completar-ci-do-novo-fluxo` | `openspec/changes/archive/2026-11-23-completar-ci-do-novo-fluxo/relatorio.md`, `dev-frontend` (tarefa 2.1) e `guardiao-appsec`: o build num job sem segredo, um job e um ambiente por segredo (Q1 (c)), e no job da chave só checkout, setup-node sem cache e o download do build antes do `secrets.`, lido no `ci.yml` (Q5 (a)) |
 | LB-07 · AS-15 · média | Produção não manda CSP, proteção contra embutimento, `Referrer-Policy`, `Permissions-Policy` nem `nosniff` | 17/12/2026 | `limpeza-do-ci-e-processo` (o código veio da `preparar-lancamento`) | `openspec/changes/archive/2026-12-17-limpeza-do-ci-e-processo/relatorio.md`, "Líder técnico — tarefa 1.1, o P16 literal" e `guardiao-appsec`: o P16 de 17/12/2026, depois do merge da `preparar-lancamento` (`8450b52`), leu em `https://www.liacup.com.br/` (200) e `/sobre` (307 para `/`) os cinco cabeçalhos (`Content-Security-Policy`, `Permissions-Policy`, `Referrer-Policy`, `Strict-Transport-Security` e `X-Content-Type-Options`, com `frame-ancestors 'none'` na política), sem `X-Robots-Tag: noindex` |
 | Achado 2 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Um commit que chegava à branch do PR entre o `gh pr view` e o `gh pr merge` entrava no merge sem o Portão 2, e a leitura de depois do merge só o mostrava com a produção já mudada | 18/12/2026 | `limpeza-do-ci-e-processo-2` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, tarefas 4.2 e 4.3 e `guardiao-appsec`: a barreira só aceita o merge com o sha de 40 caracteres, e o GitHub recusa se o topo for outro. A recusa do GitHub ao sha errado aconteceu no merge do PR 34, em 18/12/2026, e está literal em `openspec/changes/archive/2026-12-18-preparar-lancamento-2/relatorio.md`, "Tarefa 1.1": "GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)" |
-| A da passagem 2 do guardião na `ajustar-ci-ao-novo-fluxo` · AS-09 com AS-01 · média | A chave de serviço, no formato antigo em JWT, chegou a passos do CI que rodavam código de PR e mantinha o valor | 19/12/2026 | `papeis-da-diretoria-no-banco` | `openspec/changes/papeis-da-diretoria-no-banco/relatorio.md`, "Passos 1 a 4", "Passo 7", "Passos 8 e 9" e "Passos 10, 11 e 15": as chaves antigas vistas aceitas antes e recusadas (401) depois, nos dois projetos, inclusive a de serviço junto com a pública nova (M1); produção com 0 contas, 0 mensagens e 0 linhas (B1); a confirmação escrita do Gabriel, 19/12/2026: "o segredo JWT legado está revogado nos projetos de teste e de produção" |
-| Achado 1 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Uma sessão aninhada do Claude Code, sem `agent_id`, tinha as formas do líder técnico e o `gh` com a conta administradora, e podia mudar o conjunto `21128245` entre duas leituras | 20/12/2026 | `papeis-da-diretoria-no-banco` | `openspec/changes/papeis-da-diretoria-no-banco/relatorio.md`, "Passos 12 a 14": o token sem administração no `gh` e no envio, e a recusa 403 à criação de um conjunto de regras. Só a parte de administração saiu: o que sobra, incorporar um PR que cumpra as regras, tem linha própria nos riscos em aberto |
+| A da passagem 2 do guardião na `ajustar-ci-ao-novo-fluxo` · AS-09 com AS-01 · média | A chave de serviço, no formato antigo em JWT, chegou a passos do CI que rodavam código de PR e mantinha o valor | 19/12/2026 | `papeis-da-diretoria-no-banco` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Passos 1 a 4", "Passo 7", "Passos 8 e 9" e "Passos 10, 11 e 15": as chaves antigas vistas aceitas antes e recusadas (401) depois, nos dois projetos, inclusive a de serviço junto com a pública nova (M1); produção com 0 contas, 0 mensagens e 0 linhas (B1); a confirmação escrita do Gabriel, 19/12/2026: "o segredo JWT legado está revogado nos projetos de teste e de produção" |
+| Achado 1 da passagem 2 do guardião na `limpeza-do-ci-e-processo` · AS-17 · baixa | Uma sessão aninhada do Claude Code, sem `agent_id`, tinha as formas do líder técnico e o `gh` com a conta administradora, e podia mudar o conjunto `21128245` entre duas leituras | 20/12/2026 | `papeis-da-diretoria-no-banco` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Passos 12 a 14": o token sem administração no `gh` e no envio, e a recusa 403 à criação de um conjunto de regras. Só a parte de administração saiu: o que sobra, incorporar um PR que cumpra as regras, tem linha própria nos riscos em aberto |
 
 ## 7. Origem dos arquivos binários
 

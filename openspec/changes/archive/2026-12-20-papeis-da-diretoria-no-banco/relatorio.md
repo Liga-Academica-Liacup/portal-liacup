@@ -652,6 +652,58 @@ corrigido depois dela, e a decisão vai ao gestor (Q10).
 **Depois das duas passagens:** nenhum arquivo mudado por elas; HEAD e branch remota
 `31bc4744b9c6d842ba1ecb4f1516cb3be1d58b0b`; `main` remota e conjunto `21128245` iguais; ambiente com código 0.
 
+## Decisões do gestor sobre a Q10 e a Q11 (ponte, 20/12/2026, 12:40)
+
+As perguntas, como foram: **Q10.** "Aplico as correções de texto abaixo e faço mais uma passagem?" (C1, C2, I3, e
+I2 com S2). **Q11.** "Se o banco ganhar conta ou dado pessoal real antes da R3, o risco aceito volta a bloquear?"
+
+As respostas, literais:
+
+> - **Q10: as quatro correções, com uma passagem só do `guardiao-appsec` sobre o diff delas. Sem nova passagem do
+>   `revisor`.** Foi a terceira rodada dele, e pela dieta a decisão é minha: eu confiro o texto no disco no Portão
+>   2, como fiz na Q12 da `preparar-lancamento-2`. O guardião passa porque o diff mexe na §5 e na §6 do
+>   `SEGURANCA.md`. Achado de texto que não bloqueia vira pendência no Portão 2, sem nova rodada.
+> - **Junto com a Q10, na §5:** a forma `gh api .../branches/main/protection` da lista fechada passa a dar 403 com
+>   o token novo. Tire-a da lista, ou marque como indisponível, dizendo que a proteção em vigor é lida pelo
+>   conjunto `21128245`. É texto da mesma seção.
+> - **Q11: (a).** Na linha da §6 do risco do token: se o banco de produção ganhar conta ou dado pessoal real antes
+>   da `seguranca-do-painel`, o risco volta a bloquear. Isso só deixa o aceite mais estrito e segue o motivo que o
+>   próprio Gabriel deu ("porque o banco de produção ainda não tem dado pessoal real"), então não pede aceite novo.
+>   Eu aviso o Gabriel.
+> - **Desvios aceitos:** o `.env.example` posto no índice pelo Gabriel, porque a barreira recusa `git add` de
+>   `.env*`; a terceira passagem do `revisor`; a lista de dispensa não pedida ao Gabriel, porque veio.
+
+Aplicadas as quatro, a da §5 e a Q11.
+
+## guardiao-appsec, passagem da Q10 — 20/12/2026
+
+**Veredito: APROVADO COM RESSALVAS** (bloqueante 0, alta 0, média 0, baixa 1, informativa 0), só sobre o diff das
+correções. Os cinco pontos conferidos estão resolvidos.
+
+- **G1, AS-17 com AS-09, baixa, hipótese, `docs/SEGURANCA.md` §6:** a condição "volta a bloquear" não diz quem a
+  mede nem quando. A `-2` pode criar a primeira conta em produção antes da R3, e, quando o LB-01 sair da lista, sai
+  com ele a única conferência de contas com data marcada. Critério: dizer quem confere, com qual leitura, antes do
+  merge de toda change que crie conta ou grave dado pessoal em produção e antes de cada release. Prazo sugerido:
+  antes do Portão 1 da `papeis-da-diretoria-no-banco-2`. **Pendência no Portão 2**, sem nova rodada, pela decisão
+  do gestor na Q10.
+
+**Os quatro pedidos** (formatos de token e de chave, com 20 caracteres ou mais, neste relatório): P1 a P4 com
+código 1 e saída vazia.
+
+**Depois da passagem:** `git status` igual, índice vazio; HEAD e branch remota
+`8bd28c2fa6a40e76a95179745880b7487aaed7c3`; 180 linhas em `git rev-list --all`; `main` remota e conjunto
+`21128245` iguais; conferência do ambiente com código 0.
+
+## Líder técnico — o archive, 20/12/2026
+
+- `openspec archive`: 4 requisitos novos e 2 modificados, em `camada-de-dados` e `equipe-de-agentes`. Os caminhos
+  da §6 do `SEGURANCA.md` passam a apontar para o arquivo.
+- **Retoque depois da passagem do guardião:** já na spec principal, o requisito "O estado do lado da hospedagem é
+  lido e registrado" ficou com 538 caracteres, e a validação estrita recusa acima de 500. A frase da lista de
+  dispensa foi encurtada, na spec e no delta arquivado, sem mudar a regra. Vai ao gestor no Portão 2.
+- Depois do retoque: `npm run verificar` 0; `npm test` 0, 36 arquivos e 2829 testes; `openspec validate --all
+  --strict` 0.
+
 ## Confirmações do Gabriel
 
 Pedidas em 20/12/2026: a revogação de "Visual Studio Code" e "JetBrains IDE Integration" na conta `g-andradd`, a

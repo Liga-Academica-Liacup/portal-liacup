@@ -3,8 +3,8 @@
 ### Requirement: A credencial dos agentes não administra o repositório
 
 A credencial que os agentes usam na hospedagem e no envio ao remoto SHALL alcançar só o repositório do
-portal, SHALL ter data de validade e NÃO SHALL ter poder de administrador: conjunto de regras, ambientes,
-segredos, variáveis e configurações ficam fora do alcance dela. Nenhuma outra credencial conhecida de
+portal, SHALL ter data de validade e NÃO SHALL ter poder de administrador: ela NÃO SHALL mudar diretamente
+conjunto de regras, ambientes, segredos, variáveis nem configurações. Nenhuma outra credencial conhecida de
 administrador do repositório ou do banco SHALL ficar guardada na máquina dos agentes, salvo enquanto o
 Gabriel a usa.
 
@@ -50,9 +50,8 @@ Gabriel a usa.
 O líder técnico SHALL ler e registrar o identificador da versão principal remota, o conjunto de
 regras que a protege (estado, lista de dispensa e regras) e, com alteração proposta aberta, o commit
 de topo e a base dela: em toda entrega na ponte, antes da incorporação e depois de cada passagem de
-subagente. Diferença que a change não explica SHALL parar o ciclo. Quando a hospedagem não devolve a
-lista de dispensa, ela SHALL ser registrada como não lida, e nunca como vazia, e o Gabriel SHALL
-conferi-la no painel antes de cada release.
+subagente. Diferença que a change não explica SHALL parar o ciclo. Lista de dispensa não devolvida
+SHALL ser registrada como não lida, e o Gabriel a confere no painel antes de cada release.
 
 #### Scenario: Uma entrega vai para a ponte
 
