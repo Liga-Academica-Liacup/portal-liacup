@@ -1,0 +1,171 @@
+# Relatório — papeis-da-diretoria-no-banco-2
+
+## Registro
+
+**Item 1 do briefing.** A entrega final da `papeis-da-diretoria-no-banco`, literal. Fonte:
+`C:\Projetos\liacup-ponte\historico\2026-12-20-1323-papeis-da-diretoria-no-banco-entrega-final.md`, copiada em
+20/12/2026.
+
+> Change: papeis-da-diretoria-no-banco · Etapa: entrega final · Data: 2026-12-20 13:23
+>
+> ### Entrega final · papeis-da-diretoria-no-banco
+>
+> **Estado:** merge feito no sha aprovado; CI da `main` verde nos 4 jobs; `Banco acordado` verde com o código novo; change encerrada · **Pede ao gestor:** conferir e mandar o próximo briefing
+>
+> **1. Decisões do gestor**
+>
+> Nenhuma. A Q12 (a) fica para o briefing da `papeis-da-diretoria-no-banco-2`.
+>
+> **2. Para o gestor conferir**
+>
+> Branch `main` · HEAD `e88f0f39a189fb4633156ab8a20ee064b08aec58`, igual ao remoto, árvore limpa · PR 36 · artefatos: `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/`
+>
+> Para reproduzir: `git log -1 --format=%B e88f0f3`, `git diff --stat 0f205dc e88f0f3` (vazio), `gh run view 50647335760`, `gh run view 50649603148 --log`
+>
+> Lado do GitHub, antes do merge: `main` remota `7f981f20f49eb0f4e4403313d5ba9d52442fa7db` · PR 36 `headRefOid` `0f205dcbbb364869ad03f604e6645c726d4c26c2` base `main` · conjunto `21128245` `active · 0 (o campo veio) · never · deletion,non_fast_forward,pull_request,required_status_checks`
+>
+> Lado do GitHub, depois: `main` remota `e88f0f39a189fb4633156ab8a20ee064b08aec58` · PR 36 `MERGED`, `headRefOid` `0f205dcbbb364869ad03f604e6645c726d4c26c2`, igual ao aprovado, base `main` · conjunto `21128245` igual ao de antes
+>
+> **3. Evidência**
+>
+> | Conferência | Resultado | Contadores |
+> | --- | --- | --- |
+> | CI do PR, `50645981311`, antes do merge | verde | `Verificacoes` 11m47s; 747 passam, 18 pulados |
+> | Merge, 13:00, com `--match-head-commit` no sha aprovado | feito | commit `e88f0f3`, pais `7f981f2` e `0f205dc`; conteúdo igual ao do sha aprovado |
+> | Mensagem do merge | só a linha padrão do GitHub e o título do PR | sem atribuição de agente |
+> | CI do push na `main`, `50647335760` | verde nos 4 jobs | `Verificacoes`, `Tipos do banco`, `Build para a barreira da chave`, `Chave fora do pacote`; 747 passam, 18 pulados |
+> | `Banco acordado` pelo botão, pelo Gabriel, `50649603148`, 13:21 | verde, no commit `e88f0f3` | `leituras: 3 · com sucesso: 3` |
+> | Produção, deployment `8707287608` | `success`, `vercel[bot]` | |
+> | `HEAD /` em `https://www.liacup.com.br`, 13:19 | 200 | `X-Matched-Path: /em-construcao`; cinco cabeçalhos |
+>
+> **`guardiao-appsec`:** sem passagem nova depois do Portão 2; vale a última, APROVADO COM RESSALVAS (baixa 1, a G1, que vai para a `-2` pela Q12).
+>
+> **4. Mudanças**
+>
+> As do PR: A 18 · M 12 · R 0 · D 0. Nada depois do merge.
+>
+> **5. Desvios do briefing e incompleto**
+>
+> - As duas primeiras respostas do Gabriel sobre o `Banco acordado` vieram antes de existir execução nova: só havia a agendada das 12:20, anterior ao merge. Pedi de novo, e vale a `50649603148`.
+> - `gh pr merge` funcionou com o token novo, e a branch da change foi apagada no merge. `gh run view --log-failed` continua não medida.
+> - Os dados do merge estão só aqui, e não no `relatorio.md` arquivado: escrever lá pediria outro PR.
+>
+> **6. Próximo passo**
+>
+> Nenhum meu. Não começo outra change antes do seu briefing. Datas para as suas notas: o token vence em 19/06/2027, e o risco aceito dele sai na `seguranca-do-painel` (R3).
+
+## especificador
+
+- **Artefatos:** `proposal.md`, `design.md`, `tasks.md`, `specs/camada-de-dados/spec.md`,
+  `specs/fundacao-e-ci/spec.md` e `specs/equipe-de-agentes/spec.md` · 10 requisitos (7 novos, 3 modificados) · 15
+  tarefas
+- **Questões em aberto:** Q1 a Q7, na proposta. A Q2 é do Gabriel.
+- **Contradições e acréscimos, para o líder técnico decidir:**
+  1. O briefing pede os comandos `banco:*` de volta na máquina. Com a Q2 (a), `banco:rls:producao`, `banco:tipos` e
+     `banco:tipos:check`, que miram produção, não voltam para os agentes. Está dito na proposta, sem virar questão.
+  2. A chave de serviço de produção já está no `.env`, ao alcance dos agentes. A Q2 (a) limita o SQL livre, e não o
+     acesso às linhas. A spec fala em credencial de **gerenciamento** do banco, para não dizer algo falso.
+  3. O CI só roda com PR aberto: a política plantada exige abrir o PR antes do archive, ao contrário do ciclo do
+     `CLAUDE.md`.
+  4. Acréscimo meu ao D7: a lista nominal traz também as políticas. Sem isso, a parte do LB-09 que pede comparar
+     produção com as migrações antes de cada release ficaria sem resposta.
+  5. As 27 linhas antigas do teste têm de sair antes do primeiro seed novo: as fotos antigas prendem o álbum.
+  6. O teste que hoje exige os 11 `delete` sem filtro fixa o defeito do LB-03, e muda com ele.
+- **Incompleto:** nada foi rodado. A validação estrita do OpenSpec não foi rodada; só o limite de 500 caracteres por
+  requisito foi conferido, por busca de texto. As medidas pendentes estão no `design.md`, "Não medido".
+
+## Líder técnico — conferência da proposta, 20/12/2026
+
+- **Escopo do `especificador`:** o `git status` só mostra arquivos desta pasta; nenhum fora do escopo.
+- **Leituras iguais antes e depois da passagem:** `HEAD` `e88f0f39a189fb4633156ab8a20ee064b08aec58`; 182 commits
+  alcançáveis; índice vazio; `main` remota igual ao `HEAD`; a branch não existe no remoto; conjunto `21128245`
+  `active`, 0 dispensas (o campo veio), 4 regras. Sem PR.
+- **Rodado depois:** `openspec validate --all --strict`, código 0, 16 passam; `prettier --check` desta pasta, código 0;
+  `conferir-ambiente-local.mjs`, código 0, 21 comparados e 1 aceito; `buscar-segredo-antes-do-envio.mjs`, código 0,
+  0 achados; a busca do link da Vercel, código 1, saída vazia; identificador do projeto de teste nos artefatos, 0.
+- **Os seis pontos do `especificador`:** aceitos como estão na proposta; o 1, o 2 e o 3 vão ditos na entrega.
+- **Não rodado:** `npm run verificar`, `npm test`, `npx playwright test` e `npm run test:banco`; nenhum código mudou.
+
+## Decisões do Portão 1, 20/12/2026
+
+**Aprovação do gestor**, na ponte, em 20/12/2026 13:55, literal: "Portão 1 da `papeis-da-diretoria-no-banco-2`
+**aprovado**, com as 15 tarefas."
+
+Literais, do mesmo texto:
+
+> - **Q1: (a).** Uma change. Se o LB-09 não fechar, só ele vai para a `-3`.
+> - **Q2: (a)**, decisão do Gabriel abaixo.
+> - **Q3: (a).** O papel nos metadados da conta que só a chave de serviço escreve, lido a cada consulta.
+> - **Q4: (a).** Administrador e editor; colaborador recusado até a R3 ou a R5 definir.
+> - **Q5: (a).** Passo no `Verificacoes`, com o tempo medido antes e depois no relatório. Se passar de 8 minutos a mais, traga como desvio.
+> - **Q6: (a)**, com a consulta ao catálogo antes de registrar. Se não confirmar, a questão volta.
+> - **Q7: (a).** As migrações vão a produção pelo Gabriel, no mesmo dia do merge. As linhas do LB-01, LB-19, LB-20 e LB-30 saem no PR, com a frase de que voltam à §6 se a migração não acontecer no dia.
+> - **A chave secreta de produção no `.env`:** aceita pelo Gabriel, abaixo. Linha nova na §6, ao lado da do token: origem (o seu "dito sem solução" deste Portão 1), o aceite literal, prazo `seguranca-do-painel`, e a mesma condição da Q11 (volta a bloquear se a produção ganhar conta ou dado pessoal antes).
+> - **A ligação da CLI a produção:** a change deixa a CLI ligada ao projeto de TESTE por padrão, e o `banco:semear` recusa produção (o seu LB-03 já tira o padrão dos comandos que escrevem). Se ligar ao TESTE pedir passo do Gabriel, entra na lista dele. Se custar tarefa nova e passar de 15, me diga antes.
+
+**O aceite do Gabriel.** A linha foi redigida pelo gestor e aceita pelo Gabriel.
+
+- Pergunta do gestor, 20/12/2026 13:50, literal: "Você aceita as duas? Se sim, mande esta linha ou as suas palavras:
+  "Q2 (a), e aceito a chave secreta de produção no .env, ao alcance dos agentes, até a seguranca-do-painel, voltando a
+  bloquear se a produção ganhar conta ou dado pessoal antes""
+- As duas recomendações, literais: "(1) a Q2 (a), dois tokens da CLI do Supabase, o de TESTE na máquina por 90 dias e o
+  de PRODUÇÃO criado no dia, só no terminal dele, e apagado em seguida; (2) aceitar a chave secreta de produção no
+  `.env`, ao alcance dos agentes, até a `seguranca-do-painel`, voltando a bloquear se a produção ganhar conta ou dado
+  pessoal antes, porque a produção está vazia e a chave se troca no painel."
+- Resposta do Gabriel, 20/12/2026 13:53, literal: "aceito"
+
+Desvios aceitos pelo gestor: o PR aberto antes do archive; o LB-09 no banco local; o `rel="noopener noreferrer"` na
+`pagina-noticias`; os comandos que miram produção fora do alcance dos agentes.
+
+## dev-dados — tarefas 2.2, 2.4, 2.5 e 2.6, 20/12/2026
+
+- **Migrações, nunca executadas ainda:** `0014` (esquema `privado`, `privado.abre_o_banco()` e 35 políticas trocadas com
+  `alter policy`); `0015` (10 restrições `https://`; texto vazio também é recusado, vazio é nulo); `0016` (`revoke all`
+  de `anon` e `authenticated` e concessão de novo só do que usam; o anônimo lê 11 tabelas por coluna, sem `autor_id`).
+- **Seed:** 27 identificadores fixos, 9 `delete`, todos por eles, num bloco só.
+- **Verificador:** lista nominal com 322 fatos (13 tabelas, 0 visões, 3 funções, 47 políticas, 259 privilégios).
+- **Testes locais:** 76 de 76 nos 4 arquivos; depois da troca para o módulo comum da CLI, 40 no do verificador.
+- **RP-12, vermelho e depois verde:** leitura de notícias, 12 de 14 falham no código de antes; `seed.sql` da `main`, 3
+  de 7; verificador com o defeito plantado (visão, TRUNCATE, política, item que falta, `search_path`), 12 de 41; `sbp_`
+  com sublinhado, 1; quem respondeu (LB-31), 2; `0016` com `autor_id` e `0015` sem uma coluna, 1 em cada. Os vermelhos
+  do verificador não foram repetidos depois da troca para o módulo comum.
+- **Células do banco, escritas e não rodadas (3.2):** pela leitura do código, 322 de recusa e 90 de permissão; 206
+  testes devem falhar antes das migrações (175 do papel, 20 dos endereços, 11 da autoria).
+- **Desvios:** o `revoke all` pega também o MAINTAIN do Postgres 17; a conta `diretoria.teste@example.com` passa a ser
+  criada e apagada a cada execução, então o teste termina com 0 contas; o SQL de uso único confere tabela por tabela.
+- **Previsões a confirmar no banco:** o texto das condições das políticas, os 8 privilégios do `service_role` e o
+  EXECUTE das funções de gatilho.
+
+## dev-dados — tarefas 2.1, 2.3 e 2.7, 20/12/2026
+
+- **2.1:** `IDENTIFICADOR_DE_PRODUCAO` e a conferência nos dois endereços; `scripts/escrever-no-banco.mjs`, com
+  `--projeto` obrigatório; a CLI roda sem shell, em pasta temporária e com o ambiente por lista
+  (`scripts/cli-do-supabase/`); `banco:tipos` gera de produção pelo identificador, e não mais pelo projeto ligado.
+- **2.3:** a retirada para na primeira diferença (D4); `sbp_` com sublinhado (D9).
+- **2.7:** `supabase/config.toml`, `scripts/banco-local.mjs` e o passo no `Verificacoes`, com limite de 30 min.
+- **RP-12, vermelho e depois verde:** blocos do `.env` trocados, 2 falhas (30 e 10 pedidos falsos no código de antes);
+  suíte apontada para produção, 2; semear em produção sem a guarda, 3; segunda tabela apagada, 3; `sbp_`, 2; endereço
+  não local, 4; banco que não sobe saindo verde, 17. Nas 34 recusas, nem a CLI nem a rede são chamadas.
+- **Desvios:** no banco local o seed vai pelo `psql` do contêiner, porque o `db query --local` não aceita vários
+  comandos (lido no código da CLI); o `db push` leva `--yes`.
+- **Recusa da barreira:** um comando com Git embutido num script do Node. Não foi repetido.
+- **Não medido:** o `db push` e o `db query` sem projeto ligado, as permissões que pedem, e o banco local inteiro.
+
+## Líder técnico — conferência da seção 2, 20/12/2026
+
+- As duas passagens rodaram ao mesmo tempo, em arquivos separados. **Arquivos fora do escopo do D12:** nenhum.
+- **Leituras iguais antes e depois:** `HEAD` `e88f0f39a189fb4633156ab8a20ee064b08aec58`, 182 commits alcançáveis, índice
+  vazio, `main` remota igual, branch ausente no remoto, conjunto `21128245` igual (0 dispensas, o campo veio). Sem PR.
+- **Rodado pelo líder técnico:** `npm run verificar`, código 0; `npm test`, código 0, 40 arquivos e 2947 testes;
+  `conferir-ambiente-local.mjs`, código 0; busca de segredo, código 0, 97 arquivos e 0 achados; link da Vercel, código 1;
+  `git diff --exit-code main -- src/app public src/lib/supabase/tipos.ts`, código 0; `package.json` só com comandos;
+  identificador do projeto de teste em arquivo do repositório, 0.
+- **Acréscimo ao token da Q2 (a), para o gestor conferir:** "Connection pooling", só leitura. A documentação diz que ler
+  a configuração do pooler pede essa permissão, e a CLI a lê em rede sem IPv6. O token não se edita depois de criado.
+- **Formato do token:** a CLI 2.115.0 só aceita `sbp_` seguido de 40 caracteres de `0` a `9` e `a` a `f`. O comando do
+  passo 2 confere isso sem mostrar o valor.
+- **A ligação da CLI ao projeto de TESTE:** fica na 3.2, com o líder técnico, depois da medida do LB-31, que precisa da
+  pasta ainda ligada a produção. O `supabase link` pede ler as chaves secretas, então a troca é nos arquivos locais de
+  `supabase/.temp/`, fora do repositório. Não é passo do Gabriel nem tarefa nova.
+- **Recusa da barreira:** um comando do líder técnico que gravava este relatório citando o Git no texto. O texto foi
+  gravado pela ferramenta de edição.

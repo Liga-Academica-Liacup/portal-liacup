@@ -1,0 +1,119 @@
+/*
+ * A LISTA NOMINAL DO BANCO (change papeis-da-diretoria-no-banco-2, D7): tudo o que os
+ * esquemas `public` e `privado` devem ter, e nada além. O scripts/verificar-rls.mjs a
+ * compara com o catálogo, e falha pelo que sobra e pelo que falta.
+ *
+ * MIGRAÇÃO QUE MUDA TABELA, FUNÇÃO, POLÍTICA OU CONCESSÃO MUDA ESTE ARQUIVO NO MESMO
+ * DIFF. É ele que deixa a mudança de acesso visível para quem revisa. Um teste em
+ * tests/barreiras/ compara as colunas daqui com as das migrações.
+ *
+ * As condições das políticas estão como o Postgres as escreve de volta, e não como a
+ * migração as escreveu. Cada fato é { tipo, objeto, papel, detalhe }, na forma que o
+ * supabase/verificacoes/catalogo-de-acesso.sql devolve.
+ */
+
+// As colunas que o público lê em cada coleção. `autor_id` não está em nenhuma (LB-30).
+const DE_TODAS = ['id', 'publicado', 'arquivado', 'criado_em', 'alterado_em', 'ordem']
+export const COLUNAS_DO_PUBLICO = {
+  noticias: [
+    ...DE_TODAS,
+    'titulo',
+    'resumo',
+    'corpo',
+    'imagem_url',
+    'link_externo',
+    'data_noticia',
+  ],
+  eventos: [...DE_TODAS, 'titulo', 'descricao', 'data_evento', 'local', 'inscricao_url'],
+  conteudos_educativos: [...DE_TODAS, 'titulo', 'descricao', 'formato', 'link'],
+  projetos: [...DE_TODAS, 'titulo', 'descricao', 'eixo'],
+  materiais: [...DE_TODAS, 'titulo', 'descricao', 'arquivo_url', 'tipo'],
+  leituras: [...DE_TODAS, 'titulo', 'autoria', 'referencia', 'link'],
+  faq: [...DE_TODAS, 'pergunta', 'resposta'],
+  ligantes: [...DE_TODAS, 'nome', 'cargo', 'curso', 'foto_url', 'eh_diretoria'],
+  docentes: [...DE_TODAS, 'nome', 'titulacao', 'formacao', 'foto_url'],
+  galeria_albuns: [...DE_TODAS, 'titulo', 'descricao', 'data_album', 'capa_url'],
+  galeria_fotos: [...DE_TODAS, 'album_id', 'arquivo_url', 'legenda'],
+}
+export const COLECOES = Object.keys(COLUNAS_DO_PUBLICO)
+
+/*
+ * Tabela sem política precisa estar aqui, com o motivo. Sem esta lista, o verificador
+ * teria de aceitar qualquer tabela sem política.
+ */
+export const SEM_POLITICA_POR_DECISAO = new Map([
+  [
+    'public.controle_de_origem',
+    'so a chave de servico escreve e le; nem a diretoria ve (FR-026, migracao 0011)',
+  ],
+])
+
+const fato = (tipo, objeto, papel, detalhe) => ({ tipo, objeto, papel, detalhe })
+const privilegios = (objeto, papel, nomes) =>
+  nomes.map((nome) => fato('privilegio', objeto, papel, nome))
+
+const ABRE_O_BANCO = '( SELECT privado.abre_o_banco() AS abre_o_banco)'
+const PUBLICADO = '(publicado AND (NOT arquivado))'
+const politica = (tabela, papel, operacao, using, check) =>
+  fato(
+    'politica',
+    `public.${tabela}`,
+    papel,
+    `${operacao} permissive using ${using} check ${check}`
+  )
+
+// A chave de serviço ignora a segurança por linha, e a 0016 não mexeu nela.
+const TUDO = [
+  'SELECT',
+  'INSERT',
+  'UPDATE',
+  'DELETE',
+  'TRUNCATE',
+  'REFERENCES',
+  'TRIGGER',
+  'MAINTAIN',
+]
+const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem']
+const FUNCOES_DE_GATILHO = [
+  'public.tocar_alterado_em()',
+  'public.descer_arquivamento_para_as_fotos()',
+]
+
+export const LISTA_NOMINAL = [
+  ...TABELAS.map((tabela) => fato('tabela', `public.${tabela}`, '', 'rls ativo')),
+
+  // Nenhuma visão.
+
+  ...FUNCOES_DE_GATILHO.map((nome) => fato('funcao', nome, '', 'security invoker, search_path=""')),
+  fato('funcao', 'privado.abre_o_banco()', '', 'security definer, search_path=""'),
+
+  ...COLECOES.flatMap((tabela) => [
+    politica(tabela, 'anon', 'SELECT', PUBLICADO, '-'),
+    politica(tabela, 'authenticated', 'SELECT', ABRE_O_BANCO, '-'),
+    politica(tabela, 'authenticated', 'INSERT', '-', ABRE_O_BANCO),
+    politica(tabela, 'authenticated', 'UPDATE', ABRE_O_BANCO, ABRE_O_BANCO),
+  ]),
+  politica('mensagens', 'anon', 'INSERT', '-', 'true'),
+  politica('mensagens', 'authenticated', 'SELECT', ABRE_O_BANCO, '-'),
+  politica('mensagens', 'authenticated', 'UPDATE', ABRE_O_BANCO, ABRE_O_BANCO),
+
+  ...COLECOES.flatMap((tabela) =>
+    COLUNAS_DO_PUBLICO[tabela].flatMap((coluna) =>
+      privilegios(`public.${tabela}.${coluna}`, 'anon', ['SELECT'])
+    )
+  ),
+  ...privilegios('public.mensagens', 'anon', ['INSERT']),
+  ...[...COLECOES, 'mensagens'].flatMap((tabela) =>
+    privilegios(`public.${tabela}`, 'authenticated', ['SELECT', 'INSERT', 'UPDATE'])
+  ),
+  ...TABELAS.flatMap((tabela) => privilegios(`public.${tabela}`, 'service_role', TUDO)),
+
+  ...privilegios('esquema privado', 'authenticated', ['USAGE']),
+  ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),
+  // Função de gatilho não é chamável pela API: o Postgres a recusa fora de um gatilho.
+  ...FUNCOES_DE_GATILHO.flatMap((nome) =>
+    ['anon', 'authenticated', 'service_role'].flatMap((papel) =>
+      privilegios(nome, papel, ['EXECUTE'])
+    )
+  ),
+]

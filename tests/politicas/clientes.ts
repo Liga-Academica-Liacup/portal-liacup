@@ -53,36 +53,60 @@ export function clienteDeServico(): Cliente {
  */
 const EMAIL_DE_TESTE = 'diretoria.teste@example.com'
 
-/** Alguem da diretoria, autenticado. Cria a conta se ainda nao existir. */
-export async function clienteAutenticado(): Promise<Cliente> {
-  const servico = clienteDeServico()
+/** As contas que este processo criou e ainda nao apagou. */
+const contasCriadas = new Set<string>()
+
+export type Conta = { id: string; cliente: Cliente }
+
+/**
+ * Cria uma conta `@example.com`, com o papel dado pela chave de servico, e entra
+ * com ela. A conta de mesmo e-mail que uma execucao interrompida deixou e apagada
+ * antes: ela poderia ter outro papel. Quem cria apaga com `apagarContas`.
+ */
+export async function criarConta(email: string, papel?: string): Promise<Conta> {
+  if (!email.endsWith('@example.com')) throw new Error('Conta de teste so com @example.com.')
+  const admin = clienteDeServico().auth.admin
   const senha = `t${randomBytes(18).toString('base64url')}`
 
-  const { data: criado, error: erroCriacao } = await servico.auth.admin.createUser({
-    email: EMAIL_DE_TESTE,
-    password: senha,
-    email_confirm: true,
-  })
-
-  if (erroCriacao) {
-    /* Ja existia de uma execucao anterior: troca a senha por esta, sorteada agora. */
-    const { data: lista } = await servico.auth.admin.listUsers()
-    const existente = lista?.users.find((u) => u.email === EMAIL_DE_TESTE)
-    if (!existente)
-      throw new Error(`Nao foi possivel preparar o usuario de teste: ${erroCriacao.message}`)
-    const { error } = await servico.auth.admin.updateUserById(existente.id, { password: senha })
-    if (error) throw new Error(`Nao foi possivel preparar o usuario de teste: ${error.message}`)
+  const { data: lista, error: erroDaLista } = await admin.listUsers({ perPage: 1000 })
+  if (erroDaLista) throw new Error(`Nao foi possivel listar as contas: ${erroDaLista.message}`)
+  for (const antiga of lista.users.filter((u) => u.email === email)) {
+    const { error } = await admin.deleteUser(antiga.id)
+    if (error) throw new Error(`Nao foi possivel apagar a conta antiga: ${error.message}`)
   }
 
-  const anonimo = clienteAnonimo()
-  const { error } = await anonimo.auth.signInWithPassword({
-    email: EMAIL_DE_TESTE,
+  const { data, error } = await admin.createUser({
+    email,
     password: senha,
+    email_confirm: true,
+    ...(papel === undefined ? {} : { app_metadata: { papel } }),
   })
-  if (error) throw new Error(`Nao foi possivel autenticar o usuario de teste: ${error.message}`)
+  if (error) throw new Error(`Nao foi possivel criar a conta de teste: ${error.message}`)
+  contasCriadas.add(data.user.id)
 
-  void criado
-  return anonimo
+  const cliente = clienteAnonimo()
+  const entrada = await cliente.auth.signInWithPassword({ email, password: senha })
+  if (entrada.error) {
+    throw new Error(`Nao foi possivel autenticar a conta de teste: ${entrada.error.message}`)
+  }
+  return { id: data.user.id, cliente }
+}
+
+/** Alguem da diretoria, autenticado: uma conta com papel que abre o banco. */
+export async function clienteAutenticado(): Promise<Cliente> {
+  return (await criarConta(EMAIL_DE_TESTE, 'administrador')).cliente
+}
+
+/** Apaga toda conta criada por este processo. Vai no `afterAll`, antes da limpeza. */
+export async function apagarContas(): Promise<void> {
+  const admin = clienteDeServico().auth.admin
+  const falhas: string[] = []
+  for (const id of [...contasCriadas]) {
+    const { error } = await admin.deleteUser(id)
+    if (error) falhas.push(error.message)
+    else contasCriadas.delete(id)
+  }
+  if (falhas.length > 0) throw new Error(`Sobrou conta de teste: ${falhas.join('; ')}`)
 }
 
 /**

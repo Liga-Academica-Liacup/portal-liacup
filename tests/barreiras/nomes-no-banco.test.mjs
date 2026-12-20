@@ -27,7 +27,7 @@ import {
   totalDaContagem,
   totalDoApagar,
 } from '../../scripts/nomes-no-banco/funcoes.mjs'
-import { PROJETOS } from '../../scripts/projetos-do-banco/funcoes.mjs'
+import { IDENTIFICADOR_DE_PRODUCAO, PROJETOS } from '../../scripts/projetos-do-banco/funcoes.mjs'
 
 const junto = (...pedacos) => pedacos.join('')
 const IDENTIFICADORES = { teste: 'testetestetestetest0', producao: 'producaoproducaopro1' }
@@ -151,6 +151,7 @@ async function rodar({ argumentos = [], env = montarEnv(), projetos, antesDe } =
     lerEnv: () => env,
     ler,
     imprimir: (linha) => linhas.push(linha),
+    identificadorDeProducao: IDENTIFICADORES.producao,
   })
   for (const { nome, metodo, caminho, url, opcoes } of pedidos) {
     const cabecalhos = new Headers(opcoes.headers)
@@ -336,6 +337,7 @@ describe('a retirada, com a quantidade certa: código 0', () => {
         return ler(endereco, opcoes)
       },
       imprimir: (linha) => linhas.push(linha),
+      identificadorDeProducao: IDENTIFICADORES.producao,
     })
     expect(ditoAntes).toContain('Vai apagar 7 linhas do projeto de TESTE. NAO TEM VOLTA.')
   })
@@ -365,6 +367,35 @@ describe('a retirada que não confere: código 1', () => {
     })
     expect(r.codigo).toBe(1)
     expect(r.saida).toContain('quantidade informada: 7 · apagadas: 8 · restantes: 0')
+  })
+  // D4 da papeis-da-diretoria-no-banco-2: a primeira tabela é a de ligantes, com 5 linhas.
+  for (const [nome, mudanca, apagadas] of [
+    ['a mais', 1, 6],
+    ['a menos', -1, 4],
+  ]) {
+    it(`a primeira apaga uma linha ${nome}: a segunda não é apagada, e reconta`, async () => {
+      const r = await rodar({
+        argumentos: retirar('teste', 7),
+        antesDe: ({ metodo, caminho }, { teste }) => {
+          if (metodo === 'DELETE' && caminho.endsWith('/ligantes')) teste.linhas.ligantes += mudanca
+        },
+      })
+      expect(r.codigo).toBe(1)
+      expect(r.apagados.map(({ caminho }) => caminho)).toEqual(['/rest/v1/ligantes'])
+      expect(r.banco.teste.linhas.docentes).toBe(2)
+      expect(r.saida).toContain(`ligantes: contadas 5, apagadas ${apagadas}`)
+      expect(r.saida).toContain(`quantidade informada: 7 · apagadas: ${apagadas} · restantes: 2`)
+    })
+  }
+  it('a primeira apaga a soma das duas: ainda é diferente do esperado', async () => {
+    const r = await rodar({
+      argumentos: retirar('teste', 7),
+      antesDe: ({ metodo }, { teste }) => {
+        if (metodo === 'DELETE') Object.assign(teste.linhas, { ligantes: 7, docentes: 0 })
+      },
+    })
+    expect([r.codigo, r.apagados.length]).toEqual([1, 1])
+    expect(r.saida).toContain('apagadas: 7 · restantes: 0')
   })
   it('a recontagem maior que 0', async () => {
     let apagou = false
@@ -461,6 +492,21 @@ describe('a retirada não executada ou não confirmada: código 2', () => {
       }
     }
   })
+  it('os dois blocos do .env trocados por inteiro: nenhum pedido', async () => {
+    const { teste, producao } = PROJETOS
+    const env = montarEnv({
+      [teste.endereco]: `https://${IDENTIFICADORES.producao}.supabase.co`,
+      [teste.servico]: CHAVES.producao,
+      [producao.endereco]: `https://${IDENTIFICADORES.teste}.supabase.co`,
+      [producao.servico]: CHAVES.teste,
+    })
+    for (const argumentos of [[], retirar('teste', 7), retirar('producao', 7)]) {
+      const r = await rodar({ argumentos, env })
+      expect([r.codigo, r.pedidos.length]).toEqual([2, 0])
+      expect(r.saida).toContain(`${teste.endereco} é o endereço do projeto de PRODUCAO`)
+      expect(r.saida).toContain(`${producao.endereco} não é o endereço do projeto de produção`)
+    }
+  })
 })
 
 describe('só ligantes e docentes podem ser apagadas', () => {
@@ -495,6 +541,12 @@ describe('o script de verdade, como processo, com um .env falso', () => {
     recursive: true,
   })
   writeFileSync(join(pasta, '.env'), montarEnv())
+  // O script copiado conhece o projeto de produção de mentira, e não o de verdade.
+  const comum = join(pasta, 'scripts', 'projetos-do-banco', 'funcoes.mjs')
+  const deVerdade = readFileSync(comum, 'utf8')
+  const usarProducao = (identificador) =>
+    writeFileSync(comum, deVerdade.replace(IDENTIFICADOR_DE_PRODUCAO, identificador))
+  usarProducao(IDENTIFICADORES.producao)
   const fetchFalso = join(pasta, 'fetch-falso.mjs')
   // Toda tabela com 3 linhas, que nunca se apagam; nenhuma conta e nenhum balde.
   writeFileSync(
@@ -534,6 +586,14 @@ describe('o script de verdade, como processo, com um .env falso', () => {
     expect(sobrou.status).toBe(1)
     expect(sobrou.stdout).toContain('apagadas: 6 · restantes: 6')
     expect(processo(['--retirar']).status).toBe(2)
+  })
+  it('o comando real usa a constante: outro projeto de produção é recusado', () => {
+    usarProducao(IDENTIFICADOR_DE_PRODUCAO)
+    const r = processo([])
+    usarProducao(IDENTIFICADORES.producao)
+    expect(r.status).toBe(2)
+    expect(r.stdout).toContain('não é o endereço do projeto de produção conhecido')
+    expect(r.stdout).toContain('Nenhum pedido foi feito')
   })
 })
 

@@ -47,6 +47,7 @@ export const RESULTADO = {
   NAO_VERIFICADO: 'NAO VERIFICADO',
   DIVERGENTE: 'DIVERGENTE',
   VERIFICADO: 'VERIFICADO',
+  GRAVADO: 'GRAVADO',
 }
 
 export const SAIDA = { VERIFICADO: 0, DIVERGENTE: 1, NAO_VERIFICADO: 1 }
@@ -482,6 +483,36 @@ export function conferir({
     codigo: SAIDA.VERIFICADO,
     ...contagens,
     saida,
+    erro: [],
+  })
+}
+
+/*
+ * A gravação dos tipos (`npm run banco:tipos`). Só chama `escrever` quando a regeração deu
+ * certo e o texto tem a cara dos tipos: com falha, o arquivo versionado fica como estava.
+ */
+export function gravar({ ref, regeracao, escrever, arquivo = ARQUIVO_VERSIONADO }) {
+  const intacto = `O arquivo ${arquivo} não foi alterado.`
+  if (regeracao.falhou) {
+    return naoVerificado({
+      causa: classificarCausa(regeracao.texto),
+      motivo: [`Não foi possível regerar os tipos do projeto ${ref}.`, intacto],
+      mensagem: regeracao.texto ?? '',
+    })
+  }
+  if (!/^export type Database\b/m.test(regeracao.texto ?? '')) {
+    return naoVerificado({
+      causa: OUTRA_CAUSA.TIPOS_VAZIOS,
+      motivo: [`A ferramenta não devolveu os tipos do projeto ${ref}.`, intacto],
+    })
+  }
+  escrever(regeracao.texto)
+  const linhas = emLinhas(normalizar(regeracao.texto)).length
+  return fechar({
+    resultado: RESULTADO.GRAVADO,
+    codigo: SAIDA.VERIFICADO,
+    causa: null,
+    saida: [`Tipos do banco — projeto ${ref}: ${linhas} linha(s) gravadas em ${arquivo}.`],
     erro: [],
   })
 }

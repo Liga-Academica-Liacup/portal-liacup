@@ -49,6 +49,7 @@
  * junto com ele.
  */
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -57,6 +58,7 @@ import {
   classificarCausa,
   compararPorConteudo,
   conferir,
+  gravar,
   linhasDaFerramenta,
   mascarar,
   naoVerificado,
@@ -853,6 +855,46 @@ grupo('os códigos de saída', () => {
       'DIVERGENTE',
       'NAO VERIFICADO',
     ])
+  })
+})
+
+// `banco:tipos`, desde a papeis-da-diretoria-no-banco-2: só grava o que foi regerado.
+grupo('a gravação dos tipos', () => {
+  const TIPOS = 'export type Json = string\nexport type Database = {}\n'
+  const tentar = (regeracao) => {
+    const gravados = []
+    const r = gravar({ ref: REF, regeracao, escrever: (texto) => gravados.push(texto) })
+    conferirLinhas([...r.saida, ...r.erro])
+    return { r, gravados }
+  }
+  caso('regerou: grava o texto inteiro, código 0', () => {
+    const { r, gravados } = tentar({ falhou: false, texto: TIPOS })
+    expect([r.codigo, gravados]).toEqual([0, [TIPOS]])
+    expect(r.saida.join()).toContain('2 linha(s) gravadas')
+  })
+  caso('falhou, veio vazio ou veio outra coisa: não grava, código 1', () => {
+    for (const regeracao of [
+      { falhou: true, texto: 'TransportError' },
+      { falhou: false, texto: '' },
+      { falhou: false, texto: '{"_tag":"Error"}' },
+    ]) {
+      const { r, gravados } = tentar(regeracao)
+      expect([r.codigo, gravados]).toEqual([1, []])
+      expect(r.erro.join('\n')).toContain('não foi alterado')
+    }
+  })
+  caso('o comando do package.json grava de produção, e não do projeto ligado', () => {
+    const { scripts } = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+    )
+    expect(scripts['banco:tipos']).toBe('node scripts/verificar-tipos-do-banco.mjs --gravar')
+    expect(scripts['banco:tipos:check']).toBe('node scripts/verificar-tipos-do-banco.mjs')
+    expect(Object.values(scripts).join('\n')).not.toContain('--linked')
+    const script = readFileSync(
+      new URL('../../scripts/verificar-tipos-do-banco.mjs', import.meta.url),
+      'utf8'
+    )
+    expect(script).toContain('regerar(IDENTIFICADOR_DE_PRODUCAO)')
   })
 })
 

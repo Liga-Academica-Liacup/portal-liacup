@@ -58,7 +58,7 @@ jobs:
   verificar:
     name: Verificacoes
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       # O checkout nao guarda a credencial da execucao na copia do codigo: um
@@ -121,6 +121,14 @@ jobs:
 
       - name: Testes de unidade
         run: npm test
+
+      # Um banco criado aqui mesmo, com as migracoes e o seed do repositorio: a
+      # suite de politicas e o verificador de acesso barram o merge (LB-09). Nenhum
+      # segredo entra, e o script recusa endereco que nao seja o da propria maquina.
+      # As imagens do banco sao baixadas pela CLI do Supabase, na versao que ela
+      # fixa, e nao por sha. Vem antes do build e do e2e para falhar cedo.
+      - name: Politicas e verificador num banco local
+        run: npm run test:banco:local
 
       - name: Build
         run: npm run build

@@ -180,6 +180,15 @@ describe('os formatos', () => {
       ])
     })
   }
+  // D9 da papeis-da-diretoria-no-banco-2: o token com escopo pode ter sublinhado no valor.
+  caso('os dois tokens do Supabase com sublinhado no valor, cada um com o nome dele', () => {
+    for (const modelo of [MODELOS[2], MODELOS[10]]) {
+      const token = junto(modelo.prefixo, 'fc_', 'A'.repeat(9), '_', 'B'.repeat(9))
+      expect(procurar(`x ${token} y`)).toEqual([
+        { formato: modelo.formato, linha: 1, caracteres: token.length },
+      ])
+    }
+  })
   caso('o prefixo solto e o prefixo com pouco texto depois não acham', () => {
     // No link, 1 caractere já é valor: o "abc" só entra nos formatos com piso maior que 3
     const comPouco = MODELOS.filter((modelo) => modelo.piso > 3)

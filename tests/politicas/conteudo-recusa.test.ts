@@ -12,6 +12,7 @@
  */
 import { afterAll, beforeAll, describe, it } from 'vitest'
 import {
+  apagarContas,
   clienteAnonimo,
   clienteAutenticado,
   clienteDeServico,
@@ -40,6 +41,7 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await apagarContas()
   await limpar(servico, COLECOES_DE_CONTEUDO)
 }, 120_000)
 

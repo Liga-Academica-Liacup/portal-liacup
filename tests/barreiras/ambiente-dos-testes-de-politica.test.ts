@@ -7,7 +7,7 @@
  * lista, e `exigir` recusa nome fora dela antes de ler qualquer coisa. Este teste
  * roda no `npm test`, sem banco, contra um .env temporario no diretorio
  * temporario do sistema, com valores falsos. O .env real nao e lido: nenhum caso
- * chama `carregarAmbiente` sem caminho, nem `exigir` com nome da lista.
+ * chama `carregarAmbiente` sem caminho, nem `exigir` com nome da lista sem caminho.
  *
  * O nome fora da lista e SEGREDO_FORA_DA_LISTA, e nao um segredo real do
  * projeto: com o nome real, o teste leria a variavel e a mensagem de uma
@@ -17,6 +17,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { IDENTIFICADOR_DE_PRODUCAO } from '../../scripts/projetos-do-banco/funcoes.mjs'
 import { carregarAmbiente, exigir, NOMES_DO_AMBIENTE } from '../politicas/ambiente'
 
 const FORA_DA_LISTA = ['SEGREDO_FORA_DA_LISTA', 'OUTRA_VARIAVEL'] as const
@@ -86,5 +87,44 @@ describe('o ambiente dos testes de politica', () => {
     expect(mensagem).toContain('SEGREDO_FORA_DA_LISTA')
     for (const nome of NOMES_DO_AMBIENTE) expect(mensagem).toContain(nome)
     expect(mensagem).not.toContain('valor-falso')
+  })
+
+  /* papeis-da-diretoria-no-banco-2, D3 e D8: a suite cria conta e linha. */
+  const exigirEndereco = (endereco: string) => {
+    delete process.env.SUPABASE_TESTE_URL
+    return exigir('SUPABASE_TESTE_URL', arquivoTemporario([`SUPABASE_TESTE_URL=${endereco}`]))
+  }
+
+  it('exigir recusa o endereco do projeto de producao', () => {
+    for (const fim of ['', '/']) {
+      expect(() =>
+        exigirEndereco(`https://${IDENTIFICADOR_DE_PRODUCAO}.supabase.co${fim}`)
+      ).toThrow(/projeto de PRODUCAO/)
+    }
+  })
+
+  it('exigir aceita o de outro projeto e o do banco local, e recusa o resto', () => {
+    for (const aceito of [
+      `https://${'t'.repeat(20)}.supabase.co`,
+      'http://127.0.0.1:54321',
+      'http://localhost:54321',
+    ]) {
+      expect(exigirEndereco(aceito)).toBe(aceito)
+    }
+    for (const recusado of [
+      'http://192.168.0.10:54321',
+      'http://127.0.0.1.exemplo.invalid:54321',
+      `https://${IDENTIFICADOR_DE_PRODUCAO}.supabase.co:443`,
+      `https://${IDENTIFICADOR_DE_PRODUCAO.toUpperCase()}.supabase.co`,
+    ]) {
+      let mensagem = ''
+      try {
+        exigirEndereco(recusado)
+      } catch (erro) {
+        mensagem = erro instanceof Error ? erro.message : String(erro)
+      }
+      expect(mensagem).toContain('Nada foi feito')
+      expect(mensagem).not.toContain(recusado)
+    }
   })
 })
