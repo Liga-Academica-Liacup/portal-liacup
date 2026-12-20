@@ -207,3 +207,14 @@ Desvios aceitos pelo gestor: o PR aberto antes do archive; o LB-09 no banco loca
   `supabase/.temp/`, e retirado o `pooler-url`, que era o de produção. Conferido: `--linked` responde com as linhas do teste.
 - **Não feito:** a saída das 27 linhas antigas e o seed novo no projeto de teste. A tarefa 3.2 os pede, e o gestor escreveu
   que ninguém roda `npm run banco:semear` até a change fechar. Fica parado até a resposta.
+
+## Líder técnico — tarefa 3.3, o CI visto barrando, 20/12/2026
+
+PR 37, aberto antes do archive (D8), com base `main`. Commit `00bcaa9`, com a migração `0017_plantada.sql`, que reabria
+a leitura das mensagens a toda conta. Ela nunca foi a projeto hospedado.
+
+- **Vermelho:** execução `50659245070`, job `Verificacoes`, falha no passo "Politicas e verificador num banco local". 5
+  testes falham, um por conta sem papel válido, todos "NAO le mensagens", e o verificador nomeia a tabela. Literal:
+  `SOBRA (achado)    politica · public.mensagens · authenticated · SELECT permissive using true check -`.
+- O passo levou 61 segundos no CI, com as imagens baixadas na hora.
+- O log do passo não traz nenhuma chave (0 linhas nos formatos `sb_secret_`, `sbp_` e JWT).
