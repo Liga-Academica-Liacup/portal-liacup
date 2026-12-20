@@ -137,7 +137,10 @@ testadas: `javascript:` e `http:`, no banco e na leitura.
   ou falta é falha, pelo nome.
 - **Políticas.** A lista traz também cada política (tabela, operação, papel e condição). É o que deixa
   `banco:rls:producao` atender a parte do LB-09 que pede comparar produção com as migrações antes de cada release.
-- **Funções.** `security definer` sem `search_path` fixo é falha.
+- **Funções.** `security definer` sem `search_path` fixo é falha, e corpo diferente do da migração também (revisão,
+  20/12/2026).
+- **Papel obrigatório.** Política que alcança conta autenticada sem exigir `privado.abre_o_banco()` é falha, mesmo
+  constando na lista (guardião, A3, 20/12/2026).
 - **Banco local.** O mesmo verificador roda contra ele, com a mesma lista.
 - **LB-31.** Primeiro, medir: com o token só de teste e a pasta ainda ligada a produção, uma consulta com
   `--project-ref` do teste. Resposta do teste quer dizer que o `--project-ref` vence; recusa, que o projeto ligado

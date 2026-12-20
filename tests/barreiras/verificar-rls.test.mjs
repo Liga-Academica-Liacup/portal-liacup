@@ -15,8 +15,12 @@ import {
   arquivosDaCli,
   executar,
   mascarar,
+  regrasQuebradas,
 } from '../../scripts/verificar-rls/funcoes.mjs'
-import { LISTA_NOMINAL } from '../../scripts/verificar-rls/lista-nominal.mjs'
+import {
+  LISTA_NOMINAL,
+  SEM_EXIGIR_PAPEL_POR_DECISAO,
+} from '../../scripts/verificar-rls/lista-nominal.mjs'
 import { IDENTIFICADOR_DE_PRODUCAO } from '../../scripts/projetos-do-banco/funcoes.mjs'
 
 const junto = (...pedacos) => pedacos.join('')
@@ -205,6 +209,96 @@ describe('as regras que valem mesmo se o defeito entrar na lista', () => {
     expect(conferir({ linhas }).saida).toContain(
       'REGRA  public.faq: politica sem concessao, para anon, em SELECT'
     )
+  })
+})
+
+/*
+ * A política aberta e a lista nominal entram no mesmo diff (achado A3 da auditoria): aqui
+ * o fato está nos DOIS lados, então a comparação não acusa nada, e só a regra pode falhar.
+ */
+describe('a política da conta autenticada exige o papel, mesmo constando na lista', () => {
+  const ABRE = '( SELECT privado.abre_o_banco() AS abre_o_banco)'
+  const REGRA = 'REGRA  public.nova: politica que alcanca conta autenticada sem exigir'
+
+  // Uma tabela nova, com a política e a concessão dela, no banco e na lista.
+  function comNaLista(papel, detalhe) {
+    const operacao = detalhe.split(' ')[0]
+    const operacoes = operacao === 'ALL' ? ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] : [operacao]
+    const novos = [
+      fato('tabela', 'public.nova', '', 'rls ativo'),
+      fato('politica', 'public.nova', papel, detalhe),
+      ...papel
+        .split(',')
+        .flatMap((um) => operacoes.map((op) => fato('privilegio', 'public.nova', um, op))),
+    ]
+    const tamanho = LISTA_NOMINAL.length
+    LISTA_NOMINAL.push(...novos)
+    try {
+      const resultado = conferir({ linhas: [...LISTA_NOMINAL] })
+      expect(resultado.saida).toContain('sobram: 0 · faltam: 0')
+      return resultado
+    } finally {
+      LISTA_NOMINAL.length = tamanho
+    }
+  }
+
+  const so = (condicao) => `SELECT permissive using ${condicao} check -`
+  const ABERTAS = [
+    ['using (true)', 'authenticated', so('true')],
+    ['a função OR true', 'authenticated', so(`(${ABRE} OR true)`)],
+    ['o OR dentro de um AND', 'authenticated', so(`((${ABRE} OR true) AND publicado)`)],
+    ['o AND dentro de um OR', 'authenticated', so(`((${ABRE} AND publicado) OR true)`)],
+    ['a função negada', 'authenticated', so(`(NOT ${ABRE})`)],
+    ['a função só comparada', 'authenticated', so(`(${ABRE} IS NOT NULL)`)],
+    ['a função num CASE', 'authenticated', so(`CASE WHEN ${ABRE} THEN true ELSE true END`)],
+    ['o nome da função num texto', 'authenticated', so(`(titulo <> '${ABRE} AND ${ABRE}'::text)`)],
+    ['um AND só dentro do texto', 'authenticated', so(`(x = ') AND ${ABRE} AND ('::text)`)],
+    ['uma coluna com o nome da função', 'authenticated', so('"privado.abre_o_banco()"')],
+    ['outra função, de nome parecido', 'authenticated', so('public.abre_o_banco()')],
+    ['PUBLIC sozinho', 'public', so('true')],
+    ['junto de outro papel', 'anon,authenticated', so('true')],
+    ['só o check aberto', 'authenticated', `UPDATE permissive using ${ABRE} check true`],
+    ['só o using aberto', 'authenticated', `UPDATE permissive using true check ${ABRE}`],
+    ['o check do INSERT', 'authenticated', 'INSERT permissive using - check true'],
+    ['ALL', 'authenticated', 'ALL permissive using true check -'],
+    ['sem condição nenhuma', 'authenticated', so('-')],
+  ]
+  for (const [nome, papel, detalhe] of ABERTAS) {
+    it(`falha: ${nome}`, () => {
+      const { codigo, saida } = comNaLista(papel, detalhe)
+      expect(codigo).toBe(1)
+      expect(saida).toContain(REGRA)
+      expect(saida).toContain('regras quebradas: 1')
+    })
+  }
+
+  const FECHADAS = [
+    ['a forma de hoje', 'authenticated', so(ABRE)],
+    ['a função sem o select', 'authenticated', so('privado.abre_o_banco()')],
+    ['junto de outra condição', 'authenticated', so(`(${ABRE} AND (a OR b))`)],
+    ['num AND dentro de outro', 'authenticated', so(`(a AND (b AND ${ABRE}))`)],
+    ['texto com parêntese e aspas', 'authenticated', so(`((x = 'd''(água'::text) AND ${ABRE})`)],
+    ['using e check', 'authenticated', `ALL permissive using ${ABRE} check ${ABRE}`],
+    ['só o anônimo', 'anon', so('true')],
+  ]
+  for (const [nome, papel, detalhe] of FECHADAS) {
+    it(`passa: ${nome}`, () => {
+      const { codigo, saida } = comNaLista(papel, detalhe)
+      expect(saida).not.toContain('REGRA')
+      expect(codigo).toBe(0)
+    })
+  }
+
+  it('a exceção vale só para a política inteira que ela nomeia', () => {
+    const aberta = fato('politica', 'public.nova', 'authenticated', so('true'))
+    const concessao = fato('privilegio', 'public.nova', 'authenticated', 'SELECT')
+    const outra = { ...aberta, detalhe: so('(1 = 1)') }
+    const excecao = new Map([[`public.nova | authenticated | ${so('true')}`, 'motivo']])
+    expect(regrasQuebradas([aberta, concessao], undefined, excecao)).toEqual([])
+    expect(regrasQuebradas([outra, concessao], undefined, excecao)).toHaveLength(1)
+  })
+  it('hoje não há exceção nenhuma', () => {
+    expect([...SEM_EXIGIR_PAPEL_POR_DECISAO]).toEqual([])
   })
 })
 

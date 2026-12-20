@@ -453,6 +453,9 @@ const orientacao = (resultado) => {
   expect(inicio).toBeGreaterThan(-1)
   return resultado.erro.slice(inicio)
 }
+// Só a orientação de acesso diz isto: o grupo dela exige o trecho, e o do projeto pausado o
+// proíbe. É o que acusa as duas orientações trocadas.
+const SO_NO_ACESSO = 'só alcança o projeto de teste'
 // As linhas da mensagem da ferramenta, como aparecem: com 4 espaços na frente.
 const mostrada = (linha) => `    ${linha}`
 
@@ -469,8 +472,8 @@ grupo('projeto pausado', () => {
       // A mensagem literal, como veio: nada nela tem formato de segredo.
       expect(mascarar(literal)).toBe(literal)
       expect(r.erro).toContain(mostrada(literal))
-      // Em nenhum lugar da saída a ordem de refazer o login, que é a do erro antigo.
-      expect(r.erro.join('\n')).not.toContain('npx supabase login')
+      // Em nenhum lugar da saída a orientação de acesso, que é a do erro antigo.
+      expect(r.erro.join('\n')).not.toContain(SO_NO_ACESSO)
     })
   }
   casoDoPausadoReal(
@@ -506,7 +509,7 @@ grupo('projeto pausado', () => {
         expect(texto).toContain(ONDE_LER)
         expect(texto).toContain('Quando o site fica esquisito num domingo')
         expect(texto).toContain('Não refaça o login')
-        expect(texto).not.toContain('npx supabase login')
+        expect(texto).not.toContain(SO_NO_ACESSO)
         expect(texto).not.toContain('SUPABASE_ACCESS_TOKEN')
         expect(texto).not.toMatch(/autentica/i)
       }
@@ -545,7 +548,7 @@ grupo('acesso recusado', () => {
     const texto = orientacao(r).join('\n')
     // O `supabase login` entra com a conta inteira, e a máquina dos agentes não a tem.
     expect(texto).not.toContain('supabase login')
-    expect(texto).toContain('só alcança o projeto de teste')
+    expect(texto).toContain(SO_NO_ACESSO)
     expect(texto).toContain('a recusa é o esperado')
     expect(texto).toContain('README.md, seção "O token da CLI do Supabase"')
     expect(texto).toContain('No CI: confira o segredo SUPABASE_ACCESS_TOKEN')

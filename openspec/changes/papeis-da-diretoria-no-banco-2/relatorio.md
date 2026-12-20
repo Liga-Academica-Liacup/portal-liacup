@@ -218,6 +218,9 @@ a leitura das mensagens a toda conta. Ela nunca foi a projeto hospedado.
   `SOBRA (achado)    politica · public.mensagens · authenticated · SELECT permissive using true check -`.
 - O passo levou 61 segundos no CI, com as imagens baixadas na hora.
 - O log do passo não traz nenhuma chave (0 linhas nos formatos `sb_secret_`, `sbp_` e JWT).
+- **Verde:** execução `50659723789`, no commit `6111638`, já sem a migração plantada (retirada no `725abc8`). Job
+  `Verificacoes` verde, com os 747 testes de navegador.
+- **Tempo (Q5):** o job levou 12m22s; antes do passo novo, 11m47s. São 35 segundos a mais, contra o limite de 8 minutos.
 
 ## Líder técnico — tarefas 4.1 a 4.3, 20/12/2026
 
@@ -246,7 +249,7 @@ nenhum fora do escopo, nenhuma verificação afrouxada. As leituras de antes e d
 | 6. O README não dizia o que fazer se o projeto de produção for recriado | Corrigido |
 | 7. O token de produção sem as permissões | Corrigido |
 | 8. Linha do inventário deslocada | Corrigido |
-| 9. A linha nova da §6 sem severidade | Fica para o guardião classificar |
+| 9. A linha nova da §6 sem severidade | Média, pelo guardião |
 
 **`dev-dados`, correção da passagem 1.** Sem migração nova; leituras iguais antes e depois.
 
@@ -262,3 +265,32 @@ nenhum fora do escopo, nenhuma verificação afrouxada. As leituras de antes e d
 Sugestões aceitas: o corpo das funções no verificador (`dev-dados`) e a predefinição "No access" no README. Ficam para o
 gestor decidir: `.claude/agents/dev-dados.md:34` manda rodar o `banco:tipos:check`, que o token de teste não alcança; e o
 ADR-0001 traz a tabela `perfis`, enquanto o papel foi para `app_metadata`.
+
+## `revisor` — passagem 2, 20/12/2026, só a correção
+
+**Veredito: APROVADO.** 10 arquivos contra o disco. Pendência de registro: marcar as tarefas feitas e dizer o que rodou no
+conteúdo final. Sugestões, todas aceitas e feitas na rodada seguinte: nomear no README os comandos que recusam, dar força
+de volta a uma asserção de teste, e escrever na spec o cenário do corpo da função. Ficou uma, sem mudança: o teste do
+md5 só lê `create function` em minúsculas com `$$`; o verificador no banco local acusaria o resto.
+
+## `guardiao-appsec` — passagem 1, 20/12/2026, checklist inteiro, sobre o commit `39ff01a`
+
+**Veredito: APROVADO COM RESSALVAS.** Bloqueante 0, alta 0, média 1, baixa 3, informativa 3. 66 arquivos na lista. Conta
+sem papel válido não lê nem escreve nada; o comando de escrita não alcança produção por engano; a saída das 8 linhas da §6
+foi aceita. Nenhum pedido de comando. Leituras iguais antes e depois.
+
+| Achado | O que se fez |
+| --- | --- |
+| A1 · AS-01 com AS-10 · média: a chave secreta de produção no `.env`. A condição do aceite não dispara quando uma página publicada passar a ler o banco, e aí a chave põe aviso falso no site sem conta nem dado pessoal | Severidade na §6. **Ampliar a condição é só do Gabriel:** vai na entrega |
+| A2 · AS-11 com AS-12 · baixa: conta banida com papel e sessão aberta ainda entra, por até 1 h | No PLANO, `seguranca-do-painel`, antes da primeira conta; e o README diz que quem sai perde primeiro o papel |
+| A3 · AS-10 · baixa: política aberta copiada para a lista nominal deixaria o CI verde | Regra própria no verificador, pelo `dev-dados`; texto da §3 corrigido |
+| A4 · AS-11 · baixa: conta com papel grava a autoria de outra pessoa | No PLANO, `seguranca-do-painel` |
+| A5 · AS-10 · informativa: o verificador não lê as restrições da `0015` | A entrega final traz a saída da migração de produção com a `0015` aplicada |
+| A6 · AS-09 · informativa: imagens do banco local por versão, e não por sha | Declarado na §3 |
+| A7 · AS-01 · informativa: o README não dizia para fechar os agentes antes do token de produção | Corrigido |
+
+**`dev-dados`, correção do A3.** O verificador ganhou uma regra própria: política que alcança conta autenticada precisa
+exigir `privado.abre_o_banco()`, mesmo constando na lista; `OR`, `NOT`, condição vazia e forma não reconhecida falham. A
+lista de exceções está vazia. Vermelhos vistos: 20 testes contra o código de antes. A asserção fraca da revisão também
+ganhou força. `npm run test:banco:local` 0, 374 testes e 322 fatos; `npm test` 0, 2978 testes; lint, formatação e tipos 0.
+Limite dito: a regra não vê política dada a um papel próprio do qual `authenticated` seja membro; hoje não há nenhum.

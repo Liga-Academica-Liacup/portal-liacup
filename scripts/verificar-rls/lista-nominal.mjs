@@ -48,6 +48,14 @@ export const SEM_POLITICA_POR_DECISAO = new Map([
   ],
 ])
 
+/*
+ * Política que alcança conta autenticada (`authenticated` ou PUBLIC) sem exigir
+ * privado.abre_o_banco() precisa estar aqui, com o motivo: constar na lista nominal não
+ * basta. A chave é a política inteira, 'objeto | papel | detalhe', para a exceção cair
+ * quando a condição mudar. Hoje não há nenhuma.
+ */
+export const SEM_EXIGIR_PAPEL_POR_DECISAO = new Map()
+
 const fato = (tipo, objeto, papel, detalhe) => ({ tipo, objeto, papel, detalhe })
 const privilegios = (objeto, papel, nomes) =>
   nomes.map((nome) => fato('privilegio', objeto, papel, nome))

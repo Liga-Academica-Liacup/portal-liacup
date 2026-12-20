@@ -10,7 +10,11 @@
  * (0): leu, e é igual. Só o último é verde, e todos dizem quanto foi lido.
  */
 import { lerProjetos, lerOpcoes } from '../projetos-do-banco/funcoes.mjs'
-import { LISTA_NOMINAL, SEM_POLITICA_POR_DECISAO } from './lista-nominal.mjs'
+import {
+  LISTA_NOMINAL,
+  SEM_EXIGIR_PAPEL_POR_DECISAO,
+  SEM_POLITICA_POR_DECISAO,
+} from './lista-nominal.mjs'
 
 export const CONSULTA = 'supabase/verificacoes/catalogo-de-acesso.sql'
 export const SAIDA = { VERIFICADO: 0, FALHA: 1, NAO_VERIFICADO: 1 }
@@ -56,12 +60,53 @@ export function comparar(linhas, lista = LISTA_NOMINAL) {
   }
 }
 
+// As duas formas em que o Postgres devolve a chamada: com o `(select ...)` e sem ele.
+const ABRE_O_BANCO = new Set([
+  '( SELECT privado.abre_o_banco() AS abre_o_banco)',
+  'privado.abre_o_banco()',
+])
+
 /*
- * As regras que valem por si, mesmo que alguém ponha o defeito na lista nominal. A
- * política sem concessão é decoração: a tabela recusa tudo e parece configurada. Já
- * aconteceu nas onze coleções (migração 0012).
+ * A condição só passa se for a chamada, ou um AND que a tenha entre as partes. O Postgres
+ * devolve todo AND e todo OR dentro de parênteses. O que não se reconhece conta como aberto.
  */
-export function regrasQuebradas(linhas, semPoliticaPorDecisao = SEM_POLITICA_POR_DECISAO) {
+function exigeOPapel(condicao) {
+  if (ABRE_O_BANCO.has(condicao)) return true
+  if (!condicao.startsWith('(') || !condicao.endsWith(')')) return false
+  const partes = ['']
+  let fundo = 0
+  let solto = '' // o texto fora de qualquer parêntese interno
+  for (const pedaco of condicao.slice(1, -1).split(/([()]| AND )/)) {
+    if (pedaco === ')') fundo -= 1
+    if (fundo < 0) return false
+    if (fundo === 0) solto += pedaco
+    if (pedaco === '(') fundo += 1
+    if (pedaco === ' AND ' && fundo === 0) partes.push('')
+    else partes[partes.length - 1] += pedaco
+  }
+  return !/\b(OR|SELECT|WITH|CASE|BETWEEN)\b/.test(solto) && partes.some(exigeOPapel)
+}
+
+// O `using` e o `check` que existirem. Sem nenhum, ou fora da forma da consulta: não exige.
+function politicaExigeOPapel(detalhe) {
+  // Texto e nome entre aspas podem imitar a chamada, um parêntese ou o ` check `.
+  const semAspas = detalhe.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, '""')
+  const [, ...lidas] = semAspas.match(/^\S+ \S+ using (.*) check (.*)$/) ?? []
+  const condicoes = lidas.filter((condicao) => condicao !== '-')
+  return condicoes.length > 0 && condicoes.every(exigeOPapel)
+}
+
+/*
+ * As regras que valem por si, mesmo que alguém ponha o defeito na lista nominal, que se
+ * edita no mesmo diff. A política sem concessão é decoração: a tabela recusa tudo e parece
+ * configurada. Já aconteceu nas onze coleções (migração 0012). E a que alcança conta
+ * autenticada sem exigir o papel abre a tabela para qualquer conta (LB-01).
+ */
+export function regrasQuebradas(
+  linhas,
+  semPoliticaPorDecisao = SEM_POLITICA_POR_DECISAO,
+  semExigirPapelPorDecisao = SEM_EXIGIR_PAPEL_POR_DECISAO
+) {
   const de = (tipo) => linhas.filter((linha) => linha.tipo === tipo)
   const politicas = de('politica')
   const privilegios = de('privilegio')
@@ -91,6 +136,19 @@ export function regrasQuebradas(linhas, semPoliticaPorDecisao = SEM_POLITICA_POR
       if (!concedida) {
         quebras.push(`${objeto}: politica sem concessao, para ${um}, em ${operacao}.`)
       }
+    }
+    // O pg_policies escreve PUBLIC em minúsculas.
+    const alcancaConta = papel.split(',').some((um) => /^(authenticated|public)$/i.test(um))
+    if (
+      alcancaConta &&
+      !politicaExigeOPapel(detalhe) &&
+      !semExigirPapelPorDecisao.has([objeto, papel, detalhe].join(' | '))
+    ) {
+      quebras.push(
+        `${objeto}: politica que alcanca conta autenticada sem exigir ` +
+          `privado.abre_o_banco(), para ${papel}, em ${operacao}. Exija no using e no check, ` +
+          'ou registre o motivo em SEM_EXIGIR_PAPEL_POR_DECISAO.'
+      )
     }
   }
   for (const { objeto, detalhe } of de('funcao')) {

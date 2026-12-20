@@ -576,8 +576,8 @@ Tudo o que define o banco — esquema, políticas de acesso e dados de exemplo �
 **O projeto é sempre dito por extenso.** Sem `--projeto`, migrar e semear não rodam. Semear em produção é
 recusado sempre. Nenhuma senha de banco fica no `.env`.
 
-> **Se o projeto de produção for recriado no Supabase**, o identificador dele muda, e os comandos acima passam a
-> recusar. Ele está fixo em `scripts/projetos-do-banco/funcoes.mjs`, de propósito, para nenhum comando confundir
+> **Se o projeto de produção for recriado no Supabase**, o identificador dele muda. Migrar, semear e `banco:rls`
+> passam a recusar, e `banco:tipos` procura o projeto antigo e falha. Ele está fixo em `scripts/projetos-do-banco/funcoes.mjs`, de propósito, para nenhum comando confundir
 > os dois projetos. A troca é uma alteração proposta, como qualquer outra.
 
 ### O token da CLI do Supabase
@@ -597,7 +597,8 @@ read -rsp 'Cole o token de TESTE e tecle Enter: ' T; echo; npx --no-install supa
 
 **Para os comandos de produção**, quem é responsável pelo projeto cria outro token, com as mesmas permissões, só do
 projeto de produção, com a menor validade que o painel oferecer. Ele vai só para uma variável daquele terminal, e nunca para o
-`supabase login`. No fim, apague o token no painel e feche o terminal.
+`supabase login`. **Antes de criá-lo, feche toda sessão de agente** (Claude Code ou outro) naquela máquina, e só
+abra de novo depois de apagá-lo. No fim, apague o token no painel e feche o terminal.
 
 ```bash
 read -rsp 'Cole o token de PRODUCAO e tecle Enter: ' SUPABASE_ACCESS_TOKEN; echo; export SUPABASE_ACCESS_TOKEN
@@ -617,6 +618,9 @@ alteração proposta.
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
 aberta. Não há conta em produção até a R3, quando o painel entra.
+
+**Quem sai da diretoria perde primeiro o papel.** Só banir ou apagar a conta no painel do Supabase não fecha na hora
+uma sessão que já esteja aberta: ela ainda vale por até uma hora.
 
 ### Contar o que há no banco
 

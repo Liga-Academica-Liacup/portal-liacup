@@ -56,18 +56,18 @@ produção, e nenhum valor de token ou chave, nem o identificador do projeto de 
       com o número de células vermelhas, a segunda com código 0 e o contador; `banco:rls` com código 0; a mesma
       quantidade de linhas depois de cada seed; um comando contra produção com o token de teste recusado; as
       permissões que o `db push` pediu, anotadas; as palavras do Gabriel no passo 1.
-- [ ] 3.3 **Líder técnico:** o PR aberto antes do archive (D8) e a política plantada, em dois commits. Verificar:
+- [x] 3.3 **Líder técnico:** o PR aberto antes do archive (D8) e a política plantada, em dois commits. Verificar:
       **RP-12**, a execução vermelha no passo do banco, nomeando a tabela, e a seguinte verde, com o número das
       duas; os minutos do passo e do job medidos e comparados com a estimativa; `git diff main` sem a migração
       plantada; a busca de segredo com código 0 antes de cada envio.
 
 ## 4. Documentos e conferência
 
-- [ ] 4.1 **Líder técnico:** `SEGURANCA.md` §3, §5 e §6, com versão nova, e o PLANO (D11, Q7). Verificar: em "Riscos
+- [x] 4.1 **Líder técnico:** `SEGURANCA.md` §3, §5 e §6, com versão nova, e o PLANO (D11, Q7). Verificar: em "Riscos
       aceitos em aberto", 0 linhas apontam para `papeis-da-diretoria-no-banco-2` e 3 para a `-3`; 8 linhas novas em
       "Saíram da lista", com evidência, e as que dependem da migração dizendo que a evidência de produção vem na
       entrega final; a decisão do LB-29 escrita; o `rel` do LB-19 na linha da `pagina-noticias`.
-- [ ] 4.2 **Líder técnico:** `CLAUDE.md` (só a contagem, D10, com o sha256 no `ambiente-decidido.txt`), `README.md`,
+- [x] 4.2 **Líder técnico:** `CLAUDE.md` (só a contagem, D10, com o sha256 no `ambiente-decidido.txt`), `README.md`,
       `supabase/README.md` e `DADOS-PESSOAIS.md` (D11). Verificar: `grep -l -F 'nomes-no-banco.mjs' CLAUDE.md
       README.md docs/SEGURANCA.md` devolve os três; o README traz `--projeto`, a renovação em 90 dias e o banco
       local; `npm run formatar:check` e `node scripts/conferir-ambiente-local.mjs --change

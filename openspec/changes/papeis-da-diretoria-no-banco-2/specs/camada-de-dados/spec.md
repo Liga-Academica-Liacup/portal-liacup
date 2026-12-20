@@ -159,6 +159,17 @@ que foi de fato consultado.
 - **WHEN** uma função que roda com o poder do dono não fixa o caminho de busca
 - **THEN** a verificação falha e nomeia a função
 
+#### Scenario: O corpo de uma função muda
+
+- **WHEN** uma função do banco tem o mesmo nome e um corpo diferente do que as migrações criam
+- **THEN** a verificação falha e nomeia a função
+
+#### Scenario: Uma política deixa entrar conta sem papel
+
+- **WHEN** uma política que alcança conta autenticada não exige o papel da diretoria, e não é exceção nomeada com
+  motivo
+- **THEN** a verificação falha e nomeia a tabela, mesmo que a política conste na lista nominal
+
 #### Scenario: A máquina está ligada a outro projeto
 
 - **WHEN** a verificação roda numa máquina cuja ferramenta está ligada a outro projeto
