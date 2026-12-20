@@ -338,6 +338,240 @@ Contagem do banco: só quantidades, sem nome nem conteúdo. Nada é alterado.
 Produção está vazia, como o D4 espera (B1). Os nomes só existem no projeto de teste: 5 e 2, a condição do
 gestor para o passo 10, que passa a ter um comando só, com `--projeto teste --esperado 7`.
 
+**A Q9, decidida pelo gestor** (ponte, 19/12/2026, 00:40), literal:
+
+> - **Q9: (a).** A medida manda a chave de serviço antiga nos dois cabeçalhos. É a única em que a recusa da
+>   fase depois prova o desligamento. A correção do D1 fica registrada, com a medida de 19/12 que a motivou.
+> - **Desvios aceitos:** os 16 pedidos `HEAD` de diagnóstico, fora do repositório, só com o código da
+>   resposta; os passos 5 e 6 seguindo antes da Q9.
+> - **Passo 10:** a contagem cumpre a minha condição (teste com 5 em `ligantes` e 2 em `docentes`; produção
+>   com 0 nas duas). Liberado o comando único no teste, com `--esperado 7`. Nada na produção.
+
+## Passos 5 e 6 — 19/12/2026
+
+**Resposta do Gabriel, 01:34, literal:** "nao havia na versel, eu rodei os 2 e já acabou de rodar".
+
+- `Banco acordado` pelo botão, execução `50438333193`, sobre `7f981f2`: verde, `leituras: 3 · com sucesso: 3`.
+  É a primeira execução vista com as ações novas. A agendada continua não vista.
+- CI da `main`, execução `50418776753`, tentativa 2: verde nos 4 jobs, 747 passam e 18 pulados; `Chave fora do
+  pacote`, 325 arquivos e 0 ocorrências do valor e do nome.
+- Produção: `/` em `HTTP/1.1 200 OK`, `X-Matched-Path: /em-construcao`.
+- O log mascara os segredos: ele não prova que os valores são os novos. O Gabriel confere a data de atualização
+  no painel, e o `Banco acordado` depois do passo 8 prova o da chave pública.
+
+## Passo 7, no projeto de teste — 19/12/2026
+
+**Resposta do Gabriel, 02:35, literal, sem o identificador do projeto e sem o da chave:**
+
+> Passo 7, no TESTE:
+>
+> - Parte A: os dois segredos aparecem atualizados hoje
+> - o projeto já estava migrado e rotacionado havia 4 meses: Current é ECC (P-256), e o HS256 estava em
+>   "Previously used keys"
+> - não usei "Migrate JWT secret" nem "Rotate keys"
+> - desativei as Legacy API keys
+> - revoguei o HS256
+
+`node scripts/conferir-chaves-do-banco.mjs --fase depois --projeto teste`, código 0, literal:
+
+```
+Chaves do banco, fase depois: 5 medidas por projeto, só HEAD
+  TESTE
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 401 · recusada · esperado: recusada
+    serviço antiga · controle_de_origem: resposta 401 · recusada · esperado: recusada
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 401 · recusada · esperado: recusada
+=== COMO ESPERADO — chaves do banco ===
+  medidas feitas: 5 de 5 · diferentes do esperado: 0 · não medidas: 0
+```
+
+`npm run test:banco`, só no projeto de teste, com as chaves novas: código 0, 5 arquivos, 147 testes; células
+verificadas: 143, de permissão 58 e de recusa 85.
+
+**Desvio do passo:** "Migrate JWT secret" e "Rotate keys" não foram usados, porque já tinham sido feitos. O
+resultado pedido, o HS256 revogado, é o mesmo.
+
+## Passos 8 e 9 — 19/12/2026
+
+**Resposta do Gabriel, 02:57, literal:**
+
+> mesmo estado, havia 4 meses criado. já estava rotacionado e estava em "Previously used keys",
+>
+> - não usei "Migrate JWT secret" nem "Rotate keys"
+> - desativei as Legacy API keys
+> - revoguei o HS256
+
+`node scripts/conferir-chaves-do-banco.mjs --fase depois`, código 0, literal:
+
+```
+Chaves do banco, fase depois: 5 medidas por projeto, só HEAD
+  TESTE
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 401 · recusada · esperado: recusada
+    serviço antiga · controle_de_origem: resposta 401 · recusada · esperado: recusada
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 401 · recusada · esperado: recusada
+  PRODUCAO
+    pública nova · faq: resposta 200 · aceita · esperado: aceita
+    secreta nova · controle_de_origem: resposta 200 · aceita · esperado: aceita
+    pública antiga · faq: resposta 401 · recusada · esperado: recusada
+    serviço antiga · controle_de_origem: resposta 401 · recusada · esperado: recusada
+    M1, pública nova com a de serviço antiga · controle_de_origem: resposta 401 · recusada · esperado: recusada
+=== COMO ESPERADO — chaves do banco ===
+  medidas feitas: 10 de 10 · diferentes do esperado: 0 · não medidas: 0
+```
+
+- `node scripts/manter-banco-acordado.mjs`: código 0, `leituras: 3 · com sucesso: 3`.
+- `Banco acordado` pelo botão, execução `50450188137` (05:41 UTC): verde. CI da `main`, execução
+  `50418776753`, tentativa 3 (05:41 a 05:55 UTC): verde.
+- Produção: `/` em `HTTP/1.1 200 OK`, `X-Matched-Path: /em-construcao`.
+- `node scripts/nomes-no-banco.mjs`: código 0, 32 de 32, os mesmos números do passo 4 (teste com `ligantes` 5
+  e `docentes` 2; produção com 0 em tudo).
+
+O CI da tentativa 3 saiu verde nos 4 jobs, com 747 passam e 18 pulados.
+
+## Passos 10, 11 e 15 — 19/12/2026
+
+**A confirmação do Gabriel (passo 15), 03:02, literal:**
+
+> 19/12/2026 o segredo JWT legado está revogado nos projetos de teste e de produção
+
+**Passo 10.** O comando entregue, só para o projeto de teste:
+`node scripts/nomes-no-banco.mjs --retirar --projeto teste --esperado 7`. A saída, colada pelo Gabriel, literal:
+
+```
+Retirada dos nomes no projeto de TESTE
+  antes · ligantes: 5
+  antes · docentes: 2
+  Vai apagar 7 linhas do projeto de TESTE. NAO TEM VOLTA.
+  apagadas · ligantes: 5
+  apagadas · docentes: 2
+  depois · ligantes: 0
+  depois · docentes: 0
+=== EXECUTADA — retirada dos nomes, TESTE ===
+  quantidade informada: 7 · apagadas: 7 · restantes: 0
+```
+
+Contagem do líder técnico depois
+dele: `ligantes` 0 e `docentes` 0 nos dois projetos; contagens 32, medidas 32, não medidas 0. Repetida em
+20/12/2026, código 0: as outras tabelas iguais às da 3.2. Produção com 0 nas 16 contagens; teste com
+`noticias` 3, `eventos` 2, `conteudos_educativos` 2, `projetos` 4, `materiais` 2, `leituras` 3, `faq` 8,
+`ligantes` 0, `docentes` 0, `galeria_albuns` 1, `galeria_fotos` 2, `mensagens` 1, `controle_de_origem` 1,
+`contas` 1, `baldes` 0 e `arquivos guardados` 0; `contagens: 32 · medidas: 32 · não medidas: 0`.
+
+**Passo 11.** `grep -c '_ANTIGA=' .env`: 0, na saída do Gabriel e na do líder técnico.
+
+## Passos 12 a 14 — 20/12/2026
+
+**O token passou por duas contas.** O primeiro saiu da conta `liacup`, dona da organização, porque a
+organização não aparecia em _Resource owner_ na conta `g-andradd`. Palavras do Gabriel: "eu queria ter feito da
+minha conta pra eles pararem de receber notificaçoes". O token em uso é o segundo, da `g-andradd`, com o
+vencimento dito pelo Gabriel: **19/06/2027**. Na primeira tentativa com ele, o envio de ensaio foi recusado
+(`Permission to Liga-Academica-Liacup/portal-liacup.git denied to g-andradd`, 403); o líder técnico pediu a
+aprovação do token pela organização ou a correção das permissões, e o envio passou. Qual das duas foi, o
+Gabriel não disse.
+
+**Passo 12, o envio de ensaio, e passo 14, a recusa, nas saídas coladas pelo Gabriel, literais:**
+
+```
+$ git push --dry-run origin claude/project-thread-h84k5u
+Everything up-to-date
+
+$ gh api -X POST repos/Liga-Academica-Liacup/portal-liacup/rulesets -f name=teste-de-recusa -f target=branch -f enforcement=disabled
+{
+  "message": "Resource not accessible by personal access token",
+  "documentation_url": "https://docs.github.com/rest/repos/rules#create-a-repository-ruleset",
+  "status": "403"
+}
+gh: Resource not accessible by personal access token (HTTP 403)
+```
+
+A recusa vale porque, com o mesmo token, o envio de ensaio foi aceito: ele não estava pendente. A conta
+`g-andradd` tem papel de administrador no repositório (`admin: true` em `permissions`), e mesmo assim o token
+não cria regra.
+
+**Passo 13.** Palavras do Gabriel: "sai do git desktop e do dupabase". As credenciais, só pelo nome da entrada:
+
+| Entrada                                     | Antes    | Depois   |
+| ------------------------------------------- | -------- | -------- |
+| `GitHub - https://api.github.com/g-andradd` | presente | ausente  |
+| `Supabase CLI:supabase`                     | presente | ausente  |
+| `gh:github.com:g-andradd`, `gh:github.com:` | presente | presente, com o token novo (`gh auth status`: `github_pat_`, mascarado) |
+
+Em _Authorized OAuth Apps_ da `g-andradd`, o Gabriel viu só "Insomnia", "JetBrains IDE Integration" e "Visual
+Studio Code"; os três do passo 12 não estavam mais lá. **Não confirmado por ele:** a revogação dos dois
+últimos, que podem guardar nesta máquina um acesso da mesma conta, e a exclusão do token da `liacup`.
+
+**As formas do `gh` da lista fechada, com o token novo, medidas pelo líder técnico:**
+
+| Forma | Resultado |
+| --- | --- |
+| `gh auth status` | funciona |
+| `gh pr view` | funciona (PR 35) |
+| `gh pr checks` | funciona (PR 35, com `Verificacoes` e `Vercel`) |
+| `gh pr diff` | funciona (PR 35) |
+| `gh run list`, `gh run view`, `gh run view --log` | funcionam (execução `50502547405`) |
+| `gh run view --log-failed` | não medida: nenhuma das execuções lidas falhou |
+| `gh api` do repositório, de `deployments` e de `rulesets/<id>` | funcionam |
+| `gh api` de `deployments/<id>/statuses` e de `rulesets` (lista) | funcionam |
+| `gh api` de `branches/main/protection` | **recusada, 403** "Resource not accessible by personal access token": ela exige administração. Não se contorna; a proteção em vigor é o conjunto `21128245`, que continua legível. Vai ao gestor na entrega |
+| `gh pr create` | só se mede na abertura do PR |
+| `gh pr merge` | só se mede no merge |
+
+**A lista de dispensa veio com o token novo:** `active · 0, campo presente · never ·
+deletion,non_fast_forward,pull_request,required_status_checks`. **Desvio da tarefa 3.5:** ela pedia também a confirmação do Gabriel no painel,
+e o líder técnico não a pediu, porque a lista veio, e a Q7 (a) só a exige quando ela não vem.
+
+**O `Banco acordado` agendado com as ações e a chave novas:** visto. Execução `50502547405`, por agenda, em
+19/12/2026 às 15:04 UTC, verde: `leituras: 3 · com sucesso: 3`.
+
+**A prévia, medida em 20/12/2026** (faltava nas tarefas 3.2 e 3.3): deployment `8680656068`, do sha
+`bb03f4ea3deb77de7b3b38b7c7d77c285286e620`, status `success` de `vercel[bot]`. `HEAD /` em
+`https://portal-liacup-h84fpfjj5-liacup1.vercel.app`: `HTTP/1.1 200 OK`, `X-Matched-Path: /`,
+`X-Robots-Tag: noindex` e os cinco cabeçalhos de segurança. A linha do segredo de proteção no `.env`, só por
+contagem, sem o `\r`: nome 1; aspas 0; `#` 0; vazio ou só espaço 0; espaço ou tab depois do `=` 0; espaço ou
+tab no fim 0. `curl` 8.7.1.
+
+## Tarefa 4.2 — a suíte, 20/12/2026
+
+| Comando | Código | Contadores |
+| --- | --- | --- |
+| `npm run verificar` | 0 | - |
+| `npm test` | 0 | 36 arquivos, 2829 testes |
+| `npx playwright test --trace off` | 0 | 747 passam, 18 pulados |
+| `npx --no-install openspec validate --all --strict` | 0 | 16 de 16 |
+| `git diff --exit-code main -- src/app public` | 0 | sem diferença; a raiz não publicada é a da `main` |
+
+## revisor — 20/12/2026
+
+**Veredito: precisa de correção**, só em documento e evidência; nenhum defeito no código que exija correção.
+Nenhuma verificação afrouxada e nenhum arquivo fora do escopo.
+
+| # | Achado | O que foi feito |
+| --- | --- | --- |
+| 1 | Média: a §5 e a §6 não citavam os acessos não confirmados (JetBrains, VS Code e o token da `liacup`) | Perguntado ao Gabriel; resposta na seção "Confirmações do Gabriel" |
+| 2 | Média: o alcance do token afirmado sem a confirmação das permissões | Idem |
+| 3 | Média: a prévia em 200 não estava medida | Medida, acima |
+| 4 | Média: três pontos da 3.5 sem cumprir | As formas do `gh` medidas; o painel registrado como desvio; o envio da branch, no commit desta rodada |
+| 5 | Baixa: as outras tabelas sem saída literal depois da retirada | Registradas no passo 10 |
+| 6 | Baixa: o README dizia que a primeira atualização da homologação ainda era do Gabriel | Corrigido, e também no `SEGURANCA.md` §3 |
+| 7 | Baixa: o guia da retirada não dizia onde mora o nome das docentes | Corrigido |
+
+Das quatro sugestões, três aplicadas (conferência do painel só quando "não lida", o link da homologação e o job
+agendado). **Não aplicada:** em `retirar()`, parar se a primeira tabela apagar quantidade diferente da contada;
+hoje a diferença só sai no fim, com código 1. O D4 não exige, e o `dev-dados` já usou as duas rodadas. Fica para
+a `papeis-da-diretoria-no-banco-2`, se o gestor quiser.
+
+Depois da passagem: `git status` e índice iguais; HEAD e branch remota
+`bb03f4ea3deb77de7b3b38b7c7d77c285286e620`; 178 linhas em `git rev-list --all`; `main` remota
+`7f981f20f49eb0f4e4403313d5ba9d52442fa7db`; conjunto `21128245` igual; conferência do ambiente com código 0.
+
+## Confirmações do Gabriel
+
+Pedidas em 20/12/2026: a revogação de "Visual Studio Code" e "JetBrains IDE Integration" na conta `g-andradd`, a
+exclusão do token da `liacup` e as permissões do token em uso. **Resposta:** pendente.
+
 ## Líder técnico — conferência de escopo
 
 - **Depois do `especificador`, rodada 2, e do `dev-dados`:** `git status` só com os arquivos do escopo de cada

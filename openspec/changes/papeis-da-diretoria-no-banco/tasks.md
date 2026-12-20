@@ -15,13 +15,13 @@ leituras do `CLAUDE.md`, as do lado do GitHub e a conferência do ambiente. Nenh
       execução agendada do `Banco acordado` com as ações novas (19/12, 09:23 UTC), ou **"não visto"**.
       Verificar: os cinco itens no relatório, cada um com a fonte; `grep -c -F 'a62e345'` nele dá pelo
       menos 1.
-- [ ] 1.2 **Líder técnico:** `README.md`, `DADOS-PESSOAIS.md` e `.env.example`, pelo D6. Verificar:
+- [x] 1.2 **Líder técnico:** `README.md`, `DADOS-PESSOAIS.md` e `.env.example`, pelo D6. Verificar:
       `grep -c -F 'O passo do banco ainda não existe' README.md docs/DADOS-PESSOAIS.md` dá 0 nos dois; a
       §6.3 cita a `0009` e a `0012`; o README traz a renovação do token, o comando da contagem, o que
       para com a CLI do Supabase deslogada e a conferência da lista de dispensa no painel antes de cada
       release (Q7); o `.env.example` diz que `ANON_KEY` guarda a chave publicável (Q4); `npm run
       formatar:check` com código 0.
-- [ ] 1.3 **Líder técnico:** `SEGURANCA.md` §3 e §5 e `CLAUDE.md`, pelo D6 e D7, com o sha256 do
+- [x] 1.3 **Líder técnico:** `SEGURANCA.md` §3 e §5 e `CLAUDE.md`, pelo D6 e D7, com o sha256 do
       `CLAUDE.md` no `ambiente-decidido.txt`. Verificar: `grep -c -F 'Transição (Q15' CLAUDE.md` dá 0; a
       regra 10 e a §5 dizem "não lida", com a conferência do Gabriel no painel antes de cada release; a §5 lista as duas formas novas, sem a opção de retirar; `node
       scripts/conferir-ambiente-local.mjs --change papeis-da-diretoria-no-banco` com código 0.
@@ -51,18 +51,18 @@ leituras do `CLAUDE.md`, as do lado do GitHub e a conferência do ambiente. Nenh
 - [x] 3.1 **Líder técnico:** a parada. A lista dos 15 passos vai à ponte como PEDE AO GABRIEL, com os
       comandos prontos em bash, inclusive o do passo 14. Verificar: a entrega tem os 15 passos, cada um com
       "muda", "conferir" e "voltar atrás"; nenhuma mudança em painel antes da resposta.
-- [ ] 3.2 **Gabriel e líder técnico:** passos 1 a 6. Verificar: o cadastro público e o login anônimo
+- [x] 3.2 **Gabriel e líder técnico:** passos 1 a 6. Verificar: o cadastro público e o login anônimo
       desligados, nas palavras do Gabriel; `--fase antes` com código 0, nos dois projetos; a rotina com
       código 0 com a chave antiga (antes do passo 3) e com a nova (no passo 4); a contagem de produção igual à esperada do D4 (B1); o
       `Banco acordado` e os 4 jobs do CI da `main` verdes, com o número das execuções.
-- [ ] 3.3 **Gabriel e líder técnico:** passos 7 a 9 e 15. Verificar: `--fase depois` com código 0, primeiro
+- [x] 3.3 **Gabriel e líder técnico:** passos 7 a 9 e 15. Verificar: `--fase depois` com código 0, primeiro
       só no teste e depois nos dois projetos, com a M1 recusada; depois do passo 7, `npm run test:banco`,
       que só alcança o projeto de teste, com código 0; o `Banco acordado` e os 4 jobs verdes de
       novo; produção e prévia respondendo 200 em `/`; a confirmação escrita do Gabriel, literal e com data.
-- [ ] 3.4 **Gabriel:** passos 10 e 11, com a contagem já vista pelo gestor. Verificar: `node
+- [x] 3.4 **Gabriel:** passos 10 e 11, com a contagem já vista pelo gestor. Verificar: `node
       scripts/nomes-no-banco.mjs` mostra 0 em `ligantes` e `docentes`, nos dois projetos, e as outras
       tabelas de produção iguais às da 3.2; `grep -c '_ANTIGA=' .env` dá 0.
-- [ ] 3.5 **Gabriel e líder técnico:** passos 12 a 14. Verificar: a recusa 403 literal, sem token; as
+- [x] 3.5 **Gabriel e líder técnico:** passos 12 a 14. Verificar: a recusa 403 literal, sem token; as
       entradas `GitHub - https://api.github.com/g-andradd` e `Supabase CLI:supabase` presentes antes e
       ausentes depois em `cmdkey /list`, só pelo nome, sem ler valor nenhum; uma
       tabela com cada forma do `gh` da lista fechada e o resultado, e as que só se medem no PR e no merge
@@ -71,11 +71,11 @@ leituras do `CLAUDE.md`, as do lado do GitHub e a conferência do ambiente. Nenh
 
 ## 4. Conferência
 
-- [ ] 4.1 **Líder técnico:** a §6 do `SEGURANCA.md`, com a versão nova, e o PLANO. Verificar: na tabela de
+- [x] 4.1 **Líder técnico:** a §6 do `SEGURANCA.md`, com a versão nova, e o PLANO. Verificar: na tabela de
       riscos em aberto, 0 linhas apontam para `papeis-da-diretoria-no-banco` exata, 8 para a `-2` e 3 para
       a `-3`; a linha A e a do Achado 1 em "Saíram da lista", com a evidência; o PLANO com as três changes;
       a linha da `-2` diz que ela precisa da CLI do Supabase com um token restrito (D10).
-- [ ] 4.2 **Líder técnico:** a suíte. Verificar: `npm run verificar`, `npm test`, `npx playwright test` e
+- [x] 4.2 **Líder técnico:** a suíte. Verificar: `npm run verificar`, `npm test`, `npx playwright test` e
       `npx --no-install openspec validate --all --strict` com código 0, com os contadores; `git diff
       --exit-code main -- src/app public` com código 0; a raiz não publicada idêntica à da `main`.
 - [ ] 4.3 **`revisor` e `guardiao-appsec`**, nessa ordem, com o checklist inteiro; depois de correção, só

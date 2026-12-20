@@ -207,9 +207,8 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
     anterior que a change não explica para o ciclo, e vai ao gestor; mudar a proteção da `main`
     continua sendo do Gabriel. Uma escrita do lado do GitHub entre duas leituras só aparece na
     leitura seguinte.
-
-**Transição (Q15 da `autonomia-dos-agentes`):** a primeira atualização da `release/1.0.0` depois
-do merge da `autonomia-dos-agentes` é do Gabriel. Esta nota sai quando ele a fizer.
+    Se a resposta do conjunto vier sem a lista de dispensa, ela se registra como **não lida**, e nunca
+    como 0; nesse caso, o Gabriel confere no painel que ela está vazia antes de cada release.
 
 ## Modelo de entrega, obrigatório em todo portão
 
