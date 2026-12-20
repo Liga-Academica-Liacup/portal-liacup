@@ -359,7 +359,9 @@ describe('não executada: código 2, nenhum pedido, e só o nome da variável', 
       [teste.publica, CHAVES.teste.servico],
       [teste.servico, CHAVES.teste.servicoAntiga],
       [teste.servico, CHAVES.teste.publica],
-      [teste.servico, `${CHAVES.teste.servico} # nota`],
+      // Com `# nota` o site tira o comentário, e o leitor também (LB-21): a chave fica no
+      // formato. Texto solto depois dela, sem a cerquilha, continua no valor.
+      [teste.servico, `${CHAVES.teste.servico} nota`],
       [`${teste.publica}_ANTIGA`, CHAVES.teste.publica],
       [`${teste.publica}_ANTIGA`, CHAVES.teste.servicoAntiga],
       [`${teste.servico}_ANTIGA`, CHAVES.teste.publicaAntiga],

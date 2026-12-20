@@ -13,8 +13,9 @@
  * ./verificar-rls/funcoes.mjs; o que se espera, em ./verificar-rls/lista-nominal.mjs.
  *
  * COMO SE CONECTA: pela CLI do Supabase, com o token de quem roda. Este script só lê do
- * `.env` os dois endereços, para saber o projeto, e nenhuma chave. O modo local não lê o
- * `.env`.
+ * `.env` os dois endereços, para saber o projeto, e nenhuma chave, pelo leitor único
+ * (LB-21): se o `.env.local` trouxer um deles, o resultado é NAO VERIFICADO. O modo local
+ * não lê o `.env`.
  *
  * QUE PROJETO RESPONDEU (LB-31): a CLI roda numa pasta temporária, só com a consulta, e ao
  * terminar grava nela o `linked-project.json`, com o identificador que a API do Supabase
@@ -24,10 +25,16 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lerArquivos } from './arquivo-de-variaveis/funcoes.mjs'
 import { apagarPasta, criarPasta, montarAmbiente, rodarCli } from './cli-do-supabase/funcoes.mjs'
 import { argumentosDaCli, arquivosDaCli, executar } from './verificar-rls/funcoes.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+// O `.env` da raiz e os outros arquivos de variáveis do site, pelo leitor único (LB-21).
+// Lidos uma vez, e só no projeto remoto.
+let lidos
+const arquivos = () => (lidos ??= lerArquivos(RAIZ))
 
 // O texto do arquivo, ou '' quando ele não existe.
 function ler(caminho) {
@@ -62,7 +69,8 @@ function consultar(alvo) {
 
 process.exitCode = executar({
   argumentos: process.argv.slice(2),
-  lerEnv: () => ler(join(RAIZ, '.env')),
+  lerEnv: () => arquivos().textoDoEnv,
+  lerOutrosArquivos: () => arquivos().outros,
   consultar,
   imprimir: (linha) => console.log(linha),
 })

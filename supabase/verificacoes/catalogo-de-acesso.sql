@@ -1,16 +1,29 @@
 -- O que o scripts/verificar-rls.mjs compara com a lista nominal
--- (papeis-da-diretoria-no-banco-2, D7). So le o catalogo, nos esquemas `public` e
--- `privado`. E UM comando so: no banco local a CLI recusa mais de um.
+-- (papeis-da-diretoria-no-banco-2, D7; papeis-da-diretoria-no-banco-3, D4 a D6). So le o
+-- catalogo. E UM comando so: no banco local a CLI recusa mais de um.
+--
+-- OS ESQUEMAS: os que a API expoe (os do [api] schemas do supabase/config.toml, iguais a
+-- ESQUEMAS_EXPOSTOS de scripts/verificar-rls/lista-nominal.mjs, e um teste confere) e o
+-- privado. O banco nao guarda a lista que a hospedagem expoe (medida M3 da -3): por isso a
+-- lista e escrita aqui.
 --
 -- Cada linha e um fato: tipo, objeto, papel e detalhe. O dono de cada objeto fica de
--- fora das concessoes: ele sempre pode tudo. O papel PUBLIC e "qualquer um".
+-- fora das concessoes: ele sempre pode tudo. O papel PUBLIC e "qualquer um". Os tipos
+-- esquema, alcance e graphql nao vao a lista nominal: o verificador os usa nas regras.
 with esquemas as (
-  select oid, nspname from pg_catalog.pg_namespace where nspname in ('public', 'privado')
+  select oid, nspname from pg_catalog.pg_namespace
+  where nspname in ('public', 'graphql_public', 'privado')
 ),
 relacoes as (
   select
     c.oid, c.relkind, c.relrowsecurity, c.relforcerowsecurity, c.relowner, c.relacl,
-    e.nspname || '.' || c.relname as nome
+    e.nspname || '.' || c.relname as nome,
+    -- A visao comum roda com os direitos do dono, salvo security_invoker ligado.
+    coalesce((
+      select lower(o.option_value) in ('true', 'on', '1', 'yes')
+      from pg_catalog.pg_options_to_table(c.reloptions) o
+      where o.option_name = 'security_invoker'
+    ), false) as invoker
   from pg_catalog.pg_class c
   join esquemas e on e.oid = c.relnamespace
   where c.relkind in ('r', 'p', 'f', 'v', 'm')
@@ -36,8 +49,28 @@ fatos as (
   from relacoes where relkind in ('r', 'p', 'f')
 
   union all
-  select 'visao', nome, '', case relkind when 'm' then 'materializada' else 'comum' end
+  select
+    'visao', nome, '',
+    case
+      when relkind = 'm' then 'materializada'
+      when invoker then 'comum, direitos de quem consulta'
+      else 'comum, direitos do dono'
+    end
   from relacoes where relkind in ('v', 'm')
+
+  -- Quem da API alcanca cada visao, por concessao propria, de PUBLIC ou herdada.
+  union all
+  select 'alcance', r.nome, p.rolname::text, 'alcancavel'
+  from relacoes r
+  cross join pg_catalog.pg_roles p
+  where r.relkind in ('v', 'm')
+    and p.rolname in ('anon', 'authenticated')
+    and (
+      pg_catalog.has_table_privilege(
+        p.oid, r.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'
+      )
+      or pg_catalog.has_any_column_privilege(p.oid, r.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+    )
 
   union all
   select
@@ -54,7 +87,7 @@ fatos as (
       || ' using ' || coalesce(p.qual, '-')
       || ' check ' || coalesce(p.with_check, '-')
   from pg_catalog.pg_policies p
-  where p.schemaname in ('public', 'privado')
+  where p.schemaname in (select nspname from esquemas)
 
   union all
   select
@@ -100,7 +133,9 @@ fatos as (
   select
     case when pg_catalog.pg_get_userbyid(d.defaclrole) = 'postgres'
       then 'privilegio' else 'aviso' end,
-    'tabela nova de ' || pg_catalog.pg_get_userbyid(d.defaclrole)::text,
+    'tabela nova de ' || pg_catalog.pg_get_userbyid(d.defaclrole)::text
+      || case when d.defaclnamespace = 0 then ''
+        else ' em ' || (select nspname from esquemas where oid = d.defaclnamespace) end,
     case a.grantee when 0 then 'PUBLIC' else pg_catalog.pg_get_userbyid(a.grantee)::text end,
     a.privilege_type
   from pg_catalog.pg_default_acl d
@@ -108,5 +143,18 @@ fatos as (
   where d.defaclobjtype = 'r'
     and (d.defaclnamespace = 0 or d.defaclnamespace in (select oid from esquemas))
     and (a.grantee = 0 or pg_catalog.pg_get_userbyid(a.grantee) in ('anon', 'authenticated'))
+
+  -- Cada esquema lido: o verificador confere que leu todos os da lista dele.
+  union all
+  select 'esquema', nspname, '', 'lido' from esquemas
+
+  -- A entrada GraphQL: ligada abre uma segunda porta de leitura (D6).
+  union all
+  select
+    'graphql', 'pg_graphql', '',
+    coalesce(
+      (select 'ligado ' || extversion from pg_catalog.pg_extension where extname = 'pg_graphql'),
+      'desligado'
+    )
 )
 select distinct tipo, objeto, papel, detalhe from fatos order by tipo, objeto, papel, detalhe;

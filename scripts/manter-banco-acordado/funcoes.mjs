@@ -35,6 +35,8 @@
  * pausado e aponta o README.
  */
 
+import { valorDoArquivo } from '../arquivo-de-variaveis/funcoes.mjs'
+
 // Os dois nomes fixos, no ambiente do processo e no `.env`.
 export const NOME_DO_ENDERECO = 'NEXT_PUBLIC_SUPABASE_URL'
 export const NOME_DA_CHAVE = 'NEXT_PUBLIC_SUPABASE_ANON_KEY'
@@ -108,20 +110,13 @@ const umaLinha = (texto, limite = 160) => {
 }
 
 /*
- * O valor da linha `NOME=valor` do texto do `.env`, sem usar nenhuma outra linha. É a
- * mesma leitura da conferência dos tipos, e herda o limite do LB-21: só tira aspas
- * duplas. Aqui um valor mal lido dá chave recusada, vermelho, e não verde falso.
- * Devolve '' quando a linha não existe.
+ * O valor da linha `NOME=valor` do texto do `.env`, pelo leitor único (LB-21), sem usar
+ * nenhuma outra linha. Devolve '' quando a linha não existe, e também quando o leitor
+ * recusa (linha repetida, valor com $): a recusa, quem a diz é o script, que chama o
+ * leitor e passa a falta a executar(), em `faltasDoArquivo`.
  */
 export function valorDaLinha(textoDoEnv, nome) {
-  const linha = String(textoDoEnv ?? '')
-    .split('\n')
-    .find((candidata) => candidata.startsWith(`${nome}=`))
-  if (linha === undefined) return ''
-  return linha
-    .slice(nome.length + 1)
-    .trim()
-    .replace(/^"|"$/g, '')
+  return valorDoArquivo({ textoDoEnv, nome }).valor ?? ''
 }
 
 // O identificador do projeto, ou null quando o endereço não está no formato aceito.
@@ -259,8 +254,17 @@ function faltasAntesDoPedido(endereco, chave) {
  * A rotina inteira. Recebe o endereço e a chave como chegaram, a função de leitura e a
  * função que imprime. Faz as 3 leituras, uma depois da outra, mesmo que uma falhe, e
  * devolve o código de saída. A última linha impressa é sempre a dos contadores.
+ * `faltasDoArquivo` são as recusas do leitor do `.env` (LB-21, Q2 (c)): com alguma, nenhum
+ * pedido é feito.
  */
-export async function executar({ endereco, chave, ler, imprimir, tempoLimiteMs }) {
+export async function executar({
+  endereco,
+  chave,
+  ler,
+  imprimir,
+  tempoLimiteMs,
+  faltasDoArquivo = [],
+}) {
   const destino = String(endereco ?? '').trim()
   const segredo = String(chave ?? '').trim()
   const dizer = (linha) => imprimir(mascarar(linha, segredo))
@@ -273,7 +277,8 @@ export async function executar({ endereco, chave, ler, imprimir, tempoLimiteMs }
   )
   dizer('')
 
-  const faltas = faltasAntesDoPedido(destino, segredo)
+  const faltas =
+    faltasDoArquivo.length > 0 ? faltasDoArquivo : faltasAntesDoPedido(destino, segredo)
   if (faltas.length > 0) {
     dizer('=== NAO EXECUTADA — rotina do banco ===')
     faltas.forEach((falta) => dizer(`  ${falta}`))

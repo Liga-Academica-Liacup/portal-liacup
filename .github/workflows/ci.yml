@@ -130,8 +130,27 @@ jobs:
       - name: Politicas e verificador num banco local
         run: npm run test:banco:local
 
+      # O VALOR DE PROVA DA BARREIRA 3 (papeis-da-diretoria-no-banco-3, D2; Q1 (a)
+      # do Portao 1). O build recebe, no lugar da chave de servico, um texto que
+      # NAO E SEGREDO, escrito aqui mesmo, e o passo seguinte procura esse texto
+      # em todo arquivo do build. Uma pagina que passe a chave por prop leva o
+      # texto para o pacote, e a barreira fica vermelha em todo PR. O literal e o
+      # mesmo nos dois passos, e o teste tests/barreiras/valor-de-prova-no-ci.test.mjs
+      # exige isso, e que nenhum segredo seja citado neste job. So os dois passos recebem
+      # o valor: o servidor do e2e e dos prints roda sem ele.
+      # Limite: pagina feita a cada pedido nao passa pelo build, e fica fora.
       - name: Build
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: valor-de-prova-da-barreira-3-nao-e-segredo-liacup-ci-7d41c9a2e86f
         run: npm run build
+
+      # Roda com o `node` direto, como no job da chave real. Le todo arquivo do
+      # .next como bytes e diz quantos leu e quantos nao leu por inteiro
+      # (comprimidos).
+      - name: Valor de prova fora do pacote compilado
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: valor-de-prova-da-barreira-3-nao-e-segredo-liacup-ci-7d41c9a2e86f
+        run: node scripts/verificar-chave-de-servico.mjs
 
       # A maquina do CI vem sem navegador. Esquecer este passo e a causa mais
       # comum de primeiro CI vermelho, com erro que nao tem nada a ver com o codigo.
@@ -313,8 +332,15 @@ jobs:
       # nao o codigo-fonte. As barreiras 1 e 2 ficam verdes quando um componente
       # de servidor passa a chave por prop. Roda com o `node` direto, e nao com
       # `npm run`: sem node_modules, o npm ainda leria o .npmrc e rodaria os
-      # scripts pre e post. O script so importa node:fs e node:path e so le o
-      # .next, sem executar nada dele. A chave chega so a este passo.
+      # scripts pre e post. O script importa node:fs, node:path e o
+      # ./arquivo-de-variaveis/funcoes.mjs, que so importa node:fs e node:path, e
+      # so le o .next, sem executar nada dele. A chave chega so a este passo.
+      # ALCANCE (papeis-da-diretoria-no-banco-3, D2): o build deste anexo foi
+      # feito SEM a chave no ambiente, entao uma pagina que leia a variavel e a
+      # passe por prop recebe vazio, e aqui nada aparece. Este job pega a chave
+      # real que chegou ao pacote por outro caminho, como escrita no codigo. O
+      # caso da prop e do passo "Valor de prova fora do pacote compilado", no
+      # Verificacoes, em todo PR.
       - name: Chave de servico fora do pacote compilado
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

@@ -15,27 +15,24 @@
  * TRÊS CÓDIGOS DE SAÍDA (RP-12): 0, executado; 1, a ferramenta terminou com erro; 2, não
  * executado, sem chamar nada. As regras estão em ./escrever-no-banco/funcoes.mjs.
  */
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lerArquivos } from './arquivo-de-variaveis/funcoes.mjs'
 import { apagarPasta, criarPasta, montarAmbiente, rodarCli } from './cli-do-supabase/funcoes.mjs'
 import { executar, SAIDA } from './escrever-no-banco/funcoes.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-// O texto do `.env`, ou '' quando ele não existe: aí todo endereço sai como ausente.
-function lerEnv() {
-  try {
-    return readFileSync(join(RAIZ, '.env'), 'utf8')
-  } catch {
-    return ''
-  }
-}
+// O `.env` da raiz ('' quando ele não existe) e os outros arquivos de variáveis que o site
+// lê, pelo leitor único (LB-21). Lidos uma vez, e só quando pedidos.
+let lidos
+const arquivos = () => (lidos ??= lerArquivos(RAIZ))
 
 try {
   process.exitCode = executar({
     argumentos: process.argv.slice(2),
-    lerEnv,
+    lerEnv: () => arquivos().textoDoEnv,
+    lerOutrosArquivos: () => arquivos().outros,
     criarPasta: (caminhos) => criarPasta(RAIZ, caminhos),
     apagarPasta,
     rodarCli: (argumentos, pasta) =>

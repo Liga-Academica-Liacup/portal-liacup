@@ -13,6 +13,7 @@
  * citar a chave ou um trecho do corpo: por isso de uma falha sai só a causa, escrita
  * aqui. E toda linha impressa ainda passa por criarImpressora(), que mascara.
  */
+import { valorDoArquivo, valoresDe } from '../arquivo-de-variaveis/funcoes.mjs'
 import { mascarar } from '../manter-banco-acordado/funcoes.mjs'
 
 export const TEMPO_LIMITE_MS = 20_000
@@ -95,22 +96,11 @@ export function lerOpcoes(argumentos, { comValor = [], semValor = [] }) {
 }
 
 /*
- * Os valores das linhas `NOME=valor` do texto do `.env`, só as desse nome, sem as aspas
- * simples ou duplas em volta. É uma lista porque a linha repetida é ambígua: quem chama
- * recusa, em vez de escolher uma.
+ * Os valores das linhas `NOME=valor` do texto do `.env`, só as desse nome, lidos como o
+ * site os lê, pelo leitor único (LB-21). É uma lista porque a linha repetida é ambígua:
+ * quem chama recusa, em vez de escolher uma.
  */
-export function valoresDaLinha(textoDoEnv, nome) {
-  return String(textoDoEnv ?? '')
-    .replace(/^\uFEFF/, '')
-    .split('\n')
-    .filter((linha) => linha.startsWith(`${nome}=`))
-    .map((linha) =>
-      linha
-        .slice(nome.length + 1)
-        .trim()
-        .replace(/^(["'])(.*)\1$/, '$2')
-    )
-}
+export const valoresDaLinha = (textoDoEnv, nome) => valoresDe(textoDoEnv, nome)
 
 // O miolo de um JWT (papel e projeto), ou null. Serve só para comparar; nunca é impresso.
 function mioloDoJwt(chave) {
@@ -168,9 +158,13 @@ const CHAVES = {
  * jeito de saber que o de teste não é, por engano, o de produção. O de produção tem de ser
  * o projeto conhecido, e o de teste não pode ser. `identificadorDeProducao` só é passado
  * pelos testes. Com `chaves: []`, só os endereços são lidos.
+ *
+ * `outrosArquivos` são os outros arquivos de variáveis que o site lê, como
+ * [{ arquivo, texto }]: um nome pedido que apareça num deles vira falta (Q2 (c)).
  */
 export function lerProjetos({
   textoDoEnv,
+  outrosArquivos = [],
   nomes,
   chaves,
   identificadorDeProducao = IDENTIFICADOR_DE_PRODUCAO,
@@ -178,16 +172,20 @@ export function lerProjetos({
   const faltas = []
   const segredos = []
   const ler = (variavel) => {
-    const valores = valoresDaLinha(textoDoEnv, variavel)
-    if (valores.length > 1) {
-      faltas.push(`${variavel} aparece em mais de uma linha do .env.`)
+    const { valor, falta } = valorDoArquivo({
+      textoDoEnv,
+      outros: outrosArquivos,
+      nome: variavel,
+    })
+    if (falta !== null) {
+      faltas.push(falta)
       return null
     }
-    if (valores.length === 0 || valores[0] === '') {
+    if (valor === '') {
       faltas.push(`${variavel} não está no .env, ou está vazia.`)
       return null
     }
-    return valores[0]
+    return valor
   }
 
   const identificadores = {}

@@ -31,47 +31,48 @@
  * SEMPRE EXECUTA: não há teste de "fui chamado direto?" (achado 2 do revisor na
  * conferência do ambiente).
  */
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lerArquivos, valorDoArquivo } from './arquivo-de-variaveis/funcoes.mjs'
 import {
   executar,
   mascarar,
   NOME_DA_CHAVE,
   NOME_DO_ENDERECO,
   SAIDA,
-  valorDaLinha,
 } from './manter-banco-acordado/funcoes.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-// O texto do `.env`, ou '' quando ele não existe, como no fluxo agendado.
-function textoDoEnv() {
-  try {
-    return readFileSync(join(RAIZ, '.env'), 'utf8')
-  } catch {
-    return ''
-  }
-}
-
-// Ambiente primeiro; `.env` depois, e só para o valor que faltou.
+/*
+ * Ambiente primeiro; `.env` depois, e só para o valor que faltou, pelo leitor único
+ * (LB-21). O nome também no `.env.local`, ou a linha ambígua, vira falta, e a rotina não
+ * faz pedido nenhum (Q2 (c)).
+ */
 function lerEnderecoEChave() {
   let endereco = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim()
   let chave = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '').trim()
+  const faltasDoArquivo = []
   if (endereco === '' || chave === '') {
-    const texto = textoDoEnv()
-    if (endereco === '') endereco = valorDaLinha(texto, NOME_DO_ENDERECO)
-    if (chave === '') chave = valorDaLinha(texto, NOME_DA_CHAVE)
+    const arquivos = lerArquivos(RAIZ)
+    const doArquivo = (nome) => {
+      const { valor, falta } = valorDoArquivo({ ...arquivos, nome })
+      if (falta !== null) faltasDoArquivo.push(falta)
+      return valor ?? ''
+    }
+    if (endereco === '') endereco = doArquivo(NOME_DO_ENDERECO)
+    if (chave === '') chave = doArquivo(NOME_DA_CHAVE)
   }
-  return { endereco, chave }
+  return { endereco, chave, faltasDoArquivo }
 }
 
-const { endereco, chave } = lerEnderecoEChave()
+const { endereco, chave, faltasDoArquivo } = lerEnderecoEChave()
 
 try {
   process.exitCode = await executar({
     endereco,
     chave,
+    faltasDoArquivo,
     ler: (enderecoDoPedido, opcoes) => fetch(enderecoDoPedido, opcoes),
     imprimir: (linha) => console.log(linha),
   })

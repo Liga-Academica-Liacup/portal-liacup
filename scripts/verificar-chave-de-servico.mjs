@@ -18,17 +18,49 @@
  *   as paginas ja geradas (.html e .rsc). Nos arquivos de servidor o nome
  *   aparece legitimamente, porque e la que servidor.ts le a variavel.
  *
+ * TODO ARQUIVO E LIDO, COMO BYTES (papeis-da-diretoria-no-banco-3, D2; LB-10).
+ * Antes, so 9 extensoes de texto eram lidas, e o resto do build nem era contado:
+ * o corpo de uma pagina ja gerada (.body) ficava de fora. Agora a busca e nos
+ * bytes de todo arquivo, de qualquer extensao. Arquivo comprimido nao e
+ * descomprimido: os bytes crus sao procurados, mas o que esta dentro da
+ * compressao nao e visto, e por isso ele entra numa contagem propria, com o
+ * caminho, como "nao lido por inteiro". Arquivo que nem abre entra na mesma
+ * contagem, com o motivo.
+ *
+ * NO CI (Q1 (a) do Portao 1): o job Verificacoes compila com um valor de prova,
+ * sem segredo, no lugar da chave, e roda esta barreira com o mesmo valor. Assim
+ * a busca procura um valor que de fato estava no ambiente do build. O job Chave
+ * fora do pacote roda com a chave real sobre um build feito sem ela.
+ *
  * NENHUM VALOR DE CHAVE SAI DAQUI. O que se imprime e caminho de arquivo e
  * contagem — nunca o trecho encontrado.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { doAmbienteOuDoArquivo } from './arquivo-de-variaveis/funcoes.mjs'
 
 const BUILD = '.next'
 const NOME_DA_CHAVE = 'SUPABASE_SERVICE_ROLE_KEY'
 
-/* Extensoes que carregam texto. Imagem e fonte nao guardam credencial. */
-const LEGIVEIS = /\.(js|mjs|cjs|json|html|rsc|txt|map|css)$/i
+/*
+ * Comprimido, pela extensao ou pelos primeiros bytes: gzip, brotli, zstd, zip,
+ * as fontes woff e woff2, as imagens que comprimem o conteudo e o cache do
+ * Turbopack (.sst, em blocos zstd). Lista que cresce quando o build ganhar um
+ * formato novo; o que nao estiver nela e lido como bytes do mesmo jeito.
+ */
+const COMPRIMIDOS = /\.(gz|br|zst|zip|woff2?|png|webp|avif|jpe?g|gif|ico|sst)$/i
+const ASSINATURAS = [
+  [0x1f, 0x8b], // gzip
+  [0x28, 0xb5, 0x2f, 0xfd], // zstd
+  [0x50, 0x4b, 0x03, 0x04], // zip
+  [0x77, 0x4f, 0x46, 0x46], // wOFF
+  [0x77, 0x4f, 0x46, 0x32], // wOF2
+  [0x89, 0x50, 0x4e, 0x47], // png
+]
+
+const comprimido = (caminho, bytes) =>
+  COMPRIMIDOS.test(caminho) ||
+  ASSINATURAS.some((assinatura) => assinatura.every((byte, i) => bytes[i] === byte))
 
 function naoVerificou(motivo) {
   console.error('\n=== NAO VERIFICADO — chave de servico no pacote ===\n')
@@ -41,20 +73,15 @@ function naoVerificou(motivo) {
   process.exit(1)
 }
 
+/*
+ * O valor que o site usaria: o do ambiente do processo, ou o do `.env`, lido pelo leitor
+ * único (LB-21). Se o `.env.local` ou outro arquivo do site traz o nome, ou a linha é
+ * ambígua, a verificação não acontece: procurar outro texto seria verde falso.
+ */
 function valorDaChave() {
-  if (process.env[NOME_DA_CHAVE]) return process.env[NOME_DA_CHAVE]
-  try {
-    const linha = readFileSync('.env', 'utf8')
-      .split('\n')
-      .find((l) => l.startsWith(`${NOME_DA_CHAVE}=`))
-    const valor = linha
-      ?.slice(NOME_DA_CHAVE.length + 1)
-      .trim()
-      .replace(/^"|"$/g, '')
-    return valor || null
-  } catch {
-    return null
-  }
+  const { valor, falta } = doAmbienteOuDoArquivo(NOME_DA_CHAVE, { raiz: process.cwd() })
+  if (falta !== null) naoVerificou(falta)
+  return valor || null
 }
 
 function* arquivos(pasta) {
@@ -66,11 +93,8 @@ function* arquivos(pasta) {
   }
   for (const entrada of entradas) {
     const caminho = join(pasta, entrada.name)
-    if (entrada.isDirectory()) {
-      yield* arquivos(caminho)
-    } else if (LEGIVEIS.test(entrada.name)) {
-      yield caminho
-    }
+    if (entrada.isDirectory()) yield* arquivos(caminho)
+    else yield caminho
   }
 }
 
@@ -87,8 +111,11 @@ try {
 }
 
 const chave = valorDaChave()
+const bytesDaChave = chave ? Buffer.from(chave, 'utf8') : null
+const bytesDoNome = Buffer.from(NOME_DA_CHAVE, 'utf8')
 const achadosDeValor = []
 const achadosDeNome = []
+const naoLidos = []
 let varridos = 0
 let doNavegador = 0
 
@@ -97,18 +124,23 @@ for (const caminho of arquivos(BUILD)) {
   const paraONavegador = vaiParaONavegador(caminho)
   if (paraONavegador) doNavegador += 1
 
-  let conteudo
+  let bytes
   try {
-    conteudo = readFileSync(caminho, 'utf8')
-  } catch {
+    bytes = readFileSync(caminho)
+  } catch (erro) {
+    naoLidos.push(`nao abriu (${erro.code ?? 'erro'}): ${caminho}`)
     continue
   }
-  if (chave && conteudo.includes(chave)) achadosDeValor.push(caminho)
-  if (paraONavegador && conteudo.includes(NOME_DA_CHAVE)) achadosDeNome.push(caminho)
+  if (comprimido(caminho, bytes)) naoLidos.push(`comprimido: ${caminho}`)
+  if (bytesDaChave && bytes.includes(bytesDaChave)) achadosDeValor.push(caminho)
+  if (paraONavegador && bytes.includes(bytesDoNome)) achadosDeNome.push(caminho)
 }
 
 console.log('\nChave de servico no pacote compilado\n')
 console.log(`  arquivos varridos: ${varridos}`)
+console.log(`  arquivos lidos por inteiro: ${varridos - naoLidos.length}`)
+console.log(`  nao lidos por inteiro: ${naoLidos.length}`)
+for (const linha of naoLidos) console.log(`    ${linha}`)
 console.log(`  destes, entregues ao navegador: ${doNavegador}`)
 console.log(`  ocorrencias do VALOR (em todo o build): ${achadosDeValor.length}`)
 console.log(`  ocorrencias do NOME (so no que vai ao navegador): ${achadosDeNome.length}`)
@@ -151,5 +183,8 @@ if (achadosDeValor.length > 0 || achadosDeNome.length > 0) {
 }
 
 console.log('\n=== VERIFICADO — chave de servico no pacote ===\n')
-console.log(`  ${varridos} arquivo(s) varridos, ${doNavegador} deles entregues ao navegador:`)
+console.log(`  ${varridos} arquivo(s) varridos, ${doNavegador} deles entregues ao navegador,`)
+console.log(
+  `  ${varridos - naoLidos.length} lidos por inteiro e ${naoLidos.length} nao lidos por inteiro:`
+)
 console.log('  nenhuma ocorrencia do valor nem do nome da chave de servico.\n')

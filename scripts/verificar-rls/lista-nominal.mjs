@@ -1,7 +1,8 @@
 /*
- * A LISTA NOMINAL DO BANCO (change papeis-da-diretoria-no-banco-2, D7): tudo o que os
- * esquemas `public` e `privado` devem ter, e nada além. O scripts/verificar-rls.mjs a
- * compara com o catálogo, e falha pelo que sobra e pelo que falta.
+ * A LISTA NOMINAL DO BANCO (change papeis-da-diretoria-no-banco-2, D7; -3, D4): tudo o que
+ * os esquemas expostos pela API e o esquema privado devem ter, e nada além. O
+ * scripts/verificar-rls.mjs a compara com o catálogo, e falha pelo que sobra e pelo que
+ * falta.
  *
  * MIGRAÇÃO QUE MUDA TABELA, FUNÇÃO, POLÍTICA OU CONCESSÃO MUDA ESTE ARQUIVO NO MESMO
  * DIFF. É ele que deixa a mudança de acesso visível para quem revisa. Um teste em
@@ -11,6 +12,17 @@
  * migração as escreveu. Cada fato é { tipo, objeto, papel, detalhe }, na forma que o
  * supabase/verificacoes/catalogo-de-acesso.sql devolve.
  */
+
+/*
+ * Os esquemas que a API expõe, e o privado (-3, D4). A lista exposta é a do `[api] schemas`
+ * do supabase/config.toml, e um teste exige que as duas sejam iguais. O banco não guarda a
+ * lista que a hospedagem expõe (medida M3 da -3), então um esquema exposto só pelo painel
+ * não é visto aqui: o limite está no SEGURANCA.md §3. A consulta,
+ * supabase/verificacoes/catalogo-de-acesso.sql, lê estes mesmos esquemas, e outro teste
+ * confere.
+ */
+export const ESQUEMAS_EXPOSTOS = ['public', 'graphql_public']
+export const ESQUEMA_PRIVADO = 'privado'
 
 // As colunas que o público lê em cada coleção. `autor_id` não está em nenhuma (LB-30).
 const DE_TODAS = ['id', 'publicado', 'arquivado', 'criado_em', 'alterado_em', 'ordem']
@@ -55,6 +67,19 @@ export const SEM_POLITICA_POR_DECISAO = new Map([
  * quando a condição mudar. Hoje não há nenhuma.
  */
 export const SEM_EXIGIR_PAPEL_POR_DECISAO = new Map()
+
+/*
+ * Visão, visão materializada ou função de um esquema exposto que a API alcança sem passar
+ * pelas políticas precisa estar aqui, com o motivo (-3, D5): visão comum com os direitos
+ * do dono, visão materializada que anon ou authenticated leem, e função com o poder do
+ * dono que eles executam. A chave é o objeto, como o catálogo o escreve. Constar na lista
+ * nominal não basta.
+ *
+ * Nasce vazio. A função graphql_public.graphql(...) da plataforma não entra: nos dois
+ * bancos medidos (local e teste, M2 da -3) ela roda com os direitos de quem chama, então a
+ * Q6 do Portão 1 caiu.
+ */
+export const ABERTOS_A_API_POR_DECISAO = new Map()
 
 const fato = (tipo, objeto, papel, detalhe) => ({ tipo, objeto, papel, detalhe })
 const privilegios = (objeto, papel, nomes) =>
@@ -103,6 +128,17 @@ const CORPO = {
 const funcao = (nome, poder) =>
   fato('funcao', nome, '', `${poder}, search_path="", corpo md5 ${CORPO[nome]}`)
 
+/*
+ * A função da plataforma no graphql_public, como medida no banco local e no projeto de
+ * teste (M2 da -3): dono supabase_admin, direitos de quem chama, sem search_path fixo, e o
+ * mesmo corpo nos dois, que só responde "pg_graphql extension is not enabled". Ligar o
+ * GraphQL troca esse corpo, e o verificador falha pelo corpo e pela regra do D6. Nenhuma
+ * migração a criou: se a plataforma mudar a função, a mudança aparece aqui como diferença,
+ * e vira change. O graphql_public de produção não foi lido nesta change.
+ */
+const FUNCAO_DO_GRAPHQL =
+  'graphql_public.graphql("operationName" text, query text, variables jsonb, extensions jsonb)'
+
 export const LISTA_NOMINAL = [
   ...TABELAS.map((tabela) => fato('tabela', `public.${tabela}`, '', 'rls ativo')),
 
@@ -110,6 +146,12 @@ export const LISTA_NOMINAL = [
 
   ...FUNCOES_DE_GATILHO.map((nome) => funcao(nome, 'security invoker')),
   funcao('privado.abre_o_banco()', 'security definer'),
+  fato(
+    'funcao',
+    FUNCAO_DO_GRAPHQL,
+    '',
+    'security invoker, corpo md5 4b822d188772a248642fbe43342f9f17'
+  ),
 
   ...COLECOES.flatMap((tabela) => [
     politica(tabela, 'anon', 'SELECT', PUBLICADO, '-'),
@@ -134,6 +176,10 @@ export const LISTA_NOMINAL = [
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),
   ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),
+  // A da plataforma: executável pela API, e inofensiva enquanto o GraphQL está desligado.
+  ...['anon', 'authenticated', 'service_role'].flatMap((papel) =>
+    privilegios(FUNCAO_DO_GRAPHQL, papel, ['EXECUTE'])
+  ),
   // Função de gatilho não é chamável pela API: o Postgres a recusa fora de um gatilho.
   ...FUNCOES_DE_GATILHO.flatMap((nome) =>
     ['anon', 'authenticated', 'service_role'].flatMap((papel) =>
