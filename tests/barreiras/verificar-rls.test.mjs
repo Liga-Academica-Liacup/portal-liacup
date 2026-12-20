@@ -7,6 +7,7 @@
  *
  * Nenhum segredo falso está escrito inteiro aqui: cada um é montado na hora.
  */
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -148,6 +149,17 @@ describe('a comparação com a lista nominal', () => {
     })
     expect(codigo).toBe(1)
     expect(saida).toContain('FALTA (esperado)  privilegio · public.faq.resposta · anon · SELECT')
+  })
+  it('a função com o corpo trocado é acusada, com o mesmo nome e as mesmas opções', () => {
+    const daFuncao = (f) => f.tipo === 'funcao' && f.objeto === 'privado.abre_o_banco()'
+    const outro = createHash('md5').update("select papel in ('administrador', 'x')").digest('hex')
+    const linhas = LISTA_NOMINAL.map((f) =>
+      daFuncao(f) ? { ...f, detalhe: f.detalhe.replace(/md5 [0-9a-f]{32}$/, `md5 ${outro}`) } : f
+    )
+    const { codigo, saida } = conferir({ linhas })
+    expect(codigo).toBe(1)
+    expect(saida).toContain(`FALTA (esperado)  funcao · ${LISTA_NOMINAL.find(daFuncao).objeto}`)
+    expect(saida).toMatch(new RegExp(`SOBRA \\(achado\\) .*abre_o_banco.* md5 ${outro}`))
   })
   it('a quebra de linha na condição não é diferença', () => {
     const linhas = LISTA_NOMINAL.map((f) => ({ ...f, detalhe: f.detalhe.replaceAll(' ', '\n  ') }))

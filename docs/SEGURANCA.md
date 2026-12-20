@@ -190,7 +190,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   com opção própria, apaga as linhas de `ligantes` e `docentes` (AS-06, AS-10, AS-16); e os dados iniciais e o
   banco sem nome de pessoa da liga (AS-16). Nenhuma rota nem página nova.
   Desde a `papeis-da-diretoria-no-banco-2` (20/12/2026), também sem rota nem página: **o papel**, administrador ou
-  editor, sem o qual a conta não lê nem escreve nada no banco além do que o público lê (AS-02, AS-10, AS-11). Ele
+  editor, sem o qual a conta não lê nem escreve nada no banco, nem o que está publicado (AS-02, AS-10, AS-11). Ele
   fica em `app_metadata`, que só a chave secreta escreve, e é lido a cada consulta, então retirá-lo vale na
   consulta seguinte; só `https://` nas 10 colunas de endereço (AS-04); a autoria fora do alcance do público
   (AS-02); um token da CLI do Supabase que só alcança o projeto de teste (AS-01, AS-10); os comandos que migram e
@@ -596,7 +596,7 @@ tabela.
     rede nem processo), a rotina que mantém o banco acordado
     (`scripts/manter-banco-acordado.mjs:59` e `:60`, o endereço e a chave pública, que só vão ao
     pedido de leitura; a chave nunca é impressa, e o endereço do banco, o host, pode sair na
-    mensagem da falha de rede, em `scripts/manter-banco-acordado/funcoes.mjs:195-196`, e não é
+    mensagem da falha de rede, em `scripts/manter-banco-acordado/funcoes.mjs:196-197`, e não é
     segredo; desde a `banco-acordado-e-tipos`), e a conferência do
     ambiente local (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
     (`scripts/buscar-segredo-antes-do-envio.mjs:59`), que leem `PATH` e `SYSTEMROOT` e só os
@@ -642,7 +642,7 @@ tabela.
       endereço no formato, de projeto que não existe, e a chave falsa, o `fetch` falso que conta e
       um erro plantado no processo: confere o ramo do erro não previsto, sem pedido que saia da
       máquina;
-    - `tests/barreiras/tipos-do-banco.test.mjs:906`, com `env:` na `:908`, um `spawnSync` do `node`
+    - `tests/barreiras/tipos-do-banco.test.mjs:928`, com `env:` na `:930`, um `spawnSync` do `node`
       que roda `scripts/verificar-tipos-do-banco.mjs` com um valor só (um endereço fora do formato),
       na pasta temporária do sistema: o script para antes de ler o `.env` e de chamar a CLI;
     - desde a `papeis-da-diretoria-no-banco`, `tests/barreiras/chaves-do-banco.test.mjs:501`, com `env:` na
@@ -994,9 +994,9 @@ _Workflows_, leitura em _Actions_, _Deployments_ e _Commit statuses_, e mais nad
 conjunto de regras, mas **não muda diretamente** conjunto de regras, ambientes, segredos e variáveis. **Por via
 indireta, alcança os segredos:** a regra da `main` não exige a aprovação de outra pessoa (0 aprovações, lido em
 20/12/2026), e um PR incorporado com esta credencial que altere o `ci.yml` roda na `main`, com os segredos dos
-ambientes. Se isso acontecer sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora. O GitHub Desktop, a
-CLI do Supabase e os editores que entram no GitHub (VS Code e JetBrains) ficam sem conta na máquina em que os
-agentes trabalham; **limite declarado:** enquanto o Gabriel entra num deles, aquela credencial volta a ficar ao
+ambientes. Se isso acontecer sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora. O GitHub Desktop e
+os editores que entram no GitHub (VS Code e JetBrains) ficam sem conta na máquina em que os agentes trabalham, e a
+CLI do Supabase só tem o token do projeto de teste (parágrafo seguinte); **limite declarado:** enquanto o Gabriel entra num deles, aquela credencial volta a ficar ao
 alcance. Forma da lista fechada recusada por falta de permissão se registra e vai ao gestor, e nunca se contorna
 com outra credencial. A renovação está no README.
 
@@ -1125,7 +1125,7 @@ linha. A evidência está no relatório da change, na seção citada.
 | LB-09 · AS-10 · média | A suíte de políticas e de banco não rodava no CI | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.3": o passo do banco local no job `Verificacoes`, sem segredo, visto vermelho com uma política errada plantada e verde sem ela |
 | LB-19 · AS-04 · baixa | As colunas de URL aceitavam `javascript:` e `http:`, e a leitura não conferia o esquema | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2" e tarefa 2.5: a migração `0015` só aceita `https://` nas 10 colunas, com 20 células vistas falhando antes, e a leitura de notícias descarta o que não for `https:`. O `rel="noopener noreferrer"` do link externo é da `pagina-noticias`. **A evidência de produção vem na entrega final:** a migração vai a produção depois do merge, e, se não acontecer no mesmo dia, esta linha volta aos riscos em aberto (Q7) |
 | LB-20 · AS-10 · baixa | O verificador de RLS somava concessões e ignorava visões, funções e TRUNCATE, TRIGGER e REFERENCES | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2" e tarefa 2.6: a migração `0016` retira as concessões de sobra, e o `verificar-rls` compara 322 fatos do catálogo com a lista nominal, um a um. **A evidência de produção vem na entrega final:** a migração vai a produção depois do merge, e, se não acontecer no mesmo dia, esta linha volta aos riscos em aberto (Q7) |
-| LB-29 · AS-10 · informativa | Nenhuma tabela usa `FORCE ROW LEVEL SECURITY`, sem decisão registrada | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, por decisão, Q6 (a) do Portão 1, 20/12/2026: não se usa. "tarefa 3.2": o dono das 13 tabelas é `postgres`, que ignora a segurança por linha por atributo próprio, e forçar não acrescentaria proteção. O verificador acusa se uma tabela mudar de dono ou de estado |
+| LB-29 · AS-10 · informativa | Nenhuma tabela usa `FORCE ROW LEVEL SECURITY`, sem decisão registrada | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, por decisão, Q6 (a) do Portão 1, 20/12/2026: não se usa. "tarefa 3.2": o dono das 13 tabelas é `postgres`, que ignora a segurança por linha por atributo próprio, e forçar não acrescentaria proteção. O verificador acusa se uma tabela passar a forçar ou deixar de ter o controle de acesso |
 | LB-30 · AS-02 · informativa | O anônimo lia `autor_id` das linhas publicadas | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2": a migração `0016` concede leitura coluna por coluna, sem a autoria, com 11 células vistas falhando antes. **A evidência de produção vem na entrega final:** a migração vai a produção depois do merge, e, se não acontecer no mesmo dia, esta linha volta aos riscos em aberto (Q7) |
 | LB-31 · AS-10 · informativa | O `verificar-rls` usava `--linked` com `--project-ref` e podia rotular o projeto errado | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2": medido que o `--project-ref` vence o projeto ligado; e o verificador roda numa pasta sem ligação, compara o projeto que respondeu com o pedido e, sem essa prova, sai como NAO VERIFICADO |
 

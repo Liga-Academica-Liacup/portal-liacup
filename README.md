@@ -574,8 +574,11 @@ Tudo o que define o banco — esquema, políticas de acesso e dados de exemplo �
 | `npm run banco:migrar -- --projeto producao` | Aplica as migrações pendentes                                        | produção |
 
 **O projeto é sempre dito por extenso.** Sem `--projeto`, migrar e semear não rodam. Semear em produção é
-recusado sempre. Nenhuma senha de banco fica no `.env`, e os identificadores dos projetos saem das próprias
-URLs.
+recusado sempre. Nenhuma senha de banco fica no `.env`.
+
+> **Se o projeto de produção for recriado no Supabase**, o identificador dele muda, e os comandos acima passam a
+> recusar. Ele está fixo em `scripts/projetos-do-banco/funcoes.mjs`, de propósito, para nenhum comando confundir
+> os dois projetos. A troca é uma alteração proposta, como qualquer outra.
 
 ### O token da CLI do Supabase
 
@@ -583,8 +586,8 @@ URLs.
 com a conta inteira (decisão do Gabriel, 20/12/2026). Os comandos de produção da tabela são recusados com ele.
 **Ele vence em 90 dias.** Para renovar:
 
-1. No painel do Supabase, em _Account › Access Tokens_, crie um token com escopo: só o projeto de teste,
-   "Database" com escrita, "Project settings" e "Connection pooling" com leitura, 90 dias.
+1. No painel do Supabase, em _Account › Access Tokens_, crie um token com escopo, a partir da predefinição
+   _No access_: só o projeto de teste, "Database" com escrita, "Project settings" e "Connection pooling" com leitura, 90 dias.
 2. No Git Bash, rode o comando abaixo e cole o token quando ele pedir. O que você cola não aparece na tela.
 3. Apague o token antigo no painel.
 
@@ -592,8 +595,8 @@ com a conta inteira (decisão do Gabriel, 20/12/2026). Os comandos de produção
 read -rsp 'Cole o token de TESTE e tecle Enter: ' T; echo; npx --no-install supabase login --token "$T"; unset T
 ```
 
-**Para os comandos de produção**, quem é responsável pelo projeto cria outro token, só do projeto de produção, com
-a menor validade que o painel oferecer. Ele vai só para uma variável daquele terminal, e nunca para o
+**Para os comandos de produção**, quem é responsável pelo projeto cria outro token, com as mesmas permissões, só do
+projeto de produção, com a menor validade que o painel oferecer. Ele vai só para uma variável daquele terminal, e nunca para o
 `supabase login`. No fim, apague o token no painel e feche o terminal.
 
 ```bash
@@ -611,8 +614,8 @@ alteração proposta.
 
 ### Quem pode escrever no banco
 
-Só conta com papel **administrador** ou **editor**. Conta sem papel vê apenas o que o público vê. O papel fica num
-campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
+Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
+nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
 aberta. Não há conta em produção até a R3, quando o painel entra.
 
 ### Contar o que há no banco

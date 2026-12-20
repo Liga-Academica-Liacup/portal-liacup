@@ -27,8 +27,8 @@
  * O identificador do projeto NÃO é segredo: vem da NEXT_PUBLIC_SUPABASE_URL, que já
  * vai para o navegador. No CI ele chega pela variável de ambiente; na máquina de quem
  * desenvolve, pelo .env. Nenhum segredo é lido por este script — a autenticação é o
- * `supabase login` de quem roda, ou a SUPABASE_ACCESS_TOKEN do CI, que a ferramenta lê
- * sozinha.
+ * token da CLI, que a ferramenta lê sozinha. No CI, a SUPABASE_ACCESS_TOKEN; na máquina,
+ * ver README, "O token da CLI do Supabase": o dos agentes não alcança a produção.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'

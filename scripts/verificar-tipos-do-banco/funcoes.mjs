@@ -19,7 +19,9 @@
  *   - acesso: "Invalid access token", capturado na máquina com um token falso no
  *     ambiente, nas duas formas: recusado pelo formato, pela própria CLI, e recusado
  *     pelo serviço. "Access token not provided" NÃO foi visto rodando (seria preciso
- *     sair do login): o texto foi lido no binário instalado da CLI.
+ *     sair do login): o texto foi lido no binário instalado da CLI. "Your account does
+ *     not have the necessary privileges" é a recusa do token válido que não alcança o
+ *     projeto, medida em 20/12/2026 com o token que só alcança o de teste.
  *   - falha de rede: "TransportError" e, na saída em JSON, o código
  *     "LegacyGenTypesNetworkError", capturados com o proxy do comando apontado para
  *     uma porta fechada e para um nome que não existe.
@@ -101,6 +103,7 @@ export const LARGURA_DA_LINHA = 90
 
 export const ARQUIVO_VERSIONADO = 'src/lib/supabase/tipos.ts'
 export const ONDE_LER = 'README.md, seção "Quando o site fica esquisito num domingo"'
+export const ONDE_LER_DO_TOKEN = 'README.md, seção "O token da CLI do Supabase"'
 
 const marca = (trecho) => `[MASCARADO · ${trecho.length} caracteres]`
 
@@ -159,6 +162,7 @@ const RECONHECIMENTO = [
     causa: CAUSA.ACESSO,
     trechos: [
       /invalid\s+access\s+token/i,
+      /account\s+does\s+not\s+have\s+the\s+necessary\s+privileges/i,
       // ALÉM DA SPEC, mantido pela Q9 (a) do Gabriel, 15/12/2026: trecho lido no binário da CLI, e
       // não na documentação nem capturado rodando. Se o Gabriel mandar tirar, sai junto
       // o caso (a) do grupo "além da spec" de tests/barreiras/tipos-do-banco.test.mjs.
@@ -282,7 +286,9 @@ const O_QUE_FAZER = {
   ],
   [CAUSA.ACESSO]: [
     'O que fazer: falta autenticação, ou ela foi recusada.',
-    'Na máquina: rode `npx supabase login` e rode a conferência de novo.',
+    'Na máquina dos agentes: o token da CLI só alcança o projeto de teste, e esta conferência',
+    'lê o de produção. Ali, a recusa é o esperado. Não entre com a conta inteira.',
+    `Para conferir a produção: ${ONDE_LER_DO_TOKEN}.`,
     'No CI: confira o segredo SUPABASE_ACCESS_TOKEN do ambiente segredos-da-main.',
   ],
   [CAUSA.FALHA_DE_REDE]: [

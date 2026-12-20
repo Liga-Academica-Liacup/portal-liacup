@@ -218,3 +218,47 @@ a leitura das mensagens a toda conta. Ela nunca foi a projeto hospedado.
   `SOBRA (achado)    politica · public.mensagens · authenticated · SELECT permissive using true check -`.
 - O passo levou 61 segundos no CI, com as imagens baixadas na hora.
 - O log do passo não traz nenhuma chave (0 linhas nos formatos `sb_secret_`, `sbp_` e JWT).
+
+## Líder técnico — tarefas 4.1 a 4.3, 20/12/2026
+
+- **Documentos:** `SEGURANCA.md` 3.15, PLANO, `CLAUDE.md` (regra 11 das "Regras de Git"), README,
+  `supabase/README.md` e `DADOS-PESSOAIS.md`. Em "Riscos aceitos em aberto", nenhuma linha aponta mais para esta change
+  e 3 apontam para a `-3`; 8 linhas novas em "Saíram da lista", 4 delas com a frase da Q7; e a linha nova da chave
+  secreta de produção no `.env`.
+- **A barreira recusou dois comandos meus** que só citavam o nome dessa regra dentro do texto a gravar. Não contornei:
+  o texto foi escrito com a ferramenta de edição.
+- **Suíte, no conteúdo do commit `6111638`:** `npm run verificar` 0; `npm test` 0, 2947 testes; `npx playwright test` 0,
+  747 passam e 18 pulados; `npm run test:banco` 0, 374 testes e 412 células; `openspec validate --all --strict` 0, 16 de
+  16; `git diff --exit-code main -- src/app public src/lib/supabase/tipos.ts` 0.
+
+## `revisor` — passagem 1, 20/12/2026, sobre o commit `6111638`
+
+**Veredito: CORRIGIR.** Nenhum defeito no código, nas migrações nem nos testes que impeça o merge; 57 arquivos lidos,
+nenhum fora do escopo, nenhuma verificação afrouxada. As leituras de antes e depois da passagem ficaram iguais.
+
+| Achado | O que se fez |
+| --- | --- |
+| 1. README e §3 diziam que a conta sem papel vê o que o público vê; ela não lê nada | Corrigido |
+| 2. A §5 ainda dizia que a CLI do Supabase fica sem conta na máquina | Corrigido |
+| 3. LB-29: o verificador não acusa troca de dono | Frase corrigida |
+| 4. Falta a execução verde e o tempo do job | Na conclusão da 3.3, abaixo |
+| 5. A ajuda do `banco:tipos:check` mandava entrar com a conta inteira | Entregue ao `dev-dados` |
+| 6. O README não dizia o que fazer se o projeto de produção for recriado | Corrigido |
+| 7. O token de produção sem as permissões | Corrigido |
+| 8. Linha do inventário deslocada | Corrigido |
+| 9. A linha nova da §6 sem severidade | Fica para o guardião classificar |
+
+**`dev-dados`, correção da passagem 1.** Sem migração nova; leituras iguais antes e depois.
+
+- **O corpo das funções entra na lista nominal**, como md5 sem depender do fim de linha. Antes, com
+  `privado.abre_o_banco()` trocada no banco local para aceitar outro papel, o verificador dizia VERIFICADO, código 0;
+  agora diz FALHA, código 1. Vermelhos vistos: 2 testes. Medido depois no projeto de teste: `banco:rls` 0, 322 fatos.
+- **A ajuda da recusa de acesso** do `banco:tipos:check` aponta a seção do token no README, e reconhece a recusa real do
+  token restrito ("Your account does not have the necessary privileges"), medida pelo líder técnico. Vermelhos vistos: 2.
+- `npm run test:banco:local` 0, 374 testes e 322 fatos; `npm test` 0, 2951 testes; lint, formatação e tipos 0.
+- A barreira recusou um comando do agente por aspas sem par, sem escrita no Git; ele refez com a ferramenta de edição.
+- Fora do verificador, dito e não feito: gatilho apagado ou desligado não aparece no catálogo lido.
+
+Sugestões aceitas: o corpo das funções no verificador (`dev-dados`) e a predefinição "No access" no README. Ficam para o
+gestor decidir: `.claude/agents/dev-dados.md:34` manda rodar o `banco:tipos:check`, que o token de teste não alcança; e o
+ADR-0001 traz a tabela `perfis`, enquanto o papel foi para `app_metadata`.

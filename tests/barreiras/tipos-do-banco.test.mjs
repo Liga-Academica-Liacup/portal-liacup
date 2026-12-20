@@ -156,6 +156,12 @@ const FRASE_DO_BRIEFING = 'Project must be active and healthy'
 
 const ACESSO_FORMATO = `Invalid access token format. Must be like \`${EXEMPLO_DO_FORMATO}\`.`
 const ACESSO_SERVICO = 'failed to retrieve generated types: {"message":"Invalid access token"}'
+// A recusa do token que só alcança o projeto de teste, medida em 20/12/2026 na forma JSON.
+// O fim do endereço foi cortado na captura: a mensagem aqui para onde ela parou.
+const ACESSO_SEM_ALCANCE =
+  'failed to retrieve generated types: {"message":"Your account does not have the necessary ' +
+  'privileges to access this endpoint. For more details, refer to our documentation ' +
+  'https://supabase.com/docs/guides/platform/'
 const REDE = 'failed to get typescript types: TransportError'
 // A primeira linha da ferramenta na execução 47963025309, como veio (Q4 (a), 15/12/2026).
 const PAUSADO =
@@ -202,6 +208,11 @@ const REAIS = {
     {
       forma: 'JSON, token no formato, recusado pelo serviço',
       mensagem: emJson('LegacyGenTypesUnexpectedStatusError', ACESSO_SERVICO),
+      literal: null,
+    },
+    {
+      forma: 'JSON, token válido que não alcança o projeto',
+      mensagem: emJson('LegacyGenTypesUnexpectedStatusError', ACESSO_SEM_ALCANCE),
       literal: null,
     },
   ],
@@ -507,6 +518,7 @@ grupo('projeto pausado', () => {
       for (const ordem of [
         `${emTexto(ACESSO_SERVICO)}${emTexto(PAUSADO)}`,
         `${emTexto(PAUSADO)}${emTexto(ACESSO_SERVICO)}`,
+        `${emTexto(ACESSO_SEM_ALCANCE)}${emTexto(PAUSADO)}`,
       ]) {
         expect(falhou(ordem, 'pausado e acesso').causa).toBe('projeto pausado')
       }
@@ -528,13 +540,21 @@ grupo('acesso recusado', () => {
       expect(r.erro).toContain(mostrada(mascarar(literal)))
     })
   }
-  caso('diz como entrar na conta, na máquina, e onde mora o segredo, no CI', () => {
+  caso('diz que a recusa é esperada na máquina dos agentes, e onde mora o segredo, no CI', () => {
     const r = falhou(REAIS.acesso[2].mensagem, 'acesso, orientação')
     const texto = orientacao(r).join('\n')
-    expect(texto).toContain('Na máquina: rode `npx supabase login`')
+    // O `supabase login` entra com a conta inteira, e a máquina dos agentes não a tem.
+    expect(texto).not.toContain('supabase login')
+    expect(texto).toContain('só alcança o projeto de teste')
+    expect(texto).toContain('a recusa é o esperado')
+    expect(texto).toContain('README.md, seção "O token da CLI do Supabase"')
     expect(texto).toContain('No CI: confira o segredo SUPABASE_ACCESS_TOKEN')
     expect(texto).toContain('segredos-da-main')
     expect(texto).not.toMatch(/painel/)
+  })
+  caso('a seção do README que a orientação aponta existe', () => {
+    const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+    expect(readme).toMatch(/^### O token da CLI do Supabase$/m)
   })
   caso('as linhas do npm em volta não aparecem e não escondem a causa', () => {
     const mensagem = [
@@ -576,6 +596,8 @@ grupo('não reconhecida', () => {
     'SyntaxError: Unexpected token < in JSON at position 0',
     // Parece rede, mas não é trecho que a CLI escreveu nas capturas: não reconhecida.
     'connect ECONNREFUSED 127.0.0.1:443',
+    // Falta de permissão dentro do banco não é recusa da conta.
+    'failed to retrieve generated types: {"message":"permission denied for schema public"}',
   ]
   caso('uma mensagem qualquer: NAO VERIFICADO, não reconhecida, com a mensagem literal', () => {
     for (const mensagem of QUALQUER) {

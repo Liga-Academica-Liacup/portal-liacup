@@ -18,6 +18,11 @@ relacoes as (
 funcoes as (
   select
     p.oid, p.prosecdef, p.proconfig, p.proowner, p.proacl,
+    -- O corpo em `begin atomic` nao fica em prosrc. So o CRLF vira LF: um CR sozinho
+    -- encerra comentario, e tira-lo esconderia uma diferenca de verdade.
+    md5(replace(
+      coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), p.prosrc), chr(13) || chr(10), chr(10)
+    )) as corpo,
     e.nspname || '.' || p.proname
       || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' as nome
   from pg_catalog.pg_proc p
@@ -39,6 +44,7 @@ fatos as (
     'funcao', nome, '',
     case when prosecdef then 'security definer' else 'security invoker' end
       || coalesce(', ' || array_to_string(proconfig, ', '), '')
+      || ', corpo md5 ' || corpo
   from funcoes
 
   union all

@@ -6,9 +6,14 @@
  *
  * Só lê arquivos: o que o banco de fato recusa é provado por tests/politicas/.
  */
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { COLECOES, COLUNAS_DO_PUBLICO } from '../../scripts/verificar-rls/lista-nominal.mjs'
+import {
+  COLECOES,
+  COLUNAS_DO_PUBLICO,
+  LISTA_NOMINAL,
+} from '../../scripts/verificar-rls/lista-nominal.mjs'
 
 const PASTA = new URL('../../supabase/migrations/', import.meta.url)
 const ler = (nome) =>
@@ -90,5 +95,33 @@ describe('a 0014, o papel', () => {
     expect(papel).toContain('revoke all on function privado.abre_o_banco() from public, anon;')
     const concessoes = [...papel.matchAll(/^grant .* to (\w+);$/gm)].map(([, quem]) => quem)
     expect(concessoes).toEqual(['authenticated', 'authenticated'])
+  })
+})
+
+describe('o corpo das funções', () => {
+  // Sem tirar os comentários: os de dentro do corpo também vão para o banco.
+  const inteiras = readdirSync(PASTA)
+    .filter((nome) => nome.endsWith('.sql'))
+    .sort()
+    .map((nome) => readFileSync(new URL(nome, PASTA), 'utf8').replaceAll('\r\n', '\n'))
+    .join('\n')
+  // A última definição vale: é ela que fica no banco.
+  const corpos = Object.fromEntries(
+    [
+      ...inteiras.matchAll(
+        /^create (?:or replace )?function ([\w.]+\([^)]*\))\n[\s\S]*?^as \$\$([\s\S]*?)\$\$;/gm
+      ),
+    ].map(([, nome, corpo]) => [nome, createHash('md5').update(corpo).digest('hex')])
+  )
+  const daLista = Object.fromEntries(
+    LISTA_NOMINAL.filter(({ tipo }) => tipo === 'funcao').map(({ objeto, detalhe }) => [
+      objeto,
+      /, corpo md5 ([0-9a-f]{32})$/.exec(detalhe)?.[1],
+    ])
+  )
+
+  it('são 3 funções, e o resumo de cada uma na lista é o da migração', () => {
+    expect(Object.keys(corpos)).toHaveLength(3)
+    expect(daLista).toEqual(corpos)
   })
 })

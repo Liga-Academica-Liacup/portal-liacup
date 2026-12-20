@@ -79,13 +79,29 @@ const FUNCOES_DE_GATILHO = [
   'public.descer_arquivamento_para_as_fotos()',
 ]
 
+/*
+ * O md5 do corpo de cada função, o texto entre os `$$` da migração, com as quebras em LF.
+ * Sem ele, trocar o corpo de privado.abre_o_banco() abriria o banco com o verificador
+ * verde. Quando uma migração muda a função de propósito, o valor novo é o que o teste "o
+ * corpo das funções", de tests/barreiras/migracoes-de-acesso.test.mjs, calcula da migração
+ * e mostra ao falhar. Não copie o valor que o verificador achou num projeto hospedado: ele
+ * pode ser justamente a troca indevida.
+ */
+const CORPO = {
+  'public.tocar_alterado_em()': 'c8105891d95007743618cfd335f62262',
+  'public.descer_arquivamento_para_as_fotos()': 'da29858727d54a98dea3511d347aa77c',
+  'privado.abre_o_banco()': 'ad593d0d763bbb456b80c19adde8f337',
+}
+const funcao = (nome, poder) =>
+  fato('funcao', nome, '', `${poder}, search_path="", corpo md5 ${CORPO[nome]}`)
+
 export const LISTA_NOMINAL = [
   ...TABELAS.map((tabela) => fato('tabela', `public.${tabela}`, '', 'rls ativo')),
 
   // Nenhuma visão.
 
-  ...FUNCOES_DE_GATILHO.map((nome) => fato('funcao', nome, '', 'security invoker, search_path=""')),
-  fato('funcao', 'privado.abre_o_banco()', '', 'security definer, search_path=""'),
+  ...FUNCOES_DE_GATILHO.map((nome) => funcao(nome, 'security invoker')),
+  funcao('privado.abre_o_banco()', 'security definer'),
 
   ...COLECOES.flatMap((tabela) => [
     politica(tabela, 'anon', 'SELECT', PUBLICADO, '-'),
