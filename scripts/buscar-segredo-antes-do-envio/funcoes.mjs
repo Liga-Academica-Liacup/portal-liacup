@@ -19,12 +19,13 @@
 /*
  * Os 6 primeiros formatos vêm da proposta da ajustar-ci-ao-novo-fluxo; os 5 seguintes, da
  * change autonomia-dos-agentes (Q17 (a)): os tokens do `gh` (`gho_`, `ghu_`, `ghs_`,
- * `ghr_`), com o piso do `ghp_`, e o `sbp_oauth_`, que o `sbp_` não pega por causa do
- * `_`. Todos com comprimento MÍNIMO depois do prefixo, e nenhum com comprimento exato
- * (Q3 (b)): uma busca de tamanho exato fica muda quando o formato cresce. O piso do
+ * `ghr_`), com o piso do `ghp_`, e o `sbp_oauth_`. Desde a papeis-da-diretoria-no-banco-2
+ * (D9), os dois tokens do Supabase aceitam sublinhado no valor, e o `sbp_` deixa o
+ * `sbp_oauth_` de fora, para cada achado sair uma vez só, com o nome dele. Todos com
+ * comprimento MÍNIMO depois do prefixo, e nenhum com comprimento exato (Q3 (b)): uma busca de tamanho exato fica muda quando o formato cresce. O piso do
  * `github_pat_` e do `ghp_`, 60 e 30, vem do formato
  * publicado (82 e 36), com margem, e não de medição. O texto de cada expressão não
- * casa com ela própria, porque depois do prefixo vem um colchete: é isso que deixa a
+ * casa com ela própria, porque depois do prefixo vem um colchete ou um parêntese: é isso que deixa a
  * busca passar pelos documentos que citam os formatos.
  *
  * O último é o link compartilhável da homologação (limpeza-do-ci-e-processo-2, A-R2): o
@@ -35,7 +36,7 @@
 export const FORMATOS = [
   { nome: 'JWT do Supabase', expressao: 'eyJhbGci[A-Za-z0-9_-]{20,}' },
   { nome: 'chave secreta do Supabase', expressao: 'sb_secret_[A-Za-z0-9_-]{10,}' },
-  { nome: 'token pessoal do Supabase', expressao: 'sbp_[A-Za-z0-9]{20,}' },
+  { nome: 'token pessoal do Supabase', expressao: 'sbp_(?!oauth_)[A-Za-z0-9_]{20,}' },
   { nome: 'token granular do GitHub', expressao: 'github_pat_[A-Za-z0-9_]{60,}' },
   {
     nome: 'chave privada PEM',
@@ -46,7 +47,7 @@ export const FORMATOS = [
   { nome: 'token de usuário de app do GitHub', expressao: 'ghu_[A-Za-z0-9]{30,}' },
   { nome: 'token de instalação de app do GitHub', expressao: 'ghs_[A-Za-z0-9]{30,}' },
   { nome: 'token de renovação do GitHub', expressao: 'ghr_[A-Za-z0-9]{30,}' },
-  { nome: 'token OAuth do Supabase', expressao: 'sbp_oauth_[A-Za-z0-9]{20,}' },
+  { nome: 'token OAuth do Supabase', expressao: 'sbp_oauth_[A-Za-z0-9_]{20,}' },
   { nome: 'link compartilhável da Vercel', expressao: '_vercel_share=[A-Za-z0-9_-]+' },
 ]
 

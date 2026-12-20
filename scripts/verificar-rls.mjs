@@ -1,217 +1,68 @@
 #!/usr/bin/env node
 /*
- * T015 — prova que nenhuma tabela existe sem controle de acesso por linha.
+ * T015 — prova que o controle de acesso do banco é o que o repositório diz (LB-20, LB-29 e
+ * LB-31; change papeis-da-diretoria-no-banco-2, D7).
  *
- * Consulta o catalogo do Postgres e lista TABELA POR TABELA com a situacao. Nao
- * afirma "esta tudo protegido": mostra a lista e o contador.
+ * Uso:
+ *   node scripts/verificar-rls.mjs              o projeto de TESTE
+ *   node scripts/verificar-rls.mjs --producao   o projeto de PRODUÇÃO
+ *   node scripts/verificar-rls.mjs --local      o banco local, que já tem de estar no ar
  *
- * O contador existe pelo mesmo motivo que o verificador de tokens imprime
- * quantos arquivos varreu: sem ele, "nenhuma tabela sem RLS" e "nao olhei
- * tabela nenhuma" produzem a mesma saida verde (RP-12).
+ * Lê do catálogo as tabelas, visões, funções, políticas e cada privilégio, e compara com a
+ * lista nominal. As regras, os três resultados e os códigos de saída estão em
+ * ./verificar-rls/funcoes.mjs; o que se espera, em ./verificar-rls/lista-nominal.mjs.
  *
- * Por isso este script tem TRES saidas, e as tres sao diferentes entre si:
+ * COMO SE CONECTA: pela CLI do Supabase, com o token de quem roda. Este script só lê do
+ * `.env` os dois endereços, para saber o projeto, e nenhuma chave. O modo local não lê o
+ * `.env`.
  *
- *   1. NAO VERIFICADO — nao conectou ou nao leu o catalogo. Sai com erro,
- *      dizendo "verificadas: 0". Saber que o banco esta fechado nao e a mesma
- *      coisa que achar que esta aberto e protegido.
- *   2. FALHA — leu o catalogo e achou tabela sem controle de acesso. Sai com
- *      erro, nomeando a tabela.
- *   3. VERIFICADO — leu o catalogo, todas ativas. Unico caso que sai com zero.
- *
- * COMO SE CONECTA, E POR QUE NAO HA SENHA AQUI: pela API de gerenciamento do
- * Supabase, autenticada pelo `npx supabase login` de quem roda. A invocacao e
- * `supabase db query --linked --project-ref <ref> --file <arquivo>`. O `--ref`
- * sozinho e recusado pela ferramenta: ela exige o `--linked` junto.
- *
- * O identificador do projeto NAO e segredo: ele ja esta dentro da
- * NEXT_PUBLIC_SUPABASE_URL, que vai para o navegador. E dali que este script o
- * deriva — nenhuma variavel secreta e lida.
+ * QUE PROJETO RESPONDEU (LB-31): a CLI roda numa pasta temporária, só com a consulta, e ao
+ * terminar grava nela o `linked-project.json`, com o identificador que a API do Supabase
+ * devolveu para o projeto da consulta (lido no código da CLI 2.115.0). É ele que se
+ * compara. Sem o arquivo, o resultado é NAO VERIFICADO.
  */
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { mascarar } from './verificar-rls/funcoes.mjs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { apagarPasta, criarPasta, montarAmbiente, rodarCli } from './cli-do-supabase/funcoes.mjs'
+import { argumentosDaCli, arquivosDaCli, executar } from './verificar-rls/funcoes.mjs'
 
-const CONSULTA = 'supabase/verificacoes/rls-por-tabela.sql'
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/*
- * COBERTURA DE POLITICA (T030). Controle de acesso ativo sem politica recusa
- * tudo — e seguro, e e inutil para uma colecao que precisa ser lida. Uma tabela
- * que nasce e fica sem politica nao quebra nada de imediato: ela so nao aparece
- * no site, e alguem descobre semanas depois. Por isso e bug aqui.
- *
- * A LISTA ABAIXO E A UNICA SAIDA, E ELA E NOMINAL. Uma tabela sem politica
- * precisa estar escrita aqui, uma a uma, com o motivo. Sem essa lista o
- * verificador teria de aceitar qualquer tabela sem politica — e a regra pararia
- * de valer justamente para as tabelas que ainda nao existem, que sao as que ela
- * existe para pegar.
- */
-const SEM_POLITICA_POR_DECISAO = new Map([
-  [
-    'controle_de_origem',
-    'so a chave de servico escreve e le; nem a diretoria ve (FR-026, migracao 0011)',
-  ],
-])
-const PRODUCAO = process.argv.includes('--producao')
-const AMBIENTE = PRODUCAO ? 'PRODUCAO' : 'TESTE'
-const VARIAVEL = PRODUCAO ? 'NEXT_PUBLIC_SUPABASE_URL' : 'SUPABASE_TESTE_URL'
-
-/* Encerra pela saida 1: nao verificou. O contador em zero e explicito, e a
-   mensagem diz que isto nao e um verde. */
-function naoVerificou(motivo, detalhe) {
-  console.error(`\n=== NAO VERIFICADO — ${AMBIENTE} ===\n`)
-  console.error(`  verificadas: 0 · sem controle de acesso: nao apurado\n`)
-  console.error(`  ${motivo}\n`)
-  if (detalhe) {
-    /* Ruido do npm nunca e a causa, e empurra a causa real para fora das
-       primeiras linhas — a mensagem ficaria dizendo o que nao interessa. */
-    const causa = mascarar(detalhe)
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l && !/^npm (warn|notice|error|http)\b/i.test(l))
-    if (causa.length > 0) {
-      console.error('  Motivo relatado pela ferramenta:')
-      for (const linha of causa.slice(0, 4)) console.error(`    ${linha}`)
-      console.error('')
-    }
-  }
-  console.error('  Nenhuma tabela foi lida, entao NADA foi provado sobre o controle')
-  console.error('  de acesso. Banco fechado e banco desprotegido nao se parecem aqui.')
-  console.error('  Ver README, secao "O banco de dados": e preciso `npx supabase login`.\n')
-  process.exit(1)
-}
-
-/* O identificador do projeto mora dentro da URL: https://<ref>.supabase.co */
-function referencia() {
-  let env
+// O texto do arquivo, ou '' quando ele não existe.
+function ler(caminho) {
   try {
-    env = readFileSync('.env', 'utf8')
+    return readFileSync(caminho, 'utf8')
   } catch {
-    return naoVerificou('Nao existe arquivo .env nesta pasta.')
+    return ''
   }
-  const linha = env.split('\n').find((l) => l.startsWith(`${VARIAVEL}=`))
-  const url = linha
-    ?.slice(VARIAVEL.length + 1)
-    .trim()
-    .replace(/^"|"$/g, '')
-  const ref = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/.exec(url ?? '')?.[1]
-  if (!ref) {
-    return naoVerificou(
-      `A ${VARIAVEL} do .env nao esta no formato https://<ref>.supabase.co, ` +
-        'entao nao da para saber qual projeto verificar.'
-    )
-  }
-  return ref
 }
 
-function consultarCatalogo(ref) {
-  let bruto
+// O identificador que a CLI gravou depois da consulta, ou null.
+function projetoConsultado(pasta) {
   try {
-    /* shell: true porque no Windows o `npx` e um .cmd, e execFileSync sem shell
-       nao o encontra. */
-    bruto = execFileSync(
-      'npx',
-      ['supabase', 'db', 'query', '--linked', '--project-ref', ref, '--file', CONSULTA],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: true }
-    )
-  } catch (erro) {
-    return naoVerificou(
-      `Nao foi possivel consultar o catalogo do projeto ${ref}.`,
-      erro.stderr || erro.stdout || erro.message
-    )
+    const lido = JSON.parse(ler(join(pasta, 'supabase', '.temp', 'linked-project.json')))
+    return typeof lido.ref === 'string' && lido.ref !== '' ? lido.ref : null
+  } catch {
+    return null
   }
-  const inicio = bruto.indexOf('{')
-  if (inicio === -1) {
-    return naoVerificou(`A consulta ao projeto ${ref} nao devolveu JSON.`, bruto)
-  }
-  let resposta
+}
+
+function consultar(alvo) {
+  const pasta = criarPasta(RAIZ, arquivosDaCli(alvo))
   try {
-    resposta = JSON.parse(bruto.slice(inicio))
-  } catch (erro) {
-    return naoVerificou(`A resposta do projeto ${ref} nao pode ser lida.`, erro.message)
+    const env = montarAmbiente(process.env, { comToken: !alvo.local })
+    const { codigo, saida, erro } = rodarCli(RAIZ, argumentosDaCli(alvo), { pasta, env })
+    if (codigo !== 0) return { falhou: true, texto: `${erro}\n${saida}`, consultado: null }
+    return { falhou: false, texto: saida, consultado: projetoConsultado(pasta) }
+  } finally {
+    apagarPasta(pasta)
   }
-  /* A ferramenta responde erro com codigo de saida zero. Sem esta linha, um
-     erro viraria "0 tabelas" e o script diria verde por nao ter olhado nada. */
-  if (resposta._tag === 'Error' || resposta.error) {
-    return naoVerificou(
-      `O banco do projeto ${ref} recusou a consulta.`,
-      resposta.error?.message ?? JSON.stringify(resposta.error ?? resposta)
-    )
-  }
-  if (!Array.isArray(resposta.rows)) {
-    return naoVerificou(`A resposta do projeto ${ref} nao trouxe linhas do catalogo.`, bruto)
-  }
-  return resposta.rows
 }
 
-const ref = referencia()
-const tabelas = consultarCatalogo(ref)
-
-/* Catalogo lido e vazio tambem e verificadas: 0 — nao ha o que provar. */
-if (tabelas.length === 0) {
-  naoVerificou(
-    `O catalogo do projeto ${ref} nao devolveu tabela nenhuma. ` +
-      'Ou as migracoes nao foram aplicadas, ou a consulta olhou o esquema errado.'
-  )
-}
-
-const semRls = tabelas.filter((t) => !t.rls_ativo)
-const semPolitica = tabelas.filter(
-  (t) => Number(t.politicas) === 0 && !SEM_POLITICA_POR_DECISAO.has(t.tabela)
-)
-const excecoes = tabelas.filter((t) => SEM_POLITICA_POR_DECISAO.has(t.tabela))
-
-/*
- * POLITICA SEM CONCESSAO E DECORACAO, e este verificador ja deu verde para isso.
- *
- * As onze colecoes ficaram com controle de acesso ativo e quatro politicas cada,
- * e recusavam tudo: nenhum papel tinha SELECT nem INSERT. O Postgres tem duas
- * portas. A concessao diz se o papel pode tocar na tabela; a politica diz quais
- * linhas ele ve. Olhar so a segunda produz o verde mais perigoso possivel — o
- * site inteiro vazio, com todos os indicadores de seguranca acesos.
- *
- * Uma tabela sem politica E sem concessao esta fechada de proposito, e e o caso
- * do controle de origem. Com politica e sem concessao, alguem escreveu regra
- * para uma porta que ninguem pode atravessar.
- */
-const inertes = tabelas.filter((t) => Number(t.politicas) > 0 && Number(t.concessoes) === 0)
-
-console.log(`\nControle de acesso por linha — ${AMBIENTE} — projeto ${ref}\n`)
-for (const t of tabelas) {
-  const marca = t.rls_ativo ? 'ATIVO  ' : 'AUSENTE'
-  const nota = SEM_POLITICA_POR_DECISAO.has(t.tabela) ? '  (sem politica por decisao)' : ''
-  console.log(
-    `  ${marca}  ${String(t.tabela).padEnd(24)}` +
-      ` politicas: ${t.politicas} · concessoes: ${t.concessoes}${nota}`
-  )
-}
-console.log(
-  `\n  verificadas: ${tabelas.length}` +
-    ` · sem controle de acesso: ${semRls.length}` +
-    ` · sem politica: ${semPolitica.length}` +
-    ` · politica sem concessao: ${inertes.length}` +
-    ` · excecoes nomeadas: ${excecoes.length}`
-)
-
-if (semRls.length > 0 || semPolitica.length > 0 || inertes.length > 0) {
-  console.error(`\n=== FALHA — ${AMBIENTE} ===\n`)
-  if (semRls.length > 0) {
-    console.error(
-      `  Tabela sem controle de acesso e bug, nao pendencia: ${semRls.map((t) => t.tabela).join(', ')}`
-    )
-    console.error('  Ative na propria migracao que cria a tabela (RP-11).\n')
-  }
-  if (semPolitica.length > 0) {
-    console.error(`  Tabela sem politica nenhuma: ${semPolitica.map((t) => t.tabela).join(', ')}`)
-    console.error('  Com o controle de acesso ativo e nenhuma politica, esta tabela recusa')
-    console.error('  tudo: ela nao aparece no site e ninguem escreve nela. Escreva as')
-    console.error('  politicas, ou registre a ausencia com o motivo em SEM_POLITICA_POR_DECISAO')
-    console.error('  neste arquivo — decisao deliberada se escreve, esquecimento nao.\n')
-  }
-  process.exit(1)
-}
-
-console.log(
-  `\n=== VERIFICADO — ${AMBIENTE} ===\n\n` +
-    `  ${tabelas.length} tabela(s) lidas do catalogo: nenhuma sem controle de acesso,\n` +
-    `  nenhuma sem politica fora das ${excecoes.length} excecao(oes) nomeada(s).\n`
-)
+process.exitCode = executar({
+  argumentos: process.argv.slice(2),
+  lerEnv: () => ler(join(RAIZ, '.env')),
+  consultar,
+  imprimir: (linha) => console.log(linha),
+})

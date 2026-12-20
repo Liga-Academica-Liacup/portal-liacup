@@ -746,6 +746,7 @@ describe('a saída nunca traz a chave nem o que o banco respondeu', () => {
     ['chave secreta do formato novo', junto('sb_se', 'cret_', 'A'.repeat(24))],
     ['chave publicável do formato novo', junto('sb_publi', 'shable_', 'B'.repeat(24))],
     ['token pessoal', junto('sb', 'p_', 'c'.repeat(40))],
+    ['token pessoal com sublinhado', junto('sb', 'p_', 'fc_', 'c'.repeat(20), '_', 'd'.repeat(9))],
     ['cadeia de conexão', junto('postgres', '://', 'usuario:senha', '@db.exemplo.invalid:5432/x')],
     ['cadeia de conexão, nome longo', junto('postgres', 'ql://', 'usuario:senha', '@db.invalid/x')],
   ]

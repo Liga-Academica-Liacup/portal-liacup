@@ -10,7 +10,13 @@
  * e por isso e o que quase nunca e testado: aqui as duas sao dois clientes.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { clienteAutenticado, clienteDeServico, semTipos, type Cliente } from '../politicas/clientes'
+import {
+  apagarContas,
+  clienteAutenticado,
+  clienteDeServico,
+  semTipos,
+  type Cliente,
+} from '../politicas/clientes'
 import { MARCA } from '../politicas/colecoes'
 import { limpar } from '../politicas/preparo'
 import { alterarComVersao, arquivar, restaurar } from '@/lib/supabase/ciclo-de-vida'
@@ -25,6 +31,7 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await apagarContas()
   await limpar(servico, ['noticias', 'galeria_fotos', 'galeria_albuns'])
 }, 120_000)
 

@@ -14,10 +14,15 @@ a próxima migração.
 
 ## Estrutura
 
-| Pasta         | O que é                                                                             |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `migrations/` | Esquema e políticas, em arquivos numerados. Rodam em ordem, uma vez cada            |
-| `seed.sql`    | Dados de exemplo. Texto real onde a liga aprovou; espaço reservado marcado onde não |
+| Pasta           | O que é                                                                             |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `migrations/`   | Esquema e políticas, em arquivos numerados. Rodam em ordem, uma vez cada            |
+| `seed.sql`      | Dados de exemplo. Texto real onde a liga aprovou; espaço reservado marcado onde não |
+| `config.toml`   | O banco local dos testes. Não configura os projetos hospedados                      |
+| `verificacoes/` | Consultas que só leem o catálogo, e a retirada dos exemplos antigos do teste        |
+
+Os comandos, sempre com o projeto por extenso, e o token da CLI estão no [README](../README.md#o-banco-de-dados).
+O `seed.sql` só apaga e recria as próprias linhas, pelos identificadores fixos, e nunca vai a produção.
 
 ## Regra que não se negocia
 
@@ -26,3 +31,7 @@ Acesso ativado sem política **recusa tudo** — é o padrão seguro. Ativa prim
 
 A chave pública do Supabase vai para o navegador de propósito. Tabela sem controle de acesso mais
 essa chave é tabela aberta para qualquer pessoa ler e escrever.
+
+**Conta autenticada não é diretoria.** Política de escrita, e de leitura do que não é público, exige o papel, pela
+função `privado.abre_o_banco()` (migração `0014`). Tabela nova segue a mesma regra, concede só o que precisa e
+entra na lista de `scripts/verificar-rls/lista-nominal.mjs`: sem isso, o CI fica vermelho.

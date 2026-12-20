@@ -80,12 +80,13 @@ const CHAVE_QUE_CABE_NUM_PEDIDO = /^[\x20-\x7e]+$/
 
 const marca = (trecho) => `[MASCARADO · ${trecho.length} caracteres]`
 
-// Cadeia de conexão, JWT, chave do formato novo e token pessoal do Supabase.
+// Cadeia de conexão, JWT, chave do formato novo e token pessoal do Supabase, que pode ter
+// sublinhado depois do prefixo.
 const FORMATOS_DE_SEGREDO = [
   /postgres(?:ql)?:\/\/[^\s"']*/gi,
   /eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)*/g,
   /sb_(?:secret|publishable)_[A-Za-z0-9_-]{10,}/g,
-  /sbp_[A-Za-z0-9]+/g,
+  /sbp_[A-Za-z0-9_]+/g,
 ]
 
 /*

@@ -26,7 +26,9 @@
  * A RETIRADA é a única parte que escreve, e só apaga de `ligantes` e `docentes`:
  * pedidoDeApagar() recusa qualquer outra tabela. Conta antes, compara com a quantidade
  * informada, apaga e conta de novo. Entre a contagem e o apagar pode entrar uma linha
- * nova: por isso a quantidade que o banco diz ter apagado também é comparada.
+ * nova: por isso a quantidade que o banco diz ter apagado também é comparada, tabela por
+ * tabela. Se a primeira apagar número diferente do contado, a segunda não é apagada
+ * (papeis-da-diretoria-no-banco-2, D4).
  */
 import {
   CAUSA,
@@ -312,6 +314,7 @@ async function retirar({ acesso, esperado, dizer }) {
 
   dizer(`  Vai apagar ${antes.soma} linhas do projeto de ${acesso.rotulo}. NAO TEM VOLTA.`)
   let apagadas = 0
+  let parou = false
   for (const { tabela, quantidade } of antes.contagens) {
     if (quantidade === 0) continue
     const resultado = await apagarLinhas(acesso, tabela)
@@ -322,13 +325,22 @@ async function retirar({ acesso, esperado, dizer }) {
       break
     }
     apagadas += resultado.quantidade
+    if (resultado.quantidade !== quantidade) {
+      parou = true
+      dizer(`  ${tabela}: contadas ${quantidade}, apagadas ${resultado.quantidade}. Parou aqui.`)
+      break
+    }
   }
 
   const depois = await contarNomes({ acesso, dizer, quando: 'depois' })
   const numeros =
     `quantidade informada: ${esperado} · apagadas: ${apagadas ?? 'NAO MEDIDO'} · ` +
     `restantes: ${depois.soma ?? 'NAO MEDIDO'}`
-  if ((apagadas !== null && apagadas !== esperado) || (depois.soma !== null && depois.soma > 0)) {
+  if (
+    parou ||
+    (apagadas !== null && apagadas !== esperado) ||
+    (depois.soma !== null && depois.soma > 0)
+  ) {
     return diferente(numeros, 'Pare e avise antes de rodar de novo.')
   }
   if (apagadas === null || depois.soma === null) {
@@ -367,9 +379,17 @@ function conferirOpcoes(argumentos) {
 
 /*
  * O comando inteiro. Recebe os argumentos, a função que devolve o texto do `.env`, a de
- * leitura e a que imprime. Devolve o código de saída.
+ * leitura e a que imprime. Devolve o código de saída. `identificadorDeProducao` só é
+ * passado pelos testes.
  */
-export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteMs }) {
+export async function executar({
+  argumentos,
+  lerEnv,
+  ler,
+  imprimir,
+  tempoLimiteMs,
+  identificadorDeProducao,
+}) {
   let dizer = criarImpressora(imprimir)
   const naoExecutada = (linhas) => {
     dizer('=== NAO EXECUTADA — nomes no banco ===')
@@ -385,6 +405,7 @@ export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteM
     textoDoEnv: lerEnv(),
     nomes: retirada === null ? NOMES_DOS_PROJETOS : [retirada.projeto],
     chaves: ['servico'],
+    identificadorDeProducao,
   })
   dizer = criarImpressora(imprimir, segredos)
   if (faltas.length > 0) return naoExecutada(faltas)

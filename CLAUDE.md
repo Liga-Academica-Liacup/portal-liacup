@@ -209,6 +209,9 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
     leitura seguinte.
     Se a resposta do conjunto vier sem a lista de dispensa, ela se registra como **não lida**, e nunca
     como 0; nesse caso, o Gabriel confere no painel que ela está vazia antes de cada release.
+11. **A contagem do banco tem dono e momento:** o líder técnico roda `node scripts/nomes-no-banco.mjs` antes do
+    merge de toda change que crie conta ou grave dado pessoal em produção, e antes de cada release, e registra a
+    saída (`docs/SEGURANCA.md` §5).
 
 ## Modelo de entrega, obrigatório em todo portão
 

@@ -10,7 +10,13 @@
  * quem procura uma mensagem especifica ja sabe qual quer.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { clienteAnonimo, clienteAutenticado, clienteDeServico, type Cliente } from './clientes'
+import {
+  apagarContas,
+  clienteAnonimo,
+  clienteAutenticado,
+  clienteDeServico,
+  type Cliente,
+} from './clientes'
 import { MARCA } from './colecoes'
 import { invisivelPara, naoAlterou, naoRemoveu, permitiu, recusou } from './matriz'
 import { limpar } from './preparo'
@@ -33,6 +39,7 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  await apagarContas()
   await limpar(servico, ['mensagens'])
   await servico.from('controle_de_origem').delete().like('resumo_do_endereco', 'teste-%')
 }, 120_000)

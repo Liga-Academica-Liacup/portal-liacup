@@ -14,6 +14,11 @@
  *      quantas linhas só o banco tem e quantas só o versionado tem.
  *   3. VERIFICADO — regerou e bate, com o número de linhas comparadas.
  *
+ * COM `--gravar` (o `npm run banco:tipos`), regera do projeto de PRODUCAO, pelo
+ * identificador fixo, e escreve o arquivo versionado só se a regeração deu certo. Não usa
+ * o projeto a que a CLI desta máquina está ligada, que é o de teste
+ * (papeis-da-diretoria-no-banco-2).
+ *
  * Este arquivo só lê o endereço do projeto, chama a ferramenta, lê o arquivo
  * versionado e imprime. A causa da falha, o mascaramento e a comparação por conteúdo
  * estão em ./verificar-tipos-do-banco/funcoes.mjs, que o teste usa com respostas
@@ -22,12 +27,18 @@
  * O identificador do projeto NÃO é segredo: vem da NEXT_PUBLIC_SUPABASE_URL, que já
  * vai para o navegador. No CI ele chega pela variável de ambiente; na máquina de quem
  * desenvolve, pelo .env. Nenhum segredo é lido por este script — a autenticação é o
- * `supabase login` de quem roda, ou a SUPABASE_ACCESS_TOKEN do CI, que a ferramenta lê
- * sozinha.
+ * token da CLI, que a ferramenta lê sozinha. No CI, a SUPABASE_ACCESS_TOKEN; na máquina,
+ * ver README, "O token da CLI do Supabase": o dos agentes não alcança a produção.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { ARQUIVO_VERSIONADO, conferir, semEndereco } from './verificar-tipos-do-banco/funcoes.mjs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { IDENTIFICADOR_DE_PRODUCAO } from './projetos-do-banco/funcoes.mjs'
+import {
+  ARQUIVO_VERSIONADO,
+  conferir,
+  gravar,
+  semEndereco,
+} from './verificar-tipos-do-banco/funcoes.mjs'
 
 const VARIAVEL = 'NEXT_PUBLIC_SUPABASE_URL'
 
@@ -86,11 +97,20 @@ function lerVersionado() {
   }
 }
 
-const ref = referencia()
-const resultado =
-  ref === null
+function conferirOVersionado() {
+  const ref = referencia()
+  return ref === null
     ? semEndereco(VARIAVEL)
     : conferir({ ref, regeracao: regerar(ref), versionado: lerVersionado() })
+}
+
+const resultado = process.argv.includes('--gravar')
+  ? gravar({
+      ref: IDENTIFICADOR_DE_PRODUCAO,
+      regeracao: regerar(IDENTIFICADOR_DE_PRODUCAO),
+      escrever: (texto) => writeFileSync(ARQUIVO_VERSIONADO, texto, 'utf8'),
+    })
+  : conferirOVersionado()
 
 for (const linha of resultado.saida) console.log(linha)
 for (const linha of resultado.erro) console.error(linha)

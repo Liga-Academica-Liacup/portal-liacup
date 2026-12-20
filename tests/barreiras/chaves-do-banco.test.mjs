@@ -23,7 +23,9 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { executar, MEDIDAS } from '../../scripts/conferir-chaves-do-banco/funcoes.mjs'
 import {
   criarImpressora,
+  IDENTIFICADOR_DE_PRODUCAO,
   lerOpcoes,
+  lerProjetos,
   PROJETOS,
   valoresDaLinha,
 } from '../../scripts/projetos-do-banco/funcoes.mjs'
@@ -130,6 +132,7 @@ async function rodar({ argumentos, env = montarEnv(), antigasValem = true, troca
     ler,
     imprimir: (linha) => linhas.push(linha),
     tempoLimiteMs: limite,
+    identificadorDeProducao: IDENTIFICADORES.producao,
   })
   for (const { endereco, opcoes, projeto, tabela } of pedidos) {
     expect(opcoes.method).toBe('HEAD')
@@ -301,6 +304,7 @@ describe('falta de resposta não é recusa: código 2', () => {
       ler: (_endereco, opcoes) => pendente(opcoes.signal),
       imprimir: (linha) => linhas.push(linha),
       tempoLimiteMs: 20,
+      identificadorDeProducao: IDENTIFICADORES.producao,
     })
     expect(codigo).toBe(2)
     expect(conferirSaida(linhas)).toContain('tempo esgotado')
@@ -394,6 +398,24 @@ describe('não executada: código 2, nenhum pedido, e só o nome da variável', 
       expect(r.saida).toContain('apontam para o mesmo projeto')
     }
   })
+  it('os dois blocos do .env trocados por inteiro', async () => {
+    const { teste, producao } = PROJETOS
+    const mudar = {}
+    for (const [destino, origem] of [
+      [teste, 'producao'],
+      [producao, 'teste'],
+    ]) {
+      mudar[destino.endereco] = `https://${IDENTIFICADORES[origem]}.supabase.co`
+      mudar[destino.publica] = CHAVES[origem].publica
+      mudar[destino.servico] = CHAVES[origem].servico
+      mudar[`${destino.publica}_ANTIGA`] = CHAVES[origem].publicaAntiga
+      mudar[`${destino.servico}_ANTIGA`] = CHAVES[origem].servicoAntiga
+    }
+    for (const argumentos of [ANTES, DEPOIS, [...ANTES, '--projeto', 'teste']]) {
+      const r = await semPedido({ argumentos, env: montarEnv(mudar) })
+      expect(r.saida).toContain(`${teste.endereco} é o endereço do projeto de PRODUCAO`)
+    }
+  })
 })
 
 describe('o que é comum aos dois comandos', () => {
@@ -404,6 +426,21 @@ describe('o que é comum aos dois comandos', () => {
     for (const nome of nomes) expect(valoresDaLinha(exemplo, nome)).toEqual([''])
     expect(PROJETOS.teste.endereco).toContain('TESTE')
     expect(PROJETOS.producao.endereco).not.toContain('TESTE')
+  })
+  it('lerProjetos sem chave nenhuma confere só os endereços, com a constante por padrão', () => {
+    const pedido = { nomes: ['teste'], chaves: [] }
+    const deMentira = { ...pedido, identificadorDeProducao: IDENTIFICADORES.producao }
+    expect(lerProjetos({ ...deMentira, textoDoEnv: montarEnv() })).toEqual({
+      projetos: [{ rotulo: 'TESTE', identificador: IDENTIFICADORES.teste, chaves: {} }],
+      faltas: [],
+      segredos: [],
+    })
+    expect(IDENTIFICADOR_DE_PRODUCAO).toMatch(/^[a-z]{20}$/)
+    expect(lerProjetos({ ...pedido, textoDoEnv: montarEnv() }).faltas).toHaveLength(1)
+    const real = {
+      [PROJETOS.producao.endereco]: `https://${IDENTIFICADOR_DE_PRODUCAO}.supabase.co`,
+    }
+    expect(lerProjetos({ ...pedido, textoDoEnv: montarEnv(real) }).faltas).toEqual([])
   })
   it('a linha do .env, com aspas simples, duplas ou nenhuma, e só a do nome', () => {
     const texto = `\uFEFFA='um'\r\nB="dois"\r\nC=tres\r\n# C=x\r\nC_ANTIGA=y\r\nD="torto'\r\n`
@@ -433,6 +470,12 @@ describe('o script de verdade, como processo, com um .env falso', () => {
   cpSync(fileURLToPath(new URL('../../scripts', import.meta.url)), join(pasta, 'scripts'), {
     recursive: true,
   })
+  // O script copiado conhece o projeto de produção de mentira, e não o de verdade.
+  const comum = join(pasta, 'scripts', 'projetos-do-banco', 'funcoes.mjs')
+  const deVerdade = readFileSync(comum, 'utf8')
+  const usarProducao = (identificador) =>
+    writeFileSync(comum, deVerdade.replace(IDENTIFICADOR_DE_PRODUCAO, identificador))
+  usarProducao(IDENTIFICADORES.producao)
   // O `fetch` falso só aceita HEAD e responde o código que o argumento disser.
   const fetchFalso = join(pasta, 'fetch-falso.mjs')
   writeFileSync(
@@ -479,6 +522,13 @@ describe('o script de verdade, como processo, com um .env falso', () => {
     const imprevisto = processo('imprevisto', ANTES)
     expect(imprevisto.status).toBe(2)
     expect(imprevisto.stdout).toContain('um erro que ela não previu')
+  })
+  it('o comando real usa a constante: outro projeto de produção é recusado', () => {
+    usarProducao(IDENTIFICADOR_DE_PRODUCAO)
+    const r = processo('200', ANTES)
+    usarProducao(IDENTIFICADORES.producao)
+    expect(r.status).toBe(2)
+    expect(r.stdout).toContain('não é o endereço do projeto de produção conhecido')
   })
 })
 

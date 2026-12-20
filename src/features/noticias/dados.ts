@@ -7,6 +7,7 @@
  * em que e cumprida (contracts/camada-de-dados.md).
  */
 import { criarClienteDeLeituraPublica, criarClienteDeServidor } from '@/lib/supabase/servidor'
+import { enderecoSeguro } from './regras'
 import type { NoticiaPublica } from './tipos'
 
 /*
@@ -55,8 +56,8 @@ export async function listarNoticiasPublicadas(): Promise<NoticiaPublica[]> {
     id: linha.id,
     titulo: linha.titulo,
     resumo: linha.resumo,
-    imagemUrl: linha.imagem_url,
-    linkExterno: linha.link_externo,
+    imagemUrl: enderecoSeguro(linha.imagem_url),
+    linkExterno: enderecoSeguro(linha.link_externo),
     dataNoticia: linha.data_noticia,
   }))
 }
@@ -90,8 +91,8 @@ export async function listarNoticiasArquivadas(): Promise<NoticiaPublica[]> {
     id: linha.id,
     titulo: linha.titulo,
     resumo: linha.resumo,
-    imagemUrl: linha.imagem_url,
-    linkExterno: linha.link_externo,
+    imagemUrl: enderecoSeguro(linha.imagem_url),
+    linkExterno: enderecoSeguro(linha.link_externo),
     dataNoticia: linha.data_noticia,
   }))
 }

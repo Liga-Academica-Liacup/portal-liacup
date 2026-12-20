@@ -49,6 +49,7 @@
  * junto com ele.
  */
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -57,6 +58,7 @@ import {
   classificarCausa,
   compararPorConteudo,
   conferir,
+  gravar,
   linhasDaFerramenta,
   mascarar,
   naoVerificado,
@@ -154,6 +156,12 @@ const FRASE_DO_BRIEFING = 'Project must be active and healthy'
 
 const ACESSO_FORMATO = `Invalid access token format. Must be like \`${EXEMPLO_DO_FORMATO}\`.`
 const ACESSO_SERVICO = 'failed to retrieve generated types: {"message":"Invalid access token"}'
+// A recusa do token que só alcança o projeto de teste, medida em 20/12/2026 na forma JSON.
+// O fim do endereço foi cortado na captura: a mensagem aqui para onde ela parou.
+const ACESSO_SEM_ALCANCE =
+  'failed to retrieve generated types: {"message":"Your account does not have the necessary ' +
+  'privileges to access this endpoint. For more details, refer to our documentation ' +
+  'https://supabase.com/docs/guides/platform/'
 const REDE = 'failed to get typescript types: TransportError'
 // A primeira linha da ferramenta na execução 47963025309, como veio (Q4 (a), 15/12/2026).
 const PAUSADO =
@@ -200,6 +208,11 @@ const REAIS = {
     {
       forma: 'JSON, token no formato, recusado pelo serviço',
       mensagem: emJson('LegacyGenTypesUnexpectedStatusError', ACESSO_SERVICO),
+      literal: null,
+    },
+    {
+      forma: 'JSON, token válido que não alcança o projeto',
+      mensagem: emJson('LegacyGenTypesUnexpectedStatusError', ACESSO_SEM_ALCANCE),
       literal: null,
     },
   ],
@@ -440,6 +453,9 @@ const orientacao = (resultado) => {
   expect(inicio).toBeGreaterThan(-1)
   return resultado.erro.slice(inicio)
 }
+// Só a orientação de acesso diz isto: o grupo dela exige o trecho, e o do projeto pausado o
+// proíbe. É o que acusa as duas orientações trocadas.
+const SO_NO_ACESSO = 'só alcança o projeto de teste'
 // As linhas da mensagem da ferramenta, como aparecem: com 4 espaços na frente.
 const mostrada = (linha) => `    ${linha}`
 
@@ -456,8 +472,8 @@ grupo('projeto pausado', () => {
       // A mensagem literal, como veio: nada nela tem formato de segredo.
       expect(mascarar(literal)).toBe(literal)
       expect(r.erro).toContain(mostrada(literal))
-      // Em nenhum lugar da saída a ordem de refazer o login, que é a do erro antigo.
-      expect(r.erro.join('\n')).not.toContain('npx supabase login')
+      // Em nenhum lugar da saída a orientação de acesso, que é a do erro antigo.
+      expect(r.erro.join('\n')).not.toContain(SO_NO_ACESSO)
     })
   }
   casoDoPausadoReal(
@@ -493,7 +509,7 @@ grupo('projeto pausado', () => {
         expect(texto).toContain(ONDE_LER)
         expect(texto).toContain('Quando o site fica esquisito num domingo')
         expect(texto).toContain('Não refaça o login')
-        expect(texto).not.toContain('npx supabase login')
+        expect(texto).not.toContain(SO_NO_ACESSO)
         expect(texto).not.toContain('SUPABASE_ACCESS_TOKEN')
         expect(texto).not.toMatch(/autentica/i)
       }
@@ -505,6 +521,7 @@ grupo('projeto pausado', () => {
       for (const ordem of [
         `${emTexto(ACESSO_SERVICO)}${emTexto(PAUSADO)}`,
         `${emTexto(PAUSADO)}${emTexto(ACESSO_SERVICO)}`,
+        `${emTexto(ACESSO_SEM_ALCANCE)}${emTexto(PAUSADO)}`,
       ]) {
         expect(falhou(ordem, 'pausado e acesso').causa).toBe('projeto pausado')
       }
@@ -526,13 +543,21 @@ grupo('acesso recusado', () => {
       expect(r.erro).toContain(mostrada(mascarar(literal)))
     })
   }
-  caso('diz como entrar na conta, na máquina, e onde mora o segredo, no CI', () => {
+  caso('diz que a recusa é esperada na máquina dos agentes, e onde mora o segredo, no CI', () => {
     const r = falhou(REAIS.acesso[2].mensagem, 'acesso, orientação')
     const texto = orientacao(r).join('\n')
-    expect(texto).toContain('Na máquina: rode `npx supabase login`')
+    // O `supabase login` entra com a conta inteira, e a máquina dos agentes não a tem.
+    expect(texto).not.toContain('supabase login')
+    expect(texto).toContain(SO_NO_ACESSO)
+    expect(texto).toContain('a recusa é o esperado')
+    expect(texto).toContain('README.md, seção "O token da CLI do Supabase"')
     expect(texto).toContain('No CI: confira o segredo SUPABASE_ACCESS_TOKEN')
     expect(texto).toContain('segredos-da-main')
     expect(texto).not.toMatch(/painel/)
+  })
+  caso('a seção do README que a orientação aponta existe', () => {
+    const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+    expect(readme).toMatch(/^### O token da CLI do Supabase$/m)
   })
   caso('as linhas do npm em volta não aparecem e não escondem a causa', () => {
     const mensagem = [
@@ -574,6 +599,8 @@ grupo('não reconhecida', () => {
     'SyntaxError: Unexpected token < in JSON at position 0',
     // Parece rede, mas não é trecho que a CLI escreveu nas capturas: não reconhecida.
     'connect ECONNREFUSED 127.0.0.1:443',
+    // Falta de permissão dentro do banco não é recusa da conta.
+    'failed to retrieve generated types: {"message":"permission denied for schema public"}',
   ]
   caso('uma mensagem qualquer: NAO VERIFICADO, não reconhecida, com a mensagem literal', () => {
     for (const mensagem of QUALQUER) {
@@ -853,6 +880,46 @@ grupo('os códigos de saída', () => {
       'DIVERGENTE',
       'NAO VERIFICADO',
     ])
+  })
+})
+
+// `banco:tipos`, desde a papeis-da-diretoria-no-banco-2: só grava o que foi regerado.
+grupo('a gravação dos tipos', () => {
+  const TIPOS = 'export type Json = string\nexport type Database = {}\n'
+  const tentar = (regeracao) => {
+    const gravados = []
+    const r = gravar({ ref: REF, regeracao, escrever: (texto) => gravados.push(texto) })
+    conferirLinhas([...r.saida, ...r.erro])
+    return { r, gravados }
+  }
+  caso('regerou: grava o texto inteiro, código 0', () => {
+    const { r, gravados } = tentar({ falhou: false, texto: TIPOS })
+    expect([r.codigo, gravados]).toEqual([0, [TIPOS]])
+    expect(r.saida.join()).toContain('2 linha(s) gravadas')
+  })
+  caso('falhou, veio vazio ou veio outra coisa: não grava, código 1', () => {
+    for (const regeracao of [
+      { falhou: true, texto: 'TransportError' },
+      { falhou: false, texto: '' },
+      { falhou: false, texto: '{"_tag":"Error"}' },
+    ]) {
+      const { r, gravados } = tentar(regeracao)
+      expect([r.codigo, gravados]).toEqual([1, []])
+      expect(r.erro.join('\n')).toContain('não foi alterado')
+    }
+  })
+  caso('o comando do package.json grava de produção, e não do projeto ligado', () => {
+    const { scripts } = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+    )
+    expect(scripts['banco:tipos']).toBe('node scripts/verificar-tipos-do-banco.mjs --gravar')
+    expect(scripts['banco:tipos:check']).toBe('node scripts/verificar-tipos-do-banco.mjs')
+    expect(Object.values(scripts).join('\n')).not.toContain('--linked')
+    const script = readFileSync(
+      new URL('../../scripts/verificar-tipos-do-banco.mjs', import.meta.url),
+      'utf8'
+    )
+    expect(script).toContain('regerar(IDENTIFICADOR_DE_PRODUCAO)')
   })
 })
 

@@ -98,9 +98,17 @@ const resumo = (feitas, total, diferentes) =>
  * texto do `.env`, a de leitura e a que imprime. Devolve o código de saída.
  *
  * Com uma medida diferente do esperado E outra não medida, o código é o 1: a diferença já
- * está provada, e a saída diz as duas coisas.
+ * está provada, e a saída diz as duas coisas. `identificadorDeProducao` só é passado pelos
+ * testes.
  */
-export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteMs }) {
+export async function executar({
+  argumentos,
+  lerEnv,
+  ler,
+  imprimir,
+  tempoLimiteMs,
+  identificadorDeProducao,
+}) {
   let dizer = criarImpressora(imprimir)
   const naoExecutada = (linhas) => {
     dizer('=== NAO EXECUTADA — chaves do banco ===')
@@ -123,6 +131,7 @@ export async function executar({ argumentos, lerEnv, ler, imprimir, tempoLimiteM
     textoDoEnv: lerEnv(),
     nomes: pedido === undefined ? NOMES_DOS_PROJETOS : [pedido],
     chaves: ['publica', 'servico', 'publicaAntiga', 'servicoAntiga'],
+    identificadorDeProducao,
   })
   dizer = criarImpressora(imprimir, segredos)
   if (faltas.length > 0) return naoExecutada(faltas)

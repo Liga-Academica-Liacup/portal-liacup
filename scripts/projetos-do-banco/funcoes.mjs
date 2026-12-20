@@ -1,7 +1,8 @@
 /*
  * O QUE É COMUM ÀS CONFERÊNCIAS DOS DOIS PROJETOS DO BANCO (change
  * papeis-da-diretoria-no-banco, D1 e D4). Usam este arquivo o
- * scripts/conferir-chaves-do-banco.mjs e o scripts/nomes-no-banco.mjs.
+ * scripts/conferir-chaves-do-banco.mjs, o scripts/nomes-no-banco.mjs, o
+ * scripts/escrever-no-banco.mjs e o scripts/verificar-rls.mjs.
  *
  * Só funções, sem efeito ao ser importado: nenhuma lê disco, ambiente nem rede. O texto
  * do `.env` e a função de leitura (a do `fetch`) chegam por parâmetro, e o teste passa
@@ -15,6 +16,14 @@
 import { mascarar } from '../manter-banco-acordado/funcoes.mjs'
 
 export const TEMPO_LIMITE_MS = 20_000
+
+/*
+ * A identidade do projeto de produção (papeis-da-diretoria-no-banco-2, D3). Não é segredo:
+ * está no endereço que o site publica. Com ela, os dois blocos do `.env` trocados por
+ * inteiro param o comando antes de qualquer pedido. Se o projeto de produção for recriado,
+ * este valor muda por change. O identificador de teste não entra em arquivo versionado.
+ */
+export const IDENTIFICADOR_DE_PRODUCAO = 'yrmingntgzsojwnqfhmn'
 
 // Na ordem em que são medidos: o de teste sempre antes.
 export const PROJETOS = {
@@ -156,9 +165,16 @@ const CHAVES = {
  * { projetos, faltas, segredos }. Com qualquer falta, quem chama não faz pedido nenhum.
  *
  * Os DOIS endereços são sempre exigidos, mesmo quando se pede um projeto só: é o único
- * jeito de saber que o de teste não é, por engano, o de produção.
+ * jeito de saber que o de teste não é, por engano, o de produção. O de produção tem de ser
+ * o projeto conhecido, e o de teste não pode ser. `identificadorDeProducao` só é passado
+ * pelos testes. Com `chaves: []`, só os endereços são lidos.
  */
-export function lerProjetos({ textoDoEnv, nomes, chaves }) {
+export function lerProjetos({
+  textoDoEnv,
+  nomes,
+  chaves,
+  identificadorDeProducao = IDENTIFICADOR_DE_PRODUCAO,
+}) {
   const faltas = []
   const segredos = []
   const ler = (variavel) => {
@@ -188,6 +204,16 @@ export function lerProjetos({ textoDoEnv, nomes, chaves }) {
     faltas.push(
       `${PROJETOS.teste.endereco} e ${PROJETOS.producao.endereco} apontam para o mesmo projeto.`
     )
+  }
+
+  if (
+    identificadores.producao !== undefined &&
+    identificadores.producao !== identificadorDeProducao
+  ) {
+    faltas.push(`${PROJETOS.producao.endereco} não é o endereço do projeto de produção conhecido.`)
+  }
+  if (identificadores.teste === identificadorDeProducao) {
+    faltas.push(`${PROJETOS.teste.endereco} é o endereço do projeto de PRODUCAO.`)
   }
 
   const projetos = nomes.map((nome) => {

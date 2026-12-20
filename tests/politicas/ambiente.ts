@@ -12,8 +12,14 @@
  * Fora da lista, nada do arquivo entra no process.env, e `exigir` recusa o nome
  * antes de ler o ambiente (endurecer-agentes-e-git-local, D7). Nome novo entra
  * na lista por change, e a lista esta no diff que o guardiao le.
+ *
+ * O ENDERECO E CONFERIDO ANTES DE SAIR DAQUI: so o de um projeto da hospedagem
+ * que nao seja o de producao, ou o do banco local, na propria maquina. A suite cria
+ * conta e linha, e com os blocos do .env trocados criaria em producao
+ * (papeis-da-diretoria-no-banco-2, D3).
  */
 import { readFileSync } from 'node:fs'
+import { IDENTIFICADOR_DE_PRODUCAO } from '../../scripts/projetos-do-banco/funcoes.mjs'
 
 /** Os unicos nomes que os testes de politica leem do ambiente. */
 export const NOMES_DO_AMBIENTE = [
@@ -47,19 +53,41 @@ export function carregarAmbiente(caminho = '.env'): void {
   }
 }
 
+const DA_HOSPEDAGEM = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/
+const DA_PROPRIA_MAQUINA = /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/?$/
+
+/** Recusa o endereco que nao e de teste nem local. A mensagem nao traz o valor. */
+function conferirEndereco(endereco: string): void {
+  if (DA_PROPRIA_MAQUINA.test(endereco)) return
+  const identificador = DA_HOSPEDAGEM.exec(endereco)?.[1]
+  if (identificador === IDENTIFICADOR_DE_PRODUCAO) {
+    throw new Error(
+      'A SUPABASE_TESTE_URL e o endereco do projeto de PRODUCAO. Os testes de politica ' +
+        'criam conta e linha: nada foi feito. Confira os dois blocos do .env.'
+    )
+  }
+  if (identificador === undefined) {
+    throw new Error(
+      'A SUPABASE_TESTE_URL nao e o endereco de um projeto do Supabase nem do banco local ' +
+        '(http://127.0.0.1:<porta>). Nada foi feito.'
+    )
+  }
+}
+
 /**
  * Devolve o valor ou explode dizendo o NOME que falta — nunca o valor de
  * nenhuma variavel, nem em mensagem de erro (FR-021). Nome fora da lista e
- * recusado antes de qualquer leitura, do arquivo ou do ambiente.
+ * recusado antes de qualquer leitura, do arquivo ou do ambiente. `caminho` so e
+ * passado pelo teste, para nao ler o .env de verdade.
  */
-export function exigir(nome: string): string {
+export function exigir(nome: string, caminho?: string): string {
   if (!permitidos.has(nome)) {
     throw new Error(
       `A variavel ${nome} nao esta na lista dos testes de politica ` +
         `(${NOMES_DO_AMBIENTE.join(', ')}). Nome novo entra na lista por change.`
     )
   }
-  carregarAmbiente()
+  carregarAmbiente(caminho)
   const valor = process.env[nome]
   if (!valor) {
     throw new Error(
@@ -67,5 +95,6 @@ export function exigir(nome: string): string {
         'TESTE, nunca o de producao. Ver README, secao "O banco de dados".'
     )
   }
+  if (nome === 'SUPABASE_TESTE_URL') conferirEndereco(valor)
   return valor
 }
