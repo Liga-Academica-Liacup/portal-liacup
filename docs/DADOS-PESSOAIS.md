@@ -84,8 +84,8 @@ Vale notar o contraste com o resto do portal. Para o conteúdo — notícias, ev
 **apagar arquiva**, e a remoção definitiva é recusada até para a diretoria, por duas camadas
 independentes no banco. Só **duas** operações removem de verdade, e as duas são de dado pessoal: a purga
 desta seção e a retirada dos nomes do banco (seção 6.3). Elas rodam com a credencial de serviço, fora do
-alcance de qualquer tela. O `npm run banco:semear` também apaga, porque recarrega os dados de exemplo, e
-não é caminho para remover dado pessoal.
+alcance de qualquer tela. O `npm run banco:semear` também apaga, mas só as próprias linhas de exemplo, pelos
+identificadores fixos delas, e é recusado em produção: não é caminho para remover dado pessoal.
 
 ---
 

@@ -304,7 +304,8 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 > **O CI tem quatro jobs, e só um é exigido.** `Verificacoes` roda em toda alteração proposta e em
 > todo push para a `main`, **sem nenhum segredo**, e é a verificação que a proteção exige: qualquer
 > passo vermelho derruba o check inteiro, por isso a lista do passo 3 tem um nome só. Ele também
-> valida as specs do OpenSpec e anexa à execução os prints das páginas, por 7 dias.
+> valida as specs do OpenSpec, anexa à execução os prints das páginas, por 7 dias, e roda a suíte de
+> banco num banco local ([O banco local](#o-banco-local)).
 > Os outros três rodam **só no push para a `main`**, depois do merge:
 > `Build para a barreira da chave`, sem segredo, compila o site e anexa o resultado;
 > `Tipos do banco`, no ambiente `segredos-da-main`, confere os tipos do banco contra o esquema; e
@@ -560,22 +561,59 @@ Tudo o que define o banco — esquema, políticas de acesso e dados de exemplo �
 > repositório do que está no ar**, e quem fizer isso quebra a próxima migração. Esquema criado
 > clicando existe só na conta de quem clicou: sem histórico, sem revisão, impossível de recriar.
 
-| Comando                     | O que faz                                               |
-| --------------------------- | ------------------------------------------------------- |
-| `npm run banco:migrar`      | Aplica as migrações pendentes                           |
-| `npm run banco:tipos`       | Regenera os tipos a partir do esquema                   |
-| `npm run banco:tipos:check` | Falha se os tipos versionados estiverem velhos          |
-| `npm run banco:rls`         | Lista tabela por tabela: acesso, políticas e concessões |
+| Comando                                      | O que faz                                                            | Projeto  |
+| -------------------------------------------- | -------------------------------------------------------------------- | -------- |
+| `npm run test:banco:local`                   | Migrações, exemplos, suíte e verificador num banco criado na hora    | nenhum   |
+| `npm run test:banco`                         | Suíte das regras de acesso                                           | teste    |
+| `npm run banco:migrar -- --projeto teste`    | Aplica as migrações pendentes                                        | teste    |
+| `npm run banco:semear -- --projeto teste`    | Recarrega só as 27 linhas de exemplo do `seed.sql`                   | teste    |
+| `npm run banco:rls`                          | Compara acesso, políticas, funções e concessões com a lista esperada | teste    |
+| `npm run banco:tipos:check`                  | Falha se os tipos versionados estiverem velhos                       | produção |
+| `npm run banco:tipos`                        | Regenera os tipos a partir do esquema                                | produção |
+| `npm run banco:rls:producao`                 | A mesma comparação do `banco:rls`                                    | produção |
+| `npm run banco:migrar -- --projeto producao` | Aplica as migrações pendentes                                        | produção |
 
-**Antes de qualquer comando da tabela, entre na CLI do Supabase:** `npx supabase login`. Nenhuma senha de
-banco fica no `.env` — os comandos acima falam com o Supabase pela sua conta, e os identificadores
-dos projetos saem das próprias URLs, que não são segredo.
+**O projeto é sempre dito por extenso.** Sem `--projeto`, migrar e semear não rodam. Semear em produção é
+recusado sempre. Nenhuma senha de banco fica no `.env`, e os identificadores dos projetos saem das próprias
+URLs.
 
-**Na máquina em que os agentes trabalham, a CLI fica deslogada por padrão** (decisão do Gabriel,
-18/12/2026). Logada, a credencial fica ao alcance deles. Enquanto ela está deslogada, param ali os
-comandos da tabela e o `banco:semear`; o site, a prévia, o CI e o `npm run test:banco` não mudam. Quem
-precisar entra, usa e sai com `npx supabase logout`. A partir da `papeis-da-diretoria-no-banco-2`, a
-entrada é com um token restrito aos dois projetos, e não com a conta inteira.
+### O token da CLI do Supabase
+
+**Na máquina em que os agentes trabalham, a CLI entra com um token que só alcança o projeto de teste**, e nunca
+com a conta inteira (decisão do Gabriel, 20/12/2026). Os comandos de produção da tabela são recusados com ele.
+**Ele vence em 90 dias.** Para renovar:
+
+1. No painel do Supabase, em _Account › Access Tokens_, crie um token com escopo: só o projeto de teste,
+   "Database" com escrita, "Project settings" e "Connection pooling" com leitura, 90 dias.
+2. No Git Bash, rode o comando abaixo e cole o token quando ele pedir. O que você cola não aparece na tela.
+3. Apague o token antigo no painel.
+
+```bash
+read -rsp 'Cole o token de TESTE e tecle Enter: ' T; echo; npx --no-install supabase login --token "$T"; unset T
+```
+
+**Para os comandos de produção**, quem é responsável pelo projeto cria outro token, só do projeto de produção, com
+a menor validade que o painel oferecer. Ele vai só para uma variável daquele terminal, e nunca para o
+`supabase login`. No fim, apague o token no painel e feche o terminal.
+
+```bash
+read -rsp 'Cole o token de PRODUCAO e tecle Enter: ' SUPABASE_ACCESS_TOKEN; echo; export SUPABASE_ACCESS_TOKEN
+```
+
+Nenhum valor de token vai para conversa, documento ou arquivo do repositório.
+
+### O banco local
+
+`npm run test:banco:local` cria um banco na sua máquina, aplica as migrações, carrega os exemplos duas vezes,
+roda a suíte e o verificador, e apaga o banco no fim. Não usa nenhuma chave do `.env` nem toca nos projetos do
+Supabase. Precisa do Docker Desktop aberto, e na primeira vez baixa as imagens. O CI roda o mesmo comando em toda
+alteração proposta.
+
+### Quem pode escrever no banco
+
+Só conta com papel **administrador** ou **editor**. Conta sem papel vê apenas o que o público vê. O papel fica num
+campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
+aberta. Não há conta em produção até a R3, quando o painel entra.
 
 ### Contar o que há no banco
 
@@ -583,6 +621,9 @@ entrada é com um token restrito aos dois projetos, e não com a conta inteira.
 contas, baldes e arquivos existem. Só mostra quantidades, não altera nada e não precisa da CLI: usa a
 chave secreta do `.env`. **`ligantes` e `docentes` têm de dar 0**, porque o banco não guarda nome de
 pessoa da liga. O que sair como `NAO MEDIDO` não é zero: não se sabe quanto é.
+
+O líder técnico roda a contagem **antes de incorporar toda mudança que crie conta ou grave dado pessoal em
+produção, e antes de cada release**, junto com a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa).
 
 ### Quando `banco:tipos:check` (ou o job `Tipos do banco`) fica vermelho
 
@@ -600,7 +641,8 @@ A conferência regera os tipos a partir do esquema de produção e compara com o
 - **projeto pausado:** o Supabase pausou o projeto por inatividade. Retome-o no painel (seção
   [Quando o site fica esquisito num domingo](#quando-o-site-fica-esquisito-num-domingo)) e rode de
   novo. Refazer o login não adianta.
-- **acesso recusado ou ausente:** na máquina, `npx supabase login` e rode de novo; no CI, o segredo
+- **acesso recusado ou ausente:** na máquina dos agentes é o esperado, porque o token dela só alcança o projeto
+  de teste; rode com o token de produção ([acima](#o-token-da-cli-do-supabase)); no CI, o segredo
   `SUPABASE_ACCESS_TOKEN` do ambiente `segredos-da-main` venceu ou foi apagado.
 - **falha de rede:** a ferramenta não alcançou o Supabase. Confira a conexão e rode de novo.
 - **não reconhecida:** leia a mensagem da ferramenta, que a conferência mostra logo acima, mascarada.
@@ -802,7 +844,7 @@ nos arquivos da lista anterior. O das docentes mora na seção 4.1 do mesmo docu
 `git grep -n "<sobrenome>"`. O banco não guarda nome de pessoa da liga: rode `node scripts/nomes-no-banco.mjs` e confira
 `ligantes: 0` e `docentes: 0` nos dois projetos. Se houver linha, pare e avise o líder técnico: o mesmo
 comando apaga as duas tabelas inteiras, sem volta, e só com a quantidade conferida. O
-`npm run banco:semear` **não serve para isso**: ele apaga 11 coleções inteiras. Se o nome sair também da
+`npm run banco:semear` **não serve para isso**: ele só mexe nas próprias linhas de exemplo. Se o nome sair também da
 seção 4.2, o `tests/e2e/sobre-e-equipe.ts` falha, porque exige cinco fundadores; o mesmo arquivo e o
 `src/features/equipe/regras.ts` exigem duas docentes. **O nome continua no
 histórico público do repositório.** Veja a seção 6.3 do [docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md).
