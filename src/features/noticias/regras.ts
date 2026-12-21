@@ -29,6 +29,17 @@ export function categoriaDaBusca(
   return typeof valor === 'string' && ehCategoriaDaNoticia(valor) ? valor : undefined
 }
 
+const ENDERECO_DA_PAGINA = '/noticias'
+
+/**
+ * O endereço de uma opção do filtro: `/noticias` para "Todas", e
+ * `/noticias?categoria=<código>` para uma categoria (design.md, D5). O "Tentar de novo" do
+ * estado indisponível leva ao mesmo endereço em que a pessoa está (rodada 5, D5).
+ */
+export function enderecoDaCategoria(categoria: CategoriaDaNoticia | undefined): string {
+  return categoria ? `${ENDERECO_DA_PAGINA}?categoria=${categoria}` : ENDERECO_DA_PAGINA
+}
+
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 /**

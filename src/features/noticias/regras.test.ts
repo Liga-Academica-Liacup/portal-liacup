@@ -3,6 +3,7 @@ import {
   ROTULO_DA_CATEGORIA,
   categoriaDaBusca,
   ehCategoriaDaNoticia,
+  enderecoDaCategoria,
   formatarDataDaNoticia,
   linhaDaDataEFonte,
 } from './regras'
@@ -72,5 +73,16 @@ describe('a categoria', () => {
     expect(ehCategoriaDaNoticia('liga')).toBe(true)
     expect(ehCategoriaDaNoticia(' liga')).toBe(false)
     expect(ehCategoriaDaNoticia(null)).toBe(false)
+  })
+})
+
+/* O endereço de cada opção do filtro, e do "Tentar de novo" (rodada 5, D5). */
+describe('o endereço da categoria', () => {
+  it.each([
+    [undefined, '/noticias'],
+    ['liga', '/noticias?categoria=liga'],
+    ['paliativos', '/noticias?categoria=paliativos'],
+  ] as const)('%j leva a %s', (categoria, endereco) => {
+    expect(enderecoDaCategoria(categoria)).toBe(endereco)
   })
 })

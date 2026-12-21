@@ -7,7 +7,12 @@
    --color-neutral-700 #645c50, 4,92:1; "data · fonte" --color-neutral-700, 4,92:1,
    e não o --color-neutral-600 do protótipo, que mede 3,21:1 e reprova para 12 px
    (adaptação aprovada do texto secundário, REFERENCIA-VISUAL.md, seção 3). A
-   etiqueta é a variante "apoio" da camada base (.tag-accent-2). */
+   etiqueta é a variante "apoio" da camada base (.tag-accent-2).
+
+   Rodada 5 (nota de design D9 e D11), sobre o fundo do destaque
+   --color-fundo-do-cartao-em-destaque (rgb 240 227,5 206,5): título
+   --color-accent-800, 8,54:1; título pressionado --color-accent-700, 6,52:1;
+   resumo e "data · fonte" --color-neutral-800 #474238, 7,91:1. */
 
 /* 20 px 22 px 24 px no protótipo: os três na soma de --space-2 e --space-3 (22 px).
    10 px de vão, no degrau --space-2 (8,8 px). */
@@ -21,39 +26,58 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   position: relative;
+
+  /* A cor do resumo e de "data · fonte": escurece no destaque (rodada 5, D9). */
+  --cor-do-texto-de-apoio: var(--color-neutral-700);
 }
 
 /* Rodada 4 (Q8, Gabriel): o cartão com destino se mexe como o do protótipo
    (transition .18s ease; style-hover translateY(-3px) e --shadow-lg), no hover
-   e no foco de teclado. O cartão sem destino não leva esta variante: fica
-   parado. */
+   e no foco de teclado. Rodada 5 (pedidos do Gabriel de 21/12/2026, D9): no
+   mouse, no foco e pressionado, o fundo também fica um pouco mais claro e o
+   texto de apoio mais escuro, o "aspecto de ativado". O cartão sem destino
+   não leva esta variante: fica parado. */
 .comDestino {
   transition:
     transform var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
-    box-shadow var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao);
+    box-shadow var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    background-color var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao);
 }
 
 @media (hover: hover) {
   .comDestino:has(.link:hover) {
     transform: translateY(var(--elevacao-destaque-do-cartao));
     box-shadow: var(--shadow-lg);
+    background: var(--color-fundo-do-cartao-em-destaque);
+    --cor-do-texto-de-apoio: var(--color-neutral-800);
   }
 }
 
 .comDestino:has(.link:focus-visible) {
   transform: translateY(var(--elevacao-destaque-do-cartao));
   box-shadow: var(--shadow-lg);
+  background: var(--color-fundo-do-cartao-em-destaque);
+  --cor-do-texto-de-apoio: var(--color-neutral-800);
+}
+
+/* Pressionado: mouse, caneta e toque (ADR-0006). */
+.comDestino:has(.link:active) {
+  transform: translateY(var(--elevacao-destaque-do-cartao));
+  box-shadow: var(--shadow-lg);
+  background: var(--color-fundo-do-cartao-em-destaque);
+  --cor-do-texto-de-apoio: var(--color-neutral-800);
 }
 
 /* Movimento reduzido: o cartão não sobe nem anima; o destaque fica na sombra
-   --shadow-lg e no sublinhado do título, que aparecem na hora. */
+   --shadow-lg, no fundo e no texto de apoio, que aparecem na hora. */
 @media (prefers-reduced-motion: reduce) {
   .comDestino {
     transition: none;
   }
 
   .comDestino:has(.link:hover),
-  .comDestino:has(.link:focus-visible) {
+  .comDestino:has(.link:focus-visible),
+  .comDestino:has(.link:active) {
     transform: none;
   }
 }
@@ -99,11 +123,10 @@
 
 /* O anel de foco do global.css (--color-accent-700) sai do título e vai para
    a camada, em volta do cartão inteiro, seguindo o raio dele. Foco distinto do
-   hover: o anel só aparece no foco. */
+   hover: o anel só aparece no foco. O título não ganha sublinhado em estado
+   nenhum (rodada 5, D9): o destaque está no cartão. */
 .link:focus-visible {
   outline: none;
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
 }
 
 .link:focus-visible::after {
@@ -111,20 +134,8 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Hover só onde há hover (ADR-0006): o sublinhado do título, imediato, em
-   qualquer ponto do cartão (a camada é do link). Nenhum texto fica em negrito:
-   mudaria a quebra de linha (medido na rodada 4). */
-@media (hover: hover) {
-  .link:hover {
-    text-decoration: underline;
-    text-underline-offset: var(--underline-offset);
-  }
-}
-
 .link:active {
   color: var(--color-accent-700);
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
 }
 
 /* 15 px, margin-top 5 px (degrau --space-1, 4,4 px) e opacidade 0,55 no protótipo.
@@ -145,13 +156,16 @@
   flex: 1;
   margin: 0;
   font-size: var(--font-size-resumo-da-noticia);
-  color: var(--color-neutral-700);
+  color: var(--cor-do-texto-de-apoio);
 }
 
+/* Rodada 5 (D10): a margem de cima soma ao vão do cartão (--space-2), e o resumo
+   fica a 17,6 px de "data · fonte" (o degrau --space-4), nos dois tipos de
+   cartão. */
 .data {
-  margin: 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--font-size-data-da-noticia);
-  color: var(--color-neutral-700);
+  color: var(--cor-do-texto-de-apoio);
 }
 
 /* O "(abre em nova aba)" só para leitor de tela, na técnica C7, como no cabeçalho. */

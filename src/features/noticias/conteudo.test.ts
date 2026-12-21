@@ -20,6 +20,40 @@ describe('os textos da página de Notícias', () => {
     })
   })
 
+  it('rodada 5: os textos dos estados, as frases de apoio PROVISÓRIAS e os rótulos das ações', () => {
+    expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista).toEqual({
+      vazio: {
+        titulo: 'Nenhuma notícia publicada ainda.',
+        texto:
+          'As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb.',
+      },
+      semResultado: {
+        titulo: 'Nenhuma notícia nesta categoria ainda.',
+        texto: 'Escolha outra categoria acima ou veja todas as notícias de uma vez.',
+      },
+      indisponivel: {
+        titulo: 'Não conseguimos carregar as notícias agora.',
+        texto: 'Tente de novo em alguns minutos.',
+      },
+      acoes: {
+        instagram: 'Acompanhar no Instagram',
+        verTodas: 'Ver todas as notícias',
+        tentarDeNovo: 'Tentar de novo',
+      },
+    })
+  })
+
+  it('a frase do indisponível, dividida no ponto, é a da Q4 sem mudança', () => {
+    const { titulo, texto } = CONTEUDO_DAS_NOTICIAS.estadosDaLista.indisponivel
+    expect(`${titulo} ${texto}`).toBe(CONTEUDO_DAS_NOTICIAS.estados.indisponivel)
+    expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista.vazio.titulo).toBe(
+      CONTEUDO_DAS_NOTICIAS.estados.vazio
+    )
+    expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista.semResultado.titulo).toBe(
+      CONTEUDO_DAS_NOTICIAS.estados.categoriaVazia
+    )
+  })
+
   it('a descrição para o buscador é a abertura, e o título da aba é "Notícias · LIACUP"', () => {
     const metadados = montarMetadados('/noticias')
     expect(metadados.description).toBe(CONTEUDO_DAS_NOTICIAS.abertura)

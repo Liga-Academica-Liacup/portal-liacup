@@ -32,6 +32,6 @@ describe('LeituraDasNoticias', () => {
   it('o banco indisponível chega à tela como a frase neutra', async () => {
     leitura.resultado = { situacao: 'indisponivel' }
     render(await LeituraDasNoticias({ categoria: undefined }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Não conseguimos carregar as notícias')
+    expect(screen.getByRole('status')).toHaveTextContent('Não conseguimos carregar as notícias')
   })
 })

@@ -215,6 +215,52 @@ Tarefa 2.1, 21/12/2026. Só no banco local; nenhum comando contra produção nem
 - **Não comparado:** o pressionado do cartão e do filtro (o protótipo não tem print desse estado); o
   hover num aparelho de toque de verdade (o `(hover: hover)` foi lido no CSS, não testado num celular).
 
+### Passagem 3 · rodada 5, estados e cartão (21/12/2026)
+
+- **Método:** o build do e2e já em `.next` (lido: 213 arquivos, 0 com projeto do Supabase, 1 com o banco falso;
+  nenhum arquivo de `src/` ou `tests/` mais novo que o build); banco falso em `127.0.0.1:3990` e
+  `iniciar-site-com-r2.mjs 3003`; nenhum projeto real. Chromium, escala 1, página inteira, movimento reduzido nos prints;
+  cartão medido com `getComputedStyle` com e sem movimento reduzido (parado, mouse, pressionado, foco por Tab); o hover
+  do protótipo medido no `prototipo/Portal-LIACUP.html`. Estados em 360 px tirados fora de `prints/` (rascunho, não é
+  entrega). Servidores derrubados no fim (nenhuma porta 3000 a 3003 nem 3990 em escuta).
+- **Comparado:** `/noticias` × 390 e 1280 px, `prints/lado-a-lado-noticias-{390,1280}.png` regravados (0 bloco
+  tEXt/zTXt/iTXt nos 2); o cartão em 4 estados × 2 larguras; os 16 prints da rodada contra o briefing e os 8 `antes-*`;
+  os 5 estados em 360 px.
+- **Diferenças:** 20 — 7 adaptação aprovada · 1 correção obrigatória · 12 melhoria (2 já aprovadas na Q8, 10 a aprovar)
+  · 0 defeito
+- **Lista em repouso:**
+  1. Cartões sem a área de imagem · melhoria já aprovada (Q8)
+  2. Filtro, opção escolhida com sublinhado · melhoria já aprovada (Q8)
+  3. 4 a 9 da passagem 1 (fundo `--color-accent-600` no filtro, alvos de 44 px no filtro e no título, "data · fonte" em
+     `--color-neutral-700`, cabeçalho 11 px mais alto, menu e rodapé da R1) · 6 adaptações aprovadas
+  4. Rodapé, e-mail e campus certos · correção obrigatória (§6)
+  5. Cartão, vão entre resumo e "data · fonte": 17,6 px contra 10 px no protótipo (D10; +8,8 px na altura do cartão,
+     281 px em 390 e 235 px em 1280) · melhoria a aprovar (pedido do Gabriel)
+- **Cartão com destino, em interação** (o subir de 3 px e a sombra `0 12px 32px` a 22 % continuam iguais ao protótipo;
+  o título sem sublinhado e no mesmo peso 400 em todo estado, agora igual ao protótipo): 6. Mouse, foco e pressionado · fundo `#ebddc5` → `rgb(240, 227.5, 206.5)`; no protótipo o fundo **não** muda no
+  hover (medido: `rgb(235, 221, 197)` parado e com o mouse) · melhoria a aprovar. Segue a paleta: é a mistura meio a
+  meio de `--color-surface` e `--color-bg`, sem matiz nova; não é um degrau de rampa existente, é mistura de duas
+  cores da paleta 7. Mouse, foco e pressionado · resumo e "data · fonte" `#645c50` → `#474238` (`--color-neutral-800`, degrau da rampa
+  existente), peso 400 mantido · melhoria a aprovar; segue a paleta 8. Pressionado · título em `--color-accent-700` · melhoria a aprovar (o protótipo não tem estado pressionado) 9. Foco de teclado · o cartão sobe e ganha sombra, fundo e texto do destaque; no protótipo o foco só desenha o anel ·
+  melhoria a aprovar (vem da rodada 4) 10. Foco · anel `#683f74` em volta do cartão · adaptação aprovada (ADR-0003, ADR-0006) 11. Movimento reduzido · não sobe; sombra, fundo e texto na hora; o protótipo sobe sempre · melhoria a aprovar
+  - Cartão sem destino: parado e sem cursor de mão com o mouse em cima, como no protótipo (`n.temLink`). Sem diferença.
+- **Os quatro estados** (sem tela no protótipo; composição nova sobre a moldura aprovada): 12. Vazio · borboleta da liga num círculo `--color-accent-200`, título Caprasimo, apoio Figtree, botão primário
+  "Acompanhar no Instagram" · melhoria a aprovar (rótulo para o Gabriel) 13. Categoria vazia · filtro na tela, borboleta menor, botão secundário "Ver todas as notícias" · melhoria a aprovar 14. Indisponível · círculo sálvia `--color-accent-2-100`, borboleta a 0,55, "Tentar de novo" primário e Instagram
+  secundário · melhoria a aprovar 15. Carregando · filtro na tela e três cartões fantasma com o fundo, o raio e a sombra do cartão real, na grade real
+  (3 colunas em 1280, 1 em 360 e 390), traços em tons da superfície · melhoria a aprovar
+- **Contra o briefing, nos 16 prints e em 360 px:** os quatro estados parecem da família do site (borboleta da liga em
+  círculo chapado, como a 404 e os contatos; Caprasimo + Figtree; botões do contrato existente); nenhuma caixa com borda
+  de cartão vazio (os `antes-*` tinham; os novos não têm); nada de vermelho nem alarme, só creme, lilás claro, sálvia
+  clara, roxo e neutros da paleta; a borboleta fica acima do título, nunca por cima de texto, em 360, 390 e 1280; sem
+  rolagem horizontal visível em 360. Observações, não defeitos: (a) em 360 e 390 o título do vazio quebra deixando
+  "ainda." sozinho na segunda linha; (b) o fantasma tem 235 px de altura e o cartão de exemplo 281 px em 360 e 390
+  (medido pelo `dev-frontend`: +45,69 px), então o começo da lista não pula, mas o que vem abaixo do primeiro cartão se
+  move quando a lista chega; o "não pode pular" do briefing só vale para o começo, porque a altura depende do texto de
+  cada notícia.
+- **Não comparado:** o hover num aparelho de toque de verdade; o carregando com o brilho em movimento (prints com
+  movimento reduzido); os estados contra o protótipo, que não tem tela de estado nenhum (comparados contra o briefing e
+  os `antes-*`); a prévia da Vercel (é do líder técnico).
+
 ## qa-acessibilidade
 
 ### Passagem 1 · tarefa 3.3 (retrato antes do código)
@@ -913,3 +959,281 @@ strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=63072000`,
   - presente de 13:49:51 a 13:54:32, **ausente às 13:55:04** (5 min 21 s depois).
   - Leitura: a resposta guardada vale 5 minutos, e a primeira visita depois disso já traz a nova. Contagem depois:
     `nomes-no-banco` com `noticias: 3` no teste (os exemplos) e `noticias: 0` em produção.
+
+## Líder técnico — Portão 2 em espera: pedidos do Gabriel, literal (ponte, 21/12/2026 14:20)
+
+Cópia literal de `para-o-dev.md`:
+
+```markdown
+Change: pagina-noticias · Etapa: Portão 2 em espera, pedidos do Gabriel · Data: 2026-12-21 14:20
+
+# Para o líder técnico
+
+O Portão 2 em `3cb78b4` **ainda não está aprovado**. Conferi o que você entregou (CI verde no topo, commits sem coautoria, `supabase/`, `.claude/` e `.env.example` iguais desde `30cb602`, só 4 arquivos em `src/`), mas o Gabriel viu a página e pediu mudanças. Os passos 3 a 5 dele continuam presos.
+
+## O que o Gabriel viu
+
+Ele rodou o site na máquina com a R2 ligada e o banco de teste, e disse que o cartão não reage ao mouse nem ao clique. Conferi na prévia da branch, pelo Chrome dele: as duas notícias publicadas no projeto de teste estão **sem link externo**, então os dois cartões são o caso "sem destino" (parado, sem ícone, sem link), como no protótipo (`n.temLink`). Os prints `cartao-*` saíram do banco falso do e2e, que tem link. Não é defeito do código; é o dado de exemplo.
+
+**Decisão do gestor:** cartão sem link continua parado, como no protótipo (não há página própria da notícia no escopo). Nos dados de exemplo, pelo menos uma notícia publicada passa a ter link externo e pelo menos uma continua sem, para a prévia mostrar os dois casos. Carga só com `--projeto teste`.
+
+## Pedidos do Gabriel (21/12/2026 14:04, literal)
+
+"o cartao tem que dar um aspecto de ativado. alem dele subiu, a cor do fundo tem que ficar um pouco mais clara tambem (acredito que isso acontece no prototipo tambem). O bold do cartao nao precisa ser no titulo, pode ser só na descriçao, data e no texto extra que tem lá que nao sei o que é "[EXEMPLO] Diretoria de Comunicação". e nao precisa necessariamente ser um bold, mas tem que dar a intençao de selecionado, pode ser aumentar um pouco a espessura da fonte e/ou deixar mais escura a font. quero que aumente o espaçamento minimo entre o rodapé do cartao: "01 ago 2026 · [EXEMPLO] Diretoria de Comunicação" e a descricao do cartao para nao ficarem tao colados"
+
+"Queria dar uma olhada no carregamento tbm, no carregando noticias, tira o print de como fica e mando pra mim, acho que quero mudanças nele tbm"
+
+Como eu leio, para o cartão com destino, no mouse e no foco:
+
+1. Sobe, como já faz, e o fundo fica um pouco mais claro (no protótipo o hover é só o movimento e a sombra; o fundo mais claro é pedido novo). Contraste de todo texto sobre o fundo novo medido e dentro do ADR-0003.
+2. O sinal de "selecionado" passa para o resumo e a linha "data · fonte": texto mais escuro e, se não mudar a quebra de linha nem a altura do cartão, fonte um pouco mais grossa. Se a espessura mexer no texto, só o escurecimento. O sublinhado do título sai, porque o destaque foi para os outros textos (eu aviso o Gabriel; se ele quiser o sublinhado de volta, eu trago).
+3. Com `prefers-reduced-motion`: sem subir, com o fundo e o texto.
+4. O espaço mínimo entre o resumo e a linha "data · fonte" aumenta, nos dois tipos de cartão, pela escala de espaço do `tokens.css`.
+
+## O que fazer, nesta ordem
+
+1. **Primeiro, sem mudar código:** prints dos quatro estados da página (carregando, vazio, categoria vazia, indisponível), em 390 e 1280, gravados na pasta `prints/` da change arquivada. Para o carregando, segure a resposta do banco falso local. Grave na ponte e pare: eu levo ao Gabriel, e as mudanças que ele pedir nos estados entram na mesma rodada do cartão.
+2. Depois da resposta dele, uma rodada só do `dev-frontend` com o cartão (itens 1 a 4), os dados de exemplo e o que ele pedir nos estados. Esta rodada (a 5ª) está autorizada por mim, por ser decisão do Gabriel. O `revisor` e o `guardiao-appsec` só no diff da rodada.
+3. Prints `cartao-{parado,mouse,foco}-{390,1280}` refeitos, mais um cartão sem link ao lado, e a prévia nova conferida com um cartão com link reagindo ao mouse.
+4. Portão 2 de novo na ponte, com o sha novo. Para.
+```
+
+## Líder técnico — prints dos quatro estados de /noticias (pedido 1 da ponte de 14:20, sem mudar código)
+
+- `prints/estado-{carregando,vazio,categoria-vazia,indisponivel}-{390,1280}.png`, 8 arquivos, tirados por um script
+  temporário fora do repositório: o build do e2e (lido antes: 211 arquivos, 0 com projeto do Supabase, 1 com o banco
+  falso), o site com a R2 ligada sobre o banco falso em 127.0.0.1:3990, um servidor novo do site por estado e o banco no
+  modo do estado. O carregando: no lugar do banco falso, um servidor local que recebe o pedido e não responde, e o print
+  tirado com o `status` "Carregando as notícias." na tela. Movimento reduzido, página inteira. 0 bloco de texto nos 8.
+- Nada de projeto real; nenhum arquivo de código mudou. Os 8 entram no commit da próxima rodada, com a linha da §7.
+
+## Líder técnico — rodada de design dos estados e do cartão, literal (ponte, 21/12/2026 14:55)
+
+Cópia literal de `para-o-dev.md`:
+
+```markdown
+Change: pagina-noticias · Etapa: rodada de design dos estados e do cartão · Data: 2026-12-21 14:55
+
+# Para o líder técnico
+
+Conferi os 8 prints dos estados no disco e levei ao Gabriel. Resposta dele, 21/12/2026 14:40, nas palavras dele: nesta entrega ele quer alguém trabalhando **como designer** (não precisa ser um agente novo, basta um papel de design), porque hoje os estados são "só uma caixa junto com o texto". Quer algo que siga o tom da liga, os componentes, o design e a estética que a liga aprovou (protótipo, paleta, borboletas), e pediu que eu, como gestor, desse as diretrizes de UX e UI pensando em quem usa o site.
+
+## Como montar o papel de design
+
+- Sem arquivo novo no `.claude/`. Use o `dev-frontend` com o briefing de design abaixo, ou uma invocação com esse papel, se a barreira permitir. Primeiro ele **desenha e justifica**, depois implementa.
+- Antes do código: uma nota de design curta no `relatorio.md` (as decisões D, cada uma com o motivo em uma linha, ligado ao público ou à marca) e os prints do que vai fazer. Depois, a implementação na mesma rodada.
+- Esta é a 5ª rodada do `dev-frontend`, autorizada por mim. O `revisor` e o `guardiao-appsec` só no diff dela. O `guardiao-visual` tira os prints finais.
+
+## Briefing de design
+
+**Quem usa.** Estudantes e professores da saúde, profissionais, e pessoas vivendo o adoecimento de alguém próximo (constitution). A maioria chega pelo celular, vinda do Instagram, muitas vezes com internet móvel. Num site de cuidados paliativos, nenhum estado pode soar como erro técnico, alarme ou brincadeira: nada de "Ops", ponto de exclamação, emoji, vermelho de erro ou ilustração engraçada. O tom é calmo, acolhedor e direto, o mesmo da frase que a agenda usa quando não há evento (`conteudo-institucional.md` §2.0): "Nosso próximo encontro está sendo preparado. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb."
+
+**A marca.** Creme de fundo, superfície `#ebddc5`, roxo escuro nos títulos, o lilás só em área decorativa ou título grande (ADR-0003), o verde sálvia como apoio, Caprasimo nos títulos e Figtree no texto, e as **borboletas** como símbolo. Antes de desenhar, olhe o que o site já tem: a arte da página 404 (`ArteDaPaginaNaoEncontrada`), a página em construção, o hero da inicial (borboleta grande em opacidade baixa) e o `EstadoVazio`. Os estados devem parecer parte dessa família. Só tokens existentes; se precisar de um token novo, ele sai da rampa que já existe, sem cor nova.
+
+**Os quatro estados como um padrão só.** Um componente com quatro variantes, pensado para ser reusado na `pagina-eventos` e nos blocos da inicial. Nenhum deles é uma caixa com borda igual a um cartão vazio: o estado é um momento da página, não um cartão.
+
+1. **Carregando.** Os filtros continuam na tela (eles não dependem do banco, então saem da área que espera). No lugar da lista, cartões "fantasma" no formato exato do cartão real (etiqueta, duas linhas de título, resumo, linha de data), na grade real: um por linha no celular, como a lista fica no computador. Tons da superfície sobre o creme, com um brilho lento e suave; com `prefers-reduced-motion`, parados. Os fantasmas ficam escondidos do leitor de tela, e uma região de status anuncia "Carregando as notícias.". Quando a lista chega, a página não pode pular (mesmas medidas).
+2. **Vazio** (nenhuma notícia publicada). Composição acolhedora e centrada, com uma borboleta da liga decorativa (texto alternativo vazio, nunca por cima do texto), a frase curta em destaque moderado e um caminho para seguir: acompanhar a liga no Instagram, como na frase da agenda. É o estado que o público vai ver no lançamento, então é o mais importante dos quatro.
+3. **Categoria vazia.** Os filtros na tela, a frase e uma ação para "Ver todas as notícias" (link para `/noticias`), com o estado de botão secundário que o site já tem.
+4. **Indisponível.** Honesto e calmo, sem detalhe técnico. Uma ação para tentar de novo que funcione sem JavaScript (um link para o mesmo endereço) e, como saída, o Instagram.
+
+**Tipografia dos estados.** A frase longa sai da fonte de título em negrito: título curto em Caprasimo, num tamanho moderado, e a frase de apoio em Figtree. Hierarquia de títulos correta dentro da página (a página já tem o `h1`).
+
+**Regras que valem para tudo.** Celular primeiro, conferido em 360 e 390; alvos de toque de 44 px; estados de interação do ADR-0006 nos links e botões; foco visível; WCAG AA medido em cada par novo; nenhum pedido externo novo (o Instagram é só um link, com `rel="noopener noreferrer"` em nova aba); nenhum texto inventado como se fosse da liga. As frases novas ficam no `conteudo.ts` como provisórias (eu levo à liga com as categorias), e os rótulos de botão passam pelo Gabriel no Portão 2.
+
+## Também nesta rodada (pedidos do Gabriel das 14:04, ponte das 14:20)
+
+O cartão com destino, no mouse, no foco e pressionado: sobe e o fundo fica um pouco mais claro; o resumo e a linha "data · fonte" ficam mais escuros (mais grossos só se não mudarem a quebra de linha); o sublinhado do título sai; com movimento reduzido, sem subir. Mais espaço mínimo entre o resumo e a linha "data · fonte", nos dois tipos de cartão. Nos dados de exemplo do teste, uma notícia publicada com link e outra sem; carga só com `--projeto teste`.
+
+## O que entregar no Portão 2
+
+- A nota de design no relatório.
+- Prints dos quatro estados e do cartão (parado, mouse, foco, sem link), em 390 e 1280, mais o lado a lado da lista com o protótipo. Os 8 prints de hoje entram como "antes".
+- A prévia nova conferida: um cartão com link reagindo ao mouse e um sem link.
+- O de sempre: verificações, as duas passagens, o CI e a linha "Lado do GitHub". Para. Eu confiro os prints antes de levar ao Gabriel.
+```
+
+## dev-frontend — Rodada 5 · design dos estados e do cartão
+
+Nota de design escrita antes do código (briefing da ponte de 21/12/2026 14:55). Cada decisão em uma linha, e o motivo,
+ligado ao público ou à marca, na linha de baixo. As medidas e o resultado dos comandos estão no fim, em "Rodada 5 ·
+implementação".
+
+**D1.** Um componente só, `EstadoDaLista`, em `src/componentes/padroes/`, ao lado do `EstadoVazio` (sem estendê-lo), com
+quatro variantes: `carregando`, `vazio`, `sem-resultado` e `indisponivel`.
+Motivo: o `EstadoVazio` é a "caixa junto com o texto" que o Gabriel recusou, e a vitrine e a feature `exemplo` o usam;
+mudá-lo mudaria telas fora desta change. Em `padroes/` porque não conhece notícia, rota nem banco: a `pagina-eventos` e
+os blocos da inicial passam os próprios textos e ações (proposta no fim: aposentar o `EstadoVazio` depois).
+
+**D2.** A arte é a `BorboletaDaLiga` (o símbolo do protótipo, já usado no hero, na Sobre e na 404), dentro de um círculo
+de cor chapada, acima do título, nunca por cima do texto, escondida do leitor de tela. Vazio: círculo lilás claro
+(`--color-accent-200`). Sem resultado: o mesmo, menor. Indisponível: círculo sálvia claro (`--color-accent-2-100`) e a
+borboleta com a opacidade da borboleta do quadro sem foto (0,55), parada.
+Motivo: a borboleta é a marca da liga, e o círculo é o da logo nos blocos da 404 e dos contatos, então o estado parece da
+mesma família; o lilás fica em área decorativa (ADR-0003); a sálvia e a borboleta mais clara dizem "pausa" sem vermelho
+nem alarme.
+
+**D3.** O título do estado é `h2` (a página já tem o `h1`, e os cartões que ele substitui são `h2`), em Caprasimo,
+`--font-size-h3` (25 px; 20 px até 480 px), `--color-accent-800`; a frase de apoio é parágrafo em Figtree, no tamanho do corpo do site (`--font-size-body`, 15 px),
+`--color-neutral-800`, até 40 caracteres por linha, centrada. O nível do título é prop (`2` ou `3`) para os blocos da
+inicial.
+Motivo: título curto e moderado, frase longa fora da fonte de título (briefing); hierarquia correta para o leitor de
+tela.
+
+**D4.** Os textos. Os títulos são as frases da Q4, sem mudança. A do indisponível se divide no ponto: título "Não
+conseguimos carregar as notícias agora." e apoio "Tente de novo em alguns minutos.", as duas literais da Q4. Frases
+novas, PROVISÓRIAS, no `conteudo.ts`, no tom da frase da agenda (`conteudo-institucional.md` §2.0, que não muda):
+vazio "As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb."; sem
+resultado "Escolha outra categoria acima ou veja todas as notícias de uma vez.".
+Motivo: nada reescrito do que a liga ou o gestor aprovaram; o novo é pouco, calmo, sem "Ops", sem exclamação.
+
+**D5.** As ações, com o contrato de botão que o site já tem (`aparenciaDeBotao`), cada uma um link (navega). Rótulos
+para o Gabriel aprovar no Portão 2:
+
+| Estado        | Ação                        | Variante   | Destino                                                          |
+| ------------- | --------------------------- | ---------- | ---------------------------------------------------------------- |
+| Vazio         | **Acompanhar no Instagram** | primário   | o perfil (`contato-da-liga.ts`), nova aba, `noopener noreferrer` |
+| Sem resultado | **Ver todas as notícias**   | secundário | `/noticias`                                                      |
+| Indisponível  | **Tentar de novo**          | primário   | o mesmo endereço (`<a href>` comum: recarrega, sem JavaScript)   |
+| Indisponível  | **Acompanhar no Instagram** | secundário | o perfil, nova aba                                               |
+
+Motivo: quem chega pelo Instagram tem para onde voltar; o "tentar de novo" funciona com a internet móvel ruim e sem
+script; o Instagram é só link, nenhum pedido externo novo. O link do Instagram diz "(abre em nova aba)" ao leitor de
+tela, como os quadros de contato.
+
+**D6.** Os três estados com mensagem usam `role="status"` (educado), inclusive o indisponível, que deixa o
+`role="alert"` de antes.
+Motivo: num site de cuidados paliativos o aviso não interrompe quem usa leitor de tela; ele é lido na ordem, logo
+depois do título da página.
+
+**D7.** O carregando: o filtro na tela e, no lugar da lista, três cartões fantasma na grade real (três colunas no
+computador, duas no tablet, uma no celular), com a classe do cartão real (mesmo preenchimento, vão, raio, sombra e fundo
+`--color-surface`), e as linhas com a altura da caixa de linha de cada texto real: etiqueta, título em duas linhas,
+resumo em três, "data · fonte". Os traços são tons da superfície (`--color-fundo-hover` e `--color-fundo-pressionado`,
+tokens existentes), com um brilho lento (2 s) que para com `prefers-reduced-motion`. Os fantasmas ficam com
+`aria-hidden`, e uma região `status` só para leitor de tela diz "Carregando as notícias.".
+Motivo: a pessoa vê a forma do que vem, e a página não pula quando a lista chega; nada pisca nem gira; quem usa leitor
+de tela ouve uma frase, não três cartões vazios.
+
+**D8.** O filtro aparece no carregando, na lista e no sem resultado, no mesmo lugar; não aparece no vazio nem no
+indisponível (D7 da change, sem mudança).
+Motivo: o filtro não depende do banco, então não some enquanto espera; sem notícia nenhuma, ou sem banco, ele só
+levaria a outra tela vazia.
+
+**D9.** O cartão com destino, no mouse, no foco de teclado e pressionado: sobe (como já faz), o fundo vai para
+`--color-fundo-do-cartao-em-destaque` (token novo, a mistura meio a meio de `--color-surface` e `--color-bg`, sem cor
+nova), o resumo e "data · fonte" passam de `--color-neutral-700` para `--color-neutral-800`, e o sublinhado do título
+sai; pressionado, o título continua em `--color-accent-700`. Com movimento reduzido, não sobe; o resto fica. A
+espessura da fonte não muda (medida no fim).
+Motivo: o "aspecto de ativado" que o Gabriel pediu, com mais de um sinal além do movimento; o Figtree do site só tem 400,
+600 e 700, e 600 é o negrito que ele disse que não precisa, além de mudar a largura das palavras.
+
+**D10.** O espaço mínimo entre o resumo e "data · fonte" sobe de 8,8 px (`--space-2`) para 17,6 px (`--space-2` de vão
+mais `--space-2` de margem, o degrau `--space-4`), nos dois tipos de cartão.
+Motivo: o pedido do Gabriel; a linha de rodapé do cartão se separa do texto sem mudar a escala.
+
+**D11.** Contrastes, cada par com as duas cores e a superfície (RP-09; WCAG AA, 4,5:1 para texto e 3:1 para borda):
+
+| Texto                                                          | Fundo                                                                  | Contraste               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------- |
+| título `--color-accent-800` #4e3260                            | cartão em destaque (mistura de #ebddc5 e #f5ead8, rgb 240 227,5 206,5) | 8,54:1                  |
+| título pressionado `--color-accent-700` #683f74                | cartão em destaque                                                     | 6,52:1                  |
+| resumo e "data · fonte" `--color-neutral-800` #474238          | cartão em destaque                                                     | 7,91:1                  |
+| resumo e "data · fonte" `--color-neutral-700` #645c50 (parado) | `--color-surface` #ebddc5                                              | 4,92:1                  |
+| etiqueta `--color-accent-2-800` #3d472b                        | `--color-accent-2-100` #f0fae1 (fundo próprio, não muda)               | 9,12:1                  |
+| título do estado `--color-accent-800` #4e3260                  | `--color-bg` #f5ead8                                                   | 9,05:1                  |
+| apoio do estado `--color-neutral-800` #474238                  | `--color-bg` #f5ead8                                                   | 8,38:1                  |
+| botão primário `--color-bg` #f5ead8                            | `--color-accent-600` #82558f                                           | 4,84:1                  |
+| borda do secundário `--color-neutral-600` #82796a              | `--color-bg` #f5ead8                                                   | 3,61:1                  |
+| texto do secundário `--color-text` #201e1d                     | `--color-bg`, hover (7%) e pressionado (14%)                           | 13,95 · 12,20 · 10,60:1 |
+| anel de foco `--color-accent-700` #683f74                      | `--color-bg` #f5ead8 (fora do cartão)                                  | 6,91:1                  |
+
+Os traços do fantasma e o círculo da borboleta são decorativos, escondidos do leitor de tela, e não pedem contraste.
+
+**D12.** Dados de exemplo: em `supabase/dados-de-exemplo.sql`, a notícia publicada `...0301` ganha `link_externo`
+`https://exemplo.invalid/noticia-de-exemplo` (o do banco falso; domínio que não existe pela RFC 2606) e a `...0302`
+continua sem; o comentário do banco falso deixa de dizer que o SQL não traz link.
+Motivo: a prévia mostra os dois cartões, com e sem destino. A carga no projeto de teste é do líder técnico.
+
+### Rodada 5 · implementação (21/12/2026)
+
+- **Arquivos novos:** `src/componentes/padroes/EstadoDaLista.{tsx,module.css,test.tsx}` (D1 a D7),
+  `src/componentes/padroes/LinkDoInstagram.{tsx,module.css,test.tsx}` (D5), `src/componentes/ui/Fantasma.{tsx,module.css,test.tsx}`
+  (D7), `src/features/noticias/componentes/CartaoFantasmaDaNoticia.{tsx,module.css}`, `EstadoDasNoticias.tsx`,
+  `src/app/(interno)/vitrine/EstadoDaListaDemo.tsx` (FR-013: o padrão nas quatro variantes, na vitrine).
+- **Arquivos mudados:** `CarregandoNoticias.tsx` (filtro e três fantasmas), `ResultadoDasNoticias.tsx` (os estados pelo
+  padrão), `CartaoDaNoticia.{module.css,tsx}` (D9, D10), `FiltroDeCategorias.tsx` e `regras.ts` (`enderecoDaCategoria`, um
+  lugar só para o filtro e o "Tentar de novo"), `conteudo.ts` (`estadosDaLista`, marcados PROVISÓRIOS), a página
+  `noticias/page.tsx` (o carregando recebe a categoria), a vitrine, e os testes de unidade da feature.
+- **Tokens novos** (`src/estilos/tokens.css`, só acréscimo, origem na nota de design): `--color-fundo-do-cartao-em-destaque`
+  (mistura de `--color-surface` e `--color-bg`), `--tamanho-circulo-do-estado` 104 px, `--tamanho-circulo-do-estado-compacto`
+  72 px, `--largura-borboleta-no-circulo-do-estado` 58%, `--opacidade-borboleta-do-estado-em-pausa` 0,55,
+  `--largura-texto-do-estado` 40ch, `--duracao-brilho-do-fantasma` 2 s, `--fundo-do-traco-fantasma` (gradiente de
+  `--color-fundo-pressionado` e `--color-fundo-hover`), `--tamanho-do-brilho-do-fantasma`, `--proporcao-do-traco-fantasma`
+  0,7. Nenhuma cor nova; nenhum token existente mudou.
+- **Fora de `src/`, dentro do escopo da rodada:** `supabase/dados-de-exemplo.sql` (só a 0301 ganha `link_externo`, e a lista
+  de colunas do insert; nada rodado contra banco), `tests/e2e/banco-falso/servidor.mjs` (o comentário do link e o modo
+  `lento`, que segura a resposta 3 s, abaixo dos 5 s da camada), `tests/e2e/r2-ligada.ts` (o tipo do modo),
+  `tests/e2e/noticias-estados.spec.ts` (título, apoio e ações de cada estado; o carregando nas 7 larguras, com a medida do
+  pulo) e `tests/e2e/noticias.spec.ts` (o destaque do cartão no mouse e no foco, com axe).
+- **RP-12, visto vermelho antes do código:** testes de unidade novos, primeira execução `Test Files 4 failed (4) · Tests 8
+failed | 12 passed (20)` (EstadoDaLista, Fantasma, LinkDoInstagram sem o componente; 8 regras novas do CSS do cartão); os
+  da feature, `Test Files 6 failed | 13 passed (19) · Tests 14 failed | 176 passed (190)`. Depois do código, verdes. Os
+  e2e novos não foram vistos falhar diante de uma violação plantada (só por um seletor errado meu, corrigido).
+- **Medidas:**
+  - Altura do cartão com link, antes (margem de "data · fonte" zerada no navegador) e depois: 390 px 272 → 281 px; 1280 px
+    226 → 235 px (+8,8 px, a margem do D10). No mouse e no foco a altura não muda, nas 7 larguras (e2e).
+  - Espessura 600 no resumo e na data, medida e não aplicada: com o texto de exemplo, as linhas não mudam (390 px: resumo
+    4 linhas e data 1, nas duas espessuras; 1280 px: 3 e 1). Não aplicada porque com outra notícia a palavra mais larga
+    pode quebrar a linha e o cartão cresceria debaixo do mouse; vai como proposta.
+  - O pulo do carregando para a lista, nas 7 larguras: o filtro 0,00 px e o começo do 1º cartão 0,00 px em todas. A
+    altura do 1º cartão contra a do fantasma: igual em 430, 480, 1024 e 1280 px; +45,69 px em 360 e 390 px (o título de
+    exemplo quebra em 3 linhas e o resumo em 4); −25,69 px em 768 px (título em 1 linha e resumo em 2). O que fica abaixo
+    do 1º cartão depende do tamanho de cada notícia.
+- **Prints** (build do e2e, banco falso local, porta 3992; nenhum projeto real): `prints/estado-{carregando,vazio,
+categoria-vazia,indisponivel}-{390,1280}.png` (movimento reduzido, página inteira; o carregando com o banco no modo
+  lento e a região status na tela) e `prints/cartao-{parado,mouse,foco,sem-link}-{390,1280}.png` (os 6 `cartao-*` de antes
+  substituídos; o sem link com o mouse em cima). 16 PNG, 0 bloco tEXt/zTXt/iTXt em cada.
+- **Comandos:** `npm run verificar` código 0 (tokens: 231 arquivos varridos; specs 17/17; prettier limpo); `npm test`
+  código 0, `Test Files 61 passed (61) · Tests 3340 passed (3340)`; `npx playwright test` código 0, `786 passed, 18
+skipped, 0 failed` (6,0 min). Estados: vazio 7/7 larguras, 89 alvos, axe 0; categoria vazia 7/7, 110 alvos, axe 0;
+  indisponível 7/7, 96 alvos, axe 0; carregando 7/7, 103 alvos, axe 0; destaque do cartão, axe 0 no mouse e no foco, 7/7.
+- **Melhorias propostas (para o Gabriel):** (1) espessura 600 no resumo e na data do cartão em destaque: o pedido dele, e
+  medido sem mudar a quebra com o texto de exemplo, mas com risco de o cartão crescer com notícia real; (2) migrar a
+  feature `exemplo` e a vitrine para o `EstadoDaLista` e aposentar o `EstadoVazio`, para o site ter um padrão de estado só.
+- **Incompleto:** o lado a lado da lista com o protótipo não foi refeito (é do `guardiao-visual`); a prévia com o projeto
+  de teste não foi conferida (a carga é do líder técnico); o leitor de tela real não foi usado (só a árvore de
+  acessibilidade e o axe); o "Tentar de novo" sem JavaScript foi conferido pelo `href` e pela ausência de `target`, não com
+  o JavaScript desligado no navegador.
+
+## Líder técnico — rodada 5: leituras, revisor, guardião e o que achei sem JavaScript
+
+- **Depois do `dev-frontend` (rodada 5) e do `guardiao-visual` (passagem 3):** `git status` só com arquivos do escopo
+  pedido (62 entradas: `src/` da feature, `src/componentes/{padroes,ui}`, a vitrine, `tokens.css` com numstat `25 0`,
+  `supabase/dados-de-exemplo.sql`, `tests/e2e/`, os PNG e o relatório) · índice vazio · `HEAD` `3cb78b4`, 203 commits ·
+  branch no remoto `3cb78b4`, `main` remota `18fd344` · conjunto `21128245` igual · `conferir-ambiente-local` 0. O
+  `docs/SEGURANCA.md` é meu: na §7, a linha do cartão passa a 8 arquivos (com `sem-link`), uma linha nova de 16 prints dos
+  estados (antes e depois), total 195; e o cabeçalho.
+- **`guardiao-visual`, passagem 3:** 0 defeito; 20 diferenças: 7 adaptações aprovadas, 1 correção obrigatória (o
+  rodapé, §6), 2 melhorias já aprovadas (Q8) e 10 a aprovar (o espaço de 17,6 px antes de "data · fonte"; o fundo mais
+  claro, que o protótipo não tem; o texto em `neutral-800`; o título pressionado; o destaque no foco; o movimento
+  reduzido; e os quatro estados). Observações: "ainda." sozinha na 2ª linha do título do vazio em 360 e 390; o fantasma
+  tem 235 px e o cartão de exemplo 281 px em 360 e 390.
+- **`revisor`, na rodada:** aprovado com ressalva, 0 que bloqueia. Ressalvas: (1) RP-12, os e2e novos dos estados, do
+  carregando e do destaque do cartão não foram vistos vermelhos diante de uma violação plantada; (2) "a página não pode
+  pular" cumprido só no topo da lista (o cartão real fica 45,69 px mais alto em 360 e 390 e 25,69 px mais baixo em 768);
+  (3) a spec `pagina-noticias` ficou para trás (o "mostra 'Carregando as notícias.'" virou só para leitor de tela, e as
+  frases de apoio e os rótulos são novos); (4) medidas em `em` e `%` fora do `tokens.css` no fantasma e na vitrine; (5)
+  os títulos dos estados duplicados no `conteudo.ts`, os antigos só lidos pelo teste; (6) o e2e do carregando não conta
+  os pedidos externos. E, não conferido por ele: a página sem JavaScript.
+- **A página sem JavaScript, conferida por mim** (script temporário fora do repositório, Chromium com
+  `javaScriptEnabled: false`, banco falso local, 390): nos quatro modos do banco, a página fica nos cartões fantasma e
+  nunca mostra o estado. A lista chega pelo streaming do `Suspense`, e a troca do fallback pelo conteúdo depende de
+  script. O "Tentar de novo" sem JavaScript do briefing não se cumpre, e a lista também não aparece sem JavaScript. Vem
+  de antes da rodada (o fallback antigo era a caixa "Carregando as notícias."), mas agora é visível. Vai ao gestor.
+- **`guardiao-appsec`, na rodada, checklist inteiro:** provisório e, na invocação de decisão, **APROVADO** · bloqueante
+  0 · alta 0 · média 0 · baixa 0 · informativa 0. Riscos aceitos: nenhum. Não verificado: o AS-15 na prévia (P23 na
+  seção 6). Pedidos, rodados por mim: P1 a P6 sobre o `relatorio.md` (`sb_secret_` 3, `sbp_` 3, `eyJhbGciOi` 1,
+  `github_pat_` 2, todas no texto de comandos de busca transcritos, vistas pela forma `git grep -n -I` da lista com a
+  saída mascarada; `gh[pousr]_[A-Za-z0-9]` e `_vercel_share=` código 1, vazias); P7 a P12, as mesmas seis formas sobre
+  `prints/`: todas código 1, saída vazia.

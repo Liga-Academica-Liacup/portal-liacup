@@ -75,3 +75,10 @@
 .blocoLargo {
   width: 100%;
 }
+
+/* O traço da demonstração do carregando (EstadoDaListaDemo). */
+.fantasmaDaVitrine {
+  display: inline-block;
+  width: 12em;
+  height: var(--space-6);
+}

@@ -556,4 +556,29 @@
   --duracao-destaque-do-cartao: 0.18s; /* protótipo: transition .18s do cartão de notícia */
   --curva-destaque-do-cartao: ease; /* protótipo: transition ... ease do cartão de notícia */
   --elevacao-destaque-do-cartao: -3px; /* protótipo: style-hover translateY(-3px) do cartão */
+
+  /* Rodada 5 da pagina-noticias (nota de design, D2, D7 e D9; briefing do gestor de
+     21/12/2026 14:55 e pedidos do Gabriel de 14:04). Nenhum token existente foi
+     alterado, e nenhuma cor nova: as cores saem da paleta e das misturas que já
+     existem. O protótipo não tem os estados nem o fundo do cartão em destaque; a
+     origem de cada valor é a nota de design, no relatorio.md da change. */
+  --color-fundo-do-cartao-em-destaque: color-mix(
+    in srgb,
+    var(--color-surface),
+    var(--color-bg)
+  ); /* D9: o cartão com destino "um pouco mais claro", a meio caminho da superfície para o creme */
+  --tamanho-circulo-do-estado: 104px; /* D2: o círculo da borboleta, o do quadro de contato em cartão */
+  --tamanho-circulo-do-estado-compacto: 72px; /* D2: o círculo no "sem resultado", abaixo do filtro */
+  --largura-borboleta-no-circulo-do-estado: 58%; /* D2: a borboleta dentro do círculo */
+  --opacidade-borboleta-do-estado-em-pausa: 0.55; /* D2: o indisponível, a mesma opacidade da borboleta do quadro sem foto */
+  --largura-texto-do-estado: 40ch; /* D3: a frase de apoio do estado, centrada */
+  --duracao-brilho-do-fantasma: 2s; /* D7: o brilho lento do cartão fantasma do carregando */
+  --fundo-do-traco-fantasma: linear-gradient(
+    90deg,
+    var(--color-fundo-pressionado) 30%,
+    var(--color-fundo-hover) 50%,
+    var(--color-fundo-pressionado) 70%
+  ); /* D7: o traço do fantasma, nos tons da superfície, com a faixa clara do brilho */
+  --tamanho-do-brilho-do-fantasma: 300% 100%; /* D7: a faixa clara percorre o traço inteiro */
+  --proporcao-do-traco-fantasma: 0.7; /* D7: a altura do traço, em relação ao tamanho da letra que ele substitui */
 }

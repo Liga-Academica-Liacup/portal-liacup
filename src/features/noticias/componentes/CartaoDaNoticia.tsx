@@ -8,10 +8,11 @@
  * original em outra aba, com `rel="noopener noreferrer"` (LB-19), e o leitor de tela
  * continua anunciando só o título, com "(abre em nova aba)"; o ícone é decorativo. É o
  * único elemento interativo do cartão. O cartão com destino leva a variante `comDestino`:
- * sobe e ganha sombra como no protótipo, no hover e no foco de teclado, com o anel de foco
- * em volta do cartão inteiro, e sem movimento com `prefers-reduced-motion`. O link tem pelo
- * menos 44 px de altura (RP-04). Sem link, o título é texto, sem ícone, e o cartão fica
- * parado.
+ * no mouse, no foco de teclado e pressionado, sobe e ganha sombra como no protótipo, e o
+ * fundo fica um pouco mais claro e o resumo e "data · fonte" mais escuros (rodada 5, D9),
+ * sem sublinhado no título; o anel de foco fica em volta do cartão inteiro, e com
+ * `prefers-reduced-motion` ele não sobe. O link tem pelo menos 44 px de altura (RP-04).
+ * Sem link, o título é texto, sem ícone, e o cartão fica parado.
  */
 import { Etiqueta } from '@/componentes/ui/Etiqueta'
 import { Icone } from '@/componentes/ui/Icone'

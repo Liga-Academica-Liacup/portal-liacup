@@ -20,6 +20,9 @@
  *   POST /__modo/vazio            nenhuma notícia
  *   POST /__modo/categoria-vazia  nenhuma notícia em `paliativos`; `liga` e todas, normais
  *   POST /__modo/indisponivel     503, com um texto interno do banco no corpo
+ *   POST /__modo/lento            as notícias de exemplo, só depois de ATRASO_DO_MODO_LENTO,
+ *                                 para o e2e e os prints verem o carregando (rodada 5);
+ *                                 menos que os 5 s do tempo limite da camada de leitura
  *   GET  /__estado                o modo e as contagens
  *
  * POR QUE 203, E NÃO 200: o Next guarda no cache de dados, por 5 minutos e em disco
@@ -32,9 +35,9 @@ import { createServer } from 'node:http'
 import { CHAVE_DO_BANCO_FALSO, PORTA_DO_BANCO_FALSO, TEXTO_DO_BANCO } from './constantes.mjs'
 
 /*
- * As notícias de supabase/dados-de-exemplo.sql (ids 301 a 303), com o mesmo texto. Uma
- * diferença, declarada: a 301 ganha link_externo, num domínio que não existe
- * (exemplo.invalid, RFC 2606), para o e2e medir o link do título; o SQL não traz link.
+ * As notícias de supabase/dados-de-exemplo.sql (ids 301 a 303), com o mesmo texto e o
+ * mesmo link_externo: só a 301 tem, num domínio que não existe (exemplo.invalid, RFC
+ * 2606), e o e2e mede o link do título nela (pagina-noticias, rodada 5, D12).
  */
 const NOTICIAS = [
   {
@@ -79,7 +82,10 @@ const NOTICIAS = [
   },
 ]
 
-const MODOS = new Set(['normal', 'vazio', 'categoria-vazia', 'indisponivel'])
+const MODOS = new Set(['normal', 'vazio', 'categoria-vazia', 'indisponivel', 'lento'])
+
+/* O atraso do modo lento, em milissegundos: menos que os 5 s da camada de leitura. */
+const ATRASO_DO_MODO_LENTO = 3000
 
 const estado = { modo: 'normal', consultas: 0, recusadas: 0, desconhecidas: 0 }
 
@@ -180,6 +186,10 @@ const servidor = createServer((pedido, resposta) => {
   if (linhas === null) {
     estado.desconhecidas += 1
     responder(resposta, 400, { message: 'filtro que o banco falso não entende' })
+    return
+  }
+  if (estado.modo === 'lento') {
+    setTimeout(() => responder(resposta, 203, linhas), ATRASO_DO_MODO_LENTO)
     return
   }
   responder(resposta, 203, linhas)

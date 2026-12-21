@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { paginasNoAr } from '../../src/lib/utils/paginas-publicas'
-import { contarPedidos, ehPedidoExterno, primeiraLinha } from './apoio'
+import { contarPedidos, ehPedidoExterno, esperarAnimacoes, primeiraLinha } from './apoio'
 import { TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
 import {
   lerBancoFalso,
@@ -303,4 +303,105 @@ test('/noticias: um título de nível 1, o link do título abre em nova aba, e o
   expect(linksConferidos).toBe(1)
   expect(opcoesPeloTeclado).toBe(OPCOES_DO_FILTRO.length)
   expect(focoVisivel).toBe(OPCOES_DO_FILTRO.length)
+})
+
+/*
+ * O DESTAQUE DO CARTÃO (rodada 5, nota de design D9 e D10; pedidos do Gabriel de 21/12/2026).
+ * O cartão com destino, no mouse e no foco de teclado: sobe, o fundo muda, o resumo e
+ * "data · fonte" escurecem para --color-neutral-800 (#474238), o título fica sem
+ * sublinhado, e a altura do cartão não muda. O cartão sem destino fica parado. Axe 0 em
+ * cada estado.
+ */
+type LeituraDoCartao = {
+  fundo: string
+  transformacao: string
+  altura: number
+  resumo: string
+  data: string
+  sublinhado: string
+}
+
+async function lerCartao(artigo: Locator): Promise<LeituraDoCartao> {
+  return artigo.evaluate((elemento) => {
+    const paragrafos = elemento.querySelectorAll('p')
+    const ultimo = paragrafos[paragrafos.length - 1]
+    const link = elemento.querySelector('h2 a')
+    return {
+      fundo: getComputedStyle(elemento).backgroundColor,
+      transformacao: getComputedStyle(elemento).transform,
+      altura: (elemento as HTMLElement).offsetHeight,
+      resumo: paragrafos.length > 1 ? getComputedStyle(paragrafos[0] as Element).color : '-',
+      data: ultimo ? getComputedStyle(ultimo).color : '-',
+      sublinhado: link ? getComputedStyle(link).textDecorationLine : '-',
+    }
+  })
+}
+
+const NEUTRO_700 = 'rgb(100, 92, 80)'
+const NEUTRO_800 = 'rgb(71, 66, 56)'
+
+test('/noticias: o cartão com destino em destaque no mouse e no foco, sem mudar de altura, e o sem destino parado', async ({
+  page,
+}, informacoes) => {
+  test.setTimeout(120_000)
+  const largura = informacoes.project.name
+  const falhas: string[] = []
+  await page.goto(`${ORIGEM_R2_LIGADA}${NOTICIAS}`, { waitUntil: 'networkidle' })
+  const comDestino = page.locator('main article').filter({ has: page.locator('h2 a') })
+  const semDestino = page.locator('main article').filter({ hasNot: page.locator('h2 a') })
+  if ((await comDestino.count()) !== 1 || (await semDestino.count()) !== 1) {
+    falhas.push(
+      `${await comDestino.count()} cartões com destino e ${await semDestino.count()} sem, e não 1 e 1`
+    )
+  } else {
+    await page.mouse.move(0, 0)
+    const parado = await lerCartao(comDestino)
+    const semDestinoParado = await lerCartao(semDestino)
+    if (parado.resumo !== NEUTRO_700 || parado.data !== NEUTRO_700)
+      falhas.push(`parado: resumo ${parado.resumo} e data ${parado.data}, e não ${NEUTRO_700}`)
+
+    const estados: Array<[string, () => Promise<void>]> = [
+      ['mouse', () => comDestino.hover()],
+      [
+        'foco',
+        async () => {
+          await page.mouse.move(0, 0)
+          if ((await tabAte(page, comDestino.locator('h2 a'))) === null)
+            falhas.push('o link do cartão não recebe o foco pelo Tab')
+        },
+      ],
+    ]
+    let violacoes = 0
+    const lidos: string[] = []
+    for (const [nome, entrar] of estados) {
+      await entrar()
+      await esperarAnimacoes(page, 'main')
+      const lido = await lerCartao(comDestino)
+      lidos.push(`${nome}: fundo ${lido.fundo}, ${lido.transformacao}, altura ${lido.altura} px`)
+      if (lido.fundo === parado.fundo) falhas.push(`${nome}: o fundo não mudou (${lido.fundo})`)
+      if (lido.transformacao === 'none') falhas.push(`${nome}: o cartão não subiu`)
+      if (lido.resumo !== NEUTRO_800 || lido.data !== NEUTRO_800)
+        falhas.push(`${nome}: resumo ${lido.resumo} e data ${lido.data}, e não ${NEUTRO_800}`)
+      if (lido.sublinhado !== 'none')
+        falhas.push(`${nome}: o título sublinhado (${lido.sublinhado})`)
+      if (lido.altura !== parado.altura)
+        falhas.push(`${nome}: a altura mudou de ${parado.altura} para ${lido.altura} px`)
+      const doAxe = await violacoesDoAxe(page, 'main')
+      violacoes += doAxe.length
+      falhas.push(...doAxe.map((v) => `axe, ${nome}: ${v}`))
+    }
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await semDestino.hover()
+    await esperarAnimacoes(page, 'main')
+    const semDestinoNoMouse = await lerCartao(semDestino)
+    if (JSON.stringify(semDestinoNoMouse) !== JSON.stringify(semDestinoParado))
+      falhas.push('o cartão sem destino mudou com o mouse em cima')
+
+    console.log(
+      `[${largura}] destaque do cartão: parado fundo ${parado.fundo}, altura ${parado.altura} px\n  ` +
+        `${lidos.join('\n  ')}\n  violações do axe no mouse e no foco: ${violacoes}`
+    )
+  }
+  expect(falhas, `destaque do cartão, ${largura}:\n${falhas.join('\n')}`).toEqual([])
 })

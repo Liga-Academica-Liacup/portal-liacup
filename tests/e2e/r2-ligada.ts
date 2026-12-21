@@ -10,7 +10,7 @@ import type { Page } from '@playwright/test'
 import { ORIGEM_DO_BANCO_FALSO } from './banco-falso/constantes.mjs'
 import { ALVO_MINIMO, FONTE_MINIMA_DE_CAMPO, TAGS_DO_AXE } from './apoio'
 
-export type ModoDoBancoFalso = 'normal' | 'vazio' | 'categoria-vazia' | 'indisponivel'
+export type ModoDoBancoFalso = 'normal' | 'vazio' | 'categoria-vazia' | 'indisponivel' | 'lento'
 
 export type EstadoDoBancoFalso = {
   modo: ModoDoBancoFalso

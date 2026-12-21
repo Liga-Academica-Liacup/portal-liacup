@@ -5,17 +5,18 @@
  *
  *   resultado                         mostra
  *   disponível, com notícias          o filtro e um cartão por notícia, na ordem recebida
- *   disponível, vazio, sem categoria  "Nenhuma notícia publicada ainda.", sem o filtro
- *   disponível, vazio, com categoria  "Nenhuma notícia nesta categoria ainda.", com o filtro
- *   indisponível                      a frase neutra, sem o filtro; nada do banco na tela
+ *   disponível, vazio, sem categoria  o estado vazio, sem o filtro
+ *   disponível, vazio, com categoria  o estado sem resultado, com o filtro
+ *   indisponível                      o estado indisponível, sem o filtro; nada do banco
  *
- * O carregando é o CarregandoNoticias, no lugar deste enquanto a leitura não volta.
+ * Os estados são o EstadoDasNoticias (rodada 5, nota de design). O carregando é o
+ * CarregandoNoticias, no lugar deste enquanto a leitura não volta, com o filtro no mesmo
+ * lugar.
  */
-import { EstadoVazio } from '@/componentes/padroes/EstadoVazio'
 import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
-import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
 import type { CategoriaDaNoticia, NoticiaPublica } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
+import { EstadoDasNoticias } from './EstadoDasNoticias'
 import { FiltroDeCategorias } from './FiltroDeCategorias'
 import estilos from './ResultadoDasNoticias.module.css'
 import { SecaoDasNoticias } from './SecaoDasNoticias'
@@ -27,12 +28,10 @@ type PropsDoResultado = {
 }
 
 export function ResultadoDasNoticias({ resultado, categoria }: PropsDoResultado) {
-  const { estados } = CONTEUDO_DAS_NOTICIAS
-
   if (resultado.situacao === 'indisponivel') {
     return (
       <SecaoDasNoticias>
-        <EstadoVazio titulo={estados.indisponivel} tom="alerta" />
+        <EstadoDasNoticias variante="indisponivel" categoria={categoria} />
       </SecaoDasNoticias>
     )
   }
@@ -40,7 +39,7 @@ export function ResultadoDasNoticias({ resultado, categoria }: PropsDoResultado)
   if (resultado.itens.length === 0 && categoria === undefined) {
     return (
       <SecaoDasNoticias>
-        <EstadoVazio titulo={estados.vazio} />
+        <EstadoDasNoticias variante="vazio" />
       </SecaoDasNoticias>
     )
   }
@@ -49,7 +48,7 @@ export function ResultadoDasNoticias({ resultado, categoria }: PropsDoResultado)
     <SecaoDasNoticias>
       <FiltroDeCategorias escolhida={categoria} />
       {resultado.itens.length === 0 ? (
-        <EstadoVazio titulo={estados.categoriaVazia} />
+        <EstadoDasNoticias variante="sem-resultado" />
       ) : (
         /* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit tira o papel da lista sem marcador */
         <ul role="list" className={estilos.grade}>

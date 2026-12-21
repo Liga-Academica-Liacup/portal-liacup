@@ -1,3 +1,5 @@
+import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
+
 /*
  * Os textos da página de Notícias.
  *
@@ -27,6 +29,35 @@ export const CONTEUDO_DAS_NOTICIAS = {
     vazio: 'Nenhuma notícia publicada ainda.',
     categoriaVazia: 'Nenhuma notícia nesta categoria ainda.',
     indisponivel: 'Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.',
+  },
+  /*
+   * Os estados da lista desenhados na rodada 5 (nota de design D3 a D5, no relatorio.md da
+   * change). Os títulos são as frases da Q4 de `estados`, acima, sem mudança; a do
+   * indisponível se divide no ponto, em título e apoio, as duas literais.
+   *
+   * PROVISÓRIOS, À ESPERA DA LIGA, como os de cima: as frases de apoio do vazio e do sem
+   * resultado são novas, propostas na rodada 5 no tom da frase da agenda
+   * (conteudo-institucional.md, §2.0, que não muda), e não são texto da liga. Os rótulos
+   * das ações passam pelo Gabriel no Portão 2. O @ do Instagram vem de contato-da-liga.ts.
+   */
+  estadosDaLista: {
+    vazio: {
+      titulo: 'Nenhuma notícia publicada ainda.',
+      texto: `As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram ${CONTATO_DA_LIGA.instagram.valor}.`,
+    },
+    semResultado: {
+      titulo: 'Nenhuma notícia nesta categoria ainda.',
+      texto: 'Escolha outra categoria acima ou veja todas as notícias de uma vez.',
+    },
+    indisponivel: {
+      titulo: 'Não conseguimos carregar as notícias agora.',
+      texto: 'Tente de novo em alguns minutos.',
+    },
+    acoes: {
+      instagram: 'Acompanhar no Instagram',
+      verTodas: 'Ver todas as notícias',
+      tentarDeNovo: 'Tentar de novo',
+    },
   },
   /* O fim do nome acessível do título com link, como nos links do rodapé. */
   abreEmNovaAba: '(abre em nova aba)',

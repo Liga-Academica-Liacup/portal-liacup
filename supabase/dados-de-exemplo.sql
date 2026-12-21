@@ -137,18 +137,20 @@ insert into public.faq (id, pergunta, resposta, ordem, publicado) values
 
 -- Noticias: a liga ainda nao entregou texto de noticia nenhum. As duas categorias da
 -- 0017 aparecem nas publicadas, e uma delas tem fonte (pagina-noticias, D3); a fonte
--- tambem leva a marca, porque aparece no cartao.
-insert into public.noticias (id, titulo, resumo, corpo, data_noticia, ordem, publicado, arquivado, categoria, fonte) values
+-- tambem leva a marca, porque aparece no cartao. So a 301 tem link externo, num dominio
+-- que nao existe (exemplo.invalid, RFC 2606), o mesmo do banco falso do e2e: a previa
+-- mostra o cartao com destino e o cartao sem (pagina-noticias, rodada 5, D12).
+insert into public.noticias (id, titulo, resumo, corpo, data_noticia, ordem, publicado, arquivado, categoria, fonte, link_externo) values
 ('00000000-0000-4000-8000-000000000301', '[EXEMPLO] Título de notícia para desenhar a listagem',
  '[EXEMPLO] Resumo de duas linhas, do tamanho que a lista de notícias vai receber de verdade, para o cartão ser desenhado no comprimento certo.',
  '[EXEMPLO] Corpo da notícia. Este texto não é da LIACUP e não deve ir ao ar: existe para as páginas terem o que mostrar antes de a diretoria escrever a primeira notícia de verdade.',
- '2026-08-01', 1, true, false, 'liga', '[EXEMPLO] Diretoria de Comunicação'),
+ '2026-08-01', 1, true, false, 'liga', '[EXEMPLO] Diretoria de Comunicação', 'https://exemplo.invalid/noticia-de-exemplo'),
 ('00000000-0000-4000-8000-000000000302', '[EXEMPLO] Segunda notícia, para a lista ter mais de um item',
  '[EXEMPLO] Resumo curto.',
- '[EXEMPLO] Corpo da notícia.', '2026-07-15', 2, true, false, 'paliativos', null),
+ '[EXEMPLO] Corpo da notícia.', '2026-07-15', 2, true, false, 'paliativos', null, null),
 ('00000000-0000-4000-8000-000000000303', '[EXEMPLO] Notícia arquivada, para a tela de arquivados ter o que mostrar',
  '[EXEMPLO] Resumo curto.',
- '[EXEMPLO] Corpo da notícia.', '2026-06-10', 3, true, true, 'liga', null);
+ '[EXEMPLO] Corpo da notícia.', '2026-06-10', 3, true, true, 'liga', null, null);
 
 -- Eventos: as fotos do Julho Verde estao como pendencia na secao 8, e nao ha
 -- descricao aprovada de evento nenhum. Entra marcado.

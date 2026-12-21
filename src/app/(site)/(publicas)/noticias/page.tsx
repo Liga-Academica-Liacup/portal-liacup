@@ -31,8 +31,9 @@ export default async function PaginaNoticias({ searchParams }: PropsDaPagina) {
   return (
     <>
       <TopoDasNoticias />
-      {/* A chave troca o carregando a cada filtro escolhido. */}
-      <Suspense key={categoria ?? 'todas'} fallback={<CarregandoNoticias />}>
+      {/* A chave troca o carregando a cada filtro escolhido. O carregando mostra o filtro
+          com a categoria do endereço, no mesmo lugar da lista (rodada 5, D8). */}
+      <Suspense key={categoria ?? 'todas'} fallback={<CarregandoNoticias categoria={categoria} />}>
         <LeituraDasNoticias categoria={categoria} />
       </Suspense>
     </>

@@ -152,3 +152,58 @@ describe('CartaoDaNoticia: o cartão inteiro clicável (Q8)', () => {
     expect(reduzido).not.toMatch(/box-shadow:\s*none/)
   })
 })
+
+/*
+ * Rodada 5 (pedidos do Gabriel de 21/12/2026 14:04; nota de design D9 e D10): o "aspecto
+ * de ativado" no mouse, no foco e pressionado, e mais espaço antes de "data · fonte".
+ */
+const DESTAQUES = [
+  ['mouse', '.comDestino:has(.link:hover)', () => blocoDaMidia('(hover: hover)')],
+  ['foco', '.comDestino:has(.link:focus-visible)', () => CSS],
+  ['pressionado', '.comDestino:has(.link:active)', () => CSS],
+] as const
+
+describe('CartaoDaNoticia: o destaque do cartão com destino (rodada 5)', () => {
+  it.each(DESTAQUES)(
+    'no %s: sobe, a sombra grande, o fundo mais claro e o texto de apoio mais escuro',
+    (_estado, seletor, dentro) => {
+      const bloco = regra(seletor, dentro())
+      expect(bloco).toMatch(/transform:\s*translateY\(var\(--elevacao-destaque-do-cartao\)\)/)
+      expect(bloco).toMatch(/box-shadow:\s*var\(--shadow-lg\)/)
+      expect(bloco).toMatch(/background:\s*var\(--color-fundo-do-cartao-em-destaque\)/)
+      expect(bloco).toMatch(/--cor-do-texto-de-apoio:\s*var\(--color-neutral-800\)/)
+    }
+  )
+
+  it('parado, o resumo e "data · fonte" ficam no --color-neutral-700, pela mesma variável', () => {
+    expect(regra('.cartao')).toMatch(/--cor-do-texto-de-apoio:\s*var\(--color-neutral-700\)/)
+    expect(regra('.resumo')).toMatch(/color:\s*var\(--cor-do-texto-de-apoio\)/)
+    expect(regra('.data')).toMatch(/color:\s*var\(--cor-do-texto-de-apoio\)/)
+  })
+
+  it('o título não ganha sublinhado em estado nenhum, e a espessura da fonte não muda', () => {
+    expect(CSS).not.toMatch(/text-decoration:\s*underline/)
+    expect(CSS).not.toMatch(/font-weight:(?!\s*var\(--font-heading-weight\))/)
+  })
+
+  it('pressionado, o título fica no --color-accent-700', () => {
+    expect(regra('.link:active')).toMatch(/color:\s*var\(--color-accent-700\)/)
+  })
+
+  it('o fundo e a sombra mudam com a mesma transição do movimento', () => {
+    expect(regra('.comDestino')).toMatch(
+      /background-color var\(--duracao-destaque-do-cartao\) var\(--curva-destaque-do-cartao\)/
+    )
+  })
+
+  it('com movimento reduzido, só o subir sai: nenhum fundo nem cor desfeitos', () => {
+    const reduzido = blocoDaMidia('(prefers-reduced-motion: reduce)')
+    expect(reduzido).toMatch(/\.comDestino:has\(\.link:active\)/)
+    expect(reduzido).not.toMatch(/background|--cor-do-texto-de-apoio/)
+  })
+
+  it('"data · fonte" tem uma margem acima, no degrau --space-2, nos dois tipos de cartão', () => {
+    expect(regra('.data')).toMatch(/margin:\s*var\(--space-2\) 0 0/)
+    expect(CSS).not.toMatch(/\.comDestino \.data|\.comDestino .*\.data \{/)
+  })
+})

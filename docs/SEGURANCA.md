@@ -1,7 +1,7 @@
 # Segurança do Portal LIACUP
 
 **Versão 3.18 · 21 de dezembro de 2026** · change `pagina-noticias`: na §3, a primeira rota que lê o banco, o interruptor da R2, as colunas de categoria
-e fonte e a política de conteúdo igual; na §5, o inventário dos processos filhos dos scripts e do e2e; na §6, o momento da condição da chave secreta de produção, esclarecido pelo Gabriel (o lançamento da R2); na §7, os 14 lados a lado e os 6 prints do cartão. A versão 3.17, também de 21/12, veio da change
+e fonte e a política de conteúdo igual; na §5, o inventário dos processos filhos dos scripts e do e2e; na §6, o momento da condição da chave secreta de produção, esclarecido pelo Gabriel (o lançamento da R2); na §7, os 14 lados a lado, os 8 prints do cartão e os 16 dos estados. A versão 3.17, também de 21/12, veio da change
 `leitura-de-noticias-e-eventos`: na §3, a camada de leitura
 das notícias e dos eventos e os dados de exemplo fora de produção; na §5, o `chave-no-pacote.test.mjs` na categoria
 certa do inventário; na §6, o "Fica dito" do LB-11 completo. A versão 3.16, de 20/12, veio da change `papeis-da-diretoria-no-banco-3`: na §3, os esquemas que a API
@@ -1240,7 +1240,8 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/em-construcao-{390,1280}.png` | 2 | Ativo aprovado: a página em construção, sem mudança, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 |
 | `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/equipe-lado-a-lado-{390,1280}.png` | 2 | Ativo aprovado: lado a lado do protótipo e de `/equipe`, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 com o ajuste do cartão do Christian, e conferidos pelo gestor em 18/12/2026, antes do Portão 2 (ponte, 19:25) |
 | `openspec/changes/archive/2026-12-21-pagina-noticias/prints/lado-a-lado-{contato,equipe,inicio,noticias,processo-seletivo,projetos,sobre}-{390,1280}.png` | 14 | Ativo aprovado: lado a lado de `/noticias` com a R2 ligada contra `prototipo/prints/noticias-*.png`, e das seis páginas da R1 com a R2 desligada contra os prints arquivados das últimas changes de tela, montados pelo `guardiao-visual` na tarefa 3.6, com o método escrito no `relatorio.md` da change (build com o banco falso do e2e, `npm run prints:site`, script temporário fora do repositório). A aprovar pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), com as três melhorias que eles mostram levadas ao Gabriel; sem a aprovação, a linha e os 14 arquivos saem do diff |
-| `openspec/changes/archive/2026-12-21-pagina-noticias/prints/cartao-{parado,mouse,foco}-{390,1280}.png` | 6 | Ativo aprovado: o cartão de notícia parado, com o mouse em cima e com foco de teclado, depois da decisão do Gabriel na Q8 (cartão inteiro clicável, com movimento), tirados pelo `dev-frontend` na rodada 4, com a R2 ligada sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). A aprovar pelo gestor no Portão 2 e a ver pelo Gabriel; sem a aprovação, a linha e os 6 arquivos saem do diff |
+| `openspec/changes/archive/2026-12-21-pagina-noticias/prints/cartao-{parado,mouse,foco,sem-link}-{390,1280}.png` | 8 | Ativo aprovado: o cartão de notícia parado, com o mouse em cima, com foco de teclado e sem link, depois dos pedidos do Gabriel de 21/12/2026 14:04 (fundo mais claro e texto mais escuro no destaque, mais espaço antes da linha "data · fonte"), tirados pelo `dev-frontend` na rodada 5, com a R2 ligada sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change. A aprovar pelo gestor no Portão 2 e a ver pelo Gabriel; sem a aprovação, a linha e os 8 arquivos saem do diff |
+| `openspec/changes/archive/2026-12-21-pagina-noticias/prints/{antes-estado,estado}-{carregando,vazio,categoria-vazia,indisponivel}-{390,1280}.png` | 16 | Ativo aprovado: os quatro estados de `/noticias` antes (tirados pelo líder técnico, sem mudar código, a pedido do gestor na ponte de 21/12/2026 14:20) e depois da rodada de design (rodada 5 do `dev-frontend`), com a R2 ligada sobre o banco falso do e2e; o carregando com um servidor local que segura a resposta. Método no `relatorio.md` da change. A aprovar pelo gestor no Portão 2; sem a aprovação, a linha e os 16 arquivos saem do diff |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1249,7 +1250,7 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, e os 20 da `pagina-noticias`. Total: 177 arquivos.
+`preparar-lancamento-2`, e os 38 da `pagina-noticias`. Total: 195 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

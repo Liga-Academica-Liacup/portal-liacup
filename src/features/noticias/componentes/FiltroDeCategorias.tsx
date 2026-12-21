@@ -13,11 +13,9 @@
 import Link from 'next/link'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
-import { ROTULO_DA_CATEGORIA } from '../regras'
+import { enderecoDaCategoria, ROTULO_DA_CATEGORIA } from '../regras'
 import { CATEGORIAS_DA_NOTICIA, type CategoriaDaNoticia } from '../tipos'
 import estilos from './FiltroDeCategorias.module.css'
-
-const ENDERECO_DA_PAGINA = '/noticias'
 
 type PropsDoFiltro = {
   /** A categoria do endereço, ou `undefined` para "Todas". */
@@ -33,10 +31,6 @@ const OPCOES: ReadonlyArray<{ categoria: CategoriaDaNoticia | undefined; rotulo:
   })),
 ]
 
-function enderecoDa(categoria: CategoriaDaNoticia | undefined): string {
-  return categoria ? `${ENDERECO_DA_PAGINA}?categoria=${categoria}` : ENDERECO_DA_PAGINA
-}
-
 export function FiltroDeCategorias({ escolhida }: PropsDoFiltro) {
   return (
     <nav aria-label={CONTEUDO_DAS_NOTICIAS.filtro.rotulo} className={estilos.filtro}>
@@ -49,7 +43,7 @@ export function FiltroDeCategorias({ escolhida }: PropsDoFiltro) {
           return (
             <li key={rotulo}>
               <Link
-                href={enderecoDa(categoria)}
+                href={enderecoDaCategoria(categoria)}
                 className={aparenciaDeBotao(atual ? 'primario' : 'secundario')}
                 aria-current={atual ? 'page' : undefined}
               >

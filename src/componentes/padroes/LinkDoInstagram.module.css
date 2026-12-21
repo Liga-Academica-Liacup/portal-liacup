@@ -1,0 +1,13 @@
+/* O "(abre em nova aba)" só para leitor de tela, na técnica C7, como nos quadros de
+   contato. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. */
+.soParaLeitorDeTela {
+  position: absolute;
+  width: var(--tamanho-so-para-leitor-de-tela);
+  height: var(--tamanho-so-para-leitor-de-tela);
+  margin: calc(var(--tamanho-so-para-leitor-de-tela) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
