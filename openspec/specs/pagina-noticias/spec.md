@@ -86,33 +86,52 @@ nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser text
 - **THEN** o cartão mostra a data e a fonte separadas por " · "
 - **AND** sem fonte, mostra só a data
 
-### Requirement: A página diz quando carrega, quando não há notícia e quando o banco não responde
+### Requirement: A página de Notícias chega pronta do servidor, sem depender de JavaScript
 
-A página SHALL tratar os estados carregando, vazio, categoria vazia e banco indisponível, cada um com o texto aprovado na
-Q4 do Portão 1, e NÃO SHALL mostrar mensagem, código ou conteúdo vindo do banco. Com o banco indisponível, a página SHALL
-continuar de pé, com o título, a abertura e a frase neutra.
+A página SHALL esperar a leitura no servidor e chegar pronta, com a lista ou o estado, com JavaScript ou sem, e NÃO SHALL
+mostrar carregando (Q13 (a) do gestor, 21/12/2026). O padrão dos estados SHALL manter a variante carregando, que diz
+"Carregando as notícias." só ao leitor de tela, para uso fora de /noticias.
+
+#### Scenario: Sem JavaScript
+
+- **WHEN** a pessoa abre /noticias com o JavaScript desligado
+- **THEN** a lista, o vazio, a categoria vazia e o indisponível aparecem como com JavaScript
+- **AND** o "Tentar de novo" recarrega a página e, com o banco de volta, a lista aparece
+
+#### Scenario: A leitura demora
+
+- **WHEN** o banco demora a responder, dentro dos 5 s da camada
+- **THEN** a página chega depois, já com a lista, sem carregando nem cartão fantasma, e nada muda de lugar depois de
+  aberta
+
+### Requirement: A página diz quando não há notícia e quando o banco não responde
+
+Os estados vazio, categoria vazia e indisponível SHALL trazer o título aprovado na Q4 do Portão 1, uma frase de apoio
+PROVISÓRIA (à espera da liga) e as ações com os rótulos aprovados pelo Gabriel em 21/12/2026, e NÃO SHALL mostrar
+mensagem, código ou conteúdo vindo do banco. Com o banco indisponível, a página SHALL continuar de pé, com o título, a
+abertura e a frase neutra.
 
 #### Scenario: Nenhuma notícia publicada
 
 - **WHEN** o banco responde e não há notícia publicada
-- **THEN** a página mostra "Nenhuma notícia publicada ainda.", sem o filtro e sem cartão
+- **THEN** a página mostra o título "Nenhuma notícia publicada ainda.", a frase de apoio "As notícias da Liga vão
+  aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb." e o link "Acompanhar no Instagram", em nova
+  aba, sem o filtro e sem cartão
 
 #### Scenario: Uma categoria vazia
 
 - **WHEN** há notícias publicadas, mas nenhuma na categoria escolhida
-- **THEN** a página mostra "Nenhuma notícia nesta categoria ainda.", com o filtro, para a pessoa escolher outra
+- **THEN** a página mostra o título "Nenhuma notícia nesta categoria ainda.", a frase de apoio "Escolha outra categoria
+  acima ou veja todas as notícias de uma vez." e o link "Ver todas as notícias", para /noticias, com o filtro
 
 #### Scenario: O banco não responde
 
 - **WHEN** a leitura diz que o banco está indisponível
 - **THEN** a página responde 200 e mostra "Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.",
-  sem o filtro e sem cartão
+  dividida no ponto em título e frase de apoio, sem o filtro e sem cartão
+- **AND** mostra o link "Tentar de novo", para o mesmo endereço, que recarrega a página, e o link "Acompanhar no
+  Instagram", em nova aba
 - **AND** nenhum texto do banco aparece na página
-
-#### Scenario: Enquanto carrega
-
-- **WHEN** a leitura ainda não respondeu
-- **THEN** a página mostra "Carregando as notícias.", anunciado ao leitor de tela
 
 ### Requirement: A página de Notícias declara título, descrição e endereço canônico próprios
 

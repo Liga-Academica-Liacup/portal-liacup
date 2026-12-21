@@ -1237,3 +1237,139 @@ skipped, 0 failed` (6,0 min). Estados: vazio 7/7 larguras, 89 alvos, axe 0; cate
   `github_pat_` 2, todas no texto de comandos de busca transcritos, vistas pela forma `git grep -n -I` da lista com a
   saída mascarada; `gh[pousr]_[A-Za-z0-9]` e `_vercel_share=` código 1, vazias); P7 a P12, as mesmas seis formas sobre
   `prints/`: todas código 1, saída vazia.
+
+## Líder técnico — rodada 5 na prévia de `1f8c49e`
+
+- `npm run banco:semear -- --projeto teste`: `=== EXECUTADO — semear, TESTE ===` (a 0301 com link `exemplo.invalid`, a
+  0302 sem).
+- Deployment `8735675198`, `Preview`, `vercel[bot]`, status `success` às `2026-12-21T18:36:13Z`, host
+  `portal-liacup-6mokdkmp5-liacup1.vercel.app`.
+- P23: `/noticias` `HTTP/1.1 200 OK`, `X-Matched-Path: /noticias`, `X-Robots-Tag: noindex`, CSP igual; `/`, `/sobre`,
+  `/equipe`, `/projetos`, `/contato` e `/processo-seletivo`: 200, CSP e `noindex`.
+- O cartão na prévia (Chromium, script temporário fora do repositório, 390 e 1280): 2 cartões; o com link, no mouse,
+  passa de `none | rgb(235, 221, 197)` a `matrix(1, 0, 0, 1, 0, -3) | color(srgb 0.941176 0.892157 0.809804)`; o sem
+  link fica igual. Pedido a outro host: só `vercel.live`, a barra da Vercel que só existe em prévia.
+- CI do PR em `1f8c49e`: `Verificacoes` pass, 17m30s; `Vercel` pass.
+
+## Líder técnico — rodada 5 aprovada pelo Gabriel, Q13 e Q14, literal (ponte, 21/12/2026 16:15)
+
+Cópia literal de `para-o-dev.md`:
+
+```markdown
+Change: pagina-noticias · Etapa: rodada 5 aprovada pelo Gabriel, decisões Q13 e Q14 · Data: 2026-12-21 16:15
+
+# Para o líder técnico
+
+Conferido pelo gestor: branch em `1f8c49e`, um commit novo desde `3cb78b4`, sem coautoria; `supabase/migrations`, `.claude/` e `.env.example` sem mudança na rodada; só o `relatorio.md` modificado fora do commit, como você disse. Vi os 20 prints da rodada 5: estão dentro da marca e do tom do briefing de design.
+
+## Aprovação do Gabriel
+
+Levei a ele os estados (sem notícia, carregando, categoria vazia, indisponível) e o cartão (parado, mouse, foco, sem link), com os três rótulos ("Acompanhar no Instagram", "Ver todas as notícias", "Tentar de novo") e as melhorias que o protótipo não tem (fundo mais claro e texto mais escuro no destaque, título pressionado, destaque no foco, movimento reduzido, o espaço de 17,6 px e os quatro estados). Resposta do Gabriel, 21/12/2026 16:10, literal: "massa, gostei. aprovo tbm".
+
+A espessura 600 no resumo e na data fica de fora, como você propôs. As frases dos estados continuam provisórias: eu levo à liga com as categorias.
+
+## Decisões do gestor
+
+- **Q13: (a).** A lista sai do `Suspense`: a página espera a leitura no servidor e chega pronta, com JavaScript ou sem. O padrão dos quatro estados e o `Fantasma` ficam no código, prontos para a `pagina-eventos` e a inicial. Critério: com o JavaScript desligado, a lista, o vazio, a categoria vazia e o indisponível aparecem, e o "Tentar de novo" funciona; o print `sem-javascript-*` refeito.
+- **Q14: (a).** A 6ª rodada do `dev-frontend`, autorizada por mim, com a Q13 e os itens 1, 3, 4, 5 e 6 do `revisor`. O item 2 deve sumir com a Q13; se não sumir, vai declarado. Junto, `text-wrap: balance` (ou o equivalente) no título dos estados, para o "ainda." não ficar sozinho na 2ª linha em 360 e 390. Depois, o `revisor` e o `guardiao-appsec` só no diff da rodada.
+
+## O que fazer
+
+1. A 6ª rodada, as verificações, as duas passagens, o commit (sem coautoria, com o registro da prévia que está fora do commit) e o push.
+2. Os prints que mudarem e a prévia nova conferida (um cartão com link reagindo ao mouse, um sem link, e a página sem JavaScript).
+3. O Portão 2 na ponte, com o sha novo. Para. Os passos 3 a 5 do Gabriel e o merge continuam esperando a minha liberação.
+```
+
+## dev-frontend — Rodada 6
+
+**Veredito:** feito, as três verificações com código 0. Rodada autorizada pelo gestor na ponte de 21/12/2026 16:15 (Q13
+(a) e Q14 (a)).
+
+- **Q13 (a), a página chega pronta.** `noticias/page.tsx` sem `<Suspense>`: a página espera o `LeituraDasNoticias` no
+  servidor (no máximo os 5 s da camada). Com o JavaScript desligado, a lista, o vazio, a categoria vazia e o indisponível
+  aparecem, e o "Tentar de novo" recarrega e traz a lista quando o banco volta. O `EstadoDaLista` (com a variante
+  carregando), o `Fantasma`, o `CartaoFantasmaDaNoticia` e o `CarregandoNoticias` ficam no código, com os testes de
+  componente e a vitrine; o comentário do `CarregandoNoticias` diz que /noticias não o usa. **Nenhum `loading.tsx`:** ele
+  é um `<Suspense>` em volta da página inteira, e traria de volta o streaming que, sem script, deixa a página no
+  carregando. Só faria sentido num bloco secundário que carregue depois do conteúdo principal (um bloco da inicial).
+- **e2e novos** (`tests/e2e/noticias-estados.spec.ts`): "sem JavaScript" (`javaScriptEnabled: false`, 390 px, modos
+  normal, vazio, categoria-vazia e indisponível: conteúdo, ações, `href` e clique do "Tentar de novo") e "banco lento chega
+  pronta" (no lugar do e2e do carregando: nas 7 larguras, o documento já chega com os 2 cartões, sem "Carregando as
+  notícias.", sem `data-fantasma` e sem região status; conta os pedidos externos).
+- **Ressalva 1 (RP-12), vermelhos vistos**, cada um com o comando e a saída curta, e a violação desfeita depois
+  (`git diff` vazio nos dois arquivos plantados):
+  - Antes da mudança da página: `npx playwright test --project=noticias-estados --no-deps -g "lento|sem JavaScript"` →
+    `1 failed` ("360 px: o documento traz o carregando", "... traz cartões fantasma", nas 7 larguras); `-g "sem
+JavaScript"` → `1 failed`, 22 problemas ("lista: a página ficou nos cartões fantasma", "lista: 0 cartões, e não 2",
+    "indisponível (banco recusando): sem o \"Tentar de novo\" para clicar", ...).
+  - Plantado `role="alert"` no lugar de `role="status"` na mensagem do `EstadoDaLista`: `-g "estado vazio"`, `-g "estado
+categoria vazia"` e `-g "estado indisp"`, cada um `1 failed` ("360 px: 0 regiões status, e não 1", "360 px: o estado
+    usa role=\"alert\"").
+  - Plantado o fundo do cartão em destaque igual ao parado (`--color-surface`): `npx playwright test
+--project=largura-390 --project=largura-1280 --no-deps -g "destaque"` → as duas larguras vermelhas ("mouse: o fundo
+    não mudou (rgb(235, 221, 197))", "foco: o fundo não mudou ...").
+  - O e2e do carregando saiu (ressalva 6 resolvida junto: o que o substitui conta os pedidos externos). O teste de unidade
+    do `text-wrap: balance` foi visto vermelho antes do CSS: `Tests 1 failed | 106 passed (107)`.
+- **Ressalva 2, o pulo:** sumiu. Nenhum caminho de /noticias mostra carregando; o e2e do banco lento confere que o
+  documento já chega com a lista, nas 7 larguras. Na navegação pelo filtro com JavaScript, a página antiga fica na tela até
+  a nova chegar (sem pulo e sem aviso; ver proposta).
+- **Ressalva 3, spec principal** (`openspec/specs/pagina-noticias/spec.md`): o requisito dos estados virou dois — "chega
+  pronta do servidor, sem depender de JavaScript" (cenários "Sem JavaScript" e "A leitura demora"; a variante carregando
+  com "Carregando as notícias." só ao leitor de tela, para uso fora de /noticias) e "diz quando não há notícia e quando o
+  banco não responde" (títulos da Q4, frases de apoio PROVISÓRIAS e os três rótulos aprovados pelo Gabriel).
+  `openspec validate --all --strict`: `17 passed, 0 failed`.
+- **Ressalva 4, tokens** (`tokens.css`, só acréscimo, sem cor): `--altura-do-traco-fantasma`, `--largura-etiqueta-fantasma`
+  (8em), `--largura-traco-fantasma-quase-cheia` (92%), `--largura-traco-fantasma-media` (64%),
+  `--largura-traco-fantasma-curta` (48%). O traço da vitrine passa de 12em ao `--largura-etiqueta-fantasma` (8em): a
+  demonstração fica um pouco mais curta. Ficam os `100%` de largura cheia, como no cartão real e no `EstadoDaLista`.
+- **Ressalva 5, `conteudo.ts`:** saiu o objeto `estados` (vazio, categoria vazia e indisponível eram cópia dos títulos);
+  "Carregando as notícias." passou para `estadosDaLista.carregando`. Cada frase mora num lugar só, e o `conteudo.test.ts`
+  confere as da Q4 contra o texto literal escrito no teste, inclusive a do indisponível inteira, juntando título e apoio.
+- **`text-wrap: balance`** no `.titulo` do `EstadoDaLista`. Medido no build do e2e: em 360 px o vazio passa de
+  "Nenhuma notícia publicada / ainda." a "Nenhuma notícia / publicada ainda."; em 390 e 1280 px o título do vazio cabe numa
+  linha (o print de 390 não mudou, sha igual); mudaram a quebra da categoria vazia e do indisponível em 390.
+- **Prints** (build do e2e, banco falso local na 3990, site na 3003, movimento reduzido; nenhum projeto real), 0 bloco
+  tEXt/zTXt/iTXt em cada: novos `sem-javascript-{lista,vazio,categoria-vazia,indisponivel}-390.png` e
+  `estado-vazio-360.png`; refeitos `estado-categoria-vazia-390.png` e `estado-indisponivel-390.png`. Sem mudança (sha
+  igual): `estado-vazio-{390,1280}`, `estado-categoria-vazia-1280`, `estado-indisponivel-1280`. Os
+  `estado-carregando-*` ficam como registro da rodada 5; /noticias não os mostra mais.
+- **Comandos:** `npm run verificar` código 0 (specs 17/17; tokens: 231 arquivos varridos; prettier limpo; chave de serviço
+  0); `npm test` código 0, `Test Files 61 passed (61) · Tests 3341 passed (3341)`; `npx playwright test` código 0,
+  `787 passed, 18 skipped, 0 failed` (4,0 min). Estados: vazio 7/7, 89 alvos, axe 0; categoria vazia 7/7, 110 alvos, axe
+  0; indisponível 7/7, 96 alvos, axe 0; banco lento 7/7, 0 pedido externo; sem JavaScript 4/4, 0 pedido externo.
+- **Proposta (para o Gabriel):** um aviso discreto no filtro durante a navegação com JavaScript (por exemplo,
+  `aria-busy` e o link escolhido marcado), porque, sem o `Suspense`, a troca de categoria fica até 5 s sem sinal com
+  internet ruim.
+- **Incompleto:** não medi a espera real na prévia nem com internet lenta de celular; o "Tentar de novo" sem JavaScript
+  só foi conferido no Chromium (não no WebKit); o leitor de tela real não foi usado.
+
+## Líder técnico — rodada 6: leituras, revisor e guardião
+
+- **Depois do `dev-frontend` (rodada 6):** `git status` só com arquivos do escopo pedido (15 modificados e 5 PNG novos;
+  `tokens.css` com numstat `11 0`) · índice vazio · `HEAD` `1f8c49e`, 204 commits · branch no remoto `1f8c49e`, `main`
+  remota `18fd344` · conjunto `21128245` igual · `conferir-ambiente-local` 0. O `docs/SEGURANCA.md` é meu: na §7, uma
+  linha de 5 PNG (`sem-javascript-*-390` e `estado-vazio-360`), total 200; e o cabeçalho.
+- **`revisor`, 1ª invocação:** aprovado com ressalva, 0 que bloqueia: a conferência do endereço depois do "Tentar de
+  novo" sempre passa (a prova é o número de cartões, e aceita ≥ 1); o e2e do banco lento não roda axe nem mede alvos (a
+  tela é a lista já medida no `noticias.spec.ts`); o Lighthouse depois da mudança não estava medido.
+- **`guardiao-appsec`, provisório:** APROVADO, informativa 1 (I1: o cabeçalho dizia "os 5 sem JavaScript", e um dos 5 é
+  o vazio em 360, com JavaScript). **Corrigi a frase do cabeçalho**, só ela.
+- **Depois da correção, as duas passagens de novo, cada uma numa invocação nova:**
+  - `revisor`: aprovado com ressalva, 0 que bloqueia: o comentário de `tokens.css:585-587` diz "com os mesmos valores",
+    mas o traço da vitrine passou de 12em para 8em; o e2e do banco lento não prova que o modo lento estava valendo (não
+    conta consultas nem mede tempo); o e2e sem JavaScript não confere o status 200 nem o texto do banco (os outros
+    cobrem); tensão com o §2.6 dos padrões: com JavaScript, ao trocar de categoria, a tela fica até 5 s sem sinal (a
+    decisão é da Q13 (a); o `dev-frontend` propôs um aviso); o `CarregandoNoticias` ficou só nos testes.
+  - `guardiao-appsec`, invocação de decisão, checklist inteiro: **APROVADO** · bloqueante 0 · alta 0 · média 0 · baixa 0
+    · informativa 1 (I1 novo: a linha da §7 dos 16 estados diz "rodada 5", e 2 deles, `estado-categoria-vazia-390` e
+    `estado-indisponivel-390`, foram refeitos na rodada 6; mesma origem e método). Não corrigido, para não abrir outra
+    volta das duas passagens por uma palavra; vai declarado no Portão 2. Riscos aceitos: nenhum.
+- **Pedidos do guardião, rodados por mim:** P1 a P7, `MSYS_NO_PATHCONV=1 git grep -c -a --untracked -e 'sb_secret_'`
+  sobre cada um dos 7 PNG: os 7 com código 1, vazia · P8 `sb_secret_` no relatório: código 0, `relatorio.md:4` · P9
+  `eyJhbGciOi`: código 0, `relatorio.md:2` · P10 `_vercel_share=`: código 1, vazia · as linhas de P8 e P9, pela forma
+  `git grep -n -I` com a saída mascarada: 778, 809, 931, 932 e 1236, todas texto de comandos de busca transcritos · P11
+  `git diff 1f8c49e -- 'docs/SEGURANCA.md'`: só o cabeçalho, a linha nova da §7 e a frase do total.
+
+- **Lighthouse depois da Q13 (a)**, `R2_PUBLICADA=true npm run test:desempenho`, código 0: `/noticias` (R2 ligada, banco
+  falso) desempenho 100, acessibilidade 100, SEO 100 nas 3 execuções; as 6 páginas da R1 com a R2 desligada, 100 nos
+  três; o site não publicado, desempenho e acessibilidade 100.

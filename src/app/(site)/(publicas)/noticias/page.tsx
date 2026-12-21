@@ -1,5 +1,3 @@
-import { Suspense } from 'react'
-import { CarregandoNoticias } from '@/features/noticias/componentes/CarregandoNoticias'
 import { LeituraDasNoticias } from '@/features/noticias/componentes/LeituraDasNoticias'
 import { TopoDasNoticias } from '@/features/noticias/componentes/TopoDasNoticias'
 import { categoriaDaBusca } from '@/features/noticias/regras'
@@ -16,6 +14,11 @@ import { montarMetadados } from '@/lib/utils/metadados'
  * A rota só compõe, na ordem do protótipo: o topo e, abaixo, o filtro e os cartões. A
  * categoria vem do endereço (`?categoria=liga`); valor desconhecido é "Todas", sem erro, e
  * o canônico é sempre /noticias, pela lista única (design.md, D5).
+ *
+ * A página espera a leitura no servidor e chega pronta, com JavaScript ou sem (rodada 6,
+ * Q13 (a) do gestor): sem <Suspense> e sem loading.tsx. Com eles, a lista chegaria por
+ * streaming, e a troca do carregando pela lista dependeria de script; sem script, a página
+ * ficaria no carregando. A espera é de no máximo os 5 s do tempo limite da camada.
  */
 /* Título, descrição, canônico e Open Graph saem da entrada da página na lista única, por
    uma função só (PADROES-DE-CODIGO.md, seção 11). */
@@ -31,11 +34,7 @@ export default async function PaginaNoticias({ searchParams }: PropsDaPagina) {
   return (
     <>
       <TopoDasNoticias />
-      {/* A chave troca o carregando a cada filtro escolhido. O carregando mostra o filtro
-          com a categoria do endereço, no mesmo lugar da lista (rodada 5, D8). */}
-      <Suspense key={categoria ?? 'todas'} fallback={<CarregandoNoticias categoria={categoria} />}>
-        <LeituraDasNoticias categoria={categoria} />
-      </Suspense>
+      <LeituraDasNoticias categoria={categoria} />
     </>
   )
 }

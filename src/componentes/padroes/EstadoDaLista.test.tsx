@@ -100,4 +100,8 @@ describe('EstadoDaLista: o CSS', () => {
     expect(CSS).toMatch(/\.circulo \{[^}]*background:\s*var\(--color-accent-200\)/)
     expect(CSS).toMatch(/\.indisponivel \.circulo \{[^}]*background:\s*var\(--color-accent-2-100\)/)
   })
+
+  it('o título equilibra as linhas, para a última palavra não ficar sozinha (rodada 6)', () => {
+    expect(CSS).toMatch(/\.titulo \{[^}]*text-wrap:\s*balance/)
+  })
 })

@@ -1,7 +1,11 @@
 /*
- * O estado carregando da página de Notícias (change pagina-noticias, D7; rodada 5, nota de
- * design D7 e D8): aparece enquanto a leitura não volta, no máximo os 5 s do tempo limite
- * da camada.
+ * O estado carregando das notícias (change pagina-noticias, D7; rodada 5, nota de design D7
+ * e D8).
+ *
+ * NÃO APARECE EM /noticias desde a rodada 6 (Q13 (a) do gestor): a página espera a leitura
+ * no servidor e chega pronta, com ou sem JavaScript. Fica no código, com os testes de
+ * componente, pronto para um bloco de notícias que carregue depois da página (a inicial),
+ * onde a falta de JavaScript não esconda o conteúdo principal.
  *
  * O filtro fica na tela, no mesmo lugar em que a lista o mostra, porque não depende do
  * banco. No lugar da lista, três cartões fantasma na grade real (três colunas no
@@ -28,7 +32,7 @@ export function CarregandoNoticias({ categoria }: PropsDoCarregando) {
   return (
     <SecaoDasNoticias>
       <FiltroDeCategorias escolhida={categoria} />
-      <EstadoDaLista variante="carregando" aviso={CONTEUDO_DAS_NOTICIAS.estados.carregando}>
+      <EstadoDaLista variante="carregando" aviso={CONTEUDO_DAS_NOTICIAS.estadosDaLista.carregando}>
         <div className={estilosDaGrade.grade}>
           {Array.from({ length: QUANTOS_FANTASMAS }, (_, posicao) => (
             <div key={posicao} className={estilosDaGrade.item}>

@@ -11,7 +11,7 @@
    do rótulo, para a caixa de linha ser a mesma. */
 .etiqueta {
   display: inline-flex;
-  width: 8em;
+  width: var(--largura-etiqueta-fantasma);
   padding: var(--padding-etiqueta-y) var(--padding-etiqueta-x);
   font-size: var(--font-size-etiqueta);
   letter-spacing: var(--letter-spacing-etiqueta);
@@ -46,7 +46,7 @@
 
 .traco {
   display: inline-block;
-  height: calc(1em * var(--proporcao-do-traco-fantasma));
+  height: var(--altura-do-traco-fantasma);
   vertical-align: middle;
 }
 
@@ -55,13 +55,13 @@
 }
 
 .quaseCheia {
-  width: 92%;
+  width: var(--largura-traco-fantasma-quase-cheia);
 }
 
 .media {
-  width: 64%;
+  width: var(--largura-traco-fantasma-media);
 }
 
 .curta {
-  width: 48%;
+  width: var(--largura-traco-fantasma-curta);
 }

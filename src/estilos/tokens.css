@@ -581,4 +581,15 @@
   ); /* D7: o traço do fantasma, nos tons da superfície, com a faixa clara do brilho */
   --tamanho-do-brilho-do-fantasma: 300% 100%; /* D7: a faixa clara percorre o traço inteiro */
   --proporcao-do-traco-fantasma: 0.7; /* D7: a altura do traço, em relação ao tamanho da letra que ele substitui */
+
+  /* Rodada 6 da pagina-noticias (revisor da rodada 5, ressalva 4): as medidas do cartão
+     fantasma que estavam escritas no CSS dele e na vitrine passam a token, com os mesmos
+     valores. Só acréscimo; nenhuma cor. Origem: a nota de design D7 da rodada 5. */
+  --altura-do-traco-fantasma: calc(
+    1em * var(--proporcao-do-traco-fantasma)
+  ); /* D7: o traço, mais baixo que a letra da linha em que está */
+  --largura-etiqueta-fantasma: 8em; /* D7: a etiqueta fantasma, do tamanho de um rótulo curto de categoria */
+  --largura-traco-fantasma-quase-cheia: 92%; /* D7: a 2ª linha do resumo, para parecer texto */
+  --largura-traco-fantasma-media: 64%; /* D7: a última linha do resumo e "data · fonte" */
+  --largura-traco-fantasma-curta: 48%; /* D7: a 2ª linha do título */
 }

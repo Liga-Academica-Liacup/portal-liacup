@@ -45,6 +45,9 @@
   line-height: var(--line-height-titulo);
   color: var(--color-accent-800);
   overflow-wrap: anywhere;
+  /* Linhas equilibradas: a última palavra não fica sozinha na 2ª linha, em 360 e 390 px
+     (rodada 6). */
+  text-wrap: balance;
 }
 
 .texto {

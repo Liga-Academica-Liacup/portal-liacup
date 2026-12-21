@@ -24,23 +24,24 @@ export const CONTEUDO_DAS_NOTICIAS = {
     rotulo: 'Filtrar notícias por categoria',
     todas: 'Todas',
   },
-  estados: {
-    carregando: 'Carregando as notícias.',
-    vazio: 'Nenhuma notícia publicada ainda.',
-    categoriaVazia: 'Nenhuma notícia nesta categoria ainda.',
-    indisponivel: 'Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.',
-  },
   /*
    * Os estados da lista desenhados na rodada 5 (nota de design D3 a D5, no relatorio.md da
-   * change). Os títulos são as frases da Q4 de `estados`, acima, sem mudança; a do
-   * indisponível se divide no ponto, em título e apoio, as duas literais.
+   * change). O carregando e os títulos são as frases da Q4, sem mudança; a do indisponível
+   * ("Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.") se
+   * divide no ponto, em título e apoio, as duas literais. Um lugar só para cada frase
+   * (rodada 6): o conteudo.test.ts confere as da Q4 contra o texto escrito no teste.
+   *
+   * O carregando é dito só ao leitor de tela, e /noticias não o mostra desde a rodada 6 (a
+   * página chega pronta do servidor); fica para o CarregandoNoticias.
    *
    * PROVISÓRIOS, À ESPERA DA LIGA, como os de cima: as frases de apoio do vazio e do sem
    * resultado são novas, propostas na rodada 5 no tom da frase da agenda
-   * (conteudo-institucional.md, §2.0, que não muda), e não são texto da liga. Os rótulos
-   * das ações passam pelo Gabriel no Portão 2. O @ do Instagram vem de contato-da-liga.ts.
+   * (conteudo-institucional.md, §2.0, que não muda), e não são texto da liga. Os três
+   * rótulos das ações foram aprovados pelo Gabriel em 21/12/2026 (ponte das 16:15). O @ do
+   * Instagram vem de contato-da-liga.ts.
    */
   estadosDaLista: {
+    carregando: 'Carregando as notícias.',
     vazio: {
       titulo: 'Nenhuma notícia publicada ainda.',
       texto: `As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram ${CONTATO_DA_LIGA.instagram.valor}.`,

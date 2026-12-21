@@ -9,9 +9,8 @@
  *   disponível, vazio, com categoria  o estado sem resultado, com o filtro
  *   indisponível                      o estado indisponível, sem o filtro; nada do banco
  *
- * Os estados são o EstadoDasNoticias (rodada 5, nota de design). O carregando é o
- * CarregandoNoticias, no lugar deste enquanto a leitura não volta, com o filtro no mesmo
- * lugar.
+ * Os estados são o EstadoDasNoticias (rodada 5, nota de design). A página chega pronta do
+ * servidor (rodada 6, Q13 (a)): /noticias não mostra carregando.
  */
 import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
 import type { CategoriaDaNoticia, NoticiaPublica } from '../tipos'

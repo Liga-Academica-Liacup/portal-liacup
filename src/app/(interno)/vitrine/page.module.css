@@ -76,9 +76,10 @@
   width: 100%;
 }
 
-/* O traço da demonstração do carregando (EstadoDaListaDemo). */
+/* O traço da demonstração do carregando (EstadoDaListaDemo), com a largura da etiqueta
+   fantasma (token, rodada 6). */
 .fantasmaDaVitrine {
   display: inline-block;
-  width: 12em;
+  width: var(--largura-etiqueta-fantasma);
   height: var(--space-6);
 }

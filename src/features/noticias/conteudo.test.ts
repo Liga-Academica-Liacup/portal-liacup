@@ -10,18 +10,12 @@ describe('os textos da página de Notícias', () => {
       titulo: 'O que a Liga tem feito',
       abertura:
         'Notícias da liga e do campo dos cuidados paliativos no geral. Os cards com o ícone de link abrem a publicação original em uma nova aba.',
-      estados: {
-        carregando: 'Carregando as notícias.',
-        vazio: 'Nenhuma notícia publicada ainda.',
-        categoriaVazia: 'Nenhuma notícia nesta categoria ainda.',
-        indisponivel:
-          'Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.',
-      },
     })
   })
 
   it('rodada 5: os textos dos estados, as frases de apoio PROVISÓRIAS e os rótulos das ações', () => {
     expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista).toEqual({
+      carregando: 'Carregando as notícias.',
       vazio: {
         titulo: 'Nenhuma notícia publicada ainda.',
         texto:
@@ -43,14 +37,13 @@ describe('os textos da página de Notícias', () => {
     })
   })
 
-  it('a frase do indisponível, dividida no ponto, é a da Q4 sem mudança', () => {
-    const { titulo, texto } = CONTEUDO_DAS_NOTICIAS.estadosDaLista.indisponivel
-    expect(`${titulo} ${texto}`).toBe(CONTEUDO_DAS_NOTICIAS.estados.indisponivel)
-    expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista.vazio.titulo).toBe(
-      CONTEUDO_DAS_NOTICIAS.estados.vazio
-    )
-    expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista.semResultado.titulo).toBe(
-      CONTEUDO_DAS_NOTICIAS.estados.categoriaVazia
+  it('as frases da Q4 (a) estão sem mudança: a do indisponível, dividida no ponto, é a original', () => {
+    const { carregando, vazio, semResultado, indisponivel } = CONTEUDO_DAS_NOTICIAS.estadosDaLista
+    expect(carregando).toBe('Carregando as notícias.')
+    expect(vazio.titulo).toBe('Nenhuma notícia publicada ainda.')
+    expect(semResultado.titulo).toBe('Nenhuma notícia nesta categoria ainda.')
+    expect(`${indisponivel.titulo} ${indisponivel.texto}`).toBe(
+      'Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.'
     )
   })
 

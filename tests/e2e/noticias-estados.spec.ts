@@ -24,7 +24,8 @@ import {
  * Em todo estado: status 200, o título de nível 2 e a frase de apoio do estado (rodada 5,
  * nota de design D3 a D5), as ações com o destino certo, nenhum texto do banco na página,
  * um título de nível 1, axe 0, nenhuma rolagem horizontal, alvos de 44 px e nenhum pedido
- * externo. O carregando (modo lento do banco falso) está no fim, com a medida do pulo.
+ * externo. No fim, a página com o banco lento (chega pronta, sem carregando) e a página
+ * com o JavaScript desligado (rodada 6, Q13 (a)).
  *
  * Os textos esperados estão escritos aqui, e não importados de src/: o teste confere o
  * código e não pode partir do mesmo valor.
@@ -185,89 +186,43 @@ for (const estado of ESTADOS) {
 }
 
 /*
- * O CARREGANDO (rodada 5, nota de design D7 e D8): o banco falso no modo lento segura a
- * resposta por 3 s. Enquanto isso, a página mostra o filtro e três cartões fantasma,
- * escondidos do leitor de tela, e a região status com "Carregando as notícias.". Quando a
- * lista chega, a página não pode pular: o filtro fica no mesmo lugar, e o primeiro cartão
- * começa onde o primeiro fantasma começava. A diferença de altura entre o primeiro fantasma
- * e o primeiro cartão é medida e impressa em cada largura.
+ * A PÁGINA CHEGA PRONTA DO SERVIDOR (rodada 6, Q13 (a) do gestor, 21/12/2026). A lista não
+ * fica mais dentro de um <Suspense>: o servidor espera a leitura e manda a página inteira.
+ * Com o banco falso no modo lento (3 s), o documento que chega já tem os dois cartões, e
+ * nenhum carregando, nenhum fantasma e nenhuma região status: a página não troca nada
+ * depois de aberta, então não pula. Os pedidos externos contam como nos outros estados.
  */
 const CARREGANDO = 'Carregando as notícias.'
-const LIMITE_DO_PULO = 0.5
 
-type Caixa = { topo: number; altura: number }
-
-async function caixa(page: Page, seletor: string): Promise<Caixa | null> {
-  return page.evaluate((seletor) => {
-    const elemento = document.querySelector(seletor)
-    if (!elemento) return null
-    const retangulo = elemento.getBoundingClientRect()
-    return { topo: retangulo.top + window.scrollY, altura: retangulo.height }
-  }, seletor)
-}
-
-test(`/noticias carregando, nas ${LARGURAS.length} larguras: filtro, fantasmas e nenhum pulo`, async ({
+test(`/noticias com o banco lento chega pronta, nas ${LARGURAS.length} larguras: sem carregando e sem pulo`, async ({
   page,
 }) => {
   test.setTimeout(240_000)
   await trocarModo('lento')
   const falhas: string[] = []
-  const medidas: string[] = []
   let larguras = 0
-  let violacoes = 0
-  let alvos = 0
+  let externos = 0
 
   for (const largura of LARGURAS) {
     await page.setViewportSize({ width: largura, height: 900 })
     const problemas: string[] = []
     try {
-      await page.goto(`${ORIGEM_R2_LIGADA}/noticias`, { waitUntil: 'commit' })
-      const regiao = page.getByRole('main').getByRole('status')
-      await expect(regiao).toHaveText(CARREGANDO, { timeout: 2_000 })
-      const fantasmas = page.locator('main [data-fantasma="noticia"]')
-      if ((await fantasmas.count()) !== 3)
-        problemas.push(`${await fantasmas.count()} fantasmas, e não 3`)
-      const escondidos = await fantasmas.evaluateAll(
-        (todos) =>
-          todos.filter((fantasma) => fantasma.closest('[aria-hidden="true"]') !== null).length
-      )
-      if (escondidos !== 3)
-        problemas.push(`${escondidos} fantasmas escondidos do leitor de tela, e não 3`)
-      const filtro = page.getByRole('navigation', { name: 'Filtrar notícias por categoria' })
-      if ((await filtro.count()) !== 1) problemas.push('sem o filtro no carregando')
-      const doAxe = await violacoesDoAxe(page)
-      violacoes += doAxe.length
-      problemas.push(...doAxe.map((v) => `axe no carregando: ${v}`))
-      const rolagem = await rolagemHorizontal(page)
-      if (rolagem.rola) problemas.push(`rolagem horizontal no carregando: ${rolagem.texto}`)
-      const medida = await medirAlvos(page)
-      problemas.push(...medida.abaixo)
-      const filtroAntes = await caixa(page, 'main nav')
-      const fantasmaAntes = await caixa(page, 'main [data-fantasma="noticia"]')
-      if ((await page.locator('main article').count()) !== 0)
-        problemas.push('a lista chegou antes da medida do carregando')
-
-      await expect(page.locator('main article')).toHaveCount(2, { timeout: 8_000 })
-      const filtroDepois = await caixa(page, 'main nav')
-      const cartaoDepois = await caixa(page, 'main article')
-      if (!filtroAntes || !fantasmaAntes || !filtroDepois || !cartaoDepois)
-        problemas.push('não achou o filtro, o fantasma ou o cartão para medir')
-      else {
-        const pulaFiltro = Math.abs(filtroDepois.topo - filtroAntes.topo)
-        const pulaCartao = Math.abs(cartaoDepois.topo - fantasmaAntes.topo)
-        const alturas = cartaoDepois.altura - fantasmaAntes.altura
-        medidas.push(
-          `${largura} px: filtro ${pulaFiltro.toFixed(2)} px · início do 1º cartão ${pulaCartao.toFixed(2)} px · ` +
-            `altura do 1º cartão ${cartaoDepois.altura.toFixed(2)} contra ${fantasmaAntes.altura.toFixed(2)} do fantasma (${alturas >= 0 ? '+' : ''}${alturas.toFixed(2)} px)`
-        )
-        if (pulaFiltro > LIMITE_DO_PULO) problemas.push(`o filtro pulou ${pulaFiltro} px`)
-        if (pulaCartao > LIMITE_DO_PULO)
-          problemas.push(`o 1º cartão começa ${pulaCartao} px longe do 1º fantasma`)
-      }
-      if (problemas.length === 0) {
-        larguras += 1
-        alvos += medida.medidos
-      }
+      let documento = ''
+      const pedidos = await contarPedidos(page, async () => {
+        const resposta = await page.goto(`${ORIGEM_R2_LIGADA}/noticias`, { waitUntil: 'load' })
+        documento = (await resposta?.text()) ?? ''
+      })
+      externos += pedidos.externos.length
+      problemas.push(...pedidos.externos.map((url) => `pedido a domínio externo: ${url}`))
+      const artigos = documento.match(/<article[\s>]/g)?.length ?? 0
+      if (artigos !== 2) problemas.push(`o documento chega com ${artigos} cartões, e não 2`)
+      if (documento.includes(CARREGANDO)) problemas.push('o documento traz o carregando')
+      if (documento.includes('data-fantasma')) problemas.push('o documento traz cartões fantasma')
+      const regioes = await page.getByRole('main').getByRole('status').count()
+      if (regioes !== 0) problemas.push(`${regioes} regiões status na lista, e não 0`)
+      if ((await page.locator('main article').count()) !== 2)
+        problemas.push(`${await page.locator('main article').count()} cartões na tela, e não 2`)
+      if (problemas.length === 0) larguras += 1
     } catch (erro) {
       problemas.push(primeiraLinha(erro))
     }
@@ -276,10 +231,73 @@ test(`/noticias carregando, nas ${LARGURAS.length} larguras: filtro, fantasmas e
 
   await trocarModo('normal')
   console.log(
-    `[estado carregando] /noticias · banco falso no modo lento\n` +
-      `  larguras verificadas: ${larguras} de ${LARGURAS.length} · alvos medidos: ${alvos} · violações do axe: ${violacoes}\n` +
-      `  o pulo, quando a lista chega:\n    ${medidas.join('\n    ')}`
+    `[banco lento] /noticias · larguras verificadas: ${larguras} de ${LARGURAS.length} · ` +
+      `pedidos externos: ${externos}`
   )
-  expect(falhas, `estado carregando:\n${falhas.join('\n')}`).toEqual([])
+  expect(falhas, `banco lento:\n${falhas.join('\n')}`).toEqual([])
   expect(larguras).toBe(LARGURAS.length)
+})
+
+/*
+ * SEM JAVASCRIPT (rodada 6, Q13 (a)): com o JavaScript desligado no navegador, a lista, o
+ * vazio, a categoria vazia e o indisponível aparecem, em 390 px, e o "Tentar de novo"
+ * funciona: é um link comum que recarrega a página, e com o banco de volta a lista chega.
+ */
+const SEM_JAVASCRIPT: ReadonlyArray<{ nome: string; modo: ModoDoBancoFalso; endereco: string }> = [
+  { nome: 'lista', modo: 'normal', endereco: '/noticias' },
+  ...ESTADOS.map(({ nome, modo, endereco }) => ({ nome, modo, endereco })),
+]
+
+test('/noticias sem JavaScript: a lista e os três estados aparecem, e o "Tentar de novo" funciona', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000)
+  const contexto = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 900 },
+  })
+  const page = await contexto.newPage()
+  const falhas: string[] = []
+  let conferidos = 0
+  let externos = 0
+  try {
+    for (const caso of SEM_JAVASCRIPT) {
+      await trocarModo(caso.modo)
+      const problemas: string[] = []
+      const pedidos = await contarPedidos(page, async () => {
+        await page.goto(`${ORIGEM_R2_LIGADA}${caso.endereco}`, { waitUntil: 'load' })
+      })
+      externos += pedidos.externos.length
+      problemas.push(...pedidos.externos.map((url) => `pedido a domínio externo: ${url}`))
+      if ((await page.locator('main [data-fantasma]').count()) !== 0)
+        problemas.push('a página ficou nos cartões fantasma')
+      const estado = ESTADOS.find((possivel) => possivel.modo === caso.modo)
+      if (estado) problemas.push(...(await conferirMensagem(page, estado)))
+      else if ((await page.locator('main article').count()) !== 2)
+        problemas.push(`${await page.locator('main article').count()} cartões, e não 2`)
+
+      if (caso.modo === 'indisponivel') {
+        await trocarModo('normal')
+        const tentar = page.getByRole('main').getByRole('link', { name: 'Tentar de novo' })
+        if ((await tentar.count()) !== 1) problemas.push('sem o "Tentar de novo" para clicar')
+        else await tentar.click({ timeout: 10_000 })
+        await page.waitForLoadState('load')
+        if (new URL(page.url()).search !== '?categoria=liga')
+          problemas.push(`"Tentar de novo" levou a ${page.url()}`)
+        if ((await page.locator('main article').count()) < 1)
+          problemas.push('"Tentar de novo", com o banco de volta, não trouxe a lista')
+      }
+      if (problemas.length === 0) conferidos += 1
+      falhas.push(...problemas.map((problema) => `${caso.nome}: ${problema}`))
+    }
+  } finally {
+    await contexto.close()
+    await trocarModo('normal')
+  }
+  console.log(
+    `[sem JavaScript] 390 px · casos conferidos: ${conferidos} de ${SEM_JAVASCRIPT.length} · ` +
+      `pedidos externos: ${externos}`
+  )
+  expect(falhas, `sem JavaScript:\n${falhas.join('\n')}`).toEqual([])
+  expect(conferidos).toBe(SEM_JAVASCRIPT.length)
 })
