@@ -22,11 +22,11 @@ const CONFIG = 'supabase/config.toml'
 export const ACOES = {
   semear: {
     projetos: ['teste'],
-    arquivos: [CONFIG, 'supabase/seed.sql'],
+    arquivos: [CONFIG, 'supabase/dados-de-exemplo.sql'],
     // O caminho é relativo à pasta de trabalho.
     argumentos: (ref) => [
       ...['db', 'query', '--linked', '--project-ref', ref],
-      ...['--file', 'supabase/seed.sql'],
+      ...['--file', 'supabase/dados-de-exemplo.sql'],
     ],
   },
   migrar: {

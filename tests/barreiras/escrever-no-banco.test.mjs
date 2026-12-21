@@ -129,7 +129,11 @@ describe('o que chega à CLI', () => {
     const { teste, producao } = IDENTIFICADORES
     const ligado = (ref) => ['--linked', '--project-ref', ref]
     const casos = [
-      ['semear', 'teste', ['db', 'query', ...ligado(teste), '--file', 'supabase/seed.sql']],
+      [
+        'semear',
+        'teste',
+        ['db', 'query', ...ligado(teste), '--file', 'supabase/dados-de-exemplo.sql'],
+      ],
       ['migrar', 'teste', ['db', 'push', ...ligado(teste), '--yes']],
       ['migrar', 'producao', ['db', 'push', ...ligado(producao), '--yes']],
     ]
@@ -138,7 +142,10 @@ describe('o que chega à CLI', () => {
       expect(r.codigo).toBe(0)
       expect(r.chamadas).toEqual([{ recebidos: esperado, pasta: 'pasta-falsa' }])
       expect(r.pastas.criadas).toEqual([
-        ['supabase/config.toml', `supabase/${acao === 'semear' ? 'seed.sql' : 'migrations'}`],
+        [
+          'supabase/config.toml',
+          `supabase/${acao === 'semear' ? 'dados-de-exemplo.sql' : 'migrations'}`,
+        ],
       ])
       expect(r.pastas.apagadas).toEqual(['pasta-falsa'])
     }
@@ -192,7 +199,7 @@ describe('a pasta de trabalho e o ambiente da CLI', () => {
 describe('o script de verdade, como processo, com a CLI e a rede falsas', () => {
   const pasta = mkdtempSync(join(tmpdir(), 'escrever-no-banco-'))
   afterAll(() => rmSync(pasta, { recursive: true, force: true }))
-  for (const caminho of ['scripts', 'supabase/config.toml', 'supabase/seed.sql']) {
+  for (const caminho of ['scripts', 'supabase/config.toml', 'supabase/dados-de-exemplo.sql']) {
     cpSync(join(RAIZ, caminho), join(pasta, caminho), { recursive: true })
   }
   const marca = join(pasta, 'chamada.json')
@@ -206,7 +213,7 @@ describe('o script de verdade, como processo, com a CLI e a rede falsas', () => 
     join(lancador, 'supabase.js'),
     guardar +
       'guardar({ argumentos: process.argv.slice(2), nomes: Object.keys(process.env),\n' +
-      "  seed: existsSync('supabase/seed.sql'), env: existsSync('.env') })\n"
+      "  seed: existsSync('supabase/dados-de-exemplo.sql'), env: existsSync('.env') })\n"
   )
   const rede = join(pasta, 'rede.mjs')
   writeFileSync(rede, `${guardar}globalThis.fetch = async () => guardar({ rede: true })\n`)

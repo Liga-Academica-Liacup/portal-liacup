@@ -568,7 +568,7 @@ Tudo o que define o banco — esquema, políticas de acesso e dados de exemplo �
 | `npm run test:banco:local`                   | Migrações, exemplos, suíte e verificador num banco criado na hora    | nenhum   |
 | `npm run test:banco`                         | Suíte das regras de acesso                                           | teste    |
 | `npm run banco:migrar -- --projeto teste`    | Aplica as migrações pendentes                                        | teste    |
-| `npm run banco:semear -- --projeto teste`    | Recarrega só as 27 linhas de exemplo do `seed.sql`                   | teste    |
+| `npm run banco:semear -- --projeto teste`    | Recarrega só as 27 linhas de exemplo do `dados-de-exemplo.sql`       | teste    |
 | `npm run banco:rls`                          | Compara acesso, políticas, funções e concessões com a lista esperada | teste    |
 | `npm run banco:tipos:check`                  | Falha se os tipos versionados estiverem velhos                       | produção |
 | `npm run banco:tipos`                        | Regenera os tipos a partir do esquema                                | produção |
