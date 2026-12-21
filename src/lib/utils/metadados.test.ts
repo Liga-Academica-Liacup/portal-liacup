@@ -7,20 +7,21 @@ import {
   ICONES_DA_ABA,
   montarMetadadosDaPaginaNaoEncontrada,
 } from './metadados'
-import { PAGINAS_PUBLICAS } from './paginas-publicas'
+import { TODAS_AS_PAGINAS } from './paginas-publicas'
 
 /*
  * Confere o montarMetadados (design.md da pagina-processo-seletivo, D10): cada
  * página da lista ganha título, descrição, canônico absoluto e Open Graph a
  * partir da entrada dela, e nada que outro layout já dá.
  *
- * Percorre a lista de verdade, então página nova entra na conta sozinha. O
+ * Percorre a lista de verdade, no ar ou não (a /noticias da R2 também), então
+ * página nova entra na conta sozinha. O
  * número de páginas conferidas sai impresso no fim (RP-12).
  */
 let paginasConferidas = 0
 
 describe('montarMetadados', () => {
-  it.each(PAGINAS_PUBLICAS.map((pagina) => [pagina.endereco, pagina] as const))(
+  it.each(TODAS_AS_PAGINAS.map((pagina) => [pagina.endereco, pagina] as const))(
     'monta os metadados de %s a partir da entrada da lista',
     (endereco, pagina) => {
       const metadados = montarMetadados(endereco)
@@ -82,7 +83,7 @@ describe('montarMetadados', () => {
 
   afterAll(() => {
     process.stdout.write(
-      `Páginas com metadados conferidos: ${paginasConferidas} de ${PAGINAS_PUBLICAS.length}\n`
+      `Páginas com metadados conferidos: ${paginasConferidas} de ${TODAS_AS_PAGINAS.length}\n`
     )
   })
 })

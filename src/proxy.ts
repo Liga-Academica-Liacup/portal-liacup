@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { enderecoForaDoAr } from '@/lib/utils/paginas-publicas'
 import { gerarNonce, montarPoliticaDeConteudo } from '@/lib/utils/politica-de-conteudo'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 
@@ -24,8 +25,19 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *   /robots.txt       passa: o arquivo diz "nao         passa: o arquivo libera
  *                     indexe nada" (Disallow: /)        o site
  *   /sitemap.xml      passa: responde 404               passa: o mapa da lista
+ *   /noticias, e o    307 (redirecionamento             R2 desligada: 404, a pagina
+ *   que vem abaixo    temporario) para /                normal de nao encontrada;
+ *   ou com extensao                                     R2 ligada: passa
  *   qualquer outro    307 (redirecionamento             passa
  *                     temporario) para /
+ *
+ * A linha de /noticias e o interruptor da R2 (change pagina-noticias, D1): a variavel
+ * R2_PUBLICADA, que so liga com o texto exato `true`, lida a cada pedido como o
+ * SITE_PUBLICADO. Vale para toda pagina da lista unica marcada com `"release": "R2"`:
+ * o endereco dela, `/noticias/...` e `/noticias.<extensao>` (como .rsc e .html). Com a R2
+ * desligada, a pagina nem roda, entao nao le o banco. Com o site nao publicado, o 307 de
+ * sempre ja cobre, e a R2 ligada nao mostra nada. O passo a passo esta no README, secao
+ * "R2_PUBLICADA".
  *
  * As duas linhas de /robots.txt e /sitemap.xml sao as duas excecoes por
  * endereco EXATO da preparar-lancamento (Q3 (a) do gestor; design.md, D5):
@@ -78,7 +90,7 @@ function decidir(
   const { pathname } = request.nextUrl
 
   if (sitePublicado(process.env.SITE_PUBLICADO)) {
-    if (pathname === PAGINA_EM_CONSTRUCAO) {
+    if (pathname === PAGINA_EM_CONSTRUCAO || enderecoForaDoAr(pathname, process.env.R2_PUBLICADA)) {
       return NextResponse.rewrite(new URL(CAMINHO_SEM_PAGINA, request.url), comPolitica)
     }
     return NextResponse.next(comPolitica)

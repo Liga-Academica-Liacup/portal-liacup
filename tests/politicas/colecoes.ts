@@ -31,6 +31,9 @@ export function linhaMinima(
   contexto: { albumId?: string } = {}
 ): Record<string, unknown> {
   switch (colecao) {
+    // A categoria e obrigatoria desde a 0017 (pagina-noticias).
+    case 'noticias':
+      return { titulo: MARCA, categoria: 'liga' }
     case 'eventos':
       return { titulo: MARCA, data_evento: '2026-01-01' }
     case 'projetos':

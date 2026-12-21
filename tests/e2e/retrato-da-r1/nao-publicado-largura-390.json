@@ -1,0 +1,159 @@
+{
+  "_leia": "Retrato da R1 para a regra A (pagina-noticias, design.md D2). Gerado pelo tests/e2e/regra-a-r1-identica.spec.ts. Não editar à mão. Só se regrava numa change que mude a R1, com o motivo em REGRAVAR_RETRATO_R1.",
+  "commit": "18fd344",
+  "motivo": "pagina-noticias, tarefa 3.3: retrato da R1 antes da primeira linha de codigo, da main 18fd344",
+  "modo": "nao-publicado",
+  "largura": "largura-390",
+  "respostas": {
+    "/": {
+      "status": 200,
+      "destino": null
+    },
+    "/sobre": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/processo-seletivo": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/projetos": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/equipe": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/contato": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/noticias": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/noticias/x": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/noticias.rsc": {
+      "status": 307,
+      "destino": "/"
+    },
+    "/endereco-que-nao-existe": {
+      "status": 307,
+      "destino": "/"
+    }
+  },
+  "arquivos": {
+    "/sitemap.xml": {
+      "status": 404,
+      "destino": null,
+      "corpo": null
+    },
+    "/robots.txt": {
+      "status": 200,
+      "destino": null,
+      "corpo": "User-Agent: *\nDisallow: /"
+    }
+  },
+  "paginas": {
+    "/": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "conteúdo",
+          "texto": "@liacup.unb",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- main:\n  - img \"Logo da LIACUP\"\n  - heading \"Portal em construção\" [level=1]\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos\n  - navigation \"Canais de contato da LIACUP\":\n    - link \"@liacup.unb\":\n      - /url: https://www.instagram.com/liacup.unb/\n    - link \"liacup.unb@gmail.com\":\n      - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília\n- alert"
+    },
+    "/sobre": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "conteúdo",
+          "texto": "@liacup.unb",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- main:\n  - img \"Logo da LIACUP\"\n  - heading \"Portal em construção\" [level=1]\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos\n  - navigation \"Canais de contato da LIACUP\":\n    - link \"@liacup.unb\":\n      - /url: https://www.instagram.com/liacup.unb/\n    - link \"liacup.unb@gmail.com\":\n      - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília\n- alert"
+    },
+    "/processo-seletivo": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "conteúdo",
+          "texto": "@liacup.unb",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- main:\n  - img \"Logo da LIACUP\"\n  - heading \"Portal em construção\" [level=1]\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos\n  - navigation \"Canais de contato da LIACUP\":\n    - link \"@liacup.unb\":\n      - /url: https://www.instagram.com/liacup.unb/\n    - link \"liacup.unb@gmail.com\":\n      - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília\n- alert"
+    },
+    "/projetos": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "conteúdo",
+          "texto": "@liacup.unb",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- main:\n  - img \"Logo da LIACUP\"\n  - heading \"Portal em construção\" [level=1]\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos\n  - navigation \"Canais de contato da LIACUP\":\n    - link \"@liacup.unb\":\n      - /url: https://www.instagram.com/liacup.unb/\n    - link \"liacup.unb@gmail.com\":\n      - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília\n- alert"
+    },
+    "/equipe": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "conteúdo",
+          "texto": "@liacup.unb",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- main:\n  - img \"Logo da LIACUP\"\n  - heading \"Portal em construção\" [level=1]\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos\n  - navigation \"Canais de contato da LIACUP\":\n    - link \"@liacup.unb\":\n      - /url: https://www.instagram.com/liacup.unb/\n    - link \"liacup.unb@gmail.com\":\n      - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília\n- alert"
+    },
+    "/contato": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "conteúdo",
+          "texto": "@liacup.unb",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- main:\n  - img \"Logo da LIACUP\"\n  - heading \"Portal em construção\" [level=1]\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos\n  - navigation \"Canais de contato da LIACUP\":\n    - link \"@liacup.unb\":\n      - /url: https://www.instagram.com/liacup.unb/\n    - link \"liacup.unb@gmail.com\":\n      - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília\n- alert"
+    }
+  }
+}

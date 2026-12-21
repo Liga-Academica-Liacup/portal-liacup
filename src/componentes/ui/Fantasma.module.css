@@ -1,0 +1,35 @@
+/* O traço do fantasma. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css.
+   Decorativo e escondido do leitor de tela por quem usa: não pede contraste. A forma de
+   caixa (display, largura e altura) é de quem usa, que conhece a medida do texto. */
+.fantasma {
+  background: var(--fundo-do-traco-fantasma);
+  background-size: var(--tamanho-do-brilho-do-fantasma);
+  animation: brilho var(--duracao-brilho-do-fantasma) ease-in-out infinite;
+}
+
+.traco {
+  border-radius: var(--radius-sm);
+}
+
+.pilula {
+  border-radius: var(--radius-pill);
+}
+
+/* A faixa clara entra pela direita e sai pela esquerda, devagar. */
+@keyframes brilho {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Movimento reduzido: o traço fica parado, na cor de base. */
+@media (prefers-reduced-motion: reduce) {
+  .fantasma {
+    background: var(--color-fundo-pressionado);
+    animation: none;
+  }
+}

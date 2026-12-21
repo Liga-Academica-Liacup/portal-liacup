@@ -75,3 +75,11 @@
 .blocoLargo {
   width: 100%;
 }
+
+/* O traço da demonstração do carregando (EstadoDaListaDemo), com a largura da etiqueta
+   fantasma (token, rodada 6). */
+.fantasmaDaVitrine {
+  display: inline-block;
+  width: var(--largura-etiqueta-fantasma);
+  height: var(--space-6);
+}

@@ -38,7 +38,7 @@ afterAll(async () => {
 async function criarNoticia() {
   const { data, error } = await semTipos(servico)
     .from('noticias')
-    .insert({ titulo: MARCA, publicado: true, arquivado: false })
+    .insert({ titulo: MARCA, categoria: 'liga', publicado: true, arquivado: false })
     .select('id, alterado_em')
     .single()
   if (error || !data) throw new Error(`preparacao falhou: ${error?.message}`)

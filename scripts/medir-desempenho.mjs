@@ -28,6 +28,16 @@
  * pedidos: sem resultado, a conta dá 0 e o modo reprova. Também imprime as três
  * notas de cada execução.
  *
+ * A R2 (change pagina-noticias, D11), em duas configurações, nunca misturadas:
+ *   - as páginas da R1 são medidas SEMPRE com a R2 desligada (R2_PUBLICADA=false explícito
+ *     no servidor), que é o que vai à produção. O site não publicado também;
+ *   - com R2_PUBLICADA exatamente `true` no processo que roda este script, entra um modo a
+ *     mais, "site publicado, R2 ligada", só com as páginas marcadas `"release": "R2"`
+ *     (/noticias). O servidor desse modo sobe com a R2 ligada e lendo o banco falso do e2e
+ *     (tests/e2e/banco-falso/), e o script recusa medir se o build traz o endereço de um
+ *     projeto do Supabase.
+ * No CI, o passo do Lighthouse roda com R2_PUBLICADA=true: mede as duas configurações.
+ *
  * Ver openspec/changes/layout-e-hero/design.md, D8, e
  * openspec/changes/pagina-processo-seletivo/design.md, D9.
  */
@@ -36,6 +46,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { prepararR2, subirBancoFalso } from '../tests/e2e/banco-falso/subir.mjs'
 
 const raiz = fileURLToPath(new URL('..', import.meta.url))
 const ORIGEM = 'http://localhost:3000'
@@ -44,17 +55,39 @@ const MANIFESTO = join(raiz, '.lighthouseci', 'manifest.json')
 /** Sobre a nota do Lighthouse, de 0 a 1, sem arredondar: 0,945 reprova. */
 const SEO_MINIMO = 0.95
 
-const paginas = lerJson('src/lib/utils/paginas-publicas.json')
+const r2 = prepararR2()
+const r2Desligada = prepararR2({ R2_PUBLICADA: 'false' })
+const lista = lerJson('src/lib/utils/paginas-publicas.json')
+const paginasDaR1 = r2Desligada.filtrar(lista)
+const paginasDaR2 = lista.filter((pagina) => pagina.release !== undefined)
 const executavelDoLhci = createRequire(import.meta.url).resolve('@lhci/cli/src/cli.js')
 
 const MODOS = [
   {
-    nome: 'site publicado',
+    nome: 'site publicado, R2 desligada',
     modo: 'publicado',
-    urls: paginas.map((pagina) => `${ORIGEM}${pagina.endereco}`),
+    urls: paginasDaR1.map((pagina) => `${ORIGEM}${pagina.endereco}`),
     cobraSeo: true,
+    variaveis: r2Desligada.variaveis,
   },
-  { nome: 'site não publicado', modo: 'nao-publicado', urls: [`${ORIGEM}/`], cobraSeo: false },
+  {
+    nome: 'site não publicado',
+    modo: 'nao-publicado',
+    urls: [`${ORIGEM}/`],
+    cobraSeo: false,
+    variaveis: r2Desligada.variaveis,
+  },
+  ...(r2.ligada
+    ? [
+        {
+          nome: 'site publicado, R2 ligada',
+          modo: 'publicado',
+          urls: paginasDaR2.map((pagina) => `${ORIGEM}${pagina.endereco}`),
+          cobraSeo: true,
+          variaveis: r2.variaveis,
+        },
+      ]
+    : []),
 ]
 
 /** A nota de 0 a 100, arredondada. Só para imprimir: a conta usa a nota como o Lighthouse a grava. */
@@ -69,10 +102,16 @@ function execucoesDaUltimaMedicao() {
   return JSON.parse(readFileSync(MANIFESTO, 'utf8'))
 }
 
-const resumo = []
+const resumo = [`[desempenho] R2 ligada: ${r2.ligada ? 'sim' : 'não'} (R2_PUBLICADA)`]
 let reprovado = null
 
-for (const { nome, modo, urls, cobraSeo } of MODOS) {
+const banco = r2.ligada ? await subirBancoFalso(raiz) : null
+if (banco?.motivo) {
+  console.error(`\nNÃO VERIFICADO — desempenho com a R2 ligada\n\n  ${banco.motivo}\n`)
+  process.exit(1)
+}
+
+for (const { nome, modo, urls, cobraSeo, variaveis } of MODOS) {
   console.log(`\n[desempenho · ${nome}] páginas a medir: ${urls.length} (${urls.join(', ')})\n`)
 
   // Apagado antes, para a nota impressa nunca ser a do modo anterior.
@@ -88,7 +127,7 @@ for (const { nome, modo, urls, cobraSeo } of MODOS) {
       `--collect.startServerCommand=node scripts/iniciar-servidor.mjs ${modo}`,
       ...urls.map((url) => `--collect.url=${url}`),
     ],
-    { cwd: raiz, stdio: 'inherit' }
+    { cwd: raiz, stdio: 'inherit', env: { ...process.env, ...variaveis } }
   )
 
   const execucoes = execucoesDaUltimaMedicao()
@@ -126,6 +165,7 @@ for (const { nome, modo, urls, cobraSeo } of MODOS) {
   if (reprovado) break
 }
 
+banco?.parar()
 console.log(`\n${resumo.join('\n')}`)
 if (reprovado) {
   console.error(`\n${reprovado}`)

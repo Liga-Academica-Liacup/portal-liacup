@@ -1,0 +1,19 @@
+/* A moldura dos cartões. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css, com a origem de cada token no protótipo. */
+
+/* 0 28 px 76 px no protótipo; 28 px no degrau --space-6 (26,4 px). */
+.secao {
+  padding: 0 var(--space-6) var(--espaco-fim-da-secao-de-noticias);
+}
+
+.conteudo {
+  max-width: var(--largura-maxima-conteudo);
+  margin: 0 auto;
+}
+
+/* O corte do protótipo: [data-pad]. */
+@media (max-width: 768px) {
+  .secao {
+    padding-inline: var(--space-4);
+  }
+}

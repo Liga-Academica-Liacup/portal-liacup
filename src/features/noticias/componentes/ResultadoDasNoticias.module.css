@@ -1,0 +1,32 @@
+/* A grade dos cartões. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css, com a origem de cada token no protótipo. */
+
+/* Três colunas e 24 px de vão no protótipo ([data-resp3]): o vão na soma de
+   --space-2 e --space-3 (22 px). */
+.grade {
+  display: grid;
+  grid-template-columns: var(--colunas-das-noticias);
+  gap: calc(var(--space-2) + var(--space-3));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* display:flex no protótipo: o cartão estica até a altura da linha. */
+.item {
+  display: flex;
+}
+
+/* Os cortes do protótipo: [data-resp3] em duas colunas até 1024 px e em uma até
+   768 px. */
+@media (max-width: 1024px) {
+  .grade {
+    grid-template-columns: var(--colunas-das-noticias-tablet);
+  }
+}
+
+@media (max-width: 768px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -528,4 +528,68 @@
   --espessura-tracejado-da-404: 2px; /* o bloco vazio, "a página que falta" */
   --giro-do-bloco-inclinado-da-404: 13deg; /* referência: o bloco inclinado por cima da grade */
   --deslocamento-do-bloco-inclinado-da-404: -6%; /* referência: o bloco inclinado sai um pouco da grade, embaixo e à direita */
+
+  /* ── Tokens da change pagina-noticias (R2, 21/12/2026) ──────────────────────
+     Nenhum token existente foi alterado. "Protótipo" é prototipo/Portal-LIACUP.html,
+     na página Notícias: o valor é o do estilo do elemento citado. O título usa os
+     tokens do h1 da Equipe, que o protótipo escreve igual. Como nas changes
+     anteriores, onde o protótipo usa um preenchimento, margem ou vão a 2 px ou
+     menos de um degrau --space-* (ou de uma soma de dois), o componente usa o
+     degrau, e não um token novo. */
+  --font-size-abertura-das-noticias: 17px; /* protótipo: parágrafo de abertura */
+  --largura-texto-das-noticias: 58ch; /* protótipo: max-width do parágrafo de abertura */
+  --espaco-fim-da-secao-de-noticias: 76px; /* protótipo: padding-bottom da seção dos cartões */
+  --colunas-das-noticias: repeat(3, minmax(0, 1fr)); /* protótipo: grade [data-resp3] dos cartões */
+  --colunas-das-noticias-tablet: repeat(
+    2,
+    minmax(0, 1fr)
+  ); /* protótipo: [data-resp3], até 1024 px */
+  --font-size-titulo-da-noticia: 20px; /* protótipo: h3 de cada cartão */
+  --font-size-resumo-da-noticia: 14px; /* protótipo: resumo de cada cartão */
+  --font-size-data-da-noticia: 12px; /* protótipo: linha "data · fonte" de cada cartão */
+  --tamanho-icone-do-link-da-noticia: 15px; /* protótipo: <svg width="15"> do ícone de link */
+  --opacidade-icone-do-link-da-noticia: 0.55; /* protótipo: opacity do ícone de link */
+
+  /* Rodada 4 da pagina-noticias (Q8, Gabriel, 21/12/2026): o movimento do cartão de
+     notícia com destino, no hover e no foco de teclado. A sombra do destaque é o
+     --shadow-lg existente, como no style-hover do protótipo. */
+  --duracao-destaque-do-cartao: 0.18s; /* protótipo: transition .18s do cartão de notícia */
+  --curva-destaque-do-cartao: ease; /* protótipo: transition ... ease do cartão de notícia */
+  --elevacao-destaque-do-cartao: -3px; /* protótipo: style-hover translateY(-3px) do cartão */
+
+  /* Rodada 5 da pagina-noticias (nota de design, D2, D7 e D9; briefing do gestor de
+     21/12/2026 14:55 e pedidos do Gabriel de 14:04). Nenhum token existente foi
+     alterado, e nenhuma cor nova: as cores saem da paleta e das misturas que já
+     existem. O protótipo não tem os estados nem o fundo do cartão em destaque; a
+     origem de cada valor é a nota de design, no relatorio.md da change. */
+  --color-fundo-do-cartao-em-destaque: color-mix(
+    in srgb,
+    var(--color-surface),
+    var(--color-bg)
+  ); /* D9: o cartão com destino "um pouco mais claro", a meio caminho da superfície para o creme */
+  --tamanho-circulo-do-estado: 104px; /* D2: o círculo da borboleta, o do quadro de contato em cartão */
+  --tamanho-circulo-do-estado-compacto: 72px; /* D2: o círculo no "sem resultado", abaixo do filtro */
+  --largura-borboleta-no-circulo-do-estado: 58%; /* D2: a borboleta dentro do círculo */
+  --opacidade-borboleta-do-estado-em-pausa: 0.55; /* D2: o indisponível, a mesma opacidade da borboleta do quadro sem foto */
+  --largura-texto-do-estado: 40ch; /* D3: a frase de apoio do estado, centrada */
+  --duracao-brilho-do-fantasma: 2s; /* D7: o brilho lento do cartão fantasma do carregando */
+  --fundo-do-traco-fantasma: linear-gradient(
+    90deg,
+    var(--color-fundo-pressionado) 30%,
+    var(--color-fundo-hover) 50%,
+    var(--color-fundo-pressionado) 70%
+  ); /* D7: o traço do fantasma, nos tons da superfície, com a faixa clara do brilho */
+  --tamanho-do-brilho-do-fantasma: 300% 100%; /* D7: a faixa clara percorre o traço inteiro */
+  --proporcao-do-traco-fantasma: 0.7; /* D7: a altura do traço, em relação ao tamanho da letra que ele substitui */
+
+  /* Rodada 6 da pagina-noticias (revisor da rodada 5, ressalva 4): as medidas do cartão
+     fantasma que estavam escritas no CSS dele e na vitrine passam a token, com os mesmos
+     valores. Só acréscimo; nenhuma cor. Origem: a nota de design D7 da rodada 5. */
+  --altura-do-traco-fantasma: calc(
+    1em * var(--proporcao-do-traco-fantasma)
+  ); /* D7: o traço, mais baixo que a letra da linha em que está */
+  --largura-etiqueta-fantasma: 8em; /* D7: a etiqueta fantasma, do tamanho de um rótulo curto de categoria */
+  --largura-traco-fantasma-quase-cheia: 92%; /* D7: a 2ª linha do resumo, para parecer texto */
+  --largura-traco-fantasma-media: 64%; /* D7: a última linha do resumo e "data · fonte" */
+  --largura-traco-fantasma-curta: 48%; /* D7: a 2ª linha do título */
 }

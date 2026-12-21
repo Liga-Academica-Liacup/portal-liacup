@@ -32,7 +32,7 @@ import type { Database } from './tipos'
 function exigir(nome: string, valor: string | undefined): string {
   if (!valor) {
     throw new Error(
-      `Falta a variavel de ambiente ${nome}. Copie .env.example para .env.local e preencha. ` +
+      `Falta a variavel de ambiente ${nome}. Copie .env.example para .env e preencha. ` +
         'Ver README, secao "O banco de dados".'
     )
   }

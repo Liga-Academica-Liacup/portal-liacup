@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { BotaoDemo } from './BotaoDemo'
 import { CampoDemo } from './CampoDemo'
 import { CartaoDemo } from './CartaoDemo'
+import { EstadoDaListaDemo } from './EstadoDaListaDemo'
 import { EstadoVazioDemo } from './EstadoVazioDemo'
 import { EtiquetaDemo } from './EtiquetaDemo'
 import { IconeDemo } from './IconeDemo'
@@ -48,6 +49,7 @@ export default function PaginaDaVitrine() {
       <SeparadorDemo />
       <IconeDemo />
       <EstadoVazioDemo />
+      <EstadoDaListaDemo />
     </main>
   )
 }

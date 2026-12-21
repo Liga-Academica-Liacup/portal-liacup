@@ -1,0 +1,182 @@
+/* O cartão de uma notícia. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css, com a origem de cada token no protótipo (.card elev-sm e
+   o bloco de texto do cartão; a área da imagem sai, Q6 (a)).
+
+   Sobre --color-surface #ebddc5 (RP-09): título --color-accent-800 #4e3260, 8,04:1;
+   título com link pressionado --color-accent-700 #683f74, 6,15:1; resumo
+   --color-neutral-700 #645c50, 4,92:1; "data · fonte" --color-neutral-700, 4,92:1,
+   e não o --color-neutral-600 do protótipo, que mede 3,21:1 e reprova para 12 px
+   (adaptação aprovada do texto secundário, REFERENCIA-VISUAL.md, seção 3). A
+   etiqueta é a variante "apoio" da camada base (.tag-accent-2).
+
+   Rodada 5 (nota de design D9 e D11), sobre o fundo do destaque
+   --color-fundo-do-cartao-em-destaque (rgb 240 227,5 206,5): título
+   --color-accent-800, 8,54:1; título pressionado --color-accent-700, 6,52:1;
+   resumo e "data · fonte" --color-neutral-800 #474238, 7,91:1. */
+
+/* 20 px 22 px 24 px no protótipo: os três na soma de --space-2 e --space-3 (22 px).
+   10 px de vão, no degrau --space-2 (8,8 px). */
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  padding: calc(var(--space-2) + var(--space-3));
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+
+  /* A cor do resumo e de "data · fonte": escurece no destaque (rodada 5, D9). */
+  --cor-do-texto-de-apoio: var(--color-neutral-700);
+}
+
+/* Rodada 4 (Q8, Gabriel): o cartão com destino se mexe como o do protótipo
+   (transition .18s ease; style-hover translateY(-3px) e --shadow-lg), no hover
+   e no foco de teclado. Rodada 5 (pedidos do Gabriel de 21/12/2026, D9): no
+   mouse, no foco e pressionado, o fundo também fica um pouco mais claro e o
+   texto de apoio mais escuro, o "aspecto de ativado". O cartão sem destino
+   não leva esta variante: fica parado. */
+.comDestino {
+  transition:
+    transform var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    box-shadow var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    background-color var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao);
+}
+
+@media (hover: hover) {
+  .comDestino:has(.link:hover) {
+    transform: translateY(var(--elevacao-destaque-do-cartao));
+    box-shadow: var(--shadow-lg);
+    background: var(--color-fundo-do-cartao-em-destaque);
+    --cor-do-texto-de-apoio: var(--color-neutral-800);
+  }
+}
+
+.comDestino:has(.link:focus-visible) {
+  transform: translateY(var(--elevacao-destaque-do-cartao));
+  box-shadow: var(--shadow-lg);
+  background: var(--color-fundo-do-cartao-em-destaque);
+  --cor-do-texto-de-apoio: var(--color-neutral-800);
+}
+
+/* Pressionado: mouse, caneta e toque (ADR-0006). */
+.comDestino:has(.link:active) {
+  transform: translateY(var(--elevacao-destaque-do-cartao));
+  box-shadow: var(--shadow-lg);
+  background: var(--color-fundo-do-cartao-em-destaque);
+  --cor-do-texto-de-apoio: var(--color-neutral-800);
+}
+
+/* Movimento reduzido: o cartão não sobe nem anima; o destaque fica na sombra
+   --shadow-lg, no fundo e no texto de apoio, que aparecem na hora. */
+@media (prefers-reduced-motion: reduce) {
+  .comDestino {
+    transition: none;
+  }
+
+  .comDestino:has(.link:hover),
+  .comDestino:has(.link:focus-visible),
+  .comDestino:has(.link:active) {
+    transform: none;
+  }
+}
+
+/* align-self: flex-start no protótipo: a etiqueta não estica. */
+.etiqueta {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: var(--font-size-titulo-da-noticia);
+  line-height: var(--line-height-controle);
+  color: var(--color-accent-800);
+  overflow-wrap: anywhere;
+}
+
+/* O título com o ícone ao lado, como o h3 do protótipo (display:flex, 8 px de vão,
+   no degrau --space-2). Alvo de toque de 44 px (RP-04), em toda largura. */
+.link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--alvo-de-toque);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* O link do título se estende sobre o cartão inteiro (Q8): esta camada
+   transparente é do link e cobre o artigo, que é a referência (position:
+   relative), cantos incluídos. O leitor de tela continua anunciando só o nome
+   do link, o título com "(abre em nova aba)". Sem destino, não há link nem
+   camada. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+  content: '';
+}
+
+/* O anel de foco do global.css (--color-accent-700) sai do título e vai para
+   a camada, em volta do cartão inteiro, seguindo o raio dele. Foco distinto do
+   hover: o anel só aparece no foco. O título não ganha sublinhado em estado
+   nenhum (rodada 5, D9): o destaque está no cartão. */
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--color-accent-700);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.link:active {
+  color: var(--color-accent-700);
+}
+
+/* 15 px, margin-top 5 px (degrau --space-1, 4,4 px) e opacidade 0,55 no protótipo.
+   Decorativo: escondido do leitor de tela pela própria Icone. */
+.icone {
+  display: inline-flex;
+  flex: none;
+  margin-top: var(--space-1);
+  opacity: var(--opacidade-icone-do-link-da-noticia);
+}
+
+.icone svg {
+  width: var(--tamanho-icone-do-link-da-noticia);
+  height: var(--tamanho-icone-do-link-da-noticia);
+}
+
+.resumo {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-resumo-da-noticia);
+  color: var(--cor-do-texto-de-apoio);
+}
+
+/* Rodada 5 (D10): a margem de cima soma ao vão do cartão (--space-2), e o resumo
+   fica a 17,6 px de "data · fonte" (o degrau --space-4), nos dois tipos de
+   cartão. */
+.data {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-data-da-noticia);
+  color: var(--cor-do-texto-de-apoio);
+}
+
+/* O "(abre em nova aba)" só para leitor de tela, na técnica C7, como no cabeçalho. */
+.soParaLeitorDeTela {
+  position: absolute;
+  width: var(--tamanho-so-para-leitor-de-tela);
+  height: var(--tamanho-so-para-leitor-de-tela);
+  margin: calc(var(--tamanho-so-para-leitor-de-tela) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

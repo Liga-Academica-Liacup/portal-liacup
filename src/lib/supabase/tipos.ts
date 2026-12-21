@@ -489,9 +489,11 @@ export type Database = {
           alterado_em: string
           arquivado: boolean
           autor_id: string | null
+          categoria: string
           corpo: string | null
           criado_em: string
           data_noticia: string
+          fonte: string | null
           id: string
           imagem_url: string | null
           link_externo: string | null
@@ -505,9 +507,11 @@ export type Database = {
           alterado_em?: string
           arquivado?: boolean
           autor_id?: string | null
+          categoria: string
           corpo?: string | null
           criado_em?: string
           data_noticia?: string
+          fonte?: string | null
           id?: string
           imagem_url?: string | null
           link_externo?: string | null
@@ -520,9 +524,11 @@ export type Database = {
           alterado_em?: string
           arquivado?: boolean
           autor_id?: string | null
+          categoria?: string
           corpo?: string | null
           criado_em?: string
           data_noticia?: string
+          fonte?: string | null
           id?: string
           imagem_url?: string | null
           link_externo?: string | null

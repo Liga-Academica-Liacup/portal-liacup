@@ -118,7 +118,7 @@ const NOTICIAS = [
   // Rascunho e arquivada com a data mais nova: se o filtro falhar, eles vêm primeiro.
   { id: N.rascunho, data_noticia: '2031-03-15', ordem: 0, publicado: false, arquivado: false },
   { id: N.arquivada, data_noticia: '2031-03-14', ordem: 0, publicado: true, arquivado: true },
-].map((linha) => ({ ...linha, titulo: `${MARCA} notícia`, autor_id: null }))
+].map((linha) => ({ ...linha, titulo: `${MARCA} notícia`, categoria: 'liga', autor_id: null }))
 
 /*
  * Eventos, com o dia D = 10/06/2031. Brasília em 2031 é UTC−3 (sem horário de verão desde
@@ -278,7 +278,9 @@ describe('a leitura das notícias, no banco', () => {
   it('cada notícia sai só com os campos públicos', async () => {
     const [primeira] = itensDe(await listarNoticiasPublicadas({ limite: 1 }))
     expect(Object.keys(primeira ?? {}).sort()).toEqual([
+      'categoria',
       'dataNoticia',
+      'fonte',
       'id',
       'imagemUrl',
       'linkExterno',

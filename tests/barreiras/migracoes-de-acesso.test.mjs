@@ -39,14 +39,19 @@ function colunasDasTabelas(sql) {
 }
 const TABELAS = colunasDasTabelas(TODAS)
 
-describe('a 0016, as concessões por coluna', () => {
-  const concedidas = Object.fromEntries(
-    [
-      ...ler('0016_concessoes_por_coluna.sql').matchAll(
-        /grant select\s*\(([^)]+)\)\s*on public\.(\w+) to anon;/g
-      ),
-    ].map(([, colunas, tabela]) => [tabela, colunas.split(',').map((coluna) => coluna.trim())])
-  )
+describe('as concessões por coluna, da 0016 em diante', () => {
+  // A 0016 tira tudo (`revoke all`) e concede coluna a coluna; as seguintes acrescentam
+  // (0017: noticias.categoria e noticias.fonte). Nenhuma migração antes da 0016 concede
+  // por coluna.
+  const concedidas = {}
+  for (const [, colunas, tabela] of TODAS.matchAll(
+    /grant select\s*\(([^)]+)\)\s*on public\.(\w+) to anon;/g
+  )) {
+    concedidas[tabela] = [
+      ...(concedidas[tabela] ?? []),
+      ...colunas.split(',').map((coluna) => coluna.trim()),
+    ]
+  }
 
   it('são 13 tabelas, e as 11 coleções são as que têm autor_id', () => {
     expect(Object.keys(TABELAS)).toHaveLength(13)

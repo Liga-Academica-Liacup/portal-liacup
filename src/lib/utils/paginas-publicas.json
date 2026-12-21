@@ -18,6 +18,16 @@
     "destaque": false
   },
   {
+    "endereco": "/noticias",
+    "rotulo": "Notícias",
+    "titulo": "Notícias · LIACUP",
+    "descricao": "Notícias da liga e do campo dos cuidados paliativos no geral. Os cards com o ícone de link abrem a publicação original em uma nova aba.",
+    "noMenu": true,
+    "colunaDoRodape": "Portal",
+    "destaque": false,
+    "release": "R2"
+  },
+  {
     "endereco": "/processo-seletivo",
     "rotulo": "Processo seletivo",
     "titulo": "Processo seletivo · LIACUP",
