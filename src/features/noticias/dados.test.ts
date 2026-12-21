@@ -57,6 +57,8 @@ const linha = (endereco: string | null, extra: Record<string, unknown> = {}) => 
   imagem_url: endereco,
   link_externo: endereco,
   data_noticia: '2026-08-01',
+  categoria: 'liga',
+  fonte: null,
   ...extra,
 })
 
@@ -78,11 +80,11 @@ afterEach(() => {
 })
 
 describe('o pedido ao banco', () => {
-  it('só as colunas do cartão, sem corpo nem autoria', async () => {
+  it('só as colunas do cartão, com categoria e fonte, sem corpo nem autoria', async () => {
     await listarNoticiasPublicadas({ limite: 5 })
     expect(chamadasDe('from')).toEqual([['noticias']])
     expect(chamadasDe('select')).toEqual([
-      ['id, titulo, resumo, imagem_url, link_externo, data_noticia'],
+      ['id, titulo, resumo, imagem_url, link_externo, data_noticia, categoria, fonte'],
     ])
   })
 
@@ -131,6 +133,8 @@ describe('o que sai', () => {
           imagemUrl: 'https://example.com/a',
           linkExterno: 'https://example.com/a',
           dataNoticia: '2026-08-01',
+          categoria: 'liga',
+          fonte: null,
         },
       ],
     })
@@ -216,5 +220,61 @@ describe('o banco indisponível', () => {
       expect(texto).not.toContain('detalhe-interno')
       expect(texto).not.toContain('NEXT_PUBLIC')
     }
+  })
+})
+
+/*
+ * A categoria e a fonte (change pagina-noticias, D4). Com a categoria pedida, o filtro vai
+ * na consulta ao banco, depois dos dois filtros de publicação, e o limite vale dentro dela.
+ */
+describe('a categoria e a fonte', () => {
+  it.each(['liga', 'paliativos'] as const)(
+    'com a categoria %s, o filtro vai ao banco, com o mesmo limite e a mesma ordem',
+    async (categoria) => {
+      await listarNoticiasPublicadas({ limite: 2, categoria })
+      expect(chamadasDe('eq')).toEqual([
+        ['publicado', true],
+        ['arquivado', false],
+        ['categoria', categoria],
+      ])
+      expect(chamadasDe('limit')).toEqual([[2]])
+      expect(chamadasDe('order')).toHaveLength(3)
+    }
+  )
+
+  it('sem categoria, nenhum filtro de categoria', async () => {
+    await listarNoticiasPublicadas({ limite: 5 })
+    expect(chamadasDe('eq').map(([coluna]) => coluna)).not.toContain('categoria')
+  })
+
+  it('cada notícia sai com a categoria e a fonte', async () => {
+    responder([
+      linha(null, { id: 'a', categoria: 'liga', fonte: 'Diretoria de Comunicação' }),
+      linha(null, { id: 'b', categoria: 'paliativos', fonte: null }),
+    ])
+    const resultado = await listarNoticiasPublicadas({ limite: 5 })
+    expect(resultado).toMatchObject({
+      situacao: 'disponivel',
+      itens: [
+        { id: 'a', categoria: 'liga', fonte: 'Diretoria de Comunicação' },
+        { id: 'b', categoria: 'paliativos', fonte: null },
+      ],
+    })
+  })
+
+  it('código de categoria que o site não conhece sai como nulo, e a notícia continua', async () => {
+    responder([linha(null, { categoria: 'outra' })])
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toMatchObject({
+      situacao: 'disponivel',
+      itens: [{ id: 'a', categoria: null }],
+    })
+  })
+
+  it('categoria pedida sem notícia é disponível com nenhum item, e não indisponível', async () => {
+    responder([])
+    expect(await listarNoticiasPublicadas({ limite: 5, categoria: 'paliativos' })).toEqual({
+      situacao: 'disponivel',
+      itens: [],
+    })
   })
 })

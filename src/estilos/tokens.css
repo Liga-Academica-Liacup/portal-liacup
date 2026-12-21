@@ -528,4 +528,25 @@
   --espessura-tracejado-da-404: 2px; /* o bloco vazio, "a página que falta" */
   --giro-do-bloco-inclinado-da-404: 13deg; /* referência: o bloco inclinado por cima da grade */
   --deslocamento-do-bloco-inclinado-da-404: -6%; /* referência: o bloco inclinado sai um pouco da grade, embaixo e à direita */
+
+  /* ── Tokens da change pagina-noticias (R2, 21/12/2026) ──────────────────────
+     Nenhum token existente foi alterado. "Protótipo" é prototipo/Portal-LIACUP.html,
+     na página Notícias: o valor é o do estilo do elemento citado. O título usa os
+     tokens do h1 da Equipe, que o protótipo escreve igual. Como nas changes
+     anteriores, onde o protótipo usa um preenchimento, margem ou vão a 2 px ou
+     menos de um degrau --space-* (ou de uma soma de dois), o componente usa o
+     degrau, e não um token novo. */
+  --font-size-abertura-das-noticias: 17px; /* protótipo: parágrafo de abertura */
+  --largura-texto-das-noticias: 58ch; /* protótipo: max-width do parágrafo de abertura */
+  --espaco-fim-da-secao-de-noticias: 76px; /* protótipo: padding-bottom da seção dos cartões */
+  --colunas-das-noticias: repeat(3, minmax(0, 1fr)); /* protótipo: grade [data-resp3] dos cartões */
+  --colunas-das-noticias-tablet: repeat(
+    2,
+    minmax(0, 1fr)
+  ); /* protótipo: [data-resp3], até 1024 px */
+  --font-size-titulo-da-noticia: 20px; /* protótipo: h3 de cada cartão */
+  --font-size-resumo-da-noticia: 14px; /* protótipo: resumo de cada cartão */
+  --font-size-data-da-noticia: 12px; /* protótipo: linha "data · fonte" de cada cartão */
+  --tamanho-icone-do-link-da-noticia: 15px; /* protótipo: <svg width="15"> do ícone de link */
+  --opacidade-icone-do-link-da-noticia: 0.55; /* protótipo: opacity do ícone de link */
 }

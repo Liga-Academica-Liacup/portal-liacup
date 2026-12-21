@@ -24,6 +24,12 @@ describe('Icone', () => {
     expect(seta.innerHTML).not.toEqual(render(<Icone nome="email" />).container.innerHTML)
   })
 
+  it('desenha o de link externo, diferente dos outros', () => {
+    const externo = render(<Icone nome="externo" />).container
+    expect(externo.querySelector('svg')).toHaveAttribute('data-icone', 'externo')
+    expect(externo.innerHTML).not.toEqual(render(<Icone nome="seta" />).container.innerHTML)
+  })
+
   it('e escondido de leitor de tela, porque o texto do link ja diz tudo', () => {
     const { container } = render(<Icone nome="email" />)
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')

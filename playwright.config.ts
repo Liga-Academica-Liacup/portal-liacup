@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
+import {
+  ORIGEM_DO_BANCO_FALSO,
+  VARIAVEIS_DO_BANCO_FALSO,
+} from './tests/e2e/banco-falso/constantes.mjs'
 
 /*
  * As sete larguras vem do item C1 do docs/checklist-validacao.md e do FR-015.
@@ -14,6 +18,22 @@ export const LARGURAS = [360, 390, 430, 480, 768, 1024, 1280] as const
  */
 export const ORIGEM_PUBLICADO = 'http://localhost:3000'
 export const ORIGEM_NAO_PUBLICADO = 'http://localhost:3001'
+
+/*
+ * O terceiro servidor: site publicado E R2 ligada, para o e2e de /noticias (change
+ * pagina-noticias, tarefa 3.5; design.md D11). Ele lê o banco falso do e2e
+ * (tests/e2e/banco-falso/), e nunca um projeto do Supabase. A 3002 fica livre para o
+ * scripts/prints-do-site.mjs.
+ */
+export const ORIGEM_R2_LIGADA = 'http://localhost:3003'
+
+/*
+ * Os estados da página que dependem do banco (vazio, categoria vazia, indisponível) trocam
+ * o modo do banco falso, que é um só para todos os testes. Por isso eles rodam num projeto
+ * próprio, DEPOIS dos sete projetos das larguras (dependencies), e nunca ao mesmo tempo
+ * que outro teste que lê /noticias. O spec mede as sete larguras por dentro.
+ */
+const SPEC_DOS_ESTADOS = '**/noticias-estados.spec.ts'
 
 /*
  * O motor de todo navegador do iPhone e o WebKit, e nao o Chromium (Q1 (c) da
@@ -38,9 +58,15 @@ export default defineConfig({
   projects: [
     ...LARGURAS.map((largura) => ({
       name: `largura-${largura}`,
-      testIgnore: SPEC_DO_WEBKIT,
+      testIgnore: [SPEC_DO_WEBKIT, SPEC_DOS_ESTADOS],
       use: { ...devices['Desktop Chrome'], viewport: { width: largura, height: 900 } },
     })),
+    {
+      name: 'noticias-estados',
+      testMatch: SPEC_DOS_ESTADOS,
+      dependencies: LARGURAS.map((largura) => `largura-${largura}`),
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+    },
     /*
      * 390 px pelo dispositivo de iPhone do Playwright: viewport de celular, toque
      * e escala de tela do aparelho, e nao so a largura. O iPhone 14 e um dos que
@@ -72,15 +98,33 @@ export default defineConfig({
    * `.env.local` de quem roda, e quem tiver `SITE_PUBLICADO=true` ali veria a
    * 3001 publicada. O valor do processo vence o do arquivo.
    *
+   * `R2_PUBLICADA: 'false'` nos dois, pelo mesmo motivo (change pagina-noticias, D11):
+   * a R2 desligada e o que a regra A confere, e quem tiver `R2_PUBLICADA=true` no `.env`
+   * para ver a pagina de Noticias nao pode muda-lo. O servidor com a R2 ligada, para o
+   * e2e de /noticias, e o quarto da lista (`r2-ligada-3003`, tarefa 3.5).
+   *
+   * O BANCO DO BUILD (change pagina-noticias, 3.5): o Next escreve o valor de toda variavel
+   * NEXT_PUBLIC_ no codigo compilado. Por isso o build do e2e recebe o endereco e a chave do
+   * banco falso (tests/e2e/banco-falso/constantes.mjs), e nao os do `.env` de quem roda:
+   * nenhum servidor do e2e le um projeto do Supabase. O banco falso sobe primeiro.
+   *
    * `stdout: 'pipe'` deixa a saida do build e do start aparecer no terminal,
    * para que se possa contar quantas vezes a compilacao rodou.
    */
   webServer: [
     {
+      name: 'banco-falso',
+      command: 'node tests/e2e/banco-falso/servidor.mjs',
+      url: `${ORIGEM_DO_BANCO_FALSO}/__estado`,
+      stdout: 'pipe',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
       name: 'publicado-3000',
       command: 'npm run build && npm run start',
       url: ORIGEM_PUBLICADO,
-      env: { SITE_PUBLICADO: 'true' },
+      env: { ...VARIAVEIS_DO_BANCO_FALSO, SITE_PUBLICADO: 'true', R2_PUBLICADA: 'false' },
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
@@ -89,7 +133,16 @@ export default defineConfig({
       name: 'nao-publicado-3001',
       command: 'npm run start -- -p 3001',
       url: ORIGEM_NAO_PUBLICADO,
-      env: { SITE_PUBLICADO: 'false' },
+      env: { ...VARIAVEIS_DO_BANCO_FALSO, SITE_PUBLICADO: 'false', R2_PUBLICADA: 'false' },
+      stdout: 'pipe',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      /* Confere o build antes de iniciar: com projeto do Supabase nele, nao inicia. */
+      name: 'r2-ligada-3003',
+      command: 'node tests/e2e/banco-falso/iniciar-site-com-r2.mjs 3003',
+      url: ORIGEM_R2_LIGADA,
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

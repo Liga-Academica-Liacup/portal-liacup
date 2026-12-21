@@ -18,6 +18,12 @@
  *   - grava em test-results/prints-do-site/<pagina>-<largura>.png, com `inicio`
  *     para `/`. A pasta já é ignorada, e é apagada no começo.
  *
+ * A R2 (change pagina-noticias, D11): a página marcada com `"release": "R2"` só ganha print
+ * com R2_PUBLICADA exatamente `true` no processo que roda este script; desligada, ficam as 6
+ * da R1, e o servidor sobe com R2_PUBLICADA=false explícito. Ligada, o servidor sobe com a
+ * R2 ligada e lendo o banco falso do e2e (tests/e2e/banco-falso/), e o script recusa se o
+ * build traz o endereço de um projeto do Supabase.
+ *
  * O contador (RP-12): `páginas: P · larguras: 2 · prints: N`. Página com status
  * diferente de 200 dá código 1 e é nomeada. Lista vazia, porta ocupada, ou N
  * diferente de P × 2, é NÃO VERIFICADO, também com código 1.
@@ -28,8 +34,10 @@ import { connect } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { prepararR2, subirBancoFalso } from '../tests/e2e/banco-falso/subir.mjs'
 
 const raiz = fileURLToPath(new URL('..', import.meta.url))
+const r2 = prepararR2()
 const PORTA = '3002'
 const ORIGEM = `http://localhost:${PORTA}`
 const PASTA = join(raiz, 'test-results', 'prints-do-site')
@@ -56,7 +64,7 @@ const nomeDaPagina = (endereco) =>
 
 function lerPaginas() {
   const lista = JSON.parse(readFileSync(join(raiz, 'src/lib/utils/paginas-publicas.json'), 'utf8'))
-  return Array.isArray(lista) ? lista.map(({ endereco }) => endereco) : []
+  return Array.isArray(lista) ? r2.filtrar(lista).map(({ endereco }) => endereco) : []
 }
 
 /** Diz se a porta está livre num endereço. Na dúvida (outro erro, ou silêncio), não está. */
@@ -156,9 +164,14 @@ async function principal() {
     )
   }
 
+  const banco = r2.ligada ? await subirBancoFalso(raiz) : null
+  if (banco?.motivo) return naoVerificou(`R2 ligada: ${banco.motivo}`)
+  console.log(`R2 ligada: ${r2.ligada ? 'sim' : 'não'} (R2_PUBLICADA)`)
+
   const servidor = spawn(process.execPath, ['scripts/iniciar-servidor.mjs', 'publicado', PORTA], {
     cwd: raiz,
     stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, ...r2.variaveis },
   })
   try {
     const motivo = await esperarServidor(servidor)
@@ -173,6 +186,7 @@ async function principal() {
     return 0
   } finally {
     await derrubarServidor(servidor)
+    banco?.parar()
   }
 }
 

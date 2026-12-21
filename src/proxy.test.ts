@@ -1,0 +1,113 @@
+// @vitest-environment node
+/*
+ * A TABELA DO INTERRUPTOR, com a R2 (change pagina-noticias, D1; spec publicacao-do-site).
+ *
+ * Chama o `proxy` de verdade com um pedido montado aqui, nos quatro estados de
+ * SITE_PUBLICADO e R2_PUBLICADA, e lê o que ele decidiu: passar, mostrar outro caminho
+ * (reescrita, com o caminho no cabeçalho `x-middleware-rewrite`) ou redirecionar (307).
+ * Nenhum servidor sobe. O contador sai impresso no fim (RP-12).
+ */
+import { NextRequest } from 'next/server'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { proxy } from './proxy'
+
+type Decisao = 'passa' | '307 para /' | 'mostra /em-construcao' | 'sem página (404)'
+
+function decisaoPara(endereco: string): Decisao {
+  const resposta = proxy(new NextRequest(new URL(endereco, 'http://localhost:3000')))
+  if (resposta.status === 307) {
+    expect(resposta.headers.get('location')).toBe('http://localhost:3000/')
+    return '307 para /'
+  }
+  const reescrita = resposta.headers.get('x-middleware-rewrite')
+  if (reescrita !== null) {
+    const caminho = new URL(reescrita).pathname
+    if (caminho === '/em-construcao') return 'mostra /em-construcao'
+    if (caminho === '/_sem-pagina') return 'sem página (404)'
+    throw new Error(`reescrita inesperada para ${caminho}`)
+  }
+  expect(resposta.headers.get('x-middleware-next')).toBe('1')
+  return 'passa'
+}
+
+const ENDERECOS_DA_R2 = [
+  '/noticias',
+  '/noticias/qualquer',
+  '/noticias.html',
+  '/noticias.rsc',
+  '/noticias/',
+  '/noticias?categoria=liga',
+  '/noti%63ias',
+]
+
+type Linha = {
+  site: string | undefined
+  r2: string | undefined
+  endereco: string
+  esperado: Decisao
+}
+
+const TABELA: Linha[] = [
+  // Site publicado, R2 desligada (ausente, `false` e valor parecido): a R2 responde 404.
+  ...[undefined, 'false', 'TRUE'].flatMap((r2) =>
+    ENDERECOS_DA_R2.map((endereco) => ({
+      site: 'true',
+      r2,
+      endereco,
+      esperado: 'sem página (404)' as const,
+    }))
+  ),
+  // Site publicado, R2 ligada: a R2 passa.
+  ...ENDERECOS_DA_R2.map((endereco) => ({
+    site: 'true',
+    r2: 'true',
+    endereco,
+    esperado: 'passa' as const,
+  })),
+  // Site não publicado: o 307 de hoje, com a R2 ligada ou desligada.
+  ...[undefined, 'true'].flatMap((r2) =>
+    ['/noticias', '/noticias/qualquer', '/noticias.html'].map((endereco) => ({
+      site: undefined,
+      r2,
+      endereco,
+      esperado: '307 para /' as const,
+    }))
+  ),
+  // O resto da tabela de hoje não muda com a R2.
+  ...[undefined, 'true'].flatMap((r2) => [
+    { site: 'true', r2, endereco: '/', esperado: 'passa' as const },
+    { site: 'true', r2, endereco: '/sobre', esperado: 'passa' as const },
+    { site: 'true', r2, endereco: '/noticias-antigas', esperado: 'passa' as const },
+    { site: 'true', r2, endereco: '/em-construcao', esperado: 'sem página (404)' as const },
+    { site: undefined, r2, endereco: '/', esperado: 'mostra /em-construcao' as const },
+    { site: undefined, r2, endereco: '/em-construcao', esperado: 'passa' as const },
+    { site: undefined, r2, endereco: '/robots.txt', esperado: 'passa' as const },
+    { site: undefined, r2, endereco: '/sobre', esperado: '307 para /' as const },
+  ]),
+]
+
+let linhasConferidas = 0
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
+describe('o interruptor, com a R2', () => {
+  it.each(TABELA)(
+    'SITE_PUBLICADO=$site, R2_PUBLICADA=$r2, $endereco: $esperado',
+    ({ site, r2, endereco, esperado }) => {
+      if (site === undefined) vi.stubEnv('SITE_PUBLICADO', undefined)
+      else vi.stubEnv('SITE_PUBLICADO', site)
+      if (r2 === undefined) vi.stubEnv('R2_PUBLICADA', undefined)
+      else vi.stubEnv('R2_PUBLICADA', r2)
+      expect(decisaoPara(endereco)).toBe(esperado)
+      linhasConferidas += 1
+    }
+  )
+
+  afterAll(() => {
+    process.stdout.write(
+      `Linhas da tabela do interruptor conferidas: ${linhasConferidas} de ${TABELA.length}\n`
+    )
+  })
+})

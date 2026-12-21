@@ -26,7 +26,7 @@ export function criarClienteDeNavegador() {
   if (!url || !chavePublica) {
     throw new Error(
       'Faltam NEXT_PUBLIC_SUPABASE_URL ou NEXT_PUBLIC_SUPABASE_ANON_KEY. ' +
-        'Copie .env.example para .env.local e preencha. Ver README, secao "O banco de dados".'
+        'Copie .env.example para .env e preencha. Ver README, secao "O banco de dados".'
     )
   }
 

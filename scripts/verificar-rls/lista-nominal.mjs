@@ -35,6 +35,9 @@ export const COLUNAS_DO_PUBLICO = {
     'imagem_url',
     'link_externo',
     'data_noticia',
+    // pagina-noticias, 0017.
+    'categoria',
+    'fonte',
   ],
   eventos: [...DE_TODAS, 'titulo', 'descricao', 'data_evento', 'local', 'inscricao_url'],
   conteudos_educativos: [...DE_TODAS, 'titulo', 'descricao', 'formato', 'link'],

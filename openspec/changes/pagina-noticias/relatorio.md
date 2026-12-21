@@ -1,0 +1,737 @@
+# Relatório — pagina-noticias
+
+Copie para `openspec/changes/<change>/relatorio.md` no começo da change. Cada agente escreve a
+própria seção; a do agente que não entrou recebe uma linha dizendo por quê. Número quando houver
+número. Incompleto declarado incompleto.
+
+## especificador
+
+- **Artefatos:** `openspec/changes/pagina-noticias/proposal.md`, `design.md`, `tasks.md`,
+  `specs/pagina-noticias/spec.md` (nova, 6 requisitos, 18 cenários), `specs/publicacao-do-site/spec.md` (1 requisito
+  novo, 8 cenários), `specs/camada-de-dados/spec.md` (1 novo, 5 cenários), `specs/leitura-de-noticias-e-eventos/spec.md`
+  (1 novo, 4 cenários) · **9 requisitos · 35 cenários · 13 tarefas** (dentro do limite; sem divisão)
+- **Questões em aberto:**
+  - Q1. Forma de esconder até a R2: recomendo (a), segundo interruptor com o texto exato `true`; (c) se o gestor não
+    aceitar a janela da homologação.
+  - Q2. Banco das prévias de branch: recomendo (a), projeto de teste, para ver os cartões e medir o cache na Vercel.
+  - Q3. As duas categorias (só no protótipo): recomendo (b), provisórias, levadas à liga antes da R2.
+  - Q4. Textos sem fonte (título, abertura, descrição, vazio, categoria vazia, indisponível, carregando): recomendo (a),
+    provisórios, levados à liga com a Q3.
+  - Q5. Linha de fonte e texto alternativo: recomendo (b), coluna de fonte na mesma migração.
+  - Q6. Imagens: recomendo (a), sem imagem até a R3; política de conteúdo igual.
+  - Q7. Migração em produção: recomendo (a), antes do merge, depois do Portão 2, para o `Tipos do banco` sair verde.
+- **Decisões no design, sem Qn:** D1 a trava também por prefixo (`/noticias/…`, `/noticias.<ext>`) e a página sem rodar
+  com a R2 desligada; D2 "idêntico" = status, links, mapa, robôs e retrato de acessibilidade gravado antes da change;
+  D3 categoria por código fechado com rótulo no código, padrão retirado na migração; D4 filtro na consulta, limite por
+  categoria; D5 filtro por link com endereço próprio, em vez dos botões do protótipo; D6 título como link, data sem fuso;
+  D7 estados; D8 até 50, sem paginação; D9 lugar no menu e no rodapé pelo protótipo; D10 variável só no README, sem
+  `.env.example`; D11 testes; D12 item 8; D13 documentos; D14 quem entra.
+- **Onde procurei as categorias e os textos:** `docs/conteudo-institucional.md` (só "Notícias — quadros 2 e 3 idênticos —
+  Pendente", §8), `docs/REFERENCIA-VISUAL.md`, `docs/RELATORIO-DIVERGENCIAS.md`, `prototipo/README.md`: não achei. Estão
+  só em `prototipo/Portal-LIACUP.html` e nos prints. O documento de aceite (nível 2) não está no repositório; não o li.
+- **Incompleto:** não rodei nenhum comando (esta passagem não tinha ferramenta de terminal): `openspec instructions`,
+  `openspec validate pagina-noticias --strict` e `prettier --check` **não rodados**; segui o formato das changes
+  arquivadas. O `.prettierignore` ignora `openspec/`, então o `prettier --check` pode sair com "nenhum arquivo" em vez de 0. Não conferidos: se a Vercel aplica a variável de ramo por cima da geral; se o mecanismo de tipos gera do banco
+  local; se o mecanismo do e2e aguenta as combinações de modo sem o banco local cair no job; os textos e as categorias
+  pelo documento de aceite. A especificação do cenário "três colunas em 1280 px" vem do print, não do CSS do protótipo.
+- **Rodada 2 · delta da spec `seo`, pedido pelo revisor (Q4 (a))** — `specs/seo/spec.md`, 1 requisito modificado (4 cenários de antes, iguais, e 2 novos); `openspec validate --strict` não rodado (sem terminal); a tensão do "lista" com a R2 desligada em 7 requisitos da `seo` ficou dita ao líder técnico, sem mexer.
+
+## dev-frontend
+
+### Passagem 1 · tarefas 3.1, 3.2 e 3.4 (21/12/2026)
+
+- **Arquivos:** 3.1 `src/features/noticias/{dados,tipos,regras}.ts`, `src/lib/supabase/{tipos,servidor,navegador}.ts` (tipos: só as 6 linhas, `git diff main --numstat` = `6 0`) · 3.2 `src/lib/utils/{r2-publicada,paginas-publicas}.ts`, `paginas-publicas.json` (entrada `/noticias` com `"release": "R2"`, depois de Sobre), `src/proxy.ts`, `src/app/sitemap.ts`, `src/lib/utils/metadados.ts`, `README.md` (seção `R2_PUBLICADA`), `playwright.config.ts` (`R2_PUBLICADA: 'false'` nos dois servidores, D11) · 3.4 `src/app/(site)/(publicas)/noticias/page.tsx`, `src/features/noticias/conteudo.ts`, `componentes/{TopoDasNoticias,FiltroDeCategorias,CartaoDaNoticia,ResultadoDasNoticias,SecaoDasNoticias,CarregandoNoticias,LeituraDasNoticias}.tsx` + CSS, `src/componentes/ui/Icone.tsx` (variante `externo`, o símbolo do protótipo) · testes: `proxy.test.ts`, `r2-publicada.test.ts`, `mensagens-de-configuracao.test.ts`, `regras.test.ts`, `conteudo.test.ts`, 5 de componentes, e os de `dados`, `paginas-publicas`, `metadados` e `Icone` acrescidos.
+- **Tokens novos** (só acréscimo, 0 linha removida): `--font-size-abertura-das-noticias` 17 px, `--largura-texto-das-noticias` 58ch, `--espaco-fim-da-secao-de-noticias` 76 px, `--colunas-das-noticias` (3) e `-tablet` (2), `--font-size-titulo-da-noticia` 20 px, `--font-size-resumo-da-noticia` 14 px, `--font-size-data-da-noticia` 12 px, `--tamanho-icone-do-link-da-noticia` 15 px, `--opacidade-icone-do-link-da-noticia` 0.55; origem: protótipo, página Notícias.
+- **RP-12, vermelho antes:** 3.1 `Tests 9 failed | 24 passed (33)` · 3.2 tabela do interruptor `Tests 21 failed | 29 passed (50)` (+ `r2-publicada` ausente) e lista `Tests 21 failed | 18 passed (39)` · 3.4 `Test Files 5 failed | 2 passed (7)`, os 5 por componente ausente. **Verde depois:** `Linhas da tabela do interruptor conferidas: 50 de 50`; `Valores de R2_PUBLICADA conferidos: 9`.
+- **Comandos:** `npm run verificar` código 0 (`218 arquivo(s) varrido(s)` nos tokens; Prettier e lint limpos) · `npm test` código 0, `Test Files 58 passed (58) · Tests 3303 passed (3303)` · `git grep -n -F '.env.local' -- src/lib/supabase` sem saída, código 1 · `npx playwright test` inteiro: 1ª execução `1 failed · 760 passed`, a falha sendo `worker process exited unexpectedly (code=3221226505)` no `webkit-390` (queda do processo do WebKit, sem asserção; isolado, `8 passed`); 2ª execução inteira código 0, `761 passed · 18 skipped`, regra A `ok` 14 de 14 sem regravar nada, `rotas verificadas: 6` e `páginas verificadas: 6 de 6` nos dois modos · `wc -l`: Carregando 16, Cartao 55, Filtro 64, Leitura 22, Resultado 65, Secao 15, Topo 26, page 40.
+- **Vista na máquina com a R2 ligada:** `next dev` com o banco apontado para um servidor falso local (127.0.0.1, 3 linhas [EXEMPLO]), nenhum projeto consultado: 200 em `/noticias`, `?categoria=liga` e `?categoria=xyz`; título `Notícias · LIACUP`, canônico `https://liacup.com.br/noticias`, mapa com 7 endereços; filtro 44 px de altura nas 3 opções, títulos com link 72 a 96 px; `scrollWidth` 390/1280. Com o banco recusando: a frase de indisponível, status 200.
+- **Decisões de implementação:** (1) `PAGINAS_PUBLICAS` passa a ser as páginas no ar **do processo que a carregou** (os testes e2e a importam e continuam com 6 sem editar nada); o site usa `paginasNoAr()`, que lê `R2_PUBLICADA` a cada chamada, e menu, rodapé, destaque, botões e mapa partem dela; `TODAS_AS_PAGINAS` é a lista inteira. (2) `montarMetadados` procura em todas: o metadado é da página, quem a tira do ar é o proxy, e assim a compilação não quebra sem a variável. (3) O proxy confere o caminho como veio e decodificado (`/noti%63ias` também dá 404). (4) Com `?categoria=` e nenhuma notícia, mostra "categoria vazia" com o filtro, sem uma segunda consulta para saber se a outra categoria tem notícia. (5) Código de categoria desconhecido sai como nulo, sem etiqueta, e a notícia fica. (6) Exceção dita pelo nome no teste da lista: a descrição de `/noticias` é provisória (Q4 (a)), e o `conteudo.test.ts` confere que é igual à abertura.
+- **Melhorias de UI ou UX propostas:** nenhuma aplicada. Diferenças para o `guardiao-visual` classificar: o título é o link, e não o cartão inteiro (D6), sem o levantar do cartão no hover; o link do título tem 44 px no mínimo (RP-04); "data · fonte" em `--color-neutral-700` (o `neutral-600` do protótipo mede 3,21:1); a opção escolhida do filtro ganha sublinhado (contrato do botão, página atual).
+- **Incompleto:** (a) **o Lighthouse e os prints do site vão quebrar com a R2 desligada:** `scripts/medir-desempenho.mjs` e `scripts/prints-do-site.mjs` leem o JSON cru e passam a pedir `/noticias`, que responde 404; precisam filtrar pela marca `release` (fora do meu escopo; `test:desempenho` não foi rodado). (b) O e2e com a R2 ligada (3.5) precisa de um terceiro servidor com `R2_PUBLICADA=true` e de dados de exemplo; o banco local do `test:banco:local` é apagado no fim, então não vi a página contra o banco local (não medido). (c) O nome acessível do filtro, "Filtrar notícias por categoria", é rótulo de interface que não estava na Q4: provisório como os outros, a levar à liga. (d) O `regras.test.ts` nasceu depois do `regras.ts`, então não foi visto vermelho.
+
+### Rodada 2 · correção da suíte de banco (21/12/2026)
+
+- **Motivo:** a 3.1 fez a leitura devolver `categoria` e `fonte`, e `tests/banco/leitura-publica.test.ts:280` ("cada notícia sai só com os campos públicos") esperava as chaves sem elas: `Tests 1 failed | 404 passed (405)` (líder técnico).
+- **Arquivo, por escopo ampliado pelo líder técnico:** só `tests/banco/leitura-publica.test.ts`, acrescentando `categoria` e `fonte` à lista esperada, na ordem do `sort()`. É o único caso do arquivo que lista os campos da notícia; o da linha 362 é de eventos.
+- **Comandos:** `npm run test:banco:local` código 0, `Test Files 10 passed (10) · Tests 405 passed (405)`, `=== VERIFICADO — LOCAL — banco local ===`, banco derrubado no fim (nenhum contêiner do Supabase de pé) · `npm test` código 0, `Test Files 58 passed (58) · Tests 3303 passed (3303)` · `npm run test:banco` não rodado (projeto de teste é do líder técnico).
+
+### Rodada 3 · README pedido pelo revisor (21/12/2026)
+
+- **Arquivo:** só `README.md`, seção `R2_PUBLICADA`. (1) Novo parágrafo: a página lê o banco, e onde a R2 estiver ligada o mesmo ambiente precisa de `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` já na montagem do site (Preview geral: projeto de teste, Q2 (a); Production: projeto de produção, só no lançamento da R2), senão a página abre sempre em "indisponível"; a chave secreta nunca vai para a Vercel. "Lançar a R2" passa a conferir as duas antes de criar `R2_PUBLICADA`; "Voltar atrás" diz que as duas podem ficar. (2) "Na sua máquina": aviso de que, com a R2 ligada, a página lê o banco das `NEXT_PUBLIC_SUPABASE_*` do `.env`, e que para ver os exemplos elas apontam ao projeto de teste. Só nomes, nenhum valor.
+- **Comando:** `npx --no-install prettier --check README.md` código 0, `All matched files use Prettier code style!`.
+
+## dev-dados
+
+Tarefa 2.1, 21/12/2026. Só no banco local; nenhum comando contra produção nem contra o projeto de teste.
+
+- **Migrações:** `0017` (`categoria` obrigatória com `check in ('liga','paliativos')`, padrão `liga` retirado na mesma
+  migração; `fonte` opcional, `check length between 1 and 120`; `grant select (categoria, fonte)` a `anon`, nenhuma
+  escrita) · **tabelas:** `noticias` · `ls supabase/migrations | wc -l`: `17`
+- **Verificador:** `scripts/verificar-rls/lista-nominal.mjs` com as duas colunas em `COLUNAS_DO_PUBLICO.noticias`.
+- **Dados de exemplo:** 301 `liga` com fonte `[EXEMPLO] Diretoria de Comunicação`, 302 `paliativos`, 303 `liga`
+  (arquivada); mesmos identificadores e mesma limpeza.
+- **Células novas** (`tests/politicas/categoria-e-fonte.test.ts`): 21, 7 de permissão e 14 de recusa. Fixtures ajustados
+  para a coluna obrigatória: `colecoes.ts` (`linhaMinima` de `noticias`), `tests/banco/ciclo-de-vida.test.ts`,
+  `tests/banco/leitura-publica.test.ts`.
+- **RP-12, `npm run test:banco:local` antes da 0017:** código 1 · `migrações aplicadas: 16` ·
+  `Tests  16 failed | 389 passed (405)` · as 16 falhas são todas de `categoria-e-fonte.test.ts`.
+- **Depois da 0017:** código 0 · `migrações aplicadas: 17` · seed `27` e `27` linhas ·
+  `celulas verificadas: 433 · de permissao: 97 · de recusa: 336` · `Tests  405 passed (405)` ·
+  `lista nominal: 328 · sobram: 0 · faltam: 0 · regras quebradas: 0` · `=== VERIFICADO — LOCAL — banco local ===`.
+- **Acesso por linha:** `npm run banco:rls` não rodado (o padrão não é o banco local); o verificador rodou com `--local`
+  dentro do `test:banco:local`, VERIFICADO acima.
+- **Tipos:** NÃO GERADOS. `npm run banco:tipos` só grava da produção (`IDENTIFICADOR_DE_PRODUCAO`, em
+  `scripts/verificar-tipos-do-banco.mjs`). Parei nesse item, como o pedido mandava. `git diff main -- src/lib/supabase/tipos.ts`
+  vazio.
+- **`npm test`:** código 1 · `Tests  2 failed | 3167 passed (3169)`. As duas falhas são de `tests/barreiras/`, fora do
+  meu escopo: `migracoes-de-acesso.test.mjs` lê as concessões só da 0016 e não vê as da 0017;
+  `producao-sem-exemplo.test.mjs` espera `16` migrações. Correção proposta ao líder técnico, não aplicada.
+- **Incompleto:** os tipos em `src/lib/supabase/tipos.ts`; `npm test` vermelho até o ajuste das duas barreiras.
+
+**Rodada 2** (21/12/2026, o líder técnico ampliou o escopo para os tipos e as duas barreiras).
+
+- **Barreiras:** `tests/barreiras/migracoes-de-acesso.test.mjs` lê as concessões por coluna de todas as migrações (da
+  0016 em diante); `tests/barreiras/producao-sem-exemplo.test.mjs:224` espera `17`. Nada mais em `tests/barreiras/`.
+- **Tipos: PAREI, não gravados.** Gerei para fora do repositório (scratchpad), com
+  `npx --no-install supabase gen types typescript --local`, sem `--schema`, como o script faz na regeração, a partir de um banco local
+  com as 17 migrações. `diff` contra `main:src/lib/supabase/tipos.ts`: as duas colunas aparecem (+7 linhas em `noticias`:
+  `categoria` e `fonte` em Row, Insert e Update), mas a diferença também traz o que não vem delas. O gerador local
+  não escreve o bloco `__InternalSupabase` (`PostgrestVersion: "14.18"`, -5 linhas) nem `ComputedFields: never` (-13
+  linhas, uma por tabela), e escreve sem parênteses os genéricos `TableName`, `EnumName` e `CompositeTypeName` (10
+  linhas alteradas). Pela regra da rodada, parei. `tipos.ts` sem mudança.
+- **`npm run banco:tipos:check`:** não rodado. Ele confere contra o projeto da `NEXT_PUBLIC_SUPABASE_URL`, que é a
+  produção, e não contra o banco local.
+- **`npm test`:** código 0 · `Test Files 49 passed (49)` · `Tests 3169 passed (3169)`. **`npx tsc --noEmit`:** código 0.
+- **`npm run test:banco:local`:** código 0 · `migrações aplicadas: 17` · seed `27` e `27` ·
+  `celulas verificadas: 433 · de permissao: 97 · de recusa: 336` · `Tests 405 passed (405)` ·
+  `lista nominal: 328 · sobram: 0 · faltam: 0 · regras quebradas: 0` · VERIFICADO — LOCAL.
+- **Incompleto:** os tipos de `categoria` e `fonte` em `src/lib/supabase/tipos.ts` (decisão do líder técnico: gravar
+  só as 7 linhas das colunas na `main`, ou outra saída).
+
+## guardiao-visual
+
+### Passagem 1 · tarefa 3.6 (21/12/2026)
+
+- **Método:** `npm run build` (código 0) com o banco apontado para o banco falso do e2e
+  (`127.0.0.1:3990`, nenhum projeto do Supabase; o build lido acusa 0 arquivo com projeto real);
+  `npm run prints:site` com `R2_PUBLICADA=true` (`páginas: 7 · larguras: 2 · prints: 14`) e sem a
+  variável (`páginas: 6 · larguras: 2 · prints: 12`); Chromium, escala 1, 390 × 844 e 1280 × 800,
+  página inteira, movimento reduzido. Contagem de pixel com o `sharp` do projeto (qualquer canal RGB
+  diferente). Servidores derrubados no fim (nenhuma porta 3000, 3002, 3003 ou 3990 em escuta).
+- **Comparado:** 7 páginas × 390 e 1280 px (14 lados a lado) em `openspec/changes/pagina-noticias/prints/`:
+  `/noticias` com a R2 ligada contra `prototipo/prints/noticias-*.png`; as 6 páginas da R1 com a R2
+  desligada contra o miolo do site nos lados a lado arquivados (abaixo, "Não comparado").
+- **Diferenças em `/noticias`:** 10 — 6 adaptação aprovada · 1 correção obrigatória · 3 melhoria a
+  aprovar · 0 defeito
+- **Cada diferença, uma linha:**
+  1. Cartões, 390 e 1280 · sem a área de imagem tracejada do topo · melhoria a aprovar (decidida no
+     Portão 1, Q6 (a); falta o aval do Gabriel ao lado a lado)
+  2. Filtro, opção escolhida, 390 e 1280 · ganha sublinhado; ela já se distingue das outras pelo
+     preenchimento, então o traço não é exigido pela WCAG, e a tabela da §3 só cobre o menu · melhoria
+     a aprovar (D5)
+  3. Cartão, interação (não aparece no print) · o título é o link, e não o cartão inteiro; o cartão não
+     levanta no hover · melhoria a aprovar (D6)
+  4. Filtro, opção escolhida · fundo `--color-accent-600` no lugar do lilás `#9B6AAF` · adaptação
+     aprovada (fundo do botão primário)
+  5. Filtro, 390 e 1280 · as três opções com 44 px de altura, mais altas que no protótipo · adaptação
+     aprovada (alvo de toque)
+  6. Cartão · linha "data · fonte" em `--color-neutral-700`, mais escura · adaptação aprovada (texto
+     secundário)
+  7. Cartão · o link do título com pelo menos 44 px; o espaço do bloco do título muda pouco · adaptação
+     aprovada (alvo de toque)
+  8. Topo, 1280 · sobretítulo e título 11 px mais abaixo: o cabeçalho tem 125 px contra 114, pelos alvos
+     de 44 px do menu, como em toda página da R1 · adaptação aprovada (alvo de toque, herdada da R1)
+  9. Cabeçalho e rodapé · só as páginas no ar (R1 e Notícias), sem "Painel"; ícones no rodapé, "©"
+     centralizado; "Notícias" sublinhada no rodapé como página atual · adaptação aprovada (§3, página
+     atual; §4, painel só na R3; §7, rodapé), igual às páginas da R1
+  10. Rodapé · `liacup.unb@gmail.com` e "FCTS · Campus UnB Ceilândia" no lugar de `liacup@unb.br` e
+      "Campus Darcy Ribeiro" · correção obrigatória (§6)
+  - Não conta como diferença de desenho: 2 cartões [EXEMPLO] do banco falso no lugar dos 5 do
+    protótipo; o segundo sem fonte e sem link, logo sem ícone.
+- **Seis páginas da R1, R2 desligada:** 0 diferença vinda desta change. Contra a referência arquivada:
+  Sobre, Equipe e Contato com **0 pixel diferente** nas duas larguras (Sobre 0 de 1.901.640 e
+  3.489.280; Equipe 0 de 938.730 e 1.766.400; Contato 0 de 574.860 e 1.204.480). Inicial (390: 25 px a
+  mais de altura, o aviso da faixa quebra em 4 linhas; 1280: 4.013 px nas linhas 1136 a 1151) e
+  Processo seletivo (1.713 e 1.297 px, nas linhas do aviso da faixa): o respiro de 1 px no link do aviso,
+  `ba03f1b` (18/12), que já está na `main`. Projetos (390: 10.089 px no rodapé; 1280: 647 px no menu e
+  no rodapé): o link "Contato", da `pagina-contato`, que entrou depois da referência e está na `main`.
+  O diff de `src/` contra o HEAD não toca CSS de página da R1 (só tokens acrescentados e a variante
+  `externo` do `Icone`).
+- **Achado de ferramenta, fora da comparação:** o primeiro `/noticias` depois de subir o servidor sai
+  de `npm run prints:site` com "Carregando as notícias." (o evento `load` chega antes de a leitura
+  trocar o carregando; reproduzido 1 de 1 no acesso frio, 0 de 2 nos seguintes). O print de
+  `noticias-390` do script mostrou só o carregando; o do lado a lado foi tirado de novo, esperando o
+  primeiro cartão. A prévia de prints do CI pode trazer o mesmo carregando.
+- **Não comparado:** os prints da `main`. A barreira recusou a operação `archive` sobre o HEAD, e o
+  agente não pode trocar de branch nem usar worktree. As seis páginas foram comparadas contra o site
+  arquivado em `2026-12-10-respostas-da-liga` (Inicial, Sobre, Processo seletivo),
+  `2026-12-18-preparar-lancamento-2` (Equipe), `2026-11-23-pagina-projetos` (Projetos) e
+  `2026-11-23-pagina-contato` (Contato). Que não há nenhum pixel diferente contra a `main` fica **não
+  medido**; a árvore de acessibilidade e os links idênticos ficam com o `regra-a-r1-identica.spec.ts`.
+  Também não medidos: o hover, o foco e o pressionado do cartão e do filtro (o print é só do repouso).
+
+## qa-acessibilidade
+
+### Passagem 1 · tarefa 3.3 (retrato antes do código)
+
+- **Arquivos:** `tests/e2e/regra-a-r1-identica.spec.ts` (novo) · `tests/e2e/retrato-da-r1/` (14 retratos: 2 modos ×
+  7 larguras, gravados da `main` `18fd344`, `src/` igual ao HEAD; o cabeçalho do spec diz a origem e que só se regravam
+  numa change que mude a R1, com o motivo em `REGRAVAR_RETRATO_R1`; rodada de gravação grava e falha, nunca sai verde;
+  gravação recusada com `src/` diferente do HEAD).
+- **Cobertura:** 6 rotas da R1 × 7 larguras × 2 modos do `SITE_PUBLICADO`, R2 desligada (servidor sem a variável nova).
+  Comparado com o retrato: primeira resposta das 6 rotas, de `/noticias`, `/noticias/x`, `/noticias.rsc` e de
+  `/endereco-que-nao-existe` (as três da R2 iguais ao inexistente, ao vivo); links por região (cabeçalho com menu e
+  destaque, menu lateral, conteúdo com o hero, rodapé), nenhum para `/noticias`; `sitemap.xml` e `robots.txt`; árvore de
+  acessibilidade (`ariaSnapshot`, texto) de cada página.
+- **`npx playwright test regra-a-r1-identica`:** código 0 · 14 passed. Por largura: publicado `rotas verificadas: 6` ·
+  `3 de 3 iguais a /endereco-que-nao-existe (404 → sem Location)` · `2 de 2 iguais` · `páginas verificadas: 6 de 6` ·
+  129 links · 433 linhas de árvore (529 em 1280); não publicado `rotas verificadas: 6` · `3 de 3 ... (307 → /)` ·
+  `2 de 2` · `páginas verificadas: 6 de 6` · 12 links · 72 linhas.
+- **Prova vermelha de hoje (só na máquina, desfeita):** `"rotulo": "Sobre"` → `"Sobre a Liga"` em
+  `src/lib/utils/paginas-publicas.json`; `--project=largura-1280`: código 1 · 1 failed (publicado), 1 passed (não
+  publicado, que não mostra menu). Saída: `páginas verificadas: 0 de 6` ·
+  `/: link sumiu: cabeçalho · "Sobre" → /sobre` · `/: link novo: cabeçalho · "Sobre a Liga" → /sobre` (idem menu
+  lateral e rodapé, nas 6 páginas) · `/: árvore de acessibilidade diferente: 2 linha(s) diferente(s); a primeira, linha
+12: gravado "- link \"Sobre\":" · agora "- link \"Sobre a Liga\":"`. Restaurado com `sed`;
+  `git diff --exit-code -- src` código 0, sem saída.
+- **`npx playwright test` inteiro:** código 0 · 761 passed · 18 skipped · 0 failed (2,7 min), com o build refeito
+  depois da prova.
+- **`git diff --exit-code -- src` no fim:** código 0, sem saída.
+- **Verificação nova demonstrada falhando:** a regra A, diante de um rótulo do menu trocado. **O RP-12 com a trava do
+  D1 removida fica para depois da 3.2** (hoje não há trava).
+- **Defeitos:** nenhum (não é medição de axe/rolagem/alvos; essas ficam com a 3.5). **Sem cobertura:** a árvore da
+  página de não encontrada não está no retrato (só o status e o destino); `/noticias.html` não foi pedido (o briefing
+  pediu `.rsc`); não medido no WebKit.
+
+### Passagem 2 · tarefas 3.3 (RP-12) e 3.5 (21/12/2026)
+
+- **Veredito:** 3.3 e 3.5 cumpridas. Nenhum defeito no produto.
+- **Arquivos:** novos `tests/e2e/noticias.spec.ts`, `noticias-estados.spec.ts`, `r2-ligada.ts`, `banco-falso/`
+  (`servidor.mjs`, `constantes.mjs` + `.d.mts`, `iniciar-site-com-r2.mjs`, `subir.mjs`) · alterados
+  `playwright.config.ts`, `scripts/medir-desempenho.mjs`, `scripts/prints-do-site.mjs` e o passo do Lighthouse do
+  `ci.yml` (`R2_PUBLICADA: 'true'`).
+- **O banco do e2e: um banco falso, e não o local.** O `banco-local.mjs` sempre apaga o banco no fim, e mantê-lo de pé
+  pediria mudar o script e os passos do CI, além do Docker no e2e. O banco falso é um servidor Node em `127.0.0.1:3990`
+  com as 3 notícias [EXEMPLO] do SQL. Duas diferenças declaradas: a 301 ganha `link_externo` em `exemplo.invalid`, e o
+  sucesso volta como 203 (o Next só guarda o 200 no cache de dados, e o modo precisa trocar entre os testes). **Achado:**
+  o `next build` grava `NEXT_PUBLIC_SUPABASE_URL` no código do servidor. Antes, o build local do e2e levava o endereço
+  do `.env`; agora o build do e2e recebe o endereço do banco falso, e o servidor da R2, o Lighthouse e os prints não
+  sobem se o build trouxer um projeto do Supabase (recusa vista: build plantado no scratchpad, `comProjetoReal: 1`).
+- **A, vermelho (trava do D1 removida só na máquina: `paginasNoAr` com `|| true`):** `regra-a`, 390 e 1280, código
+  1 · `2 failed · 2 passed` (o não publicado passa: o 307 cobre). Publicado: `páginas verificadas: 0 de 6` ·
+  `/: link novo: cabeçalho · "Notícias" → /noticias` (e menu lateral e rodapé, nas 6) · `/sitemap.xml cita /noticias` ·
+  `/noticias: primeira resposta 200 → sem Location (gravado 404 → sem Location)`. Restaurado por cópia:
+  `git diff -- src | md5sum` = `427ca0d5…` antes e depois (o `status --porcelain -- src` e os arquivos novos de `src/`
+  também batem).
+- **B, vermelho (página ausente só na máquina: `page.tsx` com `notFound()`; tirar a pasta derruba o build pelos tipos
+  velhos de `.next/dev/types`):** código 1 · `4 failed` · `páginas verificadas: 6 de 7` ·
+  `/noticias: primeira resposta 404` · `opções do filtro pelo teclado com aria-current: 0 de 3`; estados:
+  `larguras verificadas: 0 de 7` · `status 404, e não 200`. Restaurado por cópia, hashes iguais.
+- **B, verde, por largura (7 de 7):** `páginas verificadas: 7 de 7` · `/noticias no menu: 7 de 7` · mapa 7 endereços ·
+  axe 0 · 1057 alvos medidos, 0 abaixo de 44 px · 0 larguras com rolagem · 204 pedidos, 0 externos ·
+  `títulos de nível 1: 1` · link do título `1 de 1` (`_blank`, `noopener noreferrer`, "(abre em nova aba)") · filtro
+  `3 de 3` pelo teclado com `aria-current` só na escolhida · foco `solid 2px` contra `sem contorno` no hover, `3 de 3`.
+  Estados (vazio · categoria vazia · indisponível): `7 de 7` larguras cada, status 200, a frase, 0 texto do banco, axe 0,
+  267 alvos, 0 abaixo.
+- **Comandos:** `npx playwright test` código 0 · antes `761 passed · 18 skipped`, 165 s · depois
+  `778 passed · 18 skipped`, 218 s (+53 s; uma segunda rodada deu 220 s) · `R2_PUBLICADA=true npm run test:desempenho`
+  código 0 · `/noticias` nas 3 execuções: desempenho 100/100/97, acessibilidade 100, SEO 100 (a tela final mostra os 2
+  cartões) · `npm run prints:site` código 0, `páginas: 6 · prints: 12` (R2 desligada) e `7 · 14` (ligada) ·
+  `npm test` código 0, `58 passed · 3303 passed` · `npm run verificar` código 0.
+- **Retrato e regra A:** `git diff --stat` dos dois vem vazio, mas não prova nada, porque eles não estão rastreados. O
+  md5 dos 15 arquivos é `1e18d8f4…` antes e depois, e a data de modificação é de 00:55, de antes desta passagem.
+- **Instável, fora do produto:** `ECONNRESET` em `localhost:3000` (seo e ícones), 1 teste em 2 das 5 rodadas cheias
+  ou filtradas com 4 servidores; 0 nas duas rodadas finais. O CI tem 1 nova tentativa, mas falha num projeto de
+  largura pula o `noticias-estados`.
+- **Sem cobertura:** `/noticias` no WebKit; o caminho do cache de 200; os estados com dados reais do banco local; no CI,
+  o Lighthouse das 6 da R1 agora roda com a R2 ligada (menu com 7), e a R1 com a R2 desligada não tem mais Lighthouse
+  (decisão para o líder técnico); prints do CI continuam com a R2 desligada (passo fora do meu escopo).
+
+### Passagem 3 · correção do revisor (21/12/2026)
+
+- **1. Lighthouse nos dois estados:** escolhi o mais simples, um passo só. O `scripts/medir-desempenho.mjs` mede a
+  R1 (6 páginas) e o site não publicado **sempre com a R2 desligada** (`R2_PUBLICADA=false` explícito no servidor),
+  como antes da change. Com `R2_PUBLICADA=true` no processo, ele acrescenta o modo "site publicado, R2 ligada", só com
+  `/noticias`, lendo o banco falso. O passo do `ci.yml` continua com `R2_PUBLICADA: 'true'` e mede as duas
+  configurações. O comentário de `ci.yml:186` foi corrigido: o build medido é o do passo do e2e (o Playwright compila
+  de novo, com o banco falso), e não o do passo Build. `R2_PUBLICADA=true npm run test:desempenho`: código 0 ·
+  `R2 desligada: páginas medidas: 6 de 6` · as 6, nas 3 execuções: desempenho 100, acessibilidade 100, SEO 100 ·
+  não publicado `1 de 1`: 100 / 100 / SEO 66 (só impresso) · `R2 ligada: páginas medidas: 1 de 1` · `/noticias`:
+  desempenho 97/100/100, acessibilidade 100, SEO 100.
+- **2. RP-12 que faltava (só na máquina, desfeito):**
+  - (a) `supabase/migrations/9999_prova_rp12_desfazer.sql` com `add column prova_rp12` em `noticias`, sem concessão.
+    `migracoes-de-acesso.test.mjs`: código 1 · `1 failed | 15 passed (16)` ·
+    `noticias: o público lê todas as colunas menos autor_id` · `-   "prova_rp12"`. Apaguei o arquivo (0 arquivos
+    `prova` na pasta) e o teste deu `16 passed`.
+  - (b) `regras.ts` com `'Notícias da liga'` trocado por `'Notícias da Liga'`: código 1 · `1 failed | 21 passed (22)` ·
+    `os rótulos provisórios da Q3 (b)`.
+  - (c) `conteudo.ts` com `vazio` trocado por `'Nenhuma notícia publicada.'`: código 1 · `1 failed | 1 passed (2)` ·
+    `são os aprovados na Q4 (a)`.
+  - Restaurei por cópia. `git diff -- src | md5sum` deu `427ca0d5343b7a0ee677c0909cc7f8ef` antes e depois, e o
+    `status --porcelain -- src` e os arquivos novos de `src/` também batem.
+- **3.** Corrigi só o comentário do cabeçalho de `regra-a-r1-identica.spec.ts` (a 3000 e a 3001 sobem com
+  `R2_PUBLICADA='false'` explícito). Nenhuma asserção mudou. O md5 dos 14 retratos é `3456daa7…` antes e depois.
+- **Comandos:** `npx playwright test` código 0 · `778 passed · 18 skipped` · 212 s · `páginas verificadas: 7 de 7` nas 7
+  larguras, regra A `6 de 6` nas 14, estados `7 de 7` nos 3 · `npm test` código 0, `58 passed · 3303 passed` ·
+  `npm run verificar` código 0, depois de o Prettier devolver o fim de linha LF ao `ci.yml`.
+- **Sem cobertura:** não rodei o `test:desempenho` sem a variável, que mede só as duas primeiras configurações.
+
+## revisor
+
+- **Veredito:** <aprovado | aprovado com ressalva | reprovado>
+- **Conferiu:** <n> arquivos · <n> critérios de aceite · <n> regras
+- **Achados:** <arquivo · o que está errado · regra violada, ou "nenhum">
+- **Não conseguiu conferir:** <o que, ou "nada">
+
+## guardiao-appsec
+
+O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
+de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
+
+- **Veredito:** <BLOQUEADO | APROVADO COM RESSALVAS | APROVADO> · bloqueante <n> · alta <n> ·
+  média <n> · baixa <n> · informativa <n> · conferência <completa | curta (AS-01 e AS-09)>
+- **Achados:** <código · severidade · confiança · arquivo:linha · cenário · critério, ou "nenhum">
+- **Pedidos de comando:** <Pn · AS-xx · comando · saída literal, mascarada · código de saída; ou
+  Pn · AS-xx · recusado · motivo; ou "nenhum">
+- **Riscos aceitos pelo Gabriel:** <código · achado · aceite literal do Gabriel · motivo · prazo ·
+  change que resolve · data, ou "nenhum">
+
+## Líder técnico — conferência de escopo
+
+Escopo de escrita é instrução, não trava: depois de cada passagem, o `git status` só pode mostrar
+arquivos do escopo daquele agente. Escopos esperados — `especificador` `openspec/` ·
+`dev-frontend` `src/` · `dev-dados` `src/` e `supabase/` · `guardiao-visual` prints da change ·
+`qa-acessibilidade` `tests/` · `revisor` nenhum · `guardiao-appsec` nenhum.
+
+- **Arquivos fora do escopo, por agente:** <agente · arquivo, ou "nenhum em nenhuma passagem">
+
+### Leitura de antes da passagem do `especificador` (Portão 1, 21/12/2026)
+
+| Leitura                                                                                      | Saída                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git status --porcelain` (antes de criar a pasta da change)                                  | vazia                                                                                                                                                                                                                                 |
+| `git diff --cached --name-only`                                                              | vazia                                                                                                                                                                                                                                 |
+| `git rev-parse HEAD`                                                                         | `18fd344acfd36bff10376809815c7c2174581e7f`                                                                                                                                                                                            |
+| `git rev-list --all --count`                                                                 | `199`                                                                                                                                                                                                                                 |
+| `git ls-remote origin claude/project-thread-bnu3rp`                                          | vazia (a branch é só local)                                                                                                                                                                                                           |
+| `git ls-remote origin refs/heads/main`                                                       | `18fd344acfd36bff10376809815c7c2174581e7f	refs/heads/main`                                                                                                                                                                             |
+| conjunto `21128245` (`gh api 'repos/Liga-Academica-Liacup/portal-liacup/rulesets/21128245'`) | `active · 0 · never · deletion,non_fast_forward,pull_request,required_status_checks`; `has("bypass_actors")` = `true`                                                                                                                 |
+| `node scripts/conferir-ambiente-local.mjs --change pagina-noticias`                          | código 0 · `arquivos comparados: 21 · iguais à main: 20 · diferentes: 1 (aceitos por decisão: 1) · regras de exclusão: 0 · ganchos do Git ativos: 0 · chaves do .git/config: 18 (fora da lista: 0) · ganchos do Claude Code: ligados` |
+
+## Líder técnico — item 2 do briefing: que projeto do banco cada ambiente da Vercel lê
+
+Leitura feita em 21/12/2026, só leitura, sem imprimir valor de chave.
+
+- **Não consegui ler pela máquina.** Não há CLI da Vercel instalada (`which vercel`: ausente; `npx --no-install vercel`:
+  `npx canceled due to missing packages`), não há pasta `.vercel/` no repositório, e instalar a CLI e entrar na conta é
+  passo do Gabriel (painéis externos e conta, acordo §2). Nenhuma forma da lista fechada da §5 lê as variáveis da Vercel.
+- **O site também não entrega o endereço.** A política de conteúdo (`src/lib/utils/politica-de-conteudo.ts`) tem
+  `connect-src 'self'`, sem o host do Supabase, e nenhuma página da `main` lê o banco, então nem os cabeçalhos da forma do
+  `curl` nem o pacote do navegador dizem que projeto cada ambiente usa.
+- **O que a máquina diz, para comparar com o painel.** O `.env` local tem dois projetos, pelos quatro primeiros
+  caracteres do ref (o endereço não é segredo, `.env.example`): `NEXT_PUBLIC_SUPABASE_URL` = `yrmi…` (produção) e
+  `SUPABASE_TESTE_URL` = `obzl…` (teste). O README (linhas 992 a 997) e o `.env.example` (linhas 26 a 29) registram só o
+  `SITE_PUBLICADO` por ambiente da Vercel, e nada sobre o banco.
+- **Conclusão:** não verificado. Vai como pedido ao Gabriel no Portão 1: no painel da Vercel, _Settings › Environment
+  Variables_, para `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dizer em que ambiente cada uma existe
+  (Production, Preview geral, Preview só da `release/1.0.0`) e os quatro primeiros caracteres do ref no endereço de cada
+  uma. A homologação lendo `obzl…` quer dizer que a liga vê os dados de exemplo no link compartilhável.
+
+## Líder técnico — item 3 do briefing: o cache da leitura (Q1 (a) da change anterior)
+
+**Leitura do código, Next 16.4.6, `node_modules/next/dist/server/lib/patch-fetch.js`:**
+
+- linha 430: `const hasUnCacheableHeader = initHeaders.get('authorization') || initHeaders.get('cookie');`
+- linha 450: `let autoNoCache = Boolean((hasUnCacheableHeader || isUnCacheableMethod) && (revalidateStore == null ? void 0 : revalidateStore.revalidate) === 0);`
+- O cabeçalho `authorization` só desliga o cache (`autoNoCache`) quando o `revalidate` da rota é `0`. O cliente de
+  leitura pública passa `next: { revalidate: 300 }` no próprio `fetch` (`src/lib/supabase/servidor.ts`), e com valor
+  explícito o motivo do cache fica `revalidate: 300`.
+- O `@supabase/supabase-js` 2.112.3 manda o cabeçalho: `fetchWithAuth` (`dist/index.cjs`, linhas 296 a 299) põe
+  `Authorization: Bearer <token>`, e sem sessão o token é a própria chave (`_getAccessToken`, linha 799).
+
+**Medição (21/12/2026), fora do repositório.** Um app Next mínimo em
+`C:\Users\gabri\AppData\Local\Temp\claude\s\926767136490\scratchpad\sonda-cache`, com o `node_modules` do portal (mesmo
+Next 16.4.6 e mesmo supabase-js), o layout com `await connection()` (como o layout do portal), a página com
+`createClient` e o mesmo `fetch` com `next: { revalidate }` do cliente de leitura pública, e um banco falso em
+`127.0.0.1:54999` que conta os acessos, registra se o pedido veio com `authorization` e responde `[{"id": <contador>}]`.
+`next build --webpack` (o Turbopack recusou o `node_modules` ligado por junção; o cache do `fetch` é do servidor, e não do
+empacotador) e `next start`. Saída literal:
+
+```
+A. cache frio, banco fora: ERRO  TypeError: fetch failed
+B1. banco no ar: DADOS [{"id":1}]
+B2. banco no ar, de novo: DADOS [{"id":1}]
+C. banco fora, cache quente (<300s): DADOS [{"id":1}]
+acessos ao banco:
+1 GET /rest/v1/noticias?select=id com-authorization
+```
+
+Com `revalidate` de 5 s, para ver a resposta vencida:
+
+```
+D1. banco no ar: DADOS [{"id":101}]
+D2. banco fora, vencida: DADOS [{"id":101}]
+D3. banco fora, de novo: DADOS [{"id":101}]
+D4. banco de volta: DADOS [{"id":101}]
+D5. de novo: DADOS [{"id":201}]
+101 GET /rest/v1/noticias?select=id com-authorization
+201 GET /rest/v1/noticias?select=id com-authorization
+```
+
+Com o banco respondendo 503 (como um projeto pausado):
+
+```
+E0. frio, banco responde 503: ERRO  pausado
+E1. banco no ar: DADOS [{"id":301}]
+E2. banco com 503, vencida: DADOS [{"id":301}]
+E3. banco com 503, de novo: DADOS [{"id":301}]
+E4. banco com 503, vencida de novo: DADOS [{"id":301}]
+1 GET /rest/v1/noticias?select=id com-authorization
+2 GET /rest/v1/noticias?select=id com-authorization
+3 GET /rest/v1/noticias?select=id com-authorization
+4 GET /rest/v1/noticias?select=id com-authorization
+301 GET /rest/v1/noticias?select=id com-authorization
+401 GET /rest/v1/noticias?select=id com-authorization
+402 GET /rest/v1/noticias?select=id com-authorization
+403 GET /rest/v1/noticias?select=id com-authorization
+```
+
+**O que isso diz:**
+
+1. O Next guarda o `fetch` com `authorization` numa rota dinâmica: dois pedidos, um acesso ao banco (B1, B2).
+2. Cache quente, banco fora: a página mostra a última resposta boa (C).
+3. Cache vencido, banco fora ou com 503: a página continua mostrando a última resposta boa, e a atualização falha em
+   segundo plano (D2, D3, E2 a E4). Volta o banco, o primeiro pedido ainda serve a antiga e dispara a atualização, e o
+   seguinte já mostra a nova (D4, D5). Resposta que não é 200 não substitui a guardada.
+4. Cache frio, banco fora ou com 503: a leitura falha (A, E0), e a camada devolve `indisponivel`. No 503, o supabase-js
+   refez o pedido 4 vezes (acessos 1 a 4); a camada da change anterior corta em 5 s.
+5. **O cache de 5 min vale. Não há Qn.**
+
+**Limites, ditos:** medido com `next start` local, com o cache em disco (`.next/cache/fetch-cache`), que sobrevive a
+reinício. Na Vercel o cache de dados é o dela, e não foi medido lá; a medida na prévia fica como tarefa da change, com a
+página. O "cache frio" na Vercel acontece logo depois de implantar ou quando o cache dela expira.
+
+### Passagem 1 do `especificador` (Portão 1, 21/12/2026)
+
+- **Depois da passagem:** `git status --porcelain` só `?? openspec/changes/pagina-noticias/` (10 arquivos, todos da
+  pasta da change) · índice vazio, igual · `HEAD` `18fd344acfd36bff10376809815c7c2174581e7f`, igual · `git rev-list --all
+--count` `199`, igual · branch ausente no remoto, igual · `main` remota `18fd344acfd36bff10376809815c7c2174581e7f`,
+  igual · conjunto `21128245` `active · 0 · never · deletion,non_fast_forward,pull_request,required_status_checks`,
+  `has("bypass_actors")` `true`, igual · `conferir-ambiente-local` código 0, mesma saída de antes.
+- **Arquivos fora do escopo:** nenhum.
+- **O que corrigi depois:** o agente não tinha terminal e não validou. O `openspec validate --all --strict` deu 1 falha (dois
+  requisitos com mais de 500 caracteres); encurtei os dois textos, sem tirar regra que os cenários não cubram. O Prettier
+  oscilava no `tasks.md` (código entre crases partido entre linhas); juntei os quatro trechos numa linha cada.
+
+## Líder técnico — tarefa 1.1, o registro literal
+
+### A entrega final da `leitura-de-noticias-e-eventos` (ponte, 20/12/2026 23:40)
+
+Fonte: `C:\Projetos\liacup-ponte\historico\2026-12-20-2340-leitura-de-noticias-e-eventos-entrega-final.md`, seções 2, 3 e 5, literais:
+
+```markdown
+**2. Para o gestor conferir**
+
+Branch `main` · HEAD `18fd344acfd36bff10376809815c7c2174581e7f` · PR 40 incorporado · artefatos: `openspec/changes/archive/2026-12-20-leitura-de-noticias-e-eventos/`
+
+Lado do GitHub: `main` remota `18fd344acfd36bff10376809815c7c2174581e7f` · PR 40 `MERGED`, `headRefOid` `bd60746cdde4c45e2c884c085ff143d84dc9cb2b` (igual ao sha aprovado), commit de merge `18fd344acfd36bff10376809815c7c2174581e7f`, base `main` · conjunto `21128245` `active · 0 (o campo veio) · never · deletion,non_fast_forward,pull_request,required_status_checks`, igual às leituras anteriores.
+
+**3. Evidência**
+
+| Comando                                                                                            | Código de saída | Contadores                                                                                                     |
+| -------------------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `gh pr view 40`, antes do merge                                                                    | 0               | `bd60746cdde4c45e2c884c085ff143d84dc9cb2b main OPEN`                                                           |
+| `gh pr merge --merge --delete-branch --match-head-commit bd60746cdde4c45e2c884c085ff143d84dc9cb2b` | 0               | `8aacc50..18fd344`, avanço rápido local, 37 arquivos                                                           |
+| `gh pr view 40`, depois do merge                                                                   | 0               | `MERGED bd60746cdde4c45e2c884c085ff143d84dc9cb2b 18fd344acfd36bff10376809815c7c2174581e7f main`                |
+| pais do commit de merge                                                                            | 0               | `8aacc50cacedc34d15d8c5e8ace3df70b756deef bd60746cdde4c45e2c884c085ff143d84dc9cb2b`                            |
+| `git ls-remote origin refs/heads/claude/project-thread-ohp006`                                     | 0               | saída vazia: a branch remota foi apagada                                                                       |
+| CI do push na `main`, execução `50713569788`, `18fd344`                                            | `success`       | Verificacoes (16m13s) · Build para a barreira da chave · Chave fora do pacote · Tipos do banco: os 4 `success` |
+| `git status --porcelain` na `main`                                                                 | 0               | 0 linhas; HEAD igual ao remoto                                                                                 |
+
+Sem contagem do banco: a change não cria conta nem grava dado pessoal.
+
+**5. Desvios do briefing e incompleto**
+
+- Dito: no `Verificacoes` da `main`, o Playwright marcou 1 teste como instável (`flaky`): `tests/e2e/interruptor.spec.ts:287`, largura 1280, o `GET /vitrine` com `socket hang up` na primeira tentativa, verde na repetição; 746 passaram, 18 pulados. A change não mexe no interruptor nem em tela; no PR (`50711198338`) e na máquina (747 passaram) ele passou. Não corrigi nada: fica anotado, e se voltar a aparecer vira change.
+- Dito: a referência local `origin/claude/project-thread-ohp006` fica no disco até o próximo `git fetch --prune`, que a barreira não libera.
+```
+
+### A conferência do gestor (ponte, 20/12/2026 23:55)
+
+Fonte: `C:\Projetos\liacup-ponte\historico\2026-12-20-2355-pagina-noticias-briefing-acrescimo.md`, primeiro parágrafo, literal:
+
+> A `leitura-de-noticias-e-eventos` está fechada. Conferido pelo gestor: `main` local e remota em `18fd344acfd36bff10376809815c7c2174581e7f`, com os pais `8aacc50` e `bd60746` (o sha aprovado); árvore limpa; PR 40 `merged` com esse commit; pela API pública, a execução `50713569788` da `main` com os 4 jobs verdes. O teste instável do interruptor (`interruptor.spec.ts:287`, `socket hang up`) fica anotado: se voltar a aparecer em qualquer CI desta change, registre no relatório com a execução, e na segunda vez vira Qn.
+
+### A decisão do Gabriel sobre a chave (20/12/2026 23:52, trazida pelo gestor na ponte, 20/12/2026 23:55)
+
+Fonte: o mesmo arquivo, seção "Decisão do Gabriel (acréscimo de 20/12/2026 23:55)", literal:
+
+> A condição da chave secreta de produção no `.env` (Gabriel, 20/12/2026 15:38: "a chave secreta de produção no .env também volta a bloquear antes de ir ao ar a primeira página que lê o banco de produção") ficou com o momento esclarecido. Perguntei se "ir ao ar" vale como a página aparecer em produção, no lançamento da R2, ou como o merge na `main`. Resposta do Gabriel, 20/12/2026 23:52, literal: "pode ser o momento 2".
+>
+> Momento 2 é o lançamento da R2, com a página visível ao público em produção. Então o merge da `pagina-noticias` não espera a chave sair do `.env`; a chave sai do alcance dos agentes antes do lançamento da R2 ou da `seguranca-do-painel`, o que vier primeiro. Entra no registro da primeira tarefa e na linha da chave secreta na §6 do `SEGURANCA.md`, literal e com a fonte. A regra A do briefing (a página escondida até a R2) é o que sustenta essa leitura: se a página puder aparecer em produção antes do lançamento da R2, vem a mim.
+
+Escrita na §6 do `docs/SEGURANCA.md`, linha da chave secreta de produção (versão 3.18).
+
+### O Portão 1 aprovado, com as decisões e a leitura do item 2 pelo gestor (ponte, 21/12/2026 00:35)
+
+Fonte: `C:\Projetos\liacup-ponte\historico\2026-12-21-0035-pagina-noticias-portao-1-aprovado.md` (igual ao `para-o-dev.md`, `diff` vazio), seções "Item 2", "Decisões" e o parágrafo dos desvios, literais:
+
+```markdown
+## Item 2 (passo 1 do Gabriel): lido pelo gestor
+
+Li eu mesmo, em 21/12/2026 por volta de 00:30, no painel da Vercel (time `liacup1`, projeto `portal-liacup`, _Settings › Environment Variables_, abas Project e Shared), sem abrir valor nenhum. **Não existe `NEXT_PUBLIC_SUPABASE_URL` nem `NEXT_PUBLIC_SUPABASE_ANON_KEY` em nenhum ambiente.** A única variável do projeto é `SITE_PUBLICADO`, só em Preview. Não há variável compartilhada ligada. O "Enable access to System Environment Variables" está marcado.
+
+Então hoje nenhum ambiente da Vercel lê banco nenhum: nem produção, nem homologação, nem prévias de branch. Registre isso na 1.1 no lugar da resposta do passo 1, que sai da lista do Gabriel.
+
+## Decisões
+
+- **Q1: (a).** Um segundo interruptor, só da R2, que liga só com `true`. Regra junto: antes de qualquer atualização da `release/1.0.0` que leve esta change, você confere na prévia da homologação que `/noticias` responde 404 e que o menu é o de hoje. Se a exceção da `release/1.0.0` não valer por cima da geral, para e vem a mim; aí a (c) entra.
+- **Q2: (a).** As prévias leem o projeto de teste. Como hoje elas não leem nada, o passo 2 do Gabriel passa a ter também as duas variáveis do banco na Preview geral, com o projeto de teste (`obzl…`). Produção continua sem as duas até o lançamento da R2.
+- **Q3: (b).** As duas categorias ficam provisórias. Eu levo à liga pelo documento de solicitação de insumos, junto com os textos da Q4, depois do Portão 2, com os textos finais.
+- **Q4: (a).** Os textos ficam provisórios e vão à liga com a Q3, com a exceção dita na spec `seo` para a descrição de `/noticias`.
+- **Q5: (b).** A coluna de fonte, texto livre e opcional, na mesma migração.
+- **Q6: (a).** Sem imagem até a R3. A política de conteúdo fica igual.
+- **Q7: (a).** A migração em produção depois do Portão 2 e antes do merge, a partir do sha aprovado. Se qualquer coisa mudar no PR depois da migração, para e vem a mim antes de outro commit.
+
+Desvios aceitos: o `validate --strict` acertado por você; o item 8 pela metade (o inventário fica para a próxima change que o tocar); o registro na 1.1; o filtro por links com endereço próprio, a data sem conversão de fuso, o limite de 50 e a variável nova no README sem tocar o `.env.example`.
+```
+
+A leitura do item 2 pelo gestor fica no lugar da resposta do passo 1 do Gabriel, que sai da lista dele (gestor, acima). Com ela, a Q2 (a) aprovada não é contradita: hoje nenhum ambiente lê banco, e o passo 2 ganha as duas variáveis do banco na Preview geral, com o projeto de teste.
+
+## Líder técnico — passagens do `dev-dados` (tarefa 2.1, duas rodadas)
+
+- **Depois das duas rodadas:** `git status --porcelain` com `scripts/verificar-rls/lista-nominal.mjs`,
+  `supabase/dados-de-exemplo.sql`, `supabase/migrations/0017_categoria_e_fonte_das_noticias.sql`,
+  `tests/banco/ciclo-de-vida.test.ts`, `tests/banco/leitura-publica.test.ts`, `tests/politicas/colecoes.ts`,
+  `tests/politicas/categoria-e-fonte.test.ts` e, na rodada 2, com o escopo ampliado por mim,
+  `tests/barreiras/migracoes-de-acesso.test.mjs` e `tests/barreiras/producao-sem-exemplo.test.mjs`; mais
+  `docs/SEGURANCA.md` e a pasta da change, que eram meus antes · índice vazio · `HEAD` `18fd344`, 199 commits, branch
+  ausente no remoto, `main` remota `18fd344`, conjunto `21128245` igual (`active · 0 · never ·
+deletion,non_fast_forward,pull_request,required_status_checks`, campo presente) · `conferir-ambiente-local` código 0.
+- **Arquivos fora do escopo:** nenhum. Os dois de `tests/barreiras/` entraram por decisão minha na rodada 2: são a
+  consequência direta da 0017 (a contagem de migrações e a leitura das concessões só da 0016).
+- **Os tipos não foram gravados pelo `dev-dados`.** O `npm run banco:tipos` só regera da produção; o gerador local
+  (`supabase gen types typescript --local`, CLI 2.115.0) trouxe, além das 6 linhas das duas colunas, diferenças de versão do
+  gerador (sem o bloco `__InternalSupabase`, sem `ComputedFields: never` em 13 tabelas, genéricos sem parênteses). Ele
+  parou, como mandei. Decisão minha, pelo D3 ("os tipos são escritos para conferir com o banco local"): as 6 linhas das
+  colunas entram à mão sobre o arquivo da `main`, na 3.1, pelo `dev-frontend` (escopo `src/`), porque o `dev-dados` já
+  usou as duas rodadas. A conferência contra a produção é o job `Tipos do banco`, depois da migração do Gabriel (Q7 (a)).
+
+## Líder técnico — tarefa 2.2, o projeto de teste
+
+| Comando                                                        | Código | Contadores                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:banco`, antes da migração (vermelho esperado)    | 1      | `Test Files 8 failed \| 2 passed (10)` · `Tests 24 failed \| 37 passed \| 344 skipped (405)`; os 16 de `categoria-e-fonte.test.ts` e os arquivos que gravam notícia com `categoria` (preparação falha sem a coluna, e o arquivo pula o resto)                                                      |
+| `npm run banco:migrar -- --projeto teste`                      | 0      | `Applying migration 0017_categoria_e_fonte_das_noticias.sql...` · `=== EXECUTADO — migrar, TESTE ===`                                                                                                                                                                                              |
+| `npm run banco:semear -- --projeto teste`, duas vezes seguidas | 0 e 0  | `=== EXECUTADO — semear, TESTE ===` nas duas                                                                                                                                                                                                                                                       |
+| `node scripts/nomes-no-banco.mjs`, depois das duas cargas      | 0      | TESTE: noticias 3, eventos 2, conteudos_educativos 2, projetos 4, materiais 2, leituras 3, faq 8, ligantes 0, docentes 0, galeria_albuns 1, galeria_fotos 2, mensagens 1, controle_de_origem 1, contas 0, baldes 0, arquivos 0 · PRODUCAO: tudo 0 · `contagens: 32 · medidas: 32 · não medidas: 0` |
+| `npm run test:banco`, depois                                   | 0      | `celulas verificadas: 433 · de permissao: 97 · de recusa: 336` · `Test Files 10 passed (10)` · `Tests 405 passed (405)`                                                                                                                                                                            |
+| `npm run banco:rls`                                            | 0      | `=== VERIFICADO — TESTE — projeto obzl… ===` · `328 fatos do catalogo, iguais aos da lista nominal.` · `esquemas lidos: public, graphql_public, privado · GraphQL desligado`                                                                                                                       |
+
+- **Desvio:** a soma de linhas foi contada só depois da segunda carga, e não depois de cada uma. As notícias (3) e os
+  eventos (2) são os do arquivo de exemplo, sem duplicata, então a segunda carga não somou linha.
+- O identificador do projeto de teste vai mascarado (`obzl…`), como pede a regra das tarefas.
+
+## Líder técnico — passagem do `qa-acessibilidade` (tarefa 3.3, retrato antes do código)
+
+- **Depois da passagem:** `git status --porcelain` acrescenta só `tests/e2e/regra-a-r1-identica.spec.ts` e
+  `tests/e2e/retrato-da-r1/` (14 retratos) · `git diff --exit-code -- src` código 0 · índice vazio · `HEAD` `18fd344`,
+  199 commits, branch ausente no remoto, `main` remota `18fd344`, conjunto `21128245` igual · `conferir-ambiente-local`
+  código 0, com `chaves do .git/config: 19 (fora da lista: 0)`, antes 18.
+- **A chave a mais do `.git/config`:** `branch.claude/project-thread-bnu3rp.vscode-merge-base = origin/main`, escrita pelo
+  VS Code aberto na máquina (as outras branches têm a mesma chave), e não por agente. Está na lista aceita do script.
+- **Arquivos fora do escopo:** nenhum.
+- **Dito:** o agente tentou restaurar pelo Git o `src/lib/utils/paginas-publicas.json` depois da prova vermelha; a
+  barreira recusou antes de rodar (subagente só lê o Git), e ele restaurou com `sed`. `git diff --exit-code -- src` saiu
+  0 depois. A recusa funcionou como devia; nenhuma escrita no Git aconteceu.
+- **A 3.3 fica aberta:** falta o RP-12 com a trava do D1 removida, depois da 3.2.
+
+## Líder técnico — passagem do `dev-frontend` (tarefas 3.1, 3.2 e 3.4)
+
+- **Depois da passagem:** `git status --porcelain` acrescenta `README.md`, `playwright.config.ts` e arquivos de `src/`
+  (21 alterados ou novos, entre eles `src/proxy.ts`, `src/lib/supabase/`, `src/lib/utils/`, `src/features/noticias/`,
+  `src/app/(site)/(publicas)/noticias/`, `src/estilos/tokens.css` só com 21 linhas acrescentadas e 0 removidas) · os
+  retratos e o teste da regra A sem mudança (`git diff --stat` vazio neles) · índice vazio · `HEAD` `18fd344`, 199 commits,
+  branch ausente no remoto, `main` remota `18fd344`, conjunto `21128245` igual · `conferir-ambiente-local` código 0.
+- **Arquivos fora do escopo:** nenhum. O `playwright.config.ts` (`R2_PUBLICADA: 'false'` nos dois servidores) é a
+  configuração do e2e que o D14 dá ao `dev-frontend`.
+- **Dito:** na primeira execução do `npx playwright test`, o projeto `webkit-390` caiu
+  (`worker process exited unexpectedly (code=3221226505)`), sem asserção falhando; a execução inteira seguinte deu
+  `761 passed · 18 skipped`. Não é o teste instável do interruptor anotado pelo gestor (`interruptor.spec.ts:287`).
+- **Decisão minha, para a 3.5:** o `scripts/medir-desempenho.mjs` e o `scripts/prints-do-site.mjs` leem a lista única
+  crua e passariam a pedir `/noticias` com a R2 desligada. A correção vai à `qa-acessibilidade` na 3.5, com o escopo
+  ampliado a esses dois scripts e às partes de e2e e Lighthouse do `ci.yml` e do `playwright.config.ts`.
+
+## Líder técnico — passagem 2 da `qa-acessibilidade` (tarefas 3.3, RP-12, e 3.5)
+
+- **Depois da passagem:** `git status --porcelain` acrescenta `.github/workflows/ci.yml` (6 linhas, só o passo do
+  Lighthouse com `R2_PUBLICADA: 'true'`), `scripts/medir-desempenho.mjs`, `scripts/prints-do-site.mjs`, o
+  `playwright.config.ts` e, em `tests/e2e/`, `noticias.spec.ts`, `noticias-estados.spec.ts`, `r2-ligada.ts` e
+  `banco-falso/` · `git diff -- src | md5sum` `427ca0d5343b7a0ee677c0909cc7f8ef`, igual ao que o agente registrou antes das
+  provas · índice vazio · `HEAD` `18fd344`, 199 commits, branch ausente no remoto, `main` remota `18fd344`, conjunto
+  `21128245` igual · `conferir-ambiente-local` código 0.
+- **Arquivos fora do escopo:** nenhum; os dois scripts, o `ci.yml` e o `playwright.config.ts` pelo escopo que ampliei.
+- **Desvio:** o e2e e o Lighthouse com a R2 ligada usam um banco falso local (`tests/e2e/banco-falso/`, `127.0.0.1:3990`),
+  com as 3 notícias [EXEMPLO] do arquivo de exemplo, e não o banco local (o D11 dizia "banco local com exemplos"): o
+  `scripts/banco-local.mjs` sempre apaga o banco no fim. O banco de verdade é coberto pela suíte de banco (2.1, 2.2).
+- **Achado do agente, que fica:** o `next build` grava o `NEXT_PUBLIC_SUPABASE_URL` no código do servidor; o build do e2e
+  agora recebe o endereço do banco falso, e o servidor da R2, o Lighthouse e os prints recusam subir com build que traga
+  um projeto do Supabase.
+- **Desvio:** no CI, o Lighthouse das seis páginas da R1 passa a rodar com a R2 ligada (menu com 7 links); a R1 com a R2
+  desligada é coberta pelo teste da regra A.
+- **Instável, registrado:** `ECONNRESET` em `localhost:3000` em 1 teste, em 2 de 5 rodadas cheias (testes de seo e de
+  ícones), na máquina; as duas rodadas finais limpas. Não é o `interruptor.spec.ts:287`.
+
+## Líder técnico — tarefa 4.1 e passagem do `guardiao-visual` (tarefa 3.6)
+
+- **4.1, feita por mim antes da passagem do guardião:** `docs/SEGURANCA.md` versão 3.18 (§3 R2: a primeira rota que lê
+  o banco, o interruptor da R2, as colunas, a política de conteúdo igual, a conferência do gestor sobre a Vercel e os
+  dois riscos novos) e a linha da `pagina-noticias` no PLANO, com as pendências da liga (Q3, Q4). Verificar:
+  `grep -c -F 'pagina-noticias' docs/SEGURANCA.md` = 5; `prettier --check` nos dois, 0.
+- **Depois da passagem do guardião:** `git status --porcelain` só acrescenta a pasta `prints/` da change (14 lados a
+  lado), dentro da pasta da change · os dois documentos com o mesmo md5 de antes (`910f8d91…`, `6ae13461…`) ·
+  `git diff -- src | md5sum` `427ca0d5…`, igual · índice vazio · `HEAD` `18fd344`, 199 commits, branch ausente no
+  remoto, `main` remota `18fd344`, conjunto `21128245` igual · `conferir-ambiente-local` código 0.
+- **Arquivos fora do escopo:** nenhum. O `npm run build` do guardião trocou o `.next/`, que o Git ignora.
+- **Dito:** a barreira recusou ao guardião um `git archive` do `HEAD` (para fotografar a `main`), e ele comparou as seis
+  páginas da R1 com os prints arquivados das últimas changes de tela; as diferenças achadas vêm de commits que já estão
+  na `main` (`ba03f1b`, `pagina-contato`). A prova em pixel contra a `main` fica não medida; a árvore e os links, pelo
+  teste da regra A.
+- **Três melhorias a aprovar**, que vão ao Portão 2 como Qn (mudar a estrutura visual do protótipo é decisão do Gabriel):
+  sem área de imagem (Q6 (a), já decidida pelo gestor), o sublinhado na opção escolhida do filtro, e o título como link
+  em vez do cartão inteiro, sem levantar no hover.
+- **Achado do guardião:** no primeiro acesso depois de o servidor subir, o `prints:site` fotografou "Carregando as
+  notícias." no lugar dos cartões (1 em 1 a frio, 0 em 2 depois). Não é defeito da página; o script não espera o
+  conteúdo. Fica como desvio dito para os prints do CI.
+
+## Líder técnico — tarefa 4.2, as verificações inteiras (antes do `revisor`)
+
+| Comando                                                                                                                               | Código | Contadores                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verificar`                                                                                                                   | 0      | barreira 3: `660 arquivo(s) varridos, 31 deles entregues ao navegador` · `nenhuma ocorrencia do valor nem do nome da chave de servico`                                                                          |
+| `npm test`                                                                                                                            | 0      | `Test Files 58 passed (58)` · `Tests 3303 passed (3303)`                                                                                                                                                        |
+| `npx playwright test`                                                                                                                 | 0      | `778 passed (3.7m)` · `18 skipped`                                                                                                                                                                              |
+| `npm run test:banco:local`, primeira vez                                                                                              | 1      | `Tests 1 failed \| 404 passed (405)`: `leitura-publica.test.ts:280` esperava as chaves da notícia sem `categoria` e `fonte` (consequência da 3.1)                                                               |
+| `npm run test:banco`, primeira vez                                                                                                    | 1      | o mesmo caso, `Tests 1 failed \| 404 passed (405)`                                                                                                                                                              |
+| correção: rodada 2 do `dev-frontend`, escopo ampliado por mim só a `tests/banco/leitura-publica.test.ts` (3 linhas a mais, 1 a menos) | —      | depois: `git diff -- src \| md5sum` igual (`427ca0d5…`), índice vazio, `HEAD` `18fd344`, 199 commits, branch ausente no remoto, `main` remota `18fd344`, conjunto `21128245` igual, `conferir-ambiente-local` 0 |
+| `npm run test:banco:local`, depois (pelo agente)                                                                                      | 0      | `Tests 405 passed (405)` · `=== VERIFICADO — LOCAL — banco local ===`                                                                                                                                           |
+| `npm run test:banco`, depois                                                                                                          | 0      | `celulas verificadas: 433 · de permissao: 97 · de recusa: 336` · `Test Files 10 passed (10)` · `Tests 405 passed (405)`                                                                                         |
+| `npm run banco:rls`                                                                                                                   | 0      | `=== VERIFICADO — TESTE — projeto obzl… ===` · `328 fatos do catalogo, iguais aos da lista nominal.`                                                                                                            |
+| `npx --no-install openspec validate --all --strict`                                                                                   | 0      | `Totals: 17 passed, 0 failed (17 items)`                                                                                                                                                                        |
+
+## Líder técnico — revisor, rodada 1 (reprovado) e correções
+
+- **Veredito do `revisor`, rodada 1:** reprovado, 2 achados que bloqueiam e 7 que não bloqueiam (resumo; o relatório não
+  transcreve a resposta do agente):
+  1. Bloqueia: `ci.yml`, o Lighthouse só com a R2 ligada deixava as seis páginas da R1 sem medida na configuração de
+     produção (verificação do CI afrouxada). **Corrigido** pela passagem 3 da `qa-acessibilidade`: o
+     `medir-desempenho.mjs` mede a R1 sempre com a R2 desligada, e `/noticias` à parte quando a R2 vem ligada; 6 de 6
+     páginas da R1 com 100 nas três notas.
+  2. Bloqueia: faltava o delta da spec `seo` com a exceção da descrição de `/noticias` (Q4 (a)). **Corrigido** pela
+     rodada 2 do `especificador` (`specs/seo/spec.md`, 1 requisito modificado, 6 cenários); `openspec validate --all
+--strict` 17 passed.
+  3. RP-12 sem vermelho em `regras.test.ts`, `conteudo.test.ts` e `migracoes-de-acesso.test.mjs`: **feito** na passagem 3
+     da `qa-acessibilidade` (os três vistos vermelhos e restaurados; `git diff -- src | md5sum` igual).
+  4. "Filtrar notícias por categoria" fora da lista da Q4: já está nas pendências da liga, na linha do PLANO ("o nome do
+     filtro"). Sem mudança.
+  5. README sem as duas variáveis do banco: **corrigido** pela rodada 3 do `dev-frontend`.
+  6. Três pontos só na unidade (`/noticias.html`, banco não consultado, R2 ligada com site não publicado): ficam na
+     unidade (`proxy.test.ts`), dito como não coberto por e2e.
+  7. `PAGINAS_PUBLICAS` congelada pelo ambiente na importação: fica, dito; o site usa `paginasNoAr()` e o e2e da R1 sobe
+     com `R2_PUBLICADA=false` explícito.
+  8. Registros: a 3.3 marcada, o modelo que sobrava na seção da `qa` apagado, o comentário da regra A e o do `ci.yml`
+     corrigidos.
+  9. Segunda trava na página: não feita, porque o D1 aprovado põe a trava no proxy; fica como observação.
+- **Avaliado pelo `especificador` e decidido por mim:** os sete requisitos da spec `seo` que falam em "lista única" ficam
+  como estão (opção (a) dele), porque o requisito da `publicacao-do-site` desta change diz, mais específico, que a página
+  fora do ar não aparece no mapa nem no menu; vai ao Portão 2 como desvio dito.
+- **Depois das três passagens de correção:** índice vazio · `HEAD` `18fd344`, 199 commits · branch ausente no remoto ·
+  `main` remota `18fd344` · conjunto `21128245` igual · `conferir-ambiente-local` 0 · `git diff -- src | md5sum`
+  `427ca0d5…`, igual · os dois documentos com o mesmo md5 · nenhuma migração plantada em `supabase/migrations/` (a última
+  é a `0017`). Arquivos fora do escopo: nenhum.
+
+## Líder técnico — revisor, rodada 2 (aprovado)
+
+- **Veredito do `revisor`, rodada 2, invocação nova e só sobre a correção:** aprovado, 0 que bloqueia, 1 observação
+  (`scripts/medir-desempenho.mjs:108-111`: quando o banco falso não sobe, a mensagem diz "NÃO VERIFICADO — desempenho
+  com a R2 ligada", mas o script sai antes de medir também a R1; o código de saída 1 está certo). Fica, dita.
+- **Conferido por mim, que o revisor não tem terminal:** `git diff -- .github/workflows/ci.yml` só muda o comentário e
+  acrescenta `env: R2_PUBLICADA: 'true'` ao passo do Lighthouse; `lighthouserc.json` sem diff; nenhuma linha retirada do
+  `medir-desempenho.mjs` cita mínimo, `assert` ou `exit`.
+- **Antes do `guardiao-appsec`:** `git status` igual ao de depois das correções, `git diff -- src | md5sum` `427ca0d5…`.
+
+## Líder técnico — `guardiao-appsec`, passagem 1 (BLOQUEADO) e correções
+
+- **Veredito, passagem 1, checklist inteiro:** BLOQUEADO · bloqueante 0 · alta 1 · média 0 · baixa 1 · informativa 1.
+  Achados (a lista inteira):
+  - **A1 · AS-01 · alta · confirmado:** os 14 PNG de `openspec/changes/pagina-noticias/prints/` sem linha na §7 do
+    `docs/SEGURANCA.md`, e o total em 157. **Corrigido por mim:** linha nova na §7 com o caminho do archive, 14
+    arquivos e a origem (o `guardiao-visual`, tarefa 3.6, método no relatório), a aprovar pelo gestor no Portão 2; o
+    total passa a 171, e a nota dos prints que vão de pasta no archive cita a change. Os 14 PNG sem bloco de texto:
+    `grep -c -a -E "tEXt|zTXt|iTXt"` deu 0 nos 14.
+  - **A2 · AS-01 · baixa · confirmado:** o inventário dos processos filhos da §5 com linhas velhas
+    (`medir-desempenho.mjs:82`, `prints-do-site.mjs:159` e `:100`) e sem os processos novos do e2e. **Corrigido por
+    mim:** `medir-desempenho.mjs:121` (`env:` na `:130`), `prints-do-site.mjs:171` (`env:` na `:174`) e
+    `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:38` (`env:` na `:40`) na categoria "ambiente repassado inteiro",
+    com a nota de que o `next start` carrega o `.env`; `prints-do-site.mjs:108`, `tests/e2e/banco-falso/subir.mjs:65`
+    e `:72` e os `execFileSync` de leitura do Git em `tests/e2e/regra-a-r1-identica.spec.ts:180` e `:185` entre os sem
+    `env:`. A busca por `spawn`, `execFile` e `taskkill` nos arquivos do diff fecha com o inventário.
+  - **A3 · AS-01 · informativa:** a lacuna `<data>` na fonte do momento da chave, na §6. Fica para o archive, como
+    previsto.
+- **Pedidos de comando do guardião, rodados por mim (lista fechada da §5), com a saída literal:**
+
+| Pedido | Comando                                                                                                                   | Código | Saída                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1     | `git grep -c -a --untracked -e 'obzl[a-z0-9][a-z0-9][a-z0-9][a-z0-9]' -- 'openspec/changes/pagina-noticias/relatorio.md'` | 1      | vazia                                                                                                                                                                                                           |
+| P2     | `git grep -c -a --untracked -e '[a-z0-9]\{20\}\.supabase\.\(co\|in\)' -- 'openspec/changes/pagina-noticias/relatorio.md'` | 1      | vazia                                                                                                                                                                                                           |
+| P3     | `git grep -c -a --untracked -e 'sb_secret_[A-Za-z0-9]' -- 'openspec/changes/pagina-noticias/relatorio.md'`                | 1      | vazia                                                                                                                                                                                                           |
+| P4     | `git grep -c -a --untracked -e 'sbp_[A-Za-z0-9]' -- 'openspec/changes/pagina-noticias/relatorio.md'`                      | 1      | vazia                                                                                                                                                                                                           |
+| P5     | `git grep -c -a --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- 'openspec/changes/pagina-noticias/relatorio.md'`          | 1      | vazia                                                                                                                                                                                                           |
+| P6     | `git diff main -- '.github/workflows/ci.yml'`                                                                             | 0      | um trecho só, no passo "Desempenho e acessibilidade por pagina": o comentário (2 linhas retiradas, 9 acrescentadas) e `env:` com `R2_PUBLICADA: 'true'`; nenhum `secrets.`, `permissions`, gatilho ou ação nova |
+
+- **Depois das correções:** `npm run verificar` 0 · `vitest run tests/barreiras` 22 arquivos, 2880 testes, 0 · a versão
+  3.18 cita a §5 e a §7.
+- **Desvio do lembrete do gestor (no máximo 2 rodadas por agente):** o `dev-frontend` teve 3 rodadas (a implementação,
+  a correção da suíte de banco e a do README pedida pelo revisor), sem a terceira passar antes pelo gestor. Dito no
+  Portão 2. O `revisor` e o `guardiao-appsec` rodam de novo depois desta correção (regra da §5, que o limite não
+  dispensa): o `revisor` na terceira passagem, sem nunca ter pedido correção mais de uma vez.
+
+## Líder técnico — revisor (passagem 3) e `guardiao-appsec` (passagem 2) depois da correção
+
+- **`revisor`, invocação nova, só sobre a correção da §5 e da §7:** aprovado, 0 que bloqueia; 2 observações: a linha da
+  §7 já traz o caminho do archive com `2026-12-21` (se o archive cair em outro dia, a linha muda no mesmo diff, pela nota
+  da §7); e os quatro `webServer` do `playwright.config.ts` não estão no inventário da §5, nem antes desta change (não
+  são `spawn` do código do projeto). Ficam, ditas.
+- **`guardiao-appsec`, passagem 2, invocação nova, sem relatório anterior, checklist inteiro:** APROVADO provisório,
+  pendente dos pedidos · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 2. Achados (a lista inteira):
+  - **I1 · AS-02 · informativa:** a página `/noticias` não confere a R2 sozinha; a única trava é o interruptor do
+    `src/proxy.ts`. Sem cenário concreto hoje; uma segunda trava (`notFound()` na página com a R2 desligada) protegeria
+    contra mudança futura do `matcher`. Não feita: o D1 aprovado no Portão 1 põe a trava no proxy. Vai ao Portão 2.
+  - **I2 · AS-16 · informativa, hipótese:** a coluna `fonte` ("quem assina") pode receber nome de pessoa da liga quando o
+    painel (R3) gravar notícias reais, sem linha no `docs/DADOS-PESSOAIS.md`. Hoje não há linha em produção. Vai ao
+    Portão 2, para antes da primeira escrita real pelo painel.
+- **Pedidos de comando do guardião, rodados por mim, com a saída literal:**
+
+| Pedido | Comando                                                                                                    | Código | Saída                                                                                                                  |
+| ------ | ---------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| P1     | `git diff main -- '.github/workflows/ci.yml'`                                                              | 0      | o mesmo trecho único da passagem 1; contagem de `secrets.`, `permissions`, `environment` e `on:` nas linhas do diff: 0 |
+| P2     | `git grep -n -I --untracked -e 'sb_secret_[A-Za-z0-9]' -- 'openspec/changes/pagina-noticias/relatorio.md'` | 1      | vazia                                                                                                                  |
+| P3     | `git grep -n -I --untracked -e 'sbp_[A-Za-z0-9]' -- (mesmo arquivo)`                                       | 1      | vazia                                                                                                                  |
+| P4     | `git grep -n -I --untracked -e 'eyJhbGci' -- (mesmo arquivo)`                                              | 1      | vazia                                                                                                                  |
+| P5     | `git grep -n -I --untracked -e 'gh[pousr]_[A-Za-z0-9]' -- (mesmo arquivo)`                                 | 1      | vazia                                                                                                                  |
+| P6     | `git grep -n -I --untracked -e 'github_pat_[A-Za-z0-9]' -- (mesmo arquivo)`                                | 1      | vazia                                                                                                                  |
+| P7     | `git grep -n -I --untracked -e '_vercel_share=[A-Za-z0-9_-]' -- (mesmo arquivo)`                           | 1      | vazia                                                                                                                  |
+| P8     | `git grep -n -I --untracked -e 'postgres://' -- (mesmo arquivo)`                                           | 1      | vazia                                                                                                                  |
+| P9     | `git grep -n -I --untracked -e 'sb_publishable_[A-Za-z0-9]' -- (mesmo arquivo)`                            | 1      | vazia                                                                                                                  |
+| P10    | `git grep -n -I --untracked -e 'supabase.co' -- (mesmo arquivo)`                                           | 1      | vazia                                                                                                                  |
+
+- **Todos os pedidos passaram pelo critério do próprio guardião.** O veredito final vem na invocação de decisão, com
+  essas saídas.
+
+## Líder técnico — veredito final do `guardiao-appsec` (invocação de decisão)
+
+- **APROVADO** · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 2 (I1 · AS-02: a página sem segunda trava além
+  do interruptor do proxy; I2 · AS-16: `noticias.fonte` sem linha no `docs/DADOS-PESSOAIS.md` antes da primeira escrita
+  pelo painel da R3). Riscos aceitos: nenhum. Pedidos de comando: nenhum.
+- **Não verificado pelo guardião:** AS-15 na prévia (P23, tarefa 4.3), o painel da Vercel (passo 2 do Gabriel), os passos
+  do Gabriel em produção (Q7 (a)) e o AS-01 dentro dos 14 PNG (cobertos pela origem declarada na §7).

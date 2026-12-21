@@ -18,7 +18,7 @@
  * descrição de hoje (decisão do Gabriel, Q5 (a) da pagina-processo-seletivo).
  */
 import type { Metadata } from 'next'
-import { FIM_DO_TITULO, PAGINAS_PUBLICAS } from './paginas-publicas'
+import { FIM_DO_TITULO, TODAS_AS_PAGINAS } from './paginas-publicas'
 
 /** O endereço oficial do site. O canônico de toda página parte dele. */
 export const ENDERECO_DO_SITE = 'https://liacup.com.br'
@@ -72,7 +72,9 @@ export const TITULO_DA_PAGINA_NAO_ENCONTRADA = 'Página não encontrada'
  * erro, e o erro aparece na compilação (`npm run build`), antes de ir ao ar.
  */
 export function montarMetadados(endereco: string): Metadata {
-  const pagina = PAGINAS_PUBLICAS.find((entrada) => entrada.endereco === endereco)
+  /* Todas as páginas, no ar ou não: o metadado é da página. Quem a tira do ar é o
+     interruptor (src/proxy.ts), e a página fora do ar nem roda (pagina-noticias, D1). */
+  const pagina = TODAS_AS_PAGINAS.find((entrada) => entrada.endereco === endereco)
   if (!pagina) {
     throw new Error(
       `O endereço "${endereco}" não está na lista de páginas públicas ` +

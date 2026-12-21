@@ -4,11 +4,14 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
   ENTRADAS_DA_LISTA,
   PAGINAS_PUBLICAS,
+  TODAS_AS_PAGINAS,
   contarCaracteres,
+  enderecoForaDoAr,
   estaNaLista,
   paginaDeDestaque,
   paginasDaColuna,
   paginasDoMenu,
+  paginasNoAr,
   problemasDaLista,
   tituloEsperado,
 } from './paginas-publicas'
@@ -95,6 +98,16 @@ function entrada(
 
 const valida = entrada('/', 'Início')
 
+/*
+ * A única descrição que não sai do conteudo-institucional.md, dita pelo nome: a de
+ * /noticias é a abertura do protótipo, provisória até a liga aprovar (Q4 (a) do Portão 1
+ * da pagina-noticias, 21/12/2026). O teste da feature confere que ela é a abertura da
+ * página. Entrada nova aqui só com decisão escrita.
+ */
+const DESCRICOES_PROVISORIAS: Readonly<Record<string, string>> = {
+  '/noticias': 'Q4 (a) da pagina-noticias, à espera da liga',
+}
+
 describe('lista de páginas públicas', () => {
   it('a lista do site não tem nenhum problema', () => {
     const problemas = problemasDaLista(ENTRADAS_DA_LISTA)
@@ -136,9 +149,17 @@ describe('lista de páginas públicas', () => {
   it('cada descrição é um trecho literal do conteudo-institucional.md, e as desta entrega são as da Q6 (a)', () => {
     const documento = lerConteudoInstitucional()
     const fora = ENTRADAS_DA_LISTA.filter(
-      (pagina) => !documento.includes(pagina.descricao.normalize('NFC'))
+      (pagina) =>
+        DESCRICOES_PROVISORIAS[pagina.endereco] === undefined &&
+        !documento.includes(pagina.descricao.normalize('NFC'))
     ).map((pagina) => `"${pagina.endereco}": "${pagina.descricao}"`)
-    descricoesAchadas = ENTRADAS_DA_LISTA.length - fora.length
+    const provisorias = ENTRADAS_DA_LISTA.filter(
+      (pagina) => DESCRICOES_PROVISORIAS[pagina.endereco] !== undefined
+    ).length
+    descricoesAchadas = ENTRADAS_DA_LISTA.length - fora.length - provisorias
+    expect(provisorias, 'cada exceção dita é de uma entrada da lista').toBe(
+      Object.keys(DESCRICOES_PROVISORIAS).length
+    )
     expect(fora, 'descrições que não estão no conteudo-institucional.md').toEqual([])
 
     const descricoes = Object.fromEntries(
@@ -319,10 +340,16 @@ describe('lista de páginas públicas', () => {
   })
 
   it('a lista vem congelada, para nenhum componente alterá-la', () => {
-    expect(Object.isFrozen(PAGINAS_PUBLICAS)).toBe(true)
-    expect(PAGINAS_PUBLICAS.every((pagina) => Object.isFrozen(pagina))).toBe(true)
+    expect(Object.isFrozen(TODAS_AS_PAGINAS)).toBe(true)
+    expect(TODAS_AS_PAGINAS.every((pagina) => Object.isFrozen(pagina))).toBe(true)
   })
 
+  it('acusa release desconhecida, nomeando a entrada', () => {
+    expect(problemasDaLista([{ ...valida, release: 'R3' }])).toEqual([
+      'release "R3" desconhecida no endereço "/"; só "R2" ou nenhuma',
+    ])
+    expect(problemasDaLista([{ ...valida, release: 'R2' }])).toEqual([])
+  })
   /*
    * process.stdout, e não console.log: o Vitest esconde o console.log de um
    * afterAll, e o contador precisa aparecer na saída de `npm test`.
@@ -331,7 +358,87 @@ describe('lista de páginas públicas', () => {
     process.stdout.write(
       `Entradas da lista de páginas públicas conferidas: ${entradasConferidas}\n` +
         `Caracteres de cada descrição: ${caracteresDasDescricoes.join(' · ')}\n` +
-        `Descrições achadas no conteudo-institucional.md: ${descricoesAchadas} de ${entradasConferidas}\n`
+        `Descrições achadas no conteudo-institucional.md: ${descricoesAchadas} de ${entradasConferidas}` +
+        ` (provisórias, ditas pelo nome: ${Object.keys(DESCRICOES_PROVISORIAS).join(', ')})\n`
     )
+  })
+})
+
+/*
+ * AS PÁGINAS NO AR (change pagina-noticias, D1): as sem marca de release sempre; as da R2
+ * só com R2_PUBLICADA exatamente `true`. Menu, rodapé, destaque, botões e mapa do site leem
+ * esta função. Com a R2 desligada, as seis da R1, como antes da change.
+ */
+describe('páginas no ar, com o interruptor da R2', () => {
+  const enderecos = (paginas: readonly { endereco: string }[]) =>
+    paginas.map((pagina) => pagina.endereco)
+  const rotulos = (paginas: readonly { rotulo: string }[]) => paginas.map((pagina) => pagina.rotulo)
+  const DA_R1 = ['/', '/sobre', '/processo-seletivo', '/projetos', '/equipe', '/contato']
+
+  it.each([undefined, '', 'false', 'TRUE', '1', ' true'])(
+    'com R2_PUBLICADA=%j, as seis da R1, sem /noticias em lugar nenhum',
+    (valor) => {
+      expect(enderecos(paginasNoAr(valor))).toEqual(DA_R1)
+      expect(rotulos(paginasDoMenu(valor))).toEqual([
+        'Início',
+        'Sobre',
+        'Projetos',
+        'Equipe',
+        'Contato',
+      ])
+      expect(rotulos(paginasDaColuna('Portal', valor))).toEqual(['Início', 'Sobre'])
+      expect(estaNaLista('/noticias', valor)).toBe(false)
+      expect(paginaDeDestaque(valor)?.endereco).toBe('/processo-seletivo')
+    }
+  )
+
+  it('com R2_PUBLICADA=true, Notícias logo depois de Sobre no menu e na coluna Portal', () => {
+    expect(enderecos(paginasNoAr('true'))).toEqual([
+      '/',
+      '/sobre',
+      '/noticias',
+      '/processo-seletivo',
+      '/projetos',
+      '/equipe',
+      '/contato',
+    ])
+    expect(rotulos(paginasDoMenu('true'))).toEqual([
+      'Início',
+      'Sobre',
+      'Notícias',
+      'Projetos',
+      'Equipe',
+      'Contato',
+    ])
+    expect(rotulos(paginasDaColuna('Portal', 'true'))).toEqual(['Início', 'Sobre', 'Notícias'])
+    expect(rotulos(paginasDaColuna('Conteúdo', 'true'))).toEqual(['Projetos', 'Equipe', 'Contato'])
+    expect(estaNaLista('/noticias', 'true')).toBe(true)
+  })
+
+  it('a entrada de /noticias é da R2, com o título da aba "Notícias · LIACUP"', () => {
+    const noticias = TODAS_AS_PAGINAS.find((pagina) => pagina.endereco === '/noticias')
+    expect(noticias?.release).toBe('R2')
+    expect(noticias?.titulo).toBe('Notícias · LIACUP')
+    expect(TODAS_AS_PAGINAS.filter((pagina) => pagina.release !== undefined)).toHaveLength(1)
+  })
+
+  it('a lista lida pelos testes de ponta a ponta é a do processo, sem a R2 aqui', () => {
+    expect(enderecos(PAGINAS_PUBLICAS)).toEqual(DA_R1)
+  })
+
+  it.each([
+    ['/noticias', true],
+    ['/noticias/qualquer', true],
+    ['/noticias/', true],
+    ['/noticias.html', true],
+    ['/noticias.rsc', true],
+    ['/noti%63ias', true],
+    ['/noticias-antigas', false],
+    ['/noticiasx', false],
+    ['/sobre', false],
+    ['/', false],
+  ])('com a R2 desligada, %s fora do ar: %s', (caminho, fora) => {
+    expect(enderecoForaDoAr(caminho, undefined)).toBe(fora)
+    expect(enderecoForaDoAr(caminho, 'true')).toBe(false)
   })
 })

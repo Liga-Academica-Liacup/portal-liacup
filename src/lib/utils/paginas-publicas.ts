@@ -21,16 +21,31 @@
  * descrição fora do tamanho e título ou descrição repetidos deixam `npm test`
  * vermelho, nomeando a entrada.
  *
+ * AS PÁGINAS DA R2 (change pagina-noticias, D1): a entrada com `"release": "R2"` só fica
+ * no ar com a variável R2_PUBLICADA exatamente `true` (r2-publicada.ts). Quem desenha o
+ * site pergunta pelas páginas NO AR (`paginasNoAr`, e as consultas que partem dela), que
+ * leem a variável a cada pedido. Desligada, a entrada da R2 não aparece no menu, no rodapé,
+ * no mapa do site nem nos botões, e o interruptor (src/proxy.ts) responde 404 no endereço.
+ *
  * O título e a descrição viram os metadados da página (aba, buscador,
  * compartilhamento) pelo `montarMetadados`, em `metadados.ts`. A regra é a do
  * docs/PADROES-DE-CODIGO.md, seção 11.
  */
 import lista from './paginas-publicas.json'
+import { r2Publicada } from './r2-publicada'
 
 /** As colunas de destinos do rodapé, na ordem em que aparecem. */
 export const COLUNAS_DO_RODAPE = ['Portal', 'Conteúdo'] as const
 
 export type ColunaDoRodape = (typeof COLUNAS_DO_RODAPE)[number]
+
+/**
+ * As releases que têm interruptor próprio. Página sem marca é da R1 e está sempre na lista
+ * do site publicado; página com marca espera o interruptor dela.
+ */
+export const RELEASES_COM_INTERRUPTOR = ['R2'] as const
+
+export type ReleaseComInterruptor = (typeof RELEASES_COM_INTERRUPTOR)[number]
 
 /**
  * O nome da liga por extenso, num lugar só: a Início o usa no título (PADROES,
@@ -68,6 +83,8 @@ export type PaginaPublica = {
   readonly colunaDoRodape: ColunaDoRodape | null
   /** É o botão de destaque do cabeçalho e do fim do menu lateral. No máximo uma. */
   readonly destaque: boolean
+  /** A release que liga a página, ou ausente para as da R1, sempre no ar. */
+  readonly release?: ReleaseComInterruptor
 }
 
 /** A entrada como vem do JSON, antes de conferida. */
@@ -79,6 +96,7 @@ type EntradaDaLista = {
   noMenu: boolean
   colunaDoRodape: string | null
   destaque: boolean
+  release?: string
 }
 
 /**
@@ -106,6 +124,16 @@ export function problemasDaLista(entradas: readonly EntradaDaLista[]): string[] 
     const coluna = entrada.colunaDoRodape
     if (coluna !== null && !(COLUNAS_DO_RODAPE as readonly string[]).includes(coluna)) {
       problemas.push(`coluna do rodapé "${coluna}" desconhecida no endereço ${nome}`)
+    }
+    const release = entrada.release
+    if (
+      release !== undefined &&
+      !(RELEASES_COM_INTERRUPTOR as readonly string[]).includes(release)
+    ) {
+      problemas.push(
+        `release "${release}" desconhecida no endereço ${nome}; só ` +
+          `${RELEASES_COM_INTERRUPTOR.map((r) => `"${r}"`).join(', ')} ou nenhuma`
+      )
     }
     problemas.push(...problemasDoTitulo(entrada, donoDoTitulo))
     problemas.push(...problemasDaDescricao(entrada, donoDaDescricao))
@@ -175,27 +203,96 @@ export function contarCaracteres(texto: string): number {
 /** As entradas do JSON, na ordem do menu do protótipo. */
 export const ENTRADAS_DA_LISTA: readonly EntradaDaLista[] = lista
 
-/** A lista, congelada: quem lê não altera. */
-export const PAGINAS_PUBLICAS: readonly PaginaPublica[] = Object.freeze(
+/**
+ * Todas as páginas da lista, no ar ou não, congeladas: quem lê não altera. Serve para o
+ * que é da página e não depende de ela estar no ar, como os metadados dela. Para o que
+ * aparece no site, use `paginasNoAr`.
+ */
+export const TODAS_AS_PAGINAS: readonly PaginaPublica[] = Object.freeze(
   ENTRADAS_DA_LISTA.map((entrada) => Object.freeze({ ...entrada }) as PaginaPublica)
 )
 
-/** As páginas do menu do cabeçalho e do menu lateral. */
-export function paginasDoMenu(): readonly PaginaPublica[] {
-  return PAGINAS_PUBLICAS.filter((pagina) => pagina.noMenu)
+/** O valor da variável da R2 neste momento. Lido a cada chamada, e nunca guardado. */
+function valorDaR2Agora(): string | undefined {
+  return process.env.R2_PUBLICADA
 }
 
-/** As páginas de uma coluna do rodapé. Coluna sem página não aparece. */
-export function paginasDaColuna(coluna: ColunaDoRodape): readonly PaginaPublica[] {
-  return PAGINAS_PUBLICAS.filter((pagina) => pagina.colunaDoRodape === coluna)
+/**
+ * AS PÁGINAS NO AR: as da R1 sempre; as da R2 só com R2_PUBLICADA exatamente `true`.
+ * A única função que decide isso. Menu, rodapé, destaque, botões e mapa do site partem
+ * dela. O valor padrão é a variável lida na hora da chamada, ou seja, a cada pedido.
+ */
+export function paginasNoAr(
+  valorDaR2: string | undefined = valorDaR2Agora()
+): readonly PaginaPublica[] {
+  const comR2 = r2Publicada(valorDaR2)
+  return TODAS_AS_PAGINAS.filter((pagina) => pagina.release === undefined || comR2)
 }
 
-/** A página do botão de destaque, ou `undefined` se nenhuma estiver marcada. */
-export function paginaDeDestaque(): PaginaPublica | undefined {
-  return PAGINAS_PUBLICAS.find((pagina) => pagina.destaque)
+/**
+ * As páginas no ar segundo o ambiente do processo que carregou este módulo, lidas uma vez.
+ * Existe para os testes de ponta a ponta, que rodam fora do servidor e percorrem a lista:
+ * sem R2_PUBLICADA no processo deles, as seis da R1. O código do site não usa esta
+ * constante, e sim `paginasNoAr`, que lê a variável a cada pedido.
+ */
+export const PAGINAS_PUBLICAS: readonly PaginaPublica[] = Object.freeze(paginasNoAr())
+
+/** As páginas do menu do cabeçalho e do menu lateral, entre as que estão no ar. */
+export function paginasDoMenu(
+  valorDaR2: string | undefined = valorDaR2Agora()
+): readonly PaginaPublica[] {
+  return paginasNoAr(valorDaR2).filter((pagina) => pagina.noMenu)
 }
 
-/** Diz se o endereço está na lista. Comparação exata: "/sobre-x" não é "/sobre". */
-export function estaNaLista(endereco: string): boolean {
-  return PAGINAS_PUBLICAS.some((pagina) => pagina.endereco === endereco)
+/** As páginas no ar de uma coluna do rodapé. Coluna sem página não aparece. */
+export function paginasDaColuna(
+  coluna: ColunaDoRodape,
+  valorDaR2: string | undefined = valorDaR2Agora()
+): readonly PaginaPublica[] {
+  return paginasNoAr(valorDaR2).filter((pagina) => pagina.colunaDoRodape === coluna)
+}
+
+/** A página no ar do botão de destaque, ou `undefined` se nenhuma estiver marcada. */
+export function paginaDeDestaque(
+  valorDaR2: string | undefined = valorDaR2Agora()
+): PaginaPublica | undefined {
+  return paginasNoAr(valorDaR2).find((pagina) => pagina.destaque)
+}
+
+/** Diz se o endereço é de uma página no ar. Comparação exata: "/sobre-x" não é "/sobre". */
+export function estaNaLista(
+  endereco: string,
+  valorDaR2: string | undefined = valorDaR2Agora()
+): boolean {
+  return paginasNoAr(valorDaR2).some((pagina) => pagina.endereco === endereco)
+}
+
+/** O caminho decodificado (`/noti%63ias` vira `/noticias`), ou o próprio, se não decodificar. */
+function caminhoDecodificado(caminho: string): string {
+  try {
+    return decodeURIComponent(caminho)
+  } catch {
+    return caminho
+  }
+}
+
+/**
+ * Diz se o caminho pedido é de uma página da lista que NÃO está no ar: o endereço dela, o
+ * que vem abaixo dele (`/noticias/...`) e os arquivos dela (`/noticias.rsc`,
+ * `/noticias.html`). O interruptor (src/proxy.ts) responde 404 a esses caminhos. Confere o
+ * caminho como veio e decodificado, para `/noti%63ias` não escapar.
+ */
+export function enderecoForaDoAr(
+  caminho: string,
+  valorDaR2: string | undefined = valorDaR2Agora()
+): boolean {
+  const noAr = new Set(paginasNoAr(valorDaR2).map((pagina) => pagina.endereco))
+  const foraDoAr = TODAS_AS_PAGINAS.filter((pagina) => !noAr.has(pagina.endereco))
+  const formas = [caminho, caminhoDecodificado(caminho)]
+  return foraDoAr.some(({ endereco }) =>
+    formas.some(
+      (forma) =>
+        forma === endereco || forma.startsWith(`${endereco}/`) || forma.startsWith(`${endereco}.`)
+    )
+  )
 }

@@ -1,0 +1,744 @@
+{
+  "_leia": "Retrato da R1 para a regra A (pagina-noticias, design.md D2). Gerado pelo tests/e2e/regra-a-r1-identica.spec.ts. Não editar à mão. Só se regrava numa change que mude a R1, com o motivo em REGRAVAR_RETRATO_R1.",
+  "commit": "18fd344",
+  "motivo": "pagina-noticias, tarefa 3.3: retrato da R1 antes da primeira linha de codigo, da main 18fd344",
+  "modo": "publicado",
+  "largura": "largura-430",
+  "respostas": {
+    "/": {
+      "status": 200,
+      "destino": null
+    },
+    "/sobre": {
+      "status": 200,
+      "destino": null
+    },
+    "/processo-seletivo": {
+      "status": 200,
+      "destino": null
+    },
+    "/projetos": {
+      "status": 200,
+      "destino": null
+    },
+    "/equipe": {
+      "status": 200,
+      "destino": null
+    },
+    "/contato": {
+      "status": 200,
+      "destino": null
+    },
+    "/noticias": {
+      "status": 404,
+      "destino": null
+    },
+    "/noticias/x": {
+      "status": 404,
+      "destino": null
+    },
+    "/noticias.rsc": {
+      "status": 404,
+      "destino": null
+    },
+    "/endereco-que-nao-existe": {
+      "status": 404,
+      "destino": null
+    }
+  },
+  "arquivos": {
+    "/sitemap.xml": {
+      "status": 200,
+      "destino": null,
+      "corpo": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url>\n<loc>https://liacup.com.br/</loc>\n</url>\n<url>\n<loc>https://liacup.com.br/sobre</loc>\n</url>\n<url>\n<loc>https://liacup.com.br/processo-seletivo</loc>\n</url>\n<url>\n<loc>https://liacup.com.br/projetos</loc>\n</url>\n<url>\n<loc>https://liacup.com.br/equipe</loc>\n</url>\n<url>\n<loc>https://liacup.com.br/contato</loc>\n</url>\n</urlset>"
+    },
+    "/robots.txt": {
+      "status": 200,
+      "destino": null,
+      "corpo": "User-Agent: *\nAllow: /\n\nSitemap: https://liacup.com.br/sitemap.xml"
+    }
+  },
+  "paginas": {
+    "/": {
+      "caminhoFinal": "/",
+      "links": [
+        {
+          "regiao": "cabeçalho",
+          "texto": "LIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnBLIACUP, página inicialLIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnB, página inicial",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Quero participar",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Conheça a Liga",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Quero participar",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Instagram @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "E-mail liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Escrever um e-mail para liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- banner:\n  - link \"LIACUP, página inicial\":\n    - /url: /\n  - link \"Processo seletivo\":\n    - /url: /processo-seletivo\n  - button \"Abrir menu de navegação\"\n- main:\n  - paragraph: Universidade de Brasília\n  - heading \"Cuidar é o ato mais sublime da conexão humana\" [level=1]\n  - paragraph: Curar às vezes, confortar sempre\n  - paragraph: A LIACUP reúne estudantes de diversas áreas do conhecimento em torno do ensino, da pesquisa e da extensão em cuidados paliativos. Aqui fica guardado, em um só lugar, tudo o que a Liga produz.\n  - link \"Quero participar\":\n    - /url: /processo-seletivo\n  - link \"Conheça a Liga\":\n    - /url: /sobre\n  - list:\n    - listitem: 4 frentes de trabalho\n    - listitem: 100% eventos gratuitos\n    - listitem: 4 ações realizadas\n    - listitem: 2026 ano de fundação\n  - region \"Processo seletivo\":\n    - paragraph: Inscrições fechadas\n    - heading \"Processo seletivo\" [level=2]\n    - paragraph:\n      - text: As inscrições estão fechadas. Acompanhe a Liga no Instagram\n      - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n        - /url: https://www.instagram.com/liacup.unb/\n        - text: \"@liacup.unb\"\n      - text: para saber quando abre o próximo processo seletivo.\n    - link \"Quero participar\":\n      - /url: /processo-seletivo\n  - region \"Onde a Liga responde\":\n    - paragraph: Contato\n    - heading \"Onde a Liga responde\" [level=2]\n    - list:\n      - listitem:\n        - link \"Instagram @liacup.unb (abre em nova aba)\":\n          - /url: https://www.instagram.com/liacup.unb/\n      - listitem:\n        - link \"E-mail liacup.unb@gmail.com\":\n          - /url: mailto:liacup.unb@gmail.com\n- contentinfo:\n  - text: LIACUP\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília.\n  - navigation \"Portal\":\n    - heading \"Portal\" [level=2]\n    - list:\n      - listitem:\n        - link \"Início\":\n          - /url: /\n      - listitem:\n        - link \"Sobre\":\n          - /url: /sobre\n  - navigation \"Conteúdo\":\n    - heading \"Conteúdo\" [level=2]\n    - list:\n      - listitem:\n        - link \"Projetos\":\n          - /url: /projetos\n      - listitem:\n        - link \"Equipe\":\n          - /url: /equipe\n      - listitem:\n        - link \"Contato\":\n          - /url: /contato\n  - heading \"Contato\" [level=2]\n  - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n    - /url: https://www.instagram.com/liacup.unb/\n    - text: liacup.unb\n  - link \"Escrever um e-mail para liacup.unb@gmail.com\":\n    - /url: mailto:liacup.unb@gmail.com\n    - text: liacup.unb@gmail.com\n  - text: FCTS · Campus UnB Ceilândia · Brasília/DF © 2026 LIACUP · Universidade de Brasília\n- alert"
+    },
+    "/sobre": {
+      "caminhoFinal": "/sobre",
+      "links": [
+        {
+          "regiao": "cabeçalho",
+          "texto": "LIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnBLIACUP, página inicialLIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnB, página inicial",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Escrever um e-mail para liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- banner:\n  - link \"LIACUP, página inicial\":\n    - /url: /\n  - link \"Processo seletivo\":\n    - /url: /processo-seletivo\n  - button \"Abrir menu de navegação\"\n- main:\n  - region \"A borboleta não é enfeite\":\n    - paragraph: Sobre a LIACUP\n    - heading \"A borboleta não é enfeite\" [level=1]\n    - paragraph: A metamorfose das borboletas é simbolicamente associada às transformações radicais que os seres humanos passam em suas vidas.\n  - region \"Como a Liga começou\":\n    - paragraph: Nossa história\n    - heading \"Como a Liga começou\" [level=2]\n    - paragraph: A Liga Acadêmica Multiprofissional de Cuidados Paliativos (LIACUP) é um projeto que une o ensino, pesquisa e extensão para dar enfoque a importância dos cuidados paliativos como uma abordagem cujo acesso e conhecimento deve abranger não só a comunidade acadêmica, como a população em geral.\n    - paragraph: A liga surge a partir do interesse de um grupo de discentes ao terem contato com o tema através de uma matéria ministrada pela professora Mariana Sodário. Um dos fatores que mais intrigou os estudantes, além da escassez de disciplinas que centralizasse os cuidados paliativos, refletindo a falta de difusão do tema até mesmo dentro do campo acadêmico, foi a ausência de políticas públicas consolidadas e difusas entre a população, haja vista o grande impacto positivo que esta abordagem possui, trazendo conforto àqueles que possuem uma condição que ameace sua vida.\n  - region \"O que a Liga se propõe a fazer\":\n    - paragraph: Objetivos\n    - heading \"O que a Liga se propõe a fazer\" [level=2]\n    - list:\n      - listitem:\n        - heading \"Objetivo geral\" [level=3]\n        - paragraph: O objetivo da LIACUP é desenvolver futuros profissionais que entendam a relação saúde-doença de uma forma mais holística, sendo capaz de acolher o binômio paciente-familiar, olhando para as necessidades do paciente, durante o adoecimento, como também para o familiar, cujo acompanhamento começa junto ao paciente e se prolonga até o momento do luto.\n        - paragraph: Todas essas metas são atingidas através de ações, como aulas para os ligantes, podendo ser conduzidas por docentes do projeto ou da comunidade externa, discussões de artigos, atividades práticas, colaborações com outros projetos, entre outros.\n      - listitem:\n        - heading \"Finalidade institucional\" [level=3]\n        - paragraph: A LIACUP, sempre pautada em princípios éticos e humanitários, tem como objetivo o cuidado integral e o bem-estar no contexto dos Cuidados Paliativos. Para isso, adota o tripé ensino-pesquisa-extensão de forma integrada, buscando gerar impacto acadêmico, social e formativo para o corpo discente da UnB e contribuir com o fortalecimento da saúde.\n      - listitem:\n        - heading \"Impacto social\" [level=3]\n        - paragraph: O impacto produzido pela LIACUP é refletido por diversas formas, seja através dos materiais informativos que produzimos (cuja finalidade é tornar o saber científico acessível a população), seja pela articulação da liga com instâncias próximas ao poder público, como a Academia Distrital de Cuidados Paliativos do Distrito Federal (ADCP-DF), ou até mesclando ambos os públicos através de eventos na universidade, gerando um debate com visões diversas; dentre outras formas que o projeto se destaca na sociedade.\n      - listitem:\n        - heading \"Protagonismo estudantil\" [level=3]\n        - paragraph: Com a permissão da coordenadora do projeto, a maioria das atividades são organizadas pelos estudantes, desde a escolha do profissional e do tema para as aulas e debates, até a produção de eventos (como a Jornada do Julho Verde), o que nos ajuda a desenvolver diferentes aspectos para nossas futuras profissões, como a maturidade para lidar com temas delicados, a valorização de evidências científicas fortes, formação de networking, entre outros.\n  - region \"Professores orientadores\":\n    - paragraph: Orientação\n    - heading \"Professores orientadores\" [level=2]\n    - list:\n      - listitem:\n        - heading \"Profa. Dra. Mariana Sodário Cruz\" [level=3]\n        - paragraph: Orientadora Geral\n        - paragraph: Graduada em Fonoaudiologia e em Ciências Econômicas, mestre e doutora em Saúde Coletiva, pós-doutora em Educação.\n      - listitem:\n        - heading \"Profa. Dra. Kerolyn Ramos Garcia\" [level=3]\n        - paragraph: Orientadora\n        - paragraph: Bacharel em Saúde Coletiva, pós-graduada em Gerontologia, mestre e doutora em Ciências e Tecnologias em Saúde.\n- contentinfo:\n  - text: LIACUP\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília.\n  - navigation \"Portal\":\n    - heading \"Portal\" [level=2]\n    - list:\n      - listitem:\n        - link \"Início\":\n          - /url: /\n      - listitem:\n        - link \"Sobre\":\n          - /url: /sobre\n  - navigation \"Conteúdo\":\n    - heading \"Conteúdo\" [level=2]\n    - list:\n      - listitem:\n        - link \"Projetos\":\n          - /url: /projetos\n      - listitem:\n        - link \"Equipe\":\n          - /url: /equipe\n      - listitem:\n        - link \"Contato\":\n          - /url: /contato\n  - heading \"Contato\" [level=2]\n  - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n    - /url: https://www.instagram.com/liacup.unb/\n    - text: liacup.unb\n  - link \"Escrever um e-mail para liacup.unb@gmail.com\":\n    - /url: mailto:liacup.unb@gmail.com\n    - text: liacup.unb@gmail.com\n  - text: FCTS · Campus UnB Ceilândia · Brasília/DF © 2026 LIACUP · Universidade de Brasília\n- alert"
+    },
+    "/processo-seletivo": {
+      "caminhoFinal": "/processo-seletivo",
+      "links": [
+        {
+          "regiao": "cabeçalho",
+          "texto": "LIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnBLIACUP, página inicialLIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnB, página inicial",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Escrever um e-mail para liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- banner:\n  - link \"LIACUP, página inicial\":\n    - /url: /\n  - link \"Processo seletivo\":\n    - /url: /processo-seletivo\n  - button \"Abrir menu de navegação\"\n- main:\n  - region \"Processo seletivo\":\n    - paragraph: Inscrições fechadas\n    - heading \"Processo seletivo\" [level=1]\n    - paragraph: A LIACUP seleciona novos ligantes por meio de processo seletivo, aberto a estudantes de graduação da Universidade de Brasília a partir do segundo semestre. Cada processo tem seu próprio edital, com o número de vagas, as áreas e o cronograma daquele semestre.\n    - paragraph:\n      - text: As inscrições estão fechadas. Acompanhe a Liga no Instagram\n      - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n        - /url: https://www.instagram.com/liacup.unb/\n        - text: \"@liacup.unb\"\n      - text: para saber quando abre o próximo processo seletivo.\n  - region \"Como funciona\":\n    - paragraph: Etapas\n    - heading \"Como funciona\" [level=2]\n    - list:\n      - listitem:\n        - paragraph: Inscrição por formulário\n        - paragraph: Etapa eliminatória.\n      - listitem:\n        - paragraph: Análise do produto\n        - paragraph: Etapa eliminatória. Produto é a produção subjetiva e individual de um material que nós solicitamos durante a etapa de inscrição.\n      - listitem:\n        - paragraph: Entrevista online via Meet\n        - paragraph: Etapa classificatória, para os convocados.\n      - listitem:\n        - paragraph: Resultado\n        - paragraph: Divulgação no Instagram da Liga.\n      - listitem:\n        - paragraph: Integração\n        - paragraph: Encontro de boas-vindas.\n  - region \"Quem pode se inscrever\":\n    - paragraph: Requisitos\n    - heading \"Quem pode se inscrever\" [level=2]\n    - list:\n      - listitem: Estar matriculado em curso de graduação da UnB, a partir do 2º semestre.\n      - listitem: Disponibilidade média de 10 horas semanais para as atividades da Liga.\n      - listitem: Faltas não justificadas acima de 50% levam ao desligamento da Liga.\n      - listitem: Afinidade e interesse pela temática dos cuidados paliativos.\n  - region \"Perguntas que sempre chegam\":\n    - paragraph: FAQ\n    - heading \"Perguntas que sempre chegam\" [level=2]\n    - list:\n      - listitem:\n        - group: Precisa ser de qual curso?\n      - listitem:\n        - group: A partir de que semestre posso entrar?\n      - listitem:\n        - group: Quanto tempo por semana?\n      - listitem:\n        - group: E se eu faltar?\n      - listitem:\n        - group: Tem certificado?\n      - listitem:\n        - group: Tem mensalidade?\n      - listitem:\n        - group: Com que frequência são as reuniões?\n      - listitem:\n        - group: Ligante recebe bolsa ou remuneração?\n- contentinfo:\n  - text: LIACUP\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília.\n  - navigation \"Portal\":\n    - heading \"Portal\" [level=2]\n    - list:\n      - listitem:\n        - link \"Início\":\n          - /url: /\n      - listitem:\n        - link \"Sobre\":\n          - /url: /sobre\n  - navigation \"Conteúdo\":\n    - heading \"Conteúdo\" [level=2]\n    - list:\n      - listitem:\n        - link \"Projetos\":\n          - /url: /projetos\n      - listitem:\n        - link \"Equipe\":\n          - /url: /equipe\n      - listitem:\n        - link \"Contato\":\n          - /url: /contato\n  - heading \"Contato\" [level=2]\n  - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n    - /url: https://www.instagram.com/liacup.unb/\n    - text: liacup.unb\n  - link \"Escrever um e-mail para liacup.unb@gmail.com\":\n    - /url: mailto:liacup.unb@gmail.com\n    - text: liacup.unb@gmail.com\n  - text: FCTS · Campus UnB Ceilândia · Brasília/DF © 2026 LIACUP · Universidade de Brasília\n- alert"
+    },
+    "/projetos": {
+      "caminhoFinal": "/projetos",
+      "links": [
+        {
+          "regiao": "cabeçalho",
+          "texto": "LIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnBLIACUP, página inicialLIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnB, página inicial",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Escrever um e-mail para liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- banner:\n  - link \"LIACUP, página inicial\":\n    - /url: /\n  - link \"Processo seletivo\":\n    - /url: /processo-seletivo\n  - button \"Abrir menu de navegação\"\n- main:\n  - region \"Ensino, Extensão, Pesquisa e Secretaria\":\n    - paragraph: Projetos\n    - heading \"Ensino, Extensão, Pesquisa e Secretaria\" [level=1]\n  - list:\n    - listitem:\n      - heading \"Ensino\" [level=2]\n      - paragraph: Vivências teórico-práticas que complementam a formação acadêmica, estimulando uma formação humanista, reflexiva, crítica e multidisciplinar. Encontros, ações e eventos científicos, acadêmicos e humanísticos, como minicursos e simpósios. Metodologias ativas de aprendizado, como discussão e apresentação de casos, análise de artigos e construção de aulas.\n    - listitem:\n      - heading \"Extensão\" [level=2]\n      - paragraph: Difusão do conhecimento em Cuidados Paliativos por meio de ações abertas à comunidade, como palestras, oficinas, rodas de conversa e campanhas educativas. Desenvolvimento de materiais educativos para pacientes e familiares sobre cuidados domiciliares, suporte emocional e autonomia. Campanhas e ações comunitárias sobre luto, espiritualidade, autonomia e planejamento de cuidados. Também entram aqui as oficinas temáticas sobre espiritualidade, escuta ativa, manejo de cuidados, suporte à família e processo do luto.\n    - listitem:\n      - heading \"Pesquisa\" [level=2]\n      - paragraph: Incentivo à produção científica em Cuidados Paliativos, com investigações sobre bem-estar, qualidade de vida, manejos de cuidados, terapias alternativas, práticas humanizadas e suporte familiar. Participação em estudos sobre a aplicação prática de diretrizes e modelos de cuidado reconhecidos na área. Engajamento dos membros em estudos, publicações e eventos científicos, e participação em congressos, jornadas, simpósios e seminários.\n    - listitem:\n      - heading \"Secretaria\" [level=2]\n      - paragraph: \"A Secretaria cuida da vida interna e da comunicação da liga: registro e assinatura das atas de reunião, comunicação com os ligantes sobre encontros e frequência, organização do arquivo físico e digital, cadastro dos membros e o retorno a quem procura a LIACUP. É a frente que mantém a liga funcionando e guarda a memória do que foi feito.\"\n- contentinfo:\n  - text: LIACUP\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília.\n  - navigation \"Portal\":\n    - heading \"Portal\" [level=2]\n    - list:\n      - listitem:\n        - link \"Início\":\n          - /url: /\n      - listitem:\n        - link \"Sobre\":\n          - /url: /sobre\n  - navigation \"Conteúdo\":\n    - heading \"Conteúdo\" [level=2]\n    - list:\n      - listitem:\n        - link \"Projetos\":\n          - /url: /projetos\n      - listitem:\n        - link \"Equipe\":\n          - /url: /equipe\n      - listitem:\n        - link \"Contato\":\n          - /url: /contato\n  - heading \"Contato\" [level=2]\n  - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n    - /url: https://www.instagram.com/liacup.unb/\n    - text: liacup.unb\n  - link \"Escrever um e-mail para liacup.unb@gmail.com\":\n    - /url: mailto:liacup.unb@gmail.com\n    - text: liacup.unb@gmail.com\n  - text: FCTS · Campus UnB Ceilândia · Brasília/DF © 2026 LIACUP · Universidade de Brasília\n- alert"
+    },
+    "/equipe": {
+      "caminhoFinal": "/equipe",
+      "links": [
+        {
+          "regiao": "cabeçalho",
+          "texto": "LIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnBLIACUP, página inicialLIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnB, página inicial",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Escrever um e-mail para liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- banner:\n  - link \"LIACUP, página inicial\":\n    - /url: /\n  - link \"Processo seletivo\":\n    - /url: /processo-seletivo\n  - button \"Abrir menu de navegação\"\n- main:\n  - region \"Quem faz a LIACUP\":\n    - paragraph: Equipe\n    - heading \"Quem faz a LIACUP\" [level=1]\n  - region \"Diretoria\":\n    - heading \"Diretoria\" [level=2]\n    - list:\n      - listitem:\n        - heading \"Eloah Pires de Almeida\" [level=3]\n        - paragraph: Presidente\n        - paragraph: Intermedia a relação com a orientação, conduz as ações, coordena o processo seletivo e representa a liga\n      - listitem:\n        - heading \"Christian Lisboa de Souza\" [level=3]\n        - paragraph: Vice-presidente e diretor(a) financeiro(a)\n        - paragraph: Substitui e supervisiona junto à presidência; também coordena o processo seletivo. Tesouraria, balanços semestrais e captação de recursos\n      - listitem:\n        - heading \"Helena de Souza Fernandes\" [level=3]\n        - paragraph: Secretário(a)-Geral\n        - paragraph: Atas, comunicação da liga, arquivo e cadastro dos membros\n      - listitem:\n        - heading \"Ágata Heloisa Pereira da Conceição\" [level=3]\n        - paragraph: Diretor(a) de ensino e extensão\n        - paragraph: Calendário de atividades, palestrantes, material didático e ações de extensão\n      - listitem:\n        - heading \"Carlos Gabriel Moreira Novais\" [level=3]\n        - paragraph: Diretor(a) de pesquisa e mídia\n        - paragraph: Projetos de pesquisa, apoio a trabalhos científicos, divulgação e mídias sociais\n  - region \"Docentes orientadores\":\n    - heading \"Docentes orientadores\" [level=2]\n    - list:\n      - listitem:\n        - heading \"Profa. Dra. Mariana Sodário Cruz\" [level=3]\n        - paragraph: Orientadora Geral\n        - paragraph: Graduada em Fonoaudiologia e em Ciências Econômicas, mestre e doutora em Saúde Coletiva, pós-doutora em Educação.\n      - listitem:\n        - heading \"Profa. Dra. Kerolyn Ramos Garcia\" [level=3]\n        - paragraph: Orientadora\n        - paragraph: Bacharel em Saúde Coletiva, pós-graduada em Gerontologia, mestre e doutora em Ciências e Tecnologias em Saúde.\n- contentinfo:\n  - text: LIACUP\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília.\n  - navigation \"Portal\":\n    - heading \"Portal\" [level=2]\n    - list:\n      - listitem:\n        - link \"Início\":\n          - /url: /\n      - listitem:\n        - link \"Sobre\":\n          - /url: /sobre\n  - navigation \"Conteúdo\":\n    - heading \"Conteúdo\" [level=2]\n    - list:\n      - listitem:\n        - link \"Projetos\":\n          - /url: /projetos\n      - listitem:\n        - link \"Equipe\":\n          - /url: /equipe\n      - listitem:\n        - link \"Contato\":\n          - /url: /contato\n  - heading \"Contato\" [level=2]\n  - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n    - /url: https://www.instagram.com/liacup.unb/\n    - text: liacup.unb\n  - link \"Escrever um e-mail para liacup.unb@gmail.com\":\n    - /url: mailto:liacup.unb@gmail.com\n    - text: liacup.unb@gmail.com\n  - text: FCTS · Campus UnB Ceilândia · Brasília/DF © 2026 LIACUP · Universidade de Brasília\n- alert"
+    },
+    "/contato": {
+      "caminhoFinal": "/contato",
+      "links": [
+        {
+          "regiao": "cabeçalho",
+          "texto": "LIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnBLIACUP, página inicialLIACUP Liga Acadêmica Multiprofissional de Cuidados Paliativos · UnB, página inicial",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "menu lateral",
+          "texto": "Processo seletivo",
+          "href": "/processo-seletivo"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "cabeçalho",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "Instagram @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "conteúdo",
+          "texto": "E-mail liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Início",
+          "href": "/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Sobre",
+          "href": "/sobre"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Projetos",
+          "href": "/projetos"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Equipe",
+          "href": "/equipe"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Contato",
+          "href": "/contato"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Instagram da LIACUP, @liacup.unb (abre em nova aba)",
+          "href": "https://www.instagram.com/liacup.unb/"
+        },
+        {
+          "regiao": "rodapé",
+          "texto": "Escrever um e-mail para liacup.unb@gmail.com",
+          "href": "mailto:liacup.unb@gmail.com"
+        }
+      ],
+      "arvore": "- banner:\n  - link \"LIACUP, página inicial\":\n    - /url: /\n  - link \"Processo seletivo\":\n    - /url: /processo-seletivo\n  - button \"Abrir menu de navegação\"\n- main:\n  - region \"Fale com a Liga\":\n    - paragraph: Contato\n    - heading \"Fale com a Liga\" [level=1]\n    - list:\n      - listitem:\n        - link \"Instagram @liacup.unb (abre em nova aba)\":\n          - /url: https://www.instagram.com/liacup.unb/\n      - listitem:\n        - link \"E-mail liacup.unb@gmail.com\":\n          - /url: mailto:liacup.unb@gmail.com\n      - listitem: Onde estamos FCTS · Campus UnB Ceilândia, QNN 14 Área Especial, Ceilândia Sul, CEP 72220-140, Brasília/DF\n- contentinfo:\n  - text: LIACUP\n  - paragraph: Liga Acadêmica Multiprofissional de Cuidados Paliativos · Universidade de Brasília.\n  - navigation \"Portal\":\n    - heading \"Portal\" [level=2]\n    - list:\n      - listitem:\n        - link \"Início\":\n          - /url: /\n      - listitem:\n        - link \"Sobre\":\n          - /url: /sobre\n  - navigation \"Conteúdo\":\n    - heading \"Conteúdo\" [level=2]\n    - list:\n      - listitem:\n        - link \"Projetos\":\n          - /url: /projetos\n      - listitem:\n        - link \"Equipe\":\n          - /url: /equipe\n      - listitem:\n        - link \"Contato\":\n          - /url: /contato\n  - heading \"Contato\" [level=2]\n  - link \"Instagram da LIACUP, @liacup.unb (abre em nova aba)\":\n    - /url: https://www.instagram.com/liacup.unb/\n    - text: liacup.unb\n  - link \"Escrever um e-mail para liacup.unb@gmail.com\":\n    - /url: mailto:liacup.unb@gmail.com\n    - text: liacup.unb@gmail.com\n  - text: FCTS · Campus UnB Ceilândia · Brasília/DF © 2026 LIACUP · Universidade de Brasília\n- alert"
+    }
+  }
+}

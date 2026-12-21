@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { notFound } from 'next/navigation'
 import { enderecoAbsoluto } from '@/lib/utils/metadados'
-import { PAGINAS_PUBLICAS } from '@/lib/utils/paginas-publicas'
+import { paginasNoAr } from '@/lib/utils/paginas-publicas'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 
 /*
@@ -10,7 +10,8 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *
  * Sai da lista única de páginas públicas (src/lib/utils/paginas-publicas.json),
  * cada uma pelo endereço absoluto que é também o canônico dela. Página nova na
- * lista entra no mapa sozinha; página tirada da lista some dele. A página em
+ * lista entra no mapa sozinha; página tirada da lista some dele. Só as páginas no ar
+ * (paginasNoAr): com a R2 desligada, /noticias fica fora (pagina-noticias, D1). A página em
  * construção e a vitrine não estão na lista, e por isso não aparecem.
  *
  * Com o site NÃO publicado, responde 404 (não encontrado), sem redirecionar.
@@ -21,5 +22,5 @@ export const dynamic = 'force-dynamic'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!sitePublicado(process.env.SITE_PUBLICADO)) notFound()
-  return PAGINAS_PUBLICAS.map((pagina) => ({ url: enderecoAbsoluto(pagina.endereco) }))
+  return paginasNoAr().map((pagina) => ({ url: enderecoAbsoluto(pagina.endereco) }))
 }

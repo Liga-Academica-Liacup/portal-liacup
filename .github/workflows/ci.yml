@@ -183,9 +183,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # Roda contra a versao compilada pelo passo Build, nunca contra o servidor
-      # de desenvolvimento: medir desempenho em modo dev produz numero sem sentido.
+      # Roda contra a versao compilada, nunca contra o servidor de desenvolvimento:
+      # medir desempenho em modo dev produz numero sem sentido. O build medido e o
+      # ultimo feito no job, o do passo de ponta a ponta (o Playwright compila de novo,
+      # com o banco apontado para o banco falso do e2e), e nao o do passo Build.
+      # Duas configuracoes (pagina-noticias, D11): as paginas da R1 e o site nao
+      # publicado com a R2 DESLIGADA, como antes desta change e como vai a producao; e,
+      # com R2_PUBLICADA=true aqui, um modo a mais so com /noticias e a R2 LIGADA, lendo
+      # o banco falso (tests/e2e/banco-falso/), nunca um projeto do Supabase. O script
+      # recusa medir se o build trouxer o endereco de um projeto.
       - name: Desempenho e acessibilidade por pagina
+        env:
+          R2_PUBLICADA: 'true'
         run: npm run test:desempenho
 
       # O .lighthouseci/ comeca com ponto: sem o include-hidden-files, ele ficaria

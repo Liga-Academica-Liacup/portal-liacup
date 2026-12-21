@@ -1,6 +1,8 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.17 · 21 de dezembro de 2026** · change `leitura-de-noticias-e-eventos`: na §3, a camada de leitura
+**Versão 3.18 · 21 de dezembro de 2026** · change `pagina-noticias`: na §3, a primeira rota que lê o banco, o interruptor da R2, as colunas de categoria
+e fonte e a política de conteúdo igual; na §5, o inventário dos processos filhos dos scripts e do e2e; na §6, o momento da condição da chave secreta de produção, esclarecido pelo Gabriel (o lançamento da R2); na §7, os 14 lados a lado. A versão 3.17, também de 21/12, veio da change
+`leitura-de-noticias-e-eventos`: na §3, a camada de leitura
 das notícias e dos eventos e os dados de exemplo fora de produção; na §5, o `chave-no-pacote.test.mjs` na categoria
 certa do inventário; na §6, o "Fica dito" do LB-11 completo. A versão 3.16, de 20/12, veio da change `papeis-da-diretoria-no-banco-3`: na §3, os esquemas que a API
 expõe, o GraphQL desligado, a regra do papel em visão e função, as três barreiras da chave e os limites que
@@ -217,6 +219,18 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   texto do banco no resultado (AS-06); e os dados de exemplo num arquivo com "exemplo" no nome, carregado só no banco
   local e no projeto de teste, com um teste que recusa código do site que importe ou nomeie arquivo de exemplo
   (acordo §5).
+  Desde a `pagina-noticias` (21/12/2026), a primeira rota que lê o banco: `/noticias`, com a lista das publicadas,
+  o filtro por categoria por endereço (`?categoria=liga` ou `paliativos`; valor desconhecido vale "Todas") e o
+  título do cartão abrindo a publicação original em outra aba com `rel="noopener noreferrer"` (LB-19). A página só
+  existe com o interruptor da R2 (`R2_PUBLICADA`, só o texto exato `true` liga, lido a cada pedido): desligado,
+  `/noticias`, `/noticias/...` e `/noticias.<extensão>` respondem 404 e a página nem roda, nem lê o banco, e nada do
+  site a cita; com o `SITE_PUBLICADO` desligado, o 307 de sempre vence. Em produção, a variável fica ausente até o
+  lançamento da R2. Colunas novas `categoria` (dois códigos fechados) e `fonte` (texto opcional, de 1 a 120
+  caracteres), lidas pelo público e sem escrita pela chave publicável (AS-02, AS-10). A política de conteúdo não
+  muda: o cartão não mostra imagem até a R3 (`img-src 'self' data:`), e a leitura é do servidor (`connect-src
+  'self'`). O banco fora mostra uma frase neutra, sem texto do banco (AS-06); com resposta já guardada, a página continua
+  mostrando a última resposta boa, mesmo vencidos os 5 minutos, enquanto a atualização falha (medido na máquina; relatório da
+  change, item 3). O endereço do banco entra no código do servidor no build (`NEXT_PUBLIC_SUPABASE_URL`).
 - **Pode dar errado:** tabela sem RLS ou concessão larga (AS-10); chave de serviço no navegador
   (AS-01, AS-10); erro do banco mostrado ao visitante (AS-06); chave antiga religada no painel (AS-01);
   retirada de linhas no projeto errado (AS-10), contra a qual o comando pede o projeto e a quantidade exata,
@@ -233,7 +247,12 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   por apelido, que o lint não pega e só a barreira 3 alcança, se estiver no build (AS-01); e
   conta com papel que grava como autora outra pessoa, ou altera a autoria de linha existente (AS-11), que se trata
   na `seguranca-do-painel`; e a prévia da Vercel lendo o projeto de teste, que tem os dados de exemplo, o que os
-  mostraria à liga na homologação (acordo §5), a conferir no Portão 1 da `pagina-noticias`.
+  mostraria à liga na homologação (acordo §5): conferido pelo gestor no painel em 21/12/2026, nenhum ambiente da Vercel
+  lia banco; pela Q2 (a) da `pagina-noticias`, as prévias de branch passam a ler o projeto de teste, e a homologação
+  fica com a R2 desligada (a exceção da `release/1.0.0`, conferida pelo líder técnico antes de cada atualização dela);
+  a exceção da `release/1.0.0` faltar ou não valer por cima da geral, o que mostraria `/noticias` na homologação
+  (AS-15); e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria a página no ar com a chave
+  secreta de produção ainda no `.env` (§6).
 
 ### R3 · login e painel
 
@@ -643,15 +662,25 @@ tabela.
     telemetria e a checagem de versão por cima, sem imprimi-lo; desde a `papeis-da-diretoria-no-banco-3`,
     `tests/barreiras/chave-no-pacote.test.mjs:64`, com `env:` na `:67`, que repassa à barreira 3 uma cópia do
     ambiente (`:61`) com o valor de prova por cima, ou sem a chave, sem imprimi-la (até a
-    `leitura-de-noticias-e-eventos` estava, errado, entre os sem `env:` explícito; Q8 (a) da `-3`);
+    `leitura-de-noticias-e-eventos` estava, errado, entre os sem `env:` explícito; Q8 (a) da `-3`); desde a
+    `pagina-noticias` (conferido em 21/12/2026), `scripts/medir-desempenho.mjs:121`, o Lighthouse, que sobe o
+    `iniciar-servidor.mjs`, com `env:` na `:130` (o ambiente com `R2_PUBLICADA` e, no modo da R2, o endereço do banco
+    falso por cima), e `scripts/prints-do-site.mjs:171`, que sobe o `iniciar-servidor.mjs`, com `env:` na `:174` (até a
+    `pagina-noticias` estavam, como `:82` e `:159`, entre os sem `env:` explícito); e
+    `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:38`, o `next start` da porta 3003, com `env:` na `:40` (o ambiente
+    com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` por cima). Esse `next start`
+    também carrega o `.env` do projeto, onde mora a chave secreta de produção (§6), como todo servidor do e2e; nenhum
+    deles imprime o ambiente;
   - **processo filho sem `env:` explícito, que herda o ambiente inteiro de quem roda:**
     - `scripts/verificar-tipos-do-banco.mjs:67`, a CLI do Supabase por `npx`, com `shell: true`
       (era `:72` até a `papeis-da-diretoria-no-banco-3`; mesmos argumentos e opções). É
       o único com segredo no ambiente: no CI, o `SUPABASE_ACCESS_TOKEN`, que a CLI precisa ler, e
       nenhum outro segredo, porque o job dos tipos só recebe esse (Q1 (c));
-    - `scripts/medir-desempenho.mjs:82`, o Lighthouse, que sobe o `iniciar-servidor.mjs`;
-    - `scripts/prints-do-site.mjs:159`, que sobe o `iniciar-servidor.mjs`, e
-      `scripts/prints-do-site.mjs:100`, o `taskkill` que o derruba, só no Windows;
+    - `scripts/prints-do-site.mjs:108`, o `taskkill` que derruba o servidor dos prints, só no Windows (era `:100`
+      até a `pagina-noticias`);
+    - desde a `pagina-noticias` (conferido em 21/12/2026), `tests/e2e/banco-falso/subir.mjs:65`, o banco falso do
+      e2e em `127.0.0.1`, e `:72`, o `taskkill` que o derruba, só no Windows; e os `execFileSync` do Git, só de
+      leitura (`rev-parse` e `diff --quiet`), em `tests/e2e/regra-a-r1-identica.spec.ts:180` e `:185`;
     - `scripts/verificar-navegador.mjs:22` (desde a `homologacao-r1`, roda uma vez por navegador,
       Chromium e WebKit) e `scripts/verificar-artefatos.mjs:95`, um `node -e` fixo e o
       `git ls-files`;
@@ -1143,7 +1172,7 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 | LB-35 · AS-08 · informativa | O Node 22 do `.nvmrc` sai de suporte em 30/04/2027 | R1 (o Node 22 sai de suporte em 30/04/2027) | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | Achado 3 da passagem 1 do guardião na `limpeza-do-ci-e-processo-2` · AS-17 · baixa | A pasta `.agents/`, com 6 skills que o Codex lê, é ignorada pelo Git e fica fora da lista do AS-17 e da conferência do ambiente: uma instrução plantada ali não aparece em nenhuma leitura. Saída prevista: versionada, apagada ou comparada | `lancamento-r1` | `lancamento-r1` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, "Aceites do Gabriel, 18/12/2026": "aceito a .agents/ fora da conferência até a lancamento-r1", linha redigida pelo gestor, resposta "aceito". Motivo escrito pelo Gabriel: "nao vou mais usar o codex nesse projeto. vou seguir com o claude code até o final" |
 | Achado 1 do guardião na `papeis-da-diretoria-no-banco` · AS-17 com AS-09 · baixa | O token dos agentes não administra o repositório, mas incorpora um PR que cumpra as regras: a da `main` pede o CI verde e 0 aprovações. Uma sessão aninhada do Claude Code pode mudar a `main` sem o Portão 2, e isso só aparece na leitura seguinte, ou incorporar um `ci.yml` que mande para fora os segredos dos ambientes. **Condição:** se o banco de produção ganhar conta ou dado pessoal real antes da `seguranca-do-painel`, o risco volta a bloquear (gestor, Q11 (a), 20/12/2026). Se um PR entrar assim sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Decisão sobre o resíduo do token", 20/12/2026: "aceito", resposta à frase proposta pelo líder técnico, com o motivo "porque o banco de produção ainda não tem dado pessoal real" |
-| Chave secreta de produção no `.env` · AS-01 com AS-10 · média | A chave secreta do projeto de produção fica no `.env` da máquina em que os agentes trabalham, porque a contagem do banco a usa. Quem a lê grava e apaga dados em produção, e nenhuma regra do banco a barra. Dito sem solução pelo gestor no Portão 1 da `papeis-da-diretoria-no-banco-2`. **Condição:** se o banco de produção ganhar conta ou dado pessoal real antes da `seguranca-do-painel`, o risco volta a bloquear. **Ampliação do Gabriel, 20/12/2026 15:38:** "a chave secreta de produção no .env também volta a bloquear antes de ir ao ar a primeira página que lê o banco de produção" | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, aceite do Gabriel, 20/12/2026: "aceito", resposta à frase "Q2 (a), e aceito a chave secreta de produção no .env, ao alcance dos agentes, até a seguranca-do-painel, voltando a bloquear se a produção ganhar conta ou dado pessoal antes". A ampliação está literal em `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, "tarefa 1.1" |
+| Chave secreta de produção no `.env` · AS-01 com AS-10 · média | A chave secreta do projeto de produção fica no `.env` da máquina em que os agentes trabalham, porque a contagem do banco a usa. Quem a lê grava e apaga dados em produção, e nenhuma regra do banco a barra. Dito sem solução pelo gestor no Portão 1 da `papeis-da-diretoria-no-banco-2`. **Condição:** se o banco de produção ganhar conta ou dado pessoal real antes da `seguranca-do-painel`, o risco volta a bloquear. **Ampliação do Gabriel, 20/12/2026 15:38:** "a chave secreta de produção no .env também volta a bloquear antes de ir ao ar a primeira página que lê o banco de produção". **O momento, esclarecido pelo Gabriel, 20/12/2026 23:52:** "pode ser o momento 2", resposta à pergunta do gestor sobre "ir ao ar" valer como a página aparecer em produção, no lançamento da R2 (momento 2), ou como o merge na `main`. Então o merge da `pagina-noticias` não espera a chave sair do `.env`; a chave sai do alcance dos agentes antes do lançamento da R2 ou da `seguranca-do-painel`, o que vier primeiro. O que sustenta essa leitura é a página escondida até a R2 (regra A do briefing da `pagina-noticias`): se ela puder aparecer em produção antes, vai ao gestor | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, aceite do Gabriel, 20/12/2026: "aceito", resposta à frase "Q2 (a), e aceito a chave secreta de produção no .env, ao alcance dos agentes, até a seguranca-do-painel, voltando a bloquear se a produção ganhar conta ou dado pessoal antes". A ampliação está literal em `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, "tarefa 1.1"; o momento, em `openspec/changes/archive/<data>-pagina-noticias/relatorio.md`, "tarefa 1.1" |
 
 ### Saíram da lista
 
@@ -1210,6 +1239,7 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/foco-{inicial,processo-seletivo}-{390,1280}.png` | 4 | Ativo aprovado: o anel de foco do link do Instagram, antes e depois, nas duas faixas escuras, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado); o "antes" é o CSS da `main` injetado no site da change. Aprovados pelo Gabriel em 18/12/2026, e refeitos no mesmo dia com o respiro de 1 px do link, o "depois" que ele aprovou na Q15 |
 | `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/em-construcao-{390,1280}.png` | 2 | Ativo aprovado: a página em construção, sem mudança, tirados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 |
 | `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/equipe-lado-a-lado-{390,1280}.png` | 2 | Ativo aprovado: lado a lado do protótipo e de `/equipe`, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 com o ajuste do cartão do Christian, e conferidos pelo gestor em 18/12/2026, antes do Portão 2 (ponte, 19:25) |
+| `openspec/changes/archive/2026-12-21-pagina-noticias/prints/lado-a-lado-{contato,equipe,inicio,noticias,processo-seletivo,projetos,sobre}-{390,1280}.png` | 14 | Ativo aprovado: lado a lado de `/noticias` com a R2 ligada contra `prototipo/prints/noticias-*.png`, e das seis páginas da R1 com a R2 desligada contra os prints arquivados das últimas changes de tela, montados pelo `guardiao-visual` na tarefa 3.6, com o método escrito no `relatorio.md` da change (build com o banco falso do e2e, `npm run prints:site`, script temporário fora do repositório). A aprovar pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), com as três melhorias que eles mostram levadas ao Gabriel; sem a aprovação, a linha e os 14 arquivos saem do diff |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1218,7 +1248,7 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`. Total: 157 arquivos.
+`preparar-lancamento-2`, e os 14 da `pagina-noticias`. Total: 171 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total
