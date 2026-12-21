@@ -3,10 +3,15 @@
  * de nível 2, o resumo e "data · fonte". Sem a área de imagem do protótipo até a R3
  * (Q6 (a)): `imagemUrl` chega, mas não é usada.
  *
- * Com link externo, o TÍTULO é o link (e não o cartão inteiro, como no protótipo): abre a
- * publicação original em outra aba, com `rel="noopener noreferrer"` (LB-19), o nome
- * acessível dizendo que abre em nova aba e o ícone decorativo. O link tem pelo menos 44 px
- * de altura (RP-04). Sem link, o título é texto, sem ícone.
+ * Com link externo, o link é o do TÍTULO, estendido sobre o cartão inteiro por uma camada
+ * do próprio link (Q8, Gabriel, rodada 4): qualquer ponto do cartão abre a publicação
+ * original em outra aba, com `rel="noopener noreferrer"` (LB-19), e o leitor de tela
+ * continua anunciando só o título, com "(abre em nova aba)"; o ícone é decorativo. É o
+ * único elemento interativo do cartão. O cartão com destino leva a variante `comDestino`:
+ * sobe e ganha sombra como no protótipo, no hover e no foco de teclado, com o anel de foco
+ * em volta do cartão inteiro, e sem movimento com `prefers-reduced-motion`. O link tem pelo
+ * menos 44 px de altura (RP-04). Sem link, o título é texto, sem ícone, e o cartão fica
+ * parado.
  */
 import { Etiqueta } from '@/componentes/ui/Etiqueta'
 import { Icone } from '@/componentes/ui/Icone'
@@ -23,7 +28,7 @@ export function CartaoDaNoticia({ noticia }: PropsDoCartao) {
   const { titulo, resumo, linkExterno, dataNoticia, categoria, fonte } = noticia
 
   return (
-    <article className={estilos.cartao}>
+    <article className={linkExterno ? `${estilos.cartao} ${estilos.comDestino}` : estilos.cartao}>
       {categoria ? (
         <span className={estilos.etiqueta}>
           <Etiqueta variante="apoio">{ROTULO_DA_CATEGORIA[categoria]}</Etiqueta>

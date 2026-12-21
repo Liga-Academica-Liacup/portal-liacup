@@ -20,6 +20,42 @@
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
+  position: relative;
+}
+
+/* Rodada 4 (Q8, Gabriel): o cartão com destino se mexe como o do protótipo
+   (transition .18s ease; style-hover translateY(-3px) e --shadow-lg), no hover
+   e no foco de teclado. O cartão sem destino não leva esta variante: fica
+   parado. */
+.comDestino {
+  transition:
+    transform var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    box-shadow var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao);
+}
+
+@media (hover: hover) {
+  .comDestino:has(.link:hover) {
+    transform: translateY(var(--elevacao-destaque-do-cartao));
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.comDestino:has(.link:focus-visible) {
+  transform: translateY(var(--elevacao-destaque-do-cartao));
+  box-shadow: var(--shadow-lg);
+}
+
+/* Movimento reduzido: o cartão não sobe nem anima; o destaque fica na sombra
+   --shadow-lg e no sublinhado do título, que aparecem na hora. */
+@media (prefers-reduced-motion: reduce) {
+  .comDestino {
+    transition: none;
+  }
+
+  .comDestino:has(.link:hover),
+  .comDestino:has(.link:focus-visible) {
+    transform: none;
+  }
 }
 
 /* align-self: flex-start no protótipo: a etiqueta não estica. */
@@ -49,8 +85,35 @@
   text-decoration: none;
 }
 
-/* Hover só onde há hover (ADR-0006): o sublinhado, imediato. O foco é o anel
-   do global.css, distinto do hover. */
+/* O link do título se estende sobre o cartão inteiro (Q8): esta camada
+   transparente é do link e cobre o artigo, que é a referência (position:
+   relative), cantos incluídos. O leitor de tela continua anunciando só o nome
+   do link, o título com "(abre em nova aba)". Sem destino, não há link nem
+   camada. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+  content: '';
+}
+
+/* O anel de foco do global.css (--color-accent-700) sai do título e vai para
+   a camada, em volta do cartão inteiro, seguindo o raio dele. Foco distinto do
+   hover: o anel só aparece no foco. */
+.link:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+.link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--color-accent-700);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Hover só onde há hover (ADR-0006): o sublinhado do título, imediato, em
+   qualquer ponto do cartão (a camada é do link). Nenhum texto fica em negrito:
+   mudaria a quebra de linha (medido na rodada 4). */
 @media (hover: hover) {
   .link:hover {
     text-decoration: underline;

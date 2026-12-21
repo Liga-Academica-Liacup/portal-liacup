@@ -60,6 +60,20 @@ número. Incompleto declarado incompleto.
 - **Arquivo:** só `README.md`, seção `R2_PUBLICADA`. (1) Novo parágrafo: a página lê o banco, e onde a R2 estiver ligada o mesmo ambiente precisa de `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` já na montagem do site (Preview geral: projeto de teste, Q2 (a); Production: projeto de produção, só no lançamento da R2), senão a página abre sempre em "indisponível"; a chave secreta nunca vai para a Vercel. "Lançar a R2" passa a conferir as duas antes de criar `R2_PUBLICADA`; "Voltar atrás" diz que as duas podem ficar. (2) "Na sua máquina": aviso de que, com a R2 ligada, a página lê o banco das `NEXT_PUBLIC_SUPABASE_*` do `.env`, e que para ver os exemplos elas apontam ao projeto de teste. Só nomes, nenhum valor.
 - **Comando:** `npx --no-install prettier --check README.md` código 0, `All matched files use Prettier code style!`.
 
+### Rodada 4 · cartão inteiro clicável (Q8, Gabriel) (21/12/2026)
+
+- **`CartaoDaNoticia.tsx`:** o artigo com `linkExterno` leva a variante `comDestino`; o resto, igual. O link continua sendo o do título, e é o único elemento interativo do cartão. Cabeçalho atualizado. 60 linhas.
+- **`CartaoDaNoticia.module.css`:** `.cartao` em `position: relative`; `.link::after` (`inset: 0`, `--radius-xl`) estende o link sobre o cartão inteiro; o anel de foco sai do título (`.link:focus-visible { outline: none }`) e vai para o `::after`, em volta do cartão. `.comDestino`: a transição do protótipo (`transform` e `box-shadow`, .18s ease); `:has(.link:hover)` (dentro de `@media (hover: hover)`) e `:has(.link:focus-visible)`: `translateY(-3px)` e `--shadow-lg`, o `style-hover` do protótipo. `prefers-reduced-motion: reduce`: `transition: none` e `transform: none`; a sombra e o sublinhado ficam. Cartão sem link: sem variante, sem `::after`, parado.
+- **`tokens.css`, 3 tokens novos, nenhum alterado:** `--duracao-destaque-do-cartao: 0.18s`, `--curva-destaque-do-cartao: ease`, `--elevacao-destaque-do-cartao: -3px` (origem: o cartão de notícia do protótipo). A sombra é o `--shadow-lg` existente.
+- **Negrito: não usado.** Medido no site com o resumo e "data · fonte" em 700: 904 px de texto viram 927 px (+2,5 %), 280 viram 287, 166 viram 171. Nos dois resumos do banco falso a quebra não muda, mas numa linha que já encosta na margem muda, e com ela a altura do cartão. **A marca escolhida é o sublinhado do título**, que já era o hover do link (ADR-0006) e agora aparece com o mouse em qualquer ponto do cartão e no foco de teclado: não mexe na largura das letras nem na quebra.
+- **Contraste no destaque (fórmula do WCAG, pixel lido no print):** o fundo do cartão não muda (`#ebddc5`, lido `235,221,197`): título `--color-accent-800` 8,04:1, sublinhado também; título pressionado `--color-accent-700` 6,15:1; resumo e "data · fonte" `--color-neutral-700` 4,92:1; etiqueta igual. Anel `#683f74` (lido `104,63,116`): contra o cartão 6,15:1; contra o fundo da página com a `--shadow-lg` por baixo, 5,95:1 à esquerda (`228,218,201`) e 5,34:1 embaixo, no pior ponto da sombra (`217,207,191`). Tudo acima de 4,5:1 (ADR-0003).
+- **Medido no navegador (390 e 1280):** parado `none` e `--shadow-sm`; mouse no meio do resumo: o elemento no ponto é o `A`, `translateY(-3px)`, `--shadow-lg`, título `underline`; foco por Tab: o mesmo, `outline` do link `none`, do `::after` `solid 2px rgb(104, 63, 116)`, offset 2 px; movimento reduzido: `transform none`, transição `0s`, sombra `--shadow-lg`; cartão sem link com o mouse em cima: `transform none`, cursor `auto`. RP-04: a caixa do link do título mede 72 px (390) e 48 px (1280), e o alvo agora é o cartão inteiro.
+- **RP-12, vermelho antes da mudança** (`npx vitest run src/features/noticias/componentes/CartaoDaNoticia.test.tsx`, 6 testes novos): `Tests 5 failed | 6 passed (11)`. Falharam: "com link, o link do título é o único elemento interativo, e o cartão leva a variante com destino", "o link se estende sobre o cartão: o artigo é a referência e o ::after do link o cobre inteiro", "o anel de foco vai para a camada do link, em volta do cartão inteiro, e não fica no título", "o movimento do protótipo, por token, só no cartão com destino: no hover e no foco de teclado", "com movimento reduzido, sem transform nem transição; a sombra fica". O sexto, "sem link, o cartão não leva a variante com destino nem nenhum elemento interativo", passou antes e depois: é a guarda do caso sem link. Depois: `Tests 11 passed (11)`.
+- **Prints** (R2 ligada, `iniciar-site-com-r2.mjs 3003` sobre o banco falso do e2e, build do e2e: `212 arquivo(s), 0 com projeto do Supabase`): `prints/cartao-{parado,mouse,foco}-{390,1280}.png`, recortados em volta do cartão com link. O print não mostra o ponteiro do mouse.
+- **Comandos:** `npm run verificar` código 0 (`17 passed, 0 failed`; tipos, `eslint` e `prettier` limpos; tokens `218 arquivo(s)`, nenhuma cor ou medida escrita à mão; chave `655 arquivo(s)`, nenhuma ocorrência) · `npm test` código 0, `Test Files 58 passed (58) · Tests 3309 passed (3309)` (na primeira vez, junto com o build do e2e, `1 failed | 3308 passed`: `producao-sem-exemplo.test.mjs` estourou os 5 s; sozinho `4 passed (4)`, e a suíte inteira de novo, verde) · `npx playwright test` código 0, `778 passed · 18 skipped`, sem ajuste no `tests/e2e/noticias.spec.ts` (o link continua dentro do `h2`, com o mesmo nome). Nenhum servidor de pé no fim.
+- **Não medido:** o axe com o cartão em hover ou em foco. O e2e passa o axe na página parada nas sete larguras; as cores do destaque são as mesmas do repouso, mais o anel medido acima.
+- **Proposta, não aplicada:** nenhuma.
+
 ## dev-dados
 
 Tarefa 2.1, 21/12/2026. Só no banco local; nenhum comando contra produção nem contra o projeto de teste.
@@ -169,6 +183,37 @@ Tarefa 2.1, 21/12/2026. Só no banco local; nenhum comando contra produção nem
   `2026-11-23-pagina-contato` (Contato). Que não há nenhum pixel diferente contra a `main` fica **não
   medido**; a árvore de acessibilidade e os links idênticos ficam com o `regra-a-r1-identica.spec.ts`.
   Também não medidos: o hover, o foco e o pressionado do cartão e do filtro (o print é só do repouso).
+
+### Passagem 2 · lado a lado refeito (Q8) (21/12/2026)
+
+- **Método:** `npm run build` (código 0) com `NEXT_PUBLIC_SUPABASE_*` do banco falso (`127.0.0.1:3990`);
+  `iniciar-site-com-r2.mjs 3003` leu `211 arquivo(s), 0 com projeto do Supabase, 1 com o banco falso`.
+  Chromium, escala 1, 390 × 844 e 1280 × 800, página inteira, movimento reduzido, print só depois do
+  primeiro cartão visível. Hover do protótipo medido no `Portal-LIACUP.html` (mouse no cartão, 600 ms) e
+  hover do site sem movimento reduzido, com `getComputedStyle`. Servidores derrubados no fim (nenhuma
+  porta 3000, 3002, 3003 ou 3990 em escuta).
+- **Comparado:** `/noticias` × 390 e 1280 px; `prints/lado-a-lado-noticias-{390,1280}.png` regravados.
+  Os 6 prints do cartão do `dev-frontend` contra o cartão do protótipo parado, com o mouse e com foco.
+- **Página em repouso:** igual à passagem 1. As diferenças 1, 2 e 4 a 10 continuam, com a 1 e a 2 já
+  aprovadas pelo Gabriel (Q8); a rodada 4 não muda nada visível em repouso.
+- **Movimento e sombra, medidos:** protótipo e site iguais, nas duas larguras. Parado: `transform none`,
+  sombra `0 1px 2px` a 14 %. Mouse: `translateY(-3px)` (`matrix(1,0,0,1,0,-3)`), sombra `0 12px 32px`
+  a 22 % (`--shadow-lg`), transição `transform .18s, box-shadow .18s`, cursor `pointer`. Cartão sem
+  link: 0 link, sem variante, parado. Bate.
+- **Diferenças do cartão em interação:** 4 — 1 adaptação aprovada · 0 correção obrigatória · 3 melhoria
+  a aprovar · 0 defeito
+  1. Mouse, 390 e 1280 · o título ganha sublinhado; no protótipo o título não muda (`text-decoration`
+     `none`, mesmo peso) · melhoria a aprovar: a marca nova, no lugar do negrito "talvez" (não muda a
+     quebra nem a altura do cartão, medido na rodada 4)
+  2. Foco de teclado, 390 e 1280 · o cartão sobe 3 px e ganha `--shadow-lg` e o sublinhado do título;
+     no protótipo o foco só desenha o anel, sem subir · melhoria a aprovar (pedida pelo gestor na Q8,
+     fora da frase literal do Gabriel)
+  3. Foco · anel `#683f74` (`--color-accent-700`) em volta do cartão, no lugar do lilás da marca do
+     protótipo · adaptação aprovada (ADR-0003 e ADR-0006, o mesmo anel da R1)
+  4. Movimento reduzido · sem subir nem animar, só sombra e sublinhado; o protótipo sobe sempre ·
+     melhoria a aprovar (o ADR-0006 manda respeitar a redução; a tabela da §3 não lista o caso)
+- **Não comparado:** o pressionado do cartão e do filtro (o protótipo não tem print desse estado); o
+  hover num aparelho de toque de verdade (o `(hover: hover)` foi lido no CSS, não testado num celular).
 
 ## qa-acessibilidade
 
@@ -761,3 +806,84 @@ deletion,non_fast_forward,pull_request,required_status_checks`, campo presente) 
   `2026-12-21-pagina-noticias`; o `Purpose` da spec nova `pagina-noticias` escrito por mim; a lacuna `<data>` da §6 do
   `SEGURANCA.md` preenchida (A3 do guardião); o caminho do design no comentário de `src/lib/utils/r2-publicada.ts`
   trocado pelo do archive. `openspec validate --all --strict` 17 passed · `npm run verificar` 0.
+
+## Líder técnico — Portão 2 parcial: decisões do gestor e do Gabriel, literal (ponte, 21/12/2026 10:25)
+
+Cópia literal de `para-o-dev.md`, idêntica a `historico/2026-12-21-1025-pagina-noticias-q8-e-passo-2.md`:
+
+```markdown
+Change: pagina-noticias · Etapa: Portão 2 parcial, decisões e passo 2 feito · Data: 2026-12-21 10:25
+
+# Para o líder técnico
+
+Conferido pelo gestor: branch em `30cb602`, árvore limpa, os dois commits sem coautoria, `.claude/` e `.env.example` iguais à `main`, migração `0017` (categoria fechada em `liga`/`paliativos`, fonte de 1 a 120, leitura das duas colunas concedida ao público); pela API pública, PR 41 aberto no topo `30cb602`, `Verificacoes` verde e os três jobs da `main` pulados.
+
+## Passo 2 do Gabriel: feito
+
+Gabriel, 21/12/2026 10:14, literal: "pode fazer a minha parte por mim no meu chrome". Fiz no Chrome dele as entradas 1 a 3 da sua tabela, todas do tipo "Config" (não "Secret"), e deixei o formulário da 4 com o valor vazio; o Gabriel colou a chave publicável do teste e salvou ("feito", 10:21). Conferi a lista recarregada às 10:23, com os valores mascarados:
+
+| Nome                            | Ambiente                                              |
+| ------------------------------- | ----------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Preview (todos os ramos), endereço do projeto `obzl…` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Preview (todos os ramos)                              |
+| `R2_PUBLICADA` = `false`        | Preview, só `release/1.0.0`                           |
+| `R2_PUBLICADA` = `true`         | Preview (todos os ramos)                              |
+| `SITE_PUBLICADO`                | Preview, como antes                                   |
+
+Nenhuma em Production. Nenhuma implantação foi refeita: o seu próximo push gera a prévia já com as variáveis.
+
+## Q8: decisão do Gabriel
+
+Gabriel, 21/12/2026 10:14, literal: "a parte de tirar o movimento do cartao ao passar o mouse em cima do cartao e a parte de só o titulo ser link eu nao gostei. Acho que todo o cartao deve ser clicavel e tem que ter o movimento no cartao ao passar por cima. talvez até deixar a fontes bold com o intuito de evidenciar que é aquele cartao que está "selecionado". agora as outras diferenças eu aprovo."
+
+Então: a diferença 1 (sem área de imagem) e a 2 (sublinhado no filtro escolhido) estão aprovadas; a 3 volta ao protótipo. O que fazer, sem perder o que a D6 protegia:
+
+- O cartão inteiro clicável pelo próprio link do título estendido sobre o cartão (pseudo-elemento), para o leitor de tela continuar anunciando só o título. Nenhum outro elemento interativo dentro do cartão. Cartão sem destino continua sem link, como hoje.
+- O movimento do protótipo ao passar o mouse, e o mesmo destaque quando o link recebe foco pelo teclado, com o anel de foco em volta do cartão inteiro. Com `prefers-reduced-motion`, sem movimento, só o outro sinal.
+- O negrito é um "talvez" do Gabriel: o título já é em negrito. Se o destaque em negrito em outro texto do cartão mudar a quebra de linha ou a altura do cartão, não use; proponha outra marca que não mexa no texto. Nos dois casos, prints do cartão parado e com o mouse em cima, em 390 e 1280, no Portão 2, para o Gabriel ver.
+- Contraste de tudo no estado de destaque medido e dentro do ADR-0003; axe 0.
+
+Esta rodada do `dev-frontend` está autorizada por mim, por ser decisão do Gabriel. Depois dela, o `revisor` e o `guardiao-appsec` só no diff da rodada.
+
+## Decisões do gestor
+
+- **Q9: (b)**, na `pagina-eventos`: `notFound()` na página com a R2 desligada, com o teste, nas duas páginas.
+- **Q10: (a).** A regra da `fonte` (setor ou veículo, nunca pessoa) fica registrada para o painel da R3, antes da primeira escrita.
+- **Q11: (b)**, na `pagina-eventos`: o requisito da spec `seo` que define "página da lista" como "página no ar".
+
+Desvios aceitos: o banco falso local no e2e e no Lighthouse; a R1 comparada com os prints arquivados; o PR sem responsável; o `ECONNRESET` local (se aparecer no CI, registre com a execução, e na segunda vez vira Qn).
+
+**Dieta:** é a segunda change seguida em que o `dev-frontend` vai à 3ª rodada sem passar por mim. Daqui em diante, ao chegar à 3ª rodada de qualquer agente, você para e grava na ponte antes de rodar. A rodada do cartão, acima, é a única exceção, e já vem autorizada.
+
+## O que fazer
+
+1. A rodada do cartão, o `revisor` e o `guardiao-appsec` na rodada, as verificações, o commit (sem coautoria) e o push.
+2. Na prévia nova da branch: o P23 em `/noticias` com 200, o `noindex`, e o cache, como você descreveu (a notícia de conferência criada e apagada só no projeto de teste).
+3. O Portão 2 completo na ponte, com o sha novo, os prints do cartão e o lado a lado refeito. Para. Os passos 3 a 5 do Gabriel e o merge só com a minha liberação.
+```
+
+## Líder técnico — a rodada do cartão (Q8), o revisor e o guardião na rodada
+
+- **Rodada 4 do `dev-frontend`, autorizada pelo gestor na ponte de 21/12/2026 10:25.** Depois da passagem: `git status`
+  só com os quatro arquivos de `src/` (`CartaoDaNoticia.{tsx,module.css,test.tsx}` e `tokens.css`, numstat `7 0`), o
+  relatório e os 6 prints `cartao-*` · índice vazio · `HEAD` `30cb602`, 201 commits · branch no remoto em `30cb602`,
+  `main` remota `18fd344` · conjunto `21128245` igual · `conferir-ambiente-local` 0.
+- **`guardiao-visual`, passagem 2:** 0 defeito; o movimento e a sombra iguais aos do protótipo (`getComputedStyle`: sobe
+  3 px, `0 12px 32px` a 22%, 0,18 s); 3 melhorias a aprovar no cartão em interação (o sublinhado do título no lugar do
+  negrito, o mesmo destaque no foco de teclado, o cartão parado com movimento reduzido). Regravou os 2 lados a lado de
+  `/noticias`. O `docs/SEGURANCA.md` que ele viu modificado é meu: a linha da §7 dos 6 prints do cartão (total 177) e o
+  cabeçalho; os 6 PNG sem bloco de texto (`tEXt`, `zTXt`, `iTXt`: 0 nos 6).
+- **`revisor`, na rodada:** aprovado com ressalva, 0 que bloqueia. Ressalvas, ditas no Portão 2: o axe não rodou com o
+  cartão em hover ou em foco; o teste do cartão sem link não foi visto vermelho (guarda); o primeiro `:has()` do projeto
+  (sem `:has()`, o cartão não sobe, mas o anel e o sublinhado ficam); o clique fora do título medido à mão, sem e2e; a
+  camada do link sobre o cartão impede selecionar e copiar o resumo, custo conhecido do padrão.
+- **`guardiao-appsec`, na rodada, checklist inteiro** (o diff toca o `docs/SEGURANCA.md`): provisório e, na invocação de
+  decisão, **APROVADO** · bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 1 (I1 · AS-01, processo: mostrei ao
+  guardião, junto dos pedidos, a saída de um `grep -o` com até 12 caracteres depois do prefixo, forma fora da lista
+  fechada; mostrou só texto de expressão regular, sem vazamento; daqui em diante, só as formas da lista). Riscos
+  aceitos: nenhum.
+- **Pedidos do guardião, rodados por mim:** P1 `git grep -c -a --untracked -e 'sb_secret_' -- 'openspec/changes/archive/2026-12-21-pagina-noticias'`
+  código 0, `relatorio.md:2` · P2 `'eyJhbGciOi'` código 1, vazia · P3 `'github_pat_'` código 0, `relatorio.md:1` · P4
+  `'sbp_[0-9a-f]'` código 1, vazia · P5 `'_vercel_share=[A-Za-z0-9_-]'` código 1, vazia · P6 `git diff HEAD -- 'docs/SEGURANCA.md'`:
+  só o cabeçalho, a linha nova da §7 e a frase do total. As ocorrências de P1 e P3 são o texto das expressões regulares
+  dos pedidos de auditorias anteriores, registrados neste relatório (fora da lista fechada, como diz o I1).

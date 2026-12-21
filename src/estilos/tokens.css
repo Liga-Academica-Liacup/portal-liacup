@@ -549,4 +549,11 @@
   --font-size-data-da-noticia: 12px; /* protótipo: linha "data · fonte" de cada cartão */
   --tamanho-icone-do-link-da-noticia: 15px; /* protótipo: <svg width="15"> do ícone de link */
   --opacidade-icone-do-link-da-noticia: 0.55; /* protótipo: opacity do ícone de link */
+
+  /* Rodada 4 da pagina-noticias (Q8, Gabriel, 21/12/2026): o movimento do cartão de
+     notícia com destino, no hover e no foco de teclado. A sombra do destaque é o
+     --shadow-lg existente, como no style-hover do protótipo. */
+  --duracao-destaque-do-cartao: 0.18s; /* protótipo: transition .18s do cartão de notícia */
+  --curva-destaque-do-cartao: ease; /* protótipo: transition ... ease do cartão de notícia */
+  --elevacao-destaque-do-cartao: -3px; /* protótipo: style-hover translateY(-3px) do cartão */
 }
