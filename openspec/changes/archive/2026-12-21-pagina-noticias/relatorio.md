@@ -1373,3 +1373,15 @@ categoria vazia"` e `-g "estado indisp"`, cada um `1 failed` ("360 px: 0 regiõe
 - **Lighthouse depois da Q13 (a)**, `R2_PUBLICADA=true npm run test:desempenho`, código 0: `/noticias` (R2 ligada, banco
   falso) desempenho 100, acessibilidade 100, SEO 100 nas 3 execuções; as 6 páginas da R1 com a R2 desligada, 100 nos
   três; o site não publicado, desempenho e acessibilidade 100.
+
+## Líder técnico — rodada 6 na prévia de `0c81ea9`
+
+- Deployment `8737335694`, `Preview`, `vercel[bot]`, status `success` às `2026-12-21T19:48:27Z`, host
+  `portal-liacup-qd8r17cpg-liacup1.vercel.app`.
+- P23: `/noticias`, `/`, `/sobre`, `/equipe`, `/projetos`, `/contato` e `/processo-seletivo`: `HTTP/1.1 200 OK`,
+  `X-Robots-Tag: noindex`, `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`; CSP de `/noticias` igual.
+- O cartão na prévia (script temporário, 390 e 1280): o com link, no mouse, sobe 3 px e clareia; o sem link fica igual.
+- Sem JavaScript na prévia (Chromium, `javaScriptEnabled: false`, 390): status 200, 2 cartões (o com link e o sem),
+  nenhum pedido a outro host.
+- CI do PR em `0c81ea9`: `Verificacoes` pass, 17m19s; `Vercel` pass.
