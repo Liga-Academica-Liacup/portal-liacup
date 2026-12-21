@@ -1,0 +1,150 @@
+# pagina-noticias Specification
+
+## Purpose
+
+A página de Notícias, para quem visita o site: a lista das notícias publicadas, das mais novas, com o
+filtro por categoria e o título de cada cartão abrindo a publicação original em outra aba. Ela só
+existe com o interruptor da R2 ligado; desligado, nada da R1 muda. Nasceu na change `pagina-noticias`
+(R2), com as categorias e os textos provisórios até a liga aprová-los.
+
+## Requirements
+
+### Requirement: A página de Notícias lista as publicadas pela composição do protótipo
+
+Com o site publicado e a R2 ligada, `/noticias` SHALL mostrar, na ordem do protótipo aprovado, o sobretítulo "Notícias",
+um único título de nível 1 "O que a Liga tem feito", o texto de abertura, o filtro e os cartões das notícias publicadas e
+não arquivadas, da mais recente para a mais antiga, até o teto da leitura. Os textos SHALL ser os aprovados na Q4 do
+Portão 1 desta change.
+
+#### Scenario: A página com notícias
+
+- **WHEN** alguém abre `/noticias` com o site publicado, a R2 ligada e notícias publicadas no banco
+- **THEN** vê o sobretítulo, o título "O que a Liga tem feito", a abertura "Notícias da liga e do campo dos cuidados
+  paliativos no geral. Os cards com o ícone de link abrem a publicação original em uma nova aba.", o filtro e um cartão
+  por notícia publicada, da mais recente para a mais antiga
+- **AND** não vê rascunho nem notícia arquivada
+
+#### Scenario: No celular e no desktop
+
+- **WHEN** alguém abre `/noticias` em 390 px e em 1280 px
+- **THEN** os cartões ficam numa coluna em 390 px e em três colunas em 1280 px, como no protótipo, sem rolagem horizontal
+
+### Requirement: O filtro mostra todas ou uma categoria, e diz qual está escolhida
+
+O filtro SHALL ter três opções, "Todas", "Notícias da liga" e "Paliativos no geral", operáveis por toque e por teclado,
+com a escolhida anunciada como atual e marcada também por um traço, e não só pela cor. Cada opção SHALL ter um endereço
+próprio, que funciona sem script e pode ser compartilhado.
+
+#### Scenario: Escolher uma categoria
+
+- **WHEN** alguém escolhe "Paliativos no geral"
+- **THEN** a página mostra só as notícias dessa categoria, e "Paliativos no geral" é anunciada como a opção atual
+- **AND** o endereço muda para o da categoria, e abrir esse endereço numa aba nova mostra o mesmo resultado
+
+#### Scenario: Voltar para todas
+
+- **WHEN** alguém escolhe "Todas"
+- **THEN** a página mostra as notícias das duas categorias, e "Todas" é anunciada como a opção atual
+
+#### Scenario: Uma categoria desconhecida no endereço
+
+- **WHEN** alguém abre `/noticias` com uma categoria que não existe no endereço
+- **THEN** a página mostra "Todas", sem erro, e o endereço canônico continua `/noticias`
+
+#### Scenario: Só pelo teclado
+
+- **WHEN** alguém percorre o filtro com Tab e escolhe uma opção com Enter
+- **THEN** cada opção recebe foco visível, mede pelo menos 44 × 44 px, e a escolha funciona
+
+### Requirement: O cartão mostra a notícia e, quando há link, abre a publicação original em outra aba
+
+Cada cartão SHALL mostrar a categoria, o título, o resumo, a data no formato do protótipo e, se houver, a fonte. Com link
+externo, o título SHALL ser um link que abre a publicação original em outra aba, com `rel="noopener noreferrer"`, o ícone de link decorativo e o
+nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser texto, sem ícone. O cartão NÃO SHALL mostrar
+área de imagem até a R3.
+
+#### Scenario: Uma notícia com link externo
+
+- **WHEN** alguém ativa o título de uma notícia com link externo
+- **THEN** a publicação original abre em outra aba
+- **AND** o link declara que não passa à página aberta nem acesso à de origem nem o endereço de origem
+- **AND** o leitor de tela anuncia o título e que o link abre em nova aba, e não anuncia o ícone
+
+#### Scenario: Uma notícia sem link externo
+
+- **WHEN** alguém lê um cartão de notícia sem link externo
+- **THEN** o título é texto, não é link e não tem o ícone
+
+#### Scenario: A data não muda de dia
+
+- **WHEN** uma notícia tem a data 10 de agosto de 2026
+- **THEN** o cartão mostra "10 ago 2026", em qualquer fuso do servidor
+
+#### Scenario: A fonte
+
+- **WHEN** a notícia tem fonte
+- **THEN** o cartão mostra a data e a fonte separadas por " · "
+- **AND** sem fonte, mostra só a data
+
+### Requirement: A página diz quando carrega, quando não há notícia e quando o banco não responde
+
+A página SHALL tratar os estados carregando, vazio, categoria vazia e banco indisponível, cada um com o texto aprovado na
+Q4 do Portão 1, e NÃO SHALL mostrar mensagem, código ou conteúdo vindo do banco. Com o banco indisponível, a página SHALL
+continuar de pé, com o título, a abertura e a frase neutra.
+
+#### Scenario: Nenhuma notícia publicada
+
+- **WHEN** o banco responde e não há notícia publicada
+- **THEN** a página mostra "Nenhuma notícia publicada ainda.", sem o filtro e sem cartão
+
+#### Scenario: Uma categoria vazia
+
+- **WHEN** há notícias publicadas, mas nenhuma na categoria escolhida
+- **THEN** a página mostra "Nenhuma notícia nesta categoria ainda.", com o filtro, para a pessoa escolher outra
+
+#### Scenario: O banco não responde
+
+- **WHEN** a leitura diz que o banco está indisponível
+- **THEN** a página responde 200 e mostra "Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.",
+  sem o filtro e sem cartão
+- **AND** nenhum texto do banco aparece na página
+
+#### Scenario: Enquanto carrega
+
+- **WHEN** a leitura ainda não respondeu
+- **THEN** a página mostra "Carregando as notícias.", anunciado ao leitor de tela
+
+### Requirement: A página de Notícias declara título, descrição e endereço canônico próprios
+
+Com a R2 ligada, `/noticias` SHALL ter o título da aba "Notícias · LIACUP", a descrição aprovada na Q4 do Portão 1, o
+endereço canônico `https://liacup.com.br/noticias` e os dados de compartilhamento, montados pela mesma função das outras
+páginas.
+
+#### Scenario: O que a página entrega ao buscador
+
+- **WHEN** alguém pede `/noticias` com o site publicado e a R2 ligada
+- **THEN** o título é "Notícias · LIACUP", a descrição tem de 70 a 160 caracteres, o canônico é
+  `https://liacup.com.br/noticias`, e há a imagem de compartilhamento das outras páginas
+
+### Requirement: A página de Notícias é medida como as outras páginas da lista
+
+Com o site publicado e a R2 ligada, os testes de ponta a ponta SHALL medir `/noticias` nas sete larguras, com cartões
+vindos de dados de exemplo fora de produção, e a medição de desempenho SHALL medi-la, com os mesmos mínimos das outras
+páginas.
+
+#### Scenario: As sete larguras
+
+- **WHEN** os testes de ponta a ponta abrem `/noticias` em 360, 390, 430, 480, 768, 1024 e 1280 px
+- **THEN** há zero violações de acessibilidade, nenhuma rolagem horizontal, nenhum pedido a domínio externo, todo link e
+  opção do filtro com pelo menos 44 × 44 px e um único título de nível 1
+- **AND** a saída imprime quantas larguras e quantos alvos mediu
+
+#### Scenario: Desempenho, acessibilidade e SEO
+
+- **WHEN** a medição de desempenho roda com o site publicado e a R2 ligada
+- **THEN** `/noticias` fica com pelo menos 90 em desempenho, 95 em acessibilidade e 95 em SEO, e a nota sai na saída
+
+#### Scenario: A página some
+
+- **WHEN** a página de Notícias deixa de existir com a R2 ligada
+- **THEN** os testes ficam vermelhos, nomeando `/noticias` e o status recebido

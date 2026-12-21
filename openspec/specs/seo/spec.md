@@ -13,8 +13,9 @@ indexável vieram na `preparar-lancamento`.
 
 Cada página da lista única de páginas públicas SHALL declarar, na entrada dela, um título no formato
 `<Nome da página> · LIACUP` (a Início, com o nome da liga por extenso) e uma descrição de 70 a 160
-caracteres, tirada do documento de conteúdo. Nenhum título e nenhuma descrição SHALL se repetir
-entre páginas.
+caracteres, tirada do documento de conteúdo, salvo a de `/noticias`, provisória até a liga aprovar os
+textos (Q4 (a), gestor, 21/12/2026), que entra no documento com a aprovação. Nenhum título e nenhuma
+descrição SHALL se repetir entre páginas.
 
 #### Scenario: A lista é conferida
 
@@ -51,6 +52,23 @@ entre páginas.
 
 - **WHEN** uma descrição tem menos de 70 ou mais de 160 caracteres
 - **THEN** a verificação fica vermelha, nomeando o endereço e o número de caracteres
+
+#### Scenario: A descrição provisória de Notícias
+
+- **WHEN** a verificação de unidade confere de onde sai cada descrição da lista
+- **THEN** toda descrição, menos a de `/noticias`, é um trecho do documento de conteúdo, inteiro e
+  sem mudança
+- **AND** a de `/noticias` é a única exceção, dita pelo nome, e é igual à abertura da página de
+  Notícias
+- **AND** o título dela é "Notícias · LIACUP", e o tamanho de 70 a 160 caracteres e a não repetição
+  valem para ela como para as outras
+- **AND** a saída imprime quantas descrições achou no documento de conteúdo e quais são provisórias
+
+#### Scenario: Descrição fora do documento sem decisão
+
+- **WHEN** a descrição de uma página que não é `/noticias` deixa de ser um trecho do documento de
+  conteúdo
+- **THEN** a verificação fica vermelha, nomeando o endereço e a descrição
 
 ### Requirement: Os metadados de cada página saem da lista, por uma função só
 

@@ -7,7 +7,7 @@
  * expoe antes da hora. O SITE_PUBLICADO continua vencendo: com o site nao publicado, a R2
  * ligada nao mostra nada (src/proxy.ts).
  *
- * Ver openspec/changes/pagina-noticias/design.md, D1, e o README, secao "R2_PUBLICADA".
+ * Ver openspec/changes/archive/2026-12-21-pagina-noticias/design.md, D1, e o README, secao "R2_PUBLICADA".
  */
 export function r2Publicada(valor: string | undefined): boolean {
   return valor === 'true'

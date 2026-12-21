@@ -735,3 +735,29 @@ deletion,non_fast_forward,pull_request,required_status_checks`, campo presente) 
   pelo painel da R3). Riscos aceitos: nenhum. Pedidos de comando: nenhum.
 - **Não verificado pelo guardião:** AS-15 na prévia (P23, tarefa 4.3), o painel da Vercel (passo 2 do Gabriel), os passos
   do Gabriel em produção (Q7 (a)) e o AS-01 dentro dos 14 PNG (cobertos pela origem declarada na §7).
+
+## Líder técnico — tarefa 4.3, o PR, o CI, a prévia sem a R2 e o archive
+
+- **Antes do commit, nesta ordem:** `conferir-ambiente-local --change pagina-noticias` código 0 ·
+  `buscar-segredo-antes-do-envio` código 0, `=== NADA ACHADO — busca de segredo ===`, `arquivos: 161` · `git grep -c -a
+--untracked -e '_vercel_share=[A-Za-z0-9_-]' -- .` código 1, saída vazia. Commit `77e3fbe` (105 arquivos), push da
+  branch, e a busca de segredo de novo com o corpo do PR gravado (código 0, `commits: 1 · mensagens: 1 · arquivos: 162`,
+  `achados: 0`). [PR 41](https://github.com/Liga-Academica-Liacup/portal-liacup/pull/41), base `main`.
+- **Não feito:** pôr o Gabriel como responsável e pedir a revisão dele no PR (a barreira recusa a edição do PR e o
+  `gh api` com método de escrita).
+- **CI do PR em `77e3fbe`:** `Verificacoes` pass, 16m16s, contra 16m13s na `main` `18fd344` (execução `50713569788`,
+  02:20:29 a 02:36:42); `Vercel` pass; os três jobs de push na `main` pulados, como em todo PR.
+- **A prévia do commit**, pela API de deployments (só GET): `deployments?sha=77e3fbeb00645aaa966ff109c28dd467613c4ed6`
+  devolve 1 deployment, `8718955345`, `Preview`, `vercel[bot]`; os status dele: 1, `success`, `vercel[bot]`,
+  `2026-12-21T06:12:09Z`, host `portal-liacup-r5i14oit9-liacup1.vercel.app` (forma conferida: sem hífen no meio).
+  `curl --version`: 8.7.1.
+- **P23 em `/noticias`, antes do passo 2 do Gabriel** (a prévia ainda sem `R2_PUBLICADA`), saída literal dos cabeçalhos
+  que pesam: `HTTP/1.1 404 Not Found` · `X-Matched-Path: /_not-found` · `X-Robots-Tag: noindex` ·
+  `Content-Security-Policy` com `img-src 'self' data:`, `connect-src 'self'` e `frame-ancestors 'none'` ·
+  `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security`,
+  `X-Content-Type-Options: nosniff`. A variável ausente na Vercel deixa a página fora do ar, como a regra A pede. O P23
+  com a R2 ligada e a medida do cache esperam o passo 2.
+- **Archive:** `openspec archive pagina-noticias --yes`, `Totals: + 9, ~ 1, - 0, → 0`, arquivado como
+  `2026-12-21-pagina-noticias`; o `Purpose` da spec nova `pagina-noticias` escrito por mim; a lacuna `<data>` da §6 do
+  `SEGURANCA.md` preenchida (A3 do guardião); o caminho do design no comentário de `src/lib/utils/r2-publicada.ts`
+  trocado pelo do archive. `openspec validate --all --strict` 17 passed · `npm run verificar` 0.
