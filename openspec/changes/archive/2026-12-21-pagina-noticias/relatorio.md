@@ -887,3 +887,29 @@ Desvios aceitos: o banco falso local no e2e e no Lighthouse; a R1 comparada com 
   `'sbp_[0-9a-f]'` código 1, vazia · P5 `'_vercel_share=[A-Za-z0-9_-]'` código 1, vazia · P6 `git diff HEAD -- 'docs/SEGURANCA.md'`:
   só o cabeçalho, a linha nova da §7 e a frase do total. As ocorrências de P1 e P3 são o texto das expressões regulares
   dos pedidos de auditorias anteriores, registrados neste relatório (fora da lista fechada, como diz o I1).
+
+## Líder técnico — tarefa 4.3, a prévia com a R2 ligada: P23 e cache
+
+- **Passo 2 do Gabriel feito** (ponte, 21/12/2026 10:25, literal acima): `R2_PUBLICADA` `true` na Preview geral e `false`
+  só na `release/1.0.0`; `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` na Preview geral, do projeto de
+  teste; nenhuma em Production.
+- **A prévia do commit `a39f9a6`**, pela API de deployments (só GET):
+  `deployments?sha=a39f9a6b6126d09eba60b1ae14995d5345168a63` devolve 1 deployment, `8728168293`, `Preview`,
+  `vercel[bot]`; os status: 1, `success`, `vercel[bot]`, `2026-12-21T13:39:53Z`, host
+  `portal-liacup-i8u4xhnkd-liacup1.vercel.app` (forma conferida: sem hífen no meio).
+- **P23 em `/noticias`, com a R2 ligada**, saída literal dos cabeçalhos que pesam: `HTTP/1.1 200 OK` ·
+  `X-Matched-Path: /noticias` · `X-Robots-Tag: noindex` · `Content-Security-Policy` com `img-src 'self' data:`,
+  `connect-src 'self'` e `frame-ancestors 'none'` · `Permissions-Policy`, `Referrer-Policy:
+strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`.
+- **O conteúdo:** o corpo da mesma forma, sem `-I`, traz as notícias [EXEMPLO] do projeto de teste ("[EXEMPLO] Título de
+  notícia para desenhar a listagem", "[EXEMPLO] Segunda notícia…", a fonte "[EXEMPLO] Diretoria de Comunicação") e 0
+  ocorrência da frase de indisponível. As prévias leem o projeto de teste (Q2 (a)).
+- **O cache na Vercel**, com uma notícia de conferência só no projeto de teste, criada e apagada por um script temporário
+  fora do repositório (lê só `SUPABASE_TESTE_URL` e `SUPABASE_TESTE_SERVICE_ROLE_KEY` do `.env`, recusa endereço que não
+  seja o do projeto de teste, não imprime valor):
+  - criada `2026-12-21T13:44:15Z` ("[EXEMPLO] Conferência do cache 13:44:15", publicada, categoria `liga`);
+  - a prévia lida a cada 30 s: ausente de 13:44:23 a 13:49:05, **presente às 13:49:36** (5 min 20 s depois);
+  - apagada `2026-12-21T13:49:43Z` (`apagadas: 1`);
+  - presente de 13:49:51 a 13:54:32, **ausente às 13:55:04** (5 min 21 s depois).
+  - Leitura: a resposta guardada vale 5 minutos, e a primeira visita depois disso já traz a nova. Contagem depois:
+    `nomes-no-banco` com `noticias: 3` no teste (os exemplos) e `noticias: 0` em produção.

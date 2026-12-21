@@ -16,7 +16,7 @@ aparecer em produção antes do lançamento da R2, a change para e vai ao gestor
       produção na §6 do `SEGURANCA.md`, com a decisão literal e a fonte. Verificar: `grep -c -F` de `18fd344`,
       `bd60746`, `50713569788` e `pode ser o momento 2` no relatório dá pelo menos 1 cada;
       `grep -c -F 'pode ser o momento 2' docs/SEGURANCA.md` dá pelo menos 1, na linha da chave; `npm run formatar:check` com código 0.
-- [ ] 1.2 **Líder técnico:** os passos 1 e 2 do Gabriel (design, "Passos do Gabriel") à ponte, conferidos pelo gestor, e
+- [x] 1.2 **Líder técnico:** os passos 1 e 2 do Gabriel (design, "Passos do Gabriel") à ponte, conferidos pelo gestor, e
       a resposta do passo 1 registrada antes da 2.1. Verificar: a resposta do Gabriel literal no relatório, com a data; se
       ela contradisser a Q2 aprovada, a change para e vai ao gestor.
 
@@ -71,7 +71,7 @@ aparecer em produção antes do lançamento da R2, a change para e vai ao gestor
       de rodar. Verificar: `npm run verificar`, `npm test`, `npx playwright test`, `npm run test:banco`,
       `npm run test:banco:local`, `npm run banco:rls` e `npx --no-install openspec validate --all --strict` com código 0
       e os contadores; o veredito de cada agente no relatório; nenhum BLOQUEADO aberto.
-- [ ] 4.3 **Líder técnico:** o PR aberto antes do archive; na prévia da branch, o P23 em `/noticias` com a R2 ligada, o
+- [x] 4.3 **Líder técnico:** o PR aberto antes do archive; na prévia da branch, o P23 em `/noticias` com a R2 ligada, o
       cabeçalho de não indexar e o cache (com a Q2 (a): uma notícia de conferência criada e apagada no projeto de teste
       pela suíte de banco, vista na prévia só depois de até 5 minutos). Verificar: o CI do PR verde, com o tempo do job
       `Verificacoes` comparado com o da `main`; o P23 registrado e commitado; a medida do cache no relatório, ou "não
