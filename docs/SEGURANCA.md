@@ -1,6 +1,8 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.16 · 20 de dezembro de 2026** · change `papeis-da-diretoria-no-banco-3`: na §3, os esquemas que a API
+**Versão 3.17 · 21 de dezembro de 2026** · change `leitura-de-noticias-e-eventos`: na §3, a camada de leitura
+das notícias e dos eventos e os dados de exemplo fora de produção; na §5, o `chave-no-pacote.test.mjs` na categoria
+certa do inventário; na §6, o "Fica dito" do LB-11 completo. A versão 3.16, de 20/12, veio da change `papeis-da-diretoria-no-banco-3`: na §3, os esquemas que a API
 expõe, o GraphQL desligado, a regra do papel em visão e função, as três barreiras da chave e os limites que
 ficam ditos; na §5, o inventário de leitura do ambiente refeito com o leitor único do `.env`; na §6, a saída do
 LB-10, do LB-11 e do LB-21, e a ampliação do Gabriel na linha da chave secreta de produção. A versão 3.15,
@@ -209,6 +211,12 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   barreira 3 procura, no build do `Verificacoes`, um valor de prova sem segredo que esteve no ambiente do build, e
   lê todo arquivo, contando à parte os comprimidos (LB-10); e os scripts leem o `.env` como o site lê, e param como
   não verificados se outro arquivo que o site lê antes trouxer o mesmo nome (LB-21) (AS-01, AS-10).
+  Desde a `leitura-de-noticias-e-eventos` (21/12/2026), ainda sem rota nem página que a use: a camada de leitura das
+  notícias e dos eventos, só com a chave publicável, pelo cliente de servidor, só as colunas de quem visita e só o que
+  está publicado e não arquivado (AS-01, AS-02); o banco fora ou lento devolve "indisponível", sem lançar erro e sem
+  texto do banco no resultado (AS-06); e os dados de exemplo num arquivo com "exemplo" no nome, carregado só no banco
+  local e no projeto de teste, com um teste que recusa código do site que importe ou nomeie arquivo de exemplo
+  (acordo §5).
 - **Pode dar errado:** tabela sem RLS ou concessão larga (AS-10); chave de serviço no navegador
   (AS-01, AS-10); erro do banco mostrado ao visitante (AS-06); chave antiga religada no painel (AS-01);
   retirada de linhas no projeto errado (AS-10), contra a qual o comando pede o projeto e a quantidade exata,
@@ -224,7 +232,8 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   por um nome montado numa variável, pelo módulo ou pela propriedade com o nome montado em texto, ou pelo objeto global
   por apelido, que o lint não pega e só a barreira 3 alcança, se estiver no build (AS-01); e
   conta com papel que grava como autora outra pessoa, ou altera a autoria de linha existente (AS-11), que se trata
-  na `seguranca-do-painel`.
+  na `seguranca-do-painel`; e a prévia da Vercel lendo o projeto de teste, que tem os dados de exemplo, o que os
+  mostraria à liga na homologação (acordo §5), a conferir no Portão 1 da `pagina-noticias`.
 
 ### R3 · login e painel
 
@@ -631,7 +640,10 @@ tabela.
     repassam ao Git, com `GIT_CONFIG_NOSYSTEM`;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:82`, ao OpenSpec, com as três variáveis que desligam a
-    telemetria e a checagem de versão por cima, sem imprimi-lo;
+    telemetria e a checagem de versão por cima, sem imprimi-lo; desde a `papeis-da-diretoria-no-banco-3`,
+    `tests/barreiras/chave-no-pacote.test.mjs:64`, com `env:` na `:67`, que repassa à barreira 3 uma cópia do
+    ambiente (`:61`) com o valor de prova por cima, ou sem a chave, sem imprimi-la (até a
+    `leitura-de-noticias-e-eventos` estava, errado, entre os sem `env:` explícito; Q8 (a) da `-3`);
   - **processo filho sem `env:` explícito, que herda o ambiente inteiro de quem roda:**
     - `scripts/verificar-tipos-do-banco.mjs:67`, a CLI do Supabase por `npx`, com `shell: true`
       (era `:72` até a `papeis-da-diretoria-no-banco-3`; mesmos argumentos e opções). É
@@ -647,9 +659,7 @@ tabela.
       `tests/barreiras/ambiente-local.test.mjs:450`, `tests/barreiras/git-de-escrita.test.mjs:1786` e
       `:1804` (eram `:243` e `:283` até a `autonomia-dos-agentes`, que reescreveu o arquivo), e, desde
       a `limpeza-do-ci-e-processo-2`, `tests/barreiras/validar-specs.test.mjs:128` e o `spawn` de
-      `tests/barreiras/prints-do-site.test.mjs:54`; desde a `papeis-da-diretoria-no-banco-3`,
-      `tests/barreiras/chave-no-pacote.test.mjs:64`, que repassa à barreira 3 uma cópia do ambiente
-      (`:61`) com o valor de prova por cima, ou sem a chave. Todos rodam scripts do próprio projeto; o
+      `tests/barreiras/prints-do-site.test.mjs:54`. Todos rodam scripts do próprio projeto; o
       gancho, pelo caminho que o módulo exporta. O `validar-specs.test.mjs` roda o script numa pasta
       temporária, com um OpenSpec de mentira.
 
@@ -1166,8 +1176,8 @@ linha. A evidência está no relatório da change, na seção citada.
 | LB-30 · AS-02 · informativa | O anônimo lia `autor_id` das linhas publicadas | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2": a migração `0016` concede leitura coluna por coluna, sem a autoria, com 11 células vistas falhando antes. **A evidência de produção vem na entrega final:** a migração vai a produção depois do merge, e, se não acontecer no mesmo dia, esta linha volta aos riscos em aberto (Q7) |
 | LB-31 · AS-10 · informativa | O `verificar-rls` usava `--linked` com `--project-ref` e podia rotular o projeto errado | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2": medido que o `--project-ref` vence o projeto ligado; e o verificador roda numa pasta sem ligação, compara o projeto que respondeu com o pedido e, sem essa prova, sai como NAO VERIFICADO |
 | LB-10 · AS-10 · média | A barreira 3 procurava a chave de serviço num build que nunca a teve, e dizia VERIFICADO | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-frontend` (tarefas 3.2 e 3.3) e `guardiao-appsec`: um valor de prova sem segredo no passo `Build` do `Verificacoes` e um passo novo que o procura em todo arquivo do build, contando à parte os comprimidos (Q1 (a)); um teste exige o mesmo literal nos dois passos, visto vermelho com valores diferentes; e, só na máquina, uma página que recebia o valor por prop deu FALHA, nomeando os 4 arquivos, e VERIFICADO sem ela. **A evidência do CI vem no Portão 2:** o passo "Valor de prova fora do pacote compilado" verde no CI do PR, no topo aprovado, com os contadores de arquivos lidos e não lidos; se ele não aparecer verde ali, esta linha volta aos riscos em aberto |
-| LB-11 · AS-10 · média | O lint não pegava a chave de serviço lida por desestruturação de `process.env` | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-frontend` (tarefa 3.4) e `guardiao-appsec`: a barreira 2 recusa o nome da chave em texto, também entre crases (guardião, passagem 1, A1), todo uso de `process.env` e de `process` que não seja leitura de membro por nome, a leitura computada `process['env']`, o módulo `process` ou `node:process` por `import`, `export`, `require()` ou `import()`, e o `process` tirado de `globalThis`, `global`, `window` ou `self`, inclusive por desestruturação; cada forma vista com 0 erros na configuração de antes e recusada na nova (revisor, passagem 1, achado 1). Fica dito: passam no lint a leitura por nome montado numa variável (`process.env[nome]`), o nome do módulo ou da propriedade montado em texto (`require('pro' + 'cess')`, `globalThis['pro' + 'cess']`, `Reflect.get`) e o objeto global por apelido (`const g = globalThis; g.process.env.X`); só a barreira 3 os alcança, e só no que entra no build (§3) |
-| LB-21 · AS-10 · baixa | Os scripts liam só o `.env` e tiravam só aspas duplas, e podiam dar VERIFICADO falso | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-dados` (tarefa 3.1) e `guardiao-appsec`: o leitor único do `.env`, comparado caso a caso com o carregador do Next, 25 de 43 casos vermelhos contra os leitores de antes e 43 de 43 depois; o script para como não verificado se um arquivo que o site lê antes trouxer o mesmo nome (Q2 (c)); o README manda os valores para o `.env`. O cabeçalho do `.env.example` ainda manda para o `.env.local`: a barreira do Git recusa ao líder técnico o `git add` de caminho com `.env`, e a troca é decisão do Portão 2 |
+| LB-11 · AS-10 · média | O lint não pegava a chave de serviço lida por desestruturação de `process.env` | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-frontend` (tarefa 3.4) e `guardiao-appsec`: a barreira 2 recusa o nome da chave em texto, também entre crases (guardião, passagem 1, A1); a leitura de membro por nome montado numa variável (`process.env[nome]`) passa, como dito abaixo; fora dela, recusa todo uso de `process.env` e de `process` que não seja leitura de membro por nome, a leitura computada `process['env']`, o módulo `process` ou `node:process` por `import`, `export`, `require()` ou `import()`, e o `process` tirado de `globalThis`, `global`, `window` ou `self`, inclusive por desestruturação; cada forma vista com 0 erros na configuração de antes e recusada na nova (revisor, passagem 1, achado 1). Fica dito: passam no lint a leitura por nome montado numa variável (`process.env[nome]`), o nome do módulo ou da propriedade montado em texto (`require('pro' + 'cess')`, `globalThis['pro' + 'cess']`, `Reflect.get`), o objeto global por apelido (`const g = globalThis; g.process.env.X`) e o código montado em texto e executado (`eval`, `new Function`; desde a `leitura-de-noticias-e-eventos`, Q8 (a) da `-3`); só a barreira 3 os alcança, e só no que entra no build (§3) |
+| LB-21 · AS-10 · baixa | Os scripts liam só o `.env` e tiravam só aspas duplas, e podiam dar VERIFICADO falso | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-dados` (tarefa 3.1) e `guardiao-appsec`: o leitor único do `.env`, comparado caso a caso com o carregador do Next, 25 de 43 casos vermelhos contra os leitores de antes e 43 de 43 depois; o script para como não verificado se um arquivo que o site lê antes trouxer o mesmo nome (Q2 (c)); o README manda os valores para o `.env`. O cabeçalho do `.env.example` mandava para o `.env.local` até a `leitura-de-noticias-e-eventos`, que o trocou para o `.env` (Q7 (b) da `-3`), com o `git add` feito pelo Gabriel, porque a barreira do Git recusa ao líder técnico caminho com `.env` |
 
 ## 7. Origem dos arquivos binários
 

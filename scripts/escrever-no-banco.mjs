@@ -5,7 +5,7 @@
  *
  * Uso:
  *   npm run banco:semear -- --projeto teste
- *     Carrega supabase/seed.sql. O projeto de produção é sempre recusado.
+ *     Carrega supabase/dados-de-exemplo.sql. O projeto de produção é sempre recusado.
  *   npm run banco:migrar -- --projeto <teste|producao>
  *     Aplica as migrações de supabase/migrations/ que ainda faltam.
  *

@@ -1,5 +1,9 @@
 -- Dados de exemplo do Portal LIACUP (F02, T045 a T049).
 --
+-- O NOME DIZ O QUE E: dado de exemplo, que so entra no banco local e no projeto de
+-- teste, e nunca em producao. Ate a change leitura-de-noticias-e-eventos (D7, Q3 (a))
+-- este arquivo se chamava seed; o conteudo e os 27 identificadores sao os mesmos.
+--
 -- DUAS REGRAS, E ELAS SE OPOEM DE PROPOSITO:
 --
 --   1. Onde existe TEXTO REAL APROVADO pela liga, ele entra literal, sem
@@ -146,11 +150,20 @@ insert into public.noticias (id, titulo, resumo, corpo, data_noticia, ordem, pub
 
 -- Eventos: as fotos do Julho Verde estao como pendencia na secao 8, e nao ha
 -- descricao aprovada de evento nenhum. Entra marcado.
+-- A DATA E RELATIVA AO DIA DA CARGA, no fuso de Brasilia (leitura-de-noticias-e-eventos,
+-- D7): o futuro fica 30 dias depois, o passado 30 dias antes, os dois as 19h de
+-- Brasilia. Data escrita por extenso envelhece (o futuro de antes era 2027-03-20), e data
+-- sem fuso vira meia-noite UTC, que e 21h da vespera em Brasilia. Um teste em
+-- tests/barreiras/ recusa as duas formas.
 insert into public.eventos (id, titulo, descricao, local, data_evento, ordem, publicado) values
 ('00000000-0000-4000-8000-000000000401', '[EXEMPLO] Evento futuro, para a lista de próximos',
- '[EXEMPLO] Descrição do evento.', '[EXEMPLO] Local a definir', '2027-03-20', 1, true),
+ '[EXEMPLO] Descrição do evento.', '[EXEMPLO] Local a definir',
+ (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '30 days' + interval '19 hours') at time zone 'America/Sao_Paulo',
+ 1, true),
 ('00000000-0000-4000-8000-000000000402', '[EXEMPLO] Evento já realizado, para a lista de passados',
- '[EXEMPLO] Descrição do evento.', '[EXEMPLO] Local a definir', '2026-05-10', 2, true);
+ '[EXEMPLO] Descrição do evento.', '[EXEMPLO] Local a definir',
+ (date_trunc('day', now() at time zone 'America/Sao_Paulo') - interval '30 days' + interval '19 hours') at time zone 'America/Sao_Paulo',
+ 2, true);
 
 -- Materiais: a propria DEFINICAO da secao esta pendente (secao 8).
 insert into public.materiais (id, titulo, descricao, tipo, ordem, publicado) values

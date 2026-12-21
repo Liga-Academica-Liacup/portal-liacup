@@ -1,40 +1,141 @@
 /*
- * A leitura de notícias descarta endereço que não é https, nas duas funções, mesmo que ele
- * já esteja no banco (LB-19; change papeis-da-diretoria-no-banco-2, D5). O cliente do
- * banco é falso: nenhum caso fala com a rede.
+ * A leitura pública das notícias (change leitura-de-noticias-e-eventos, D1 a D3), com o
+ * banco falso: nenhum caso fala com a rede.
+ *
+ * O banco falso troca o módulo dos clientes. O construtor de consulta registra cada
+ * chamada e, quando é aguardado, devolve `banco.resposta`. O cliente de serviço falso
+ * conta a chamada e lança: a leitura que o criar fica vermelha.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listarNoticiasArquivadas, listarNoticiasPublicadas } from './dados'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { listarNoticiasPublicadas } from './dados'
 
-const banco = vi.hoisted(() => ({ linhas: [] as Record<string, unknown>[] }))
+type Resposta = { data: unknown; error: unknown; status: number }
+
+const banco = vi.hoisted(() => ({
+  resposta: Promise.resolve({ data: [], error: null, status: 200 }) as Promise<Resposta>,
+  chamadas: [] as [string, ...unknown[]][],
+  sinal: null as AbortSignal | null,
+  semConfiguracao: false,
+  servicoCriado: 0,
+}))
 
 vi.mock('@/lib/supabase/servidor', () => {
-  const consulta = {
-    select: () => consulta,
-    eq: () => consulta,
-    order: () => Promise.resolve({ data: banco.linhas, error: null }),
+  const consulta: Record<string, unknown> = {}
+  for (const metodo of ['from', 'select', 'eq', 'order', 'limit', 'abortSignal']) {
+    consulta[metodo] = (...argumentos: unknown[]) => {
+      banco.chamadas.push([metodo, ...argumentos])
+      if (metodo === 'abortSignal') banco.sinal = argumentos[0] as AbortSignal
+      return consulta
+    }
   }
-  const cliente = () => ({ from: () => consulta })
-  return { criarClienteDeLeituraPublica: cliente, criarClienteDeServidor: cliente }
+  consulta.then = (cumprir: (r: Resposta) => unknown, recusar: (e: unknown) => unknown) =>
+    banco.resposta.then(cumprir, recusar)
+  const cliente = () => {
+    if (banco.semConfiguracao) throw new Error('Falta a variavel NEXT_PUBLIC_SUPABASE_URL')
+    return consulta
+  }
+  return {
+    criarClienteDeLeituraPublica: cliente,
+    criarClienteDeServidor: cliente,
+    criarClienteDeServico: () => {
+      banco.servicoCriado += 1
+      throw new Error('A leitura pública criou o cliente de serviço.')
+    },
+  }
 })
 
-const linha = (endereco: string | null) => ({
+const responder = (data: unknown, error: unknown = null, status = 200) => {
+  banco.resposta = Promise.resolve({ data, error, status })
+}
+const chamadasDe = (metodo: string) =>
+  banco.chamadas.filter(([nome]) => nome === metodo).map(([, ...argumentos]) => argumentos)
+
+const linha = (endereco: string | null, extra: Record<string, unknown> = {}) => ({
   id: 'a',
   titulo: 'Título',
   resumo: null,
   imagem_url: endereco,
   link_externo: endereco,
   data_noticia: '2026-08-01',
+  ...extra,
 })
+
+const MENSAGEM_DO_BANCO = 'relation "noticias" detalhe-interno-do-banco'
+let registro: MockInstance<typeof console.error>
 
 beforeEach(() => {
-  banco.linhas = []
+  responder([])
+  banco.chamadas = []
+  banco.sinal = null
+  banco.semConfiguracao = false
+  registro = vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
-describe.each([
-  ['listarNoticiasPublicadas', listarNoticiasPublicadas],
-  ['listarNoticiasArquivadas', listarNoticiasArquivadas],
-])('%s', (_nome, listar) => {
+afterEach(() => {
+  vi.useRealTimers()
+  registro.mockRestore()
+  expect(banco.servicoCriado, 'a leitura criou o cliente de serviço').toBe(0)
+})
+
+describe('o pedido ao banco', () => {
+  it('só as colunas do cartão, sem corpo nem autoria', async () => {
+    await listarNoticiasPublicadas({ limite: 5 })
+    expect(chamadasDe('from')).toEqual([['noticias']])
+    expect(chamadasDe('select')).toEqual([
+      ['id, titulo, resumo, imagem_url, link_externo, data_noticia'],
+    ])
+  })
+
+  it('só publicadas e não arquivadas', async () => {
+    await listarNoticiasPublicadas({ limite: 5 })
+    expect(chamadasDe('eq')).toEqual([
+      ['publicado', true],
+      ['arquivado', false],
+    ])
+  })
+
+  it('da data mais nova, depois pela ordem, depois pelo identificador', async () => {
+    await listarNoticiasPublicadas({ limite: 5 })
+    expect(chamadasDe('order')).toEqual([
+      ['data_noticia', { ascending: false }],
+      ['ordem', { ascending: true }],
+      ['id', { ascending: true }],
+    ])
+  })
+
+  it.each([
+    [2, 2],
+    [50, 50],
+    [80, 50],
+  ])('pedidas %i, o limite é %i', async (pedido, esperado) => {
+    await listarNoticiasPublicadas({ limite: pedido })
+    expect(chamadasDe('limit')).toEqual([[esperado]])
+  })
+
+  it.each([0, -1, 1.5, Number.NaN])('limite %d é erro de programação, antes do pedido', (n) => {
+    expect(() => listarNoticiasPublicadas({ limite: n })).toThrow(/limite/)
+    expect(banco.chamadas).toEqual([])
+  })
+})
+
+describe('o que sai', () => {
+  it('coluna a mais que o banco mande não sai', async () => {
+    responder([linha('https://example.com/a', { autor_id: 'x', corpo: 'texto', ordem: 1 })])
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toEqual({
+      situacao: 'disponivel',
+      itens: [
+        {
+          id: 'a',
+          titulo: 'Título',
+          resumo: null,
+          imagemUrl: 'https://example.com/a',
+          linkExterno: 'https://example.com/a',
+          dataNoticia: '2026-08-01',
+        },
+      ],
+    })
+  })
+
   it.each([
     'javascript:alert(1)',
     'http://example.com/a',
@@ -43,25 +144,77 @@ describe.each([
     'data:text/html,a',
     '',
   ])('devolve a notícia sem o endereço %j', async (endereco) => {
-    banco.linhas = [linha(endereco)]
-    expect(await listar()).toEqual([
-      {
-        id: 'a',
-        titulo: 'Título',
-        resumo: null,
-        imagemUrl: null,
-        linkExterno: null,
-        dataNoticia: '2026-08-01',
-      },
-    ])
+    responder([linha(endereco)])
+    const resultado = await listarNoticiasPublicadas({ limite: 5 })
+    expect(resultado).toMatchObject({
+      situacao: 'disponivel',
+      itens: [{ imagemUrl: null, linkExterno: null }],
+    })
   })
 
-  it('mantém o endereço https, e o vazio continua vazio', async () => {
-    banco.linhas = [linha('https://example.com/a'), linha(null)]
-    const lidas = await listar()
-    expect(lidas.map((n) => [n.imagemUrl, n.linkExterno])).toEqual([
-      ['https://example.com/a', 'https://example.com/a'],
-      [null, null],
-    ])
+  it('nenhuma notícia é disponível com nenhum item, e não indisponível', async () => {
+    responder([])
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toEqual({
+      situacao: 'disponivel',
+      itens: [],
+    })
+  })
+})
+
+describe('o banco indisponível', () => {
+  const INDISPONIVEL = { situacao: 'indisponivel' }
+
+  it('o banco responde com erro', async () => {
+    responder(null, { message: MENSAGEM_DO_BANCO, code: 'PGRST002' }, 503)
+    const resultado = await listarNoticiasPublicadas({ limite: 5 })
+    expect(resultado).toEqual(INDISPONIVEL)
+    expect(JSON.stringify(resultado)).not.toContain('detalhe-interno')
+    expect(registro).toHaveBeenCalledWith(
+      '[noticias] leitura indisponivel: resposta do banco (503)'
+    )
+  })
+
+  it('o pedido não chega (rede)', async () => {
+    responder(null, { message: `TypeError: fetch failed ${MENSAGEM_DO_BANCO}`, code: '' }, 0)
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toEqual(INDISPONIVEL)
+    expect(registro).toHaveBeenCalledWith('[noticias] leitura indisponivel: rede')
+  })
+
+  it('o banco não responde em 5 segundos, e o pedido é cancelado', async () => {
+    vi.useFakeTimers()
+    banco.resposta = new Promise(() => {})
+    let resultado: unknown = 'ainda esperando'
+    void listarNoticiasPublicadas({ limite: 5 }).then((r) => (resultado = r))
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(resultado).toBe('ainda esperando')
+    expect(banco.sinal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(resultado).toEqual(INDISPONIVEL)
+    expect(banco.sinal?.aborted).toBe(true)
+    expect(registro).toHaveBeenCalledWith('[noticias] leitura indisponivel: tempo esgotado')
+  })
+
+  it('falta o endereço ou a chave pública', async () => {
+    banco.semConfiguracao = true
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toEqual(INDISPONIVEL)
+    expect(registro).toHaveBeenCalledWith('[noticias] leitura indisponivel: configuração ausente')
+  })
+
+  it('nunca lança, nem quando o pedido rejeita', async () => {
+    banco.resposta = Promise.reject(new Error(MENSAGEM_DO_BANCO))
+    await expect(listarNoticiasPublicadas({ limite: 5 })).resolves.toEqual(INDISPONIVEL)
+  })
+
+  it('o registro do servidor não leva a mensagem do banco nem valor de configuração', async () => {
+    banco.semConfiguracao = true
+    await listarNoticiasPublicadas({ limite: 5 })
+    responder(null, { message: MENSAGEM_DO_BANCO, code: 'PGRST002' }, 503)
+    await listarNoticiasPublicadas({ limite: 5 })
+    const linhas = registro.mock.calls.map((argumentos) => argumentos.join(' '))
+    expect(linhas).toHaveLength(2)
+    for (const texto of linhas) {
+      expect(texto).not.toContain('detalhe-interno')
+      expect(texto).not.toContain('NEXT_PUBLIC')
+    }
   })
 })

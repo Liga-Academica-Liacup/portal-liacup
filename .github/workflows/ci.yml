@@ -122,7 +122,8 @@ jobs:
       - name: Testes de unidade
         run: npm test
 
-      # Um banco criado aqui mesmo, com as migracoes e o seed do repositorio: a
+      # Um banco criado aqui mesmo, com as migracoes e os dados de exemplo do
+      # repositorio: a
       # suite de politicas e o verificador de acesso barram o merge (LB-09). Nenhum
       # segredo entra, e o script recusa endereco que nao seja o da propria maquina.
       # As imagens do banco sao baixadas pela CLI do Supabase, na versao que ela

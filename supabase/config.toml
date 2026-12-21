@@ -23,7 +23,8 @@ major_version = 17
 [db.migrations]
 enabled = true
 
-# O script carrega o seed por conta própria, duas vezes, e compara as contagens.
+# O script carrega os dados de exemplo (supabase/dados-de-exemplo.sql) por conta própria,
+# duas vezes, e compara as contagens.
 [db.seed]
 enabled = false
 

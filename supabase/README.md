@@ -14,15 +14,15 @@ a próxima migração.
 
 ## Estrutura
 
-| Pasta           | O que é                                                                             |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `migrations/`   | Esquema e políticas, em arquivos numerados. Rodam em ordem, uma vez cada            |
-| `seed.sql`      | Dados de exemplo. Texto real onde a liga aprovou; espaço reservado marcado onde não |
-| `config.toml`   | O banco local dos testes. Não configura os projetos hospedados                      |
-| `verificacoes/` | Consultas que só leem o catálogo, e a retirada dos exemplos antigos do teste        |
+| Pasta                  | O que é                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrations/`          | Esquema e políticas, em arquivos numerados. Rodam em ordem, uma vez cada                                                                                                  |
+| `dados-de-exemplo.sql` | Dados de exemplo. Texto real onde a liga aprovou; espaço reservado marcado onde não. Os eventos ficam 30 dias antes e 30 dias depois do dia da carga, no fuso de Brasília |
+| `config.toml`          | O banco local dos testes. Não configura os projetos hospedados                                                                                                            |
+| `verificacoes/`        | Consultas que só leem o catálogo, e a retirada dos exemplos antigos do teste                                                                                              |
 
 Os comandos, sempre com o projeto por extenso, e o token da CLI estão no [README](../README.md#o-banco-de-dados).
-O `seed.sql` só apaga e recria as próprias linhas, pelos identificadores fixos, e nunca vai a produção.
+O `dados-de-exemplo.sql` só apaga e recria as próprias linhas, pelos identificadores fixos, e nunca vai a produção.
 
 ## Regra que não se negocia
 

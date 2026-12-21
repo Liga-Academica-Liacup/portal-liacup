@@ -161,7 +161,7 @@ pessoa é dado pessoal, e por isso saiu em definitivo, em vez de ser arquivado.
 **As duas tabelas têm de ficar com 0 linhas** enquanto nenhuma página as ler. Elas continuam existindo, com
 a política e a concessão de leitura (`supabase/migrations/0009_politicas_conteudo.sql`, linhas 35 a 37, e
 `0012_concessoes_de_tabela.sql`, linha 43): uma linha publicada ali seria lida por quem tem a chave pública,
-mesmo sem página. Um teste fica vermelho se o `seed.sql` voltar a preenchê-las, e
+mesmo sem página. Um teste fica vermelho se o `supabase/dados-de-exemplo.sql` (o `seed.sql` até a `leitura-de-noticias-e-eventos`) voltar a preenchê-las, e
 `node scripts/nomes-no-banco.mjs` conta as linhas dos dois projetos, sem mostrar nome nenhum.
 
 **Quem pede a retirada do próprio nome** precisa dela nos lugares do passo "Trocar a diretoria" do

@@ -7,8 +7,8 @@
  * ligado. Na primeira vez, a CLI do Supabase baixa as imagens, na versão que ela fixa.
  *
  * O que faz, nesta ordem: apaga o banco local de uma execução anterior e sobe um novo, com
- * as migrações; carrega o seed duas vezes e compara as contagens; roda a suíte de políticas
- * e de banco e o verificador de acesso; e apaga o banco, mesmo se algo falhar.
+ * as migrações; carrega os dados de exemplo duas vezes e compara as contagens; roda a suíte
+ * de políticas e de banco e o verificador de acesso; e apaga o banco, mesmo se algo falhar.
  *
  * NENHUM SEGREDO ENTRA E NENHUMA CHAVE SAI. O `.env` não é lido aqui, as chaves do banco
  * local vão só ao ambiente da suíte, e o que a CLI escreve só aparece, mascarado, quando
@@ -40,7 +40,7 @@ const rodarNode = (argumentos, acrescentar) =>
 try {
   process.exitCode = executar({
     config: readFileSync(join(RAIZ, 'supabase/config.toml'), 'utf8'),
-    seed: readFileSync(join(RAIZ, 'supabase/seed.sql'), 'utf8'),
+    seed: readFileSync(join(RAIZ, 'supabase/dados-de-exemplo.sql'), 'utf8'),
     migracoes: readdirSync(join(RAIZ, 'supabase/migrations')).filter((a) => a.endsWith('.sql')),
     criarPasta: () => criarPasta(RAIZ, ['supabase/config.toml', 'supabase/migrations']),
     apagarPasta,
