@@ -5,9 +5,12 @@ import { paginasNoAr } from '../../src/lib/utils/paginas-publicas'
 import { contarPedidos, ehPedidoExterno, esperarAnimacoes, primeiraLinha } from './apoio'
 import { TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
 import {
+  contorno,
   lerBancoFalso,
   medirAlvos,
+  nomeAcessivel,
   rolagemHorizontal,
+  tabAte,
   titulosDeNivelUm,
   violacoesDoAxe,
 } from './r2-ligada'
@@ -20,14 +23,20 @@ import {
  * Cada largura é um projeto do Playwright. Os estados que dependem do banco (vazio,
  * categoria vazia, indisponível) estão em noticias-estados.spec.ts.
  *
- * Com a R2 ligada, a lista tem 7 páginas: as 6 da R1 e /noticias. O número está escrito
- * aqui, e não lido da lista: o teste confere a lista.
+ * Com a R2 ligada, a lista tem 8 páginas: as 6 da R1, /noticias e /eventos (change
+ * pagina-eventos). O número e a ordem no menu e no rodapé estão escritos aqui, e não lidos
+ * da lista: o teste confere a lista. O que é só de /eventos está em eventos.spec.ts.
  *
  * Contadores (RP-12): só conta o que foi verificado ATÉ O FIM. Página que falha não conta.
  */
 
-const PAGINAS_COM_R2 = 7
+const PAGINAS_COM_R2 = 8
 const NOTICIAS = '/noticias'
+const PAGINAS_DA_R2 = [NOTICIAS, '/eventos']
+/* Na ordem do design.md da pagina-eventos, D10: as duas logo depois de "Sobre". */
+const COMECO_DO_MENU = ['Início', 'Sobre', 'Notícias', 'Eventos']
+const COLUNA_PORTAL = ['Início', 'Sobre', 'Notícias', 'Eventos']
+const ENDERECO_OFICIAL = 'https://liacup.com.br'
 const ABRE_EM_NOVA_ABA = '(abre em nova aba)'
 const FILTRO = 'Filtrar notícias por categoria'
 const OPCOES_DO_FILTRO = [
@@ -52,7 +61,7 @@ async function abrirMenuSeExistir(page: Page): Promise<boolean> {
   return true
 }
 
-test('R2 ligada: as 7 páginas respondem 200 e passam no axe, na rolagem, nos alvos e nos pedidos, com /noticias no menu, no rodapé e no mapa', async ({
+test('R2 ligada: as 8 páginas respondem 200 e passam no axe, na rolagem, nos alvos e nos pedidos, com /noticias e /eventos no menu, no rodapé e no mapa', async ({
   page,
   request,
 }, informacoes) => {
@@ -64,25 +73,35 @@ test('R2 ligada: as 7 páginas respondem 200 e passam no axe, na rolagem, nos al
   let violacoes = 0
   let pedidos = 0
   let externos = 0
-  let comNoticiasNoMenu = 0
+  let comR2NoMenu = 0
+  const canonicos: string[] = []
   const rolagens: string[] = []
 
   if (paginas.length !== PAGINAS_COM_R2)
     falhas.push(`a lista com a R2 ligada tem ${paginas.length} páginas, e não ${PAGINAS_COM_R2}`)
-  if (!paginas.some((pagina) => pagina.endereco === NOTICIAS))
-    falhas.push(`${NOTICIAS} fora das páginas no ar com a R2 ligada`)
+  for (const daR2 of PAGINAS_DA_R2)
+    if (!paginas.some((pagina) => pagina.endereco === daR2))
+      falhas.push(`${daR2} fora das páginas no ar com a R2 ligada`)
+
+  /* Antes de abrir qualquer uma no navegador: com uma página da lista fora do ar, os links
+     para ela não deixam a rede parar, e a falha seria só o tempo esgotado, sem dizer qual. */
+  const foraDoAr: string[] = []
+  for (const { endereco } of paginas) {
+    const { status, location } = await request
+      .get(`${ORIGEM_R2_LIGADA}${endereco}`, { maxRedirects: 0 })
+      .then((resposta) => ({ status: resposta.status(), location: resposta.headers()['location'] }))
+    if (status !== 200 || location !== undefined)
+      foraDoAr.push(
+        `${endereco}: primeira resposta ${status}, Location ${location ?? 'ausente'} ` +
+          '(esperado 200 sem redirecionamento)'
+      )
+  }
+  const antes = [...falhas, ...foraDoAr]
+  expect(antes, `R2 ligada, ${largura}:\n${antes.join('\n')}`).toEqual([])
 
   for (const { endereco } of paginas) {
     const problemas: string[] = []
     try {
-      const primeira = await request.get(`${ORIGEM_R2_LIGADA}${endereco}`, { maxRedirects: 0 })
-      if (primeira.status() !== 200 || primeira.headers()['location'] !== undefined) {
-        falhas.push(
-          `${endereco}: primeira resposta ${primeira.status()}, Location ` +
-            `${primeira.headers()['location'] ?? 'ausente'} (esperado 200 sem redirecionamento)`
-        )
-        continue
-      }
       let alvosDaPagina = 0
       const contagem = await contarPedidos(page, async () => {
         await page.goto(`${ORIGEM_R2_LIGADA}${endereco}`, { waitUntil: 'networkidle' })
@@ -96,19 +115,35 @@ test('R2 ligada: as 7 páginas respondem 200 e passam no axe, na rolagem, nos al
         alvosDaPagina += alvos.medidos
         problemas.push(...alvos.abaixo)
 
-        const noRodape = await page
+        canonicos.push(
+          (await page.locator('head link[rel="canonical"]').getAttribute('href')) ??
+            '(sem canônico)'
+        )
+        const colunaPortal = await page
           .getByRole('contentinfo')
-          .locator(`a[href="${NOTICIAS}"]`)
-          .count()
-        if (noRodape !== 1) problemas.push(`${noRodape} links para ${NOTICIAS} no rodapé, e não 1`)
+          .getByRole('navigation', { name: 'Portal' })
+          .getByRole('link')
+          .allInnerTexts()
+        if (colunaPortal.join(' | ') !== COLUNA_PORTAL.join(' | '))
+          problemas.push(
+            `coluna "Portal" do rodapé [${colunaPortal.join(' | ')}], e não [${COLUNA_PORTAL.join(' | ')}]`
+          )
+        for (const daR2 of PAGINAS_DA_R2) {
+          const noRodape = await page.getByRole('contentinfo').locator(`a[href="${daR2}"]`).count()
+          if (noRodape !== 1) problemas.push(`${noRodape} links para ${daR2} no rodapé, e não 1`)
+        }
         /* Só o que está à vista: o menu lateral fechado também mora no cabeçalho. */
-        let noMenu = await page
-          .getByRole('banner')
-          .locator(`nav a[href="${NOTICIAS}"]`)
-          .filter({ visible: true })
-          .count()
+        let doMenu = page.getByRole('banner').locator('nav a').filter({ visible: true })
+        let textosDoMenu = await doMenu.allInnerTexts()
+        let destinosDoMenu = await doMenu.evaluateAll((links) =>
+          links.map((link) => link.getAttribute('href'))
+        )
         if (await abrirMenuSeExistir(page)) {
-          noMenu = await page.locator(`dialog[open] a[href="${NOTICIAS}"]`).count()
+          doMenu = page.locator('dialog[open] nav a')
+          textosDoMenu = await doMenu.allInnerTexts()
+          destinosDoMenu = await doMenu.evaluateAll((links) =>
+            links.map((link) => link.getAttribute('href'))
+          )
           const comMenu = await medirAlvos(page, 'dialog[open]')
           alvosDaPagina += comMenu.medidos
           problemas.push(...comMenu.abaixo)
@@ -117,8 +152,17 @@ test('R2 ligada: as 7 páginas respondem 200 e passam no axe, na rolagem, nos al
           problemas.push(...doAxeComMenu.map((v) => `axe, menu aberto: ${v}`))
           await page.keyboard.press('Escape')
         }
-        if (noMenu !== 1) problemas.push(`${noMenu} links para ${NOTICIAS} no menu, e não 1`)
-        else comNoticiasNoMenu += 1
+        const comeco = textosDoMenu.slice(0, COMECO_DO_MENU.length).map((texto) => texto.trim())
+        const vezes = PAGINAS_DA_R2.map(
+          (daR2) => destinosDoMenu.filter((destino) => destino === daR2).length
+        )
+        if (vezes.some((vez) => vez !== 1))
+          problemas.push(`links no menu para ${PAGINAS_DA_R2.join(' e ')}: ${vezes.join(' e ')}`)
+        else if (comeco.join(' | ') !== COMECO_DO_MENU.join(' | '))
+          problemas.push(
+            `o menu começa em [${comeco.join(' | ')}], e não em [${COMECO_DO_MENU.join(' | ')}]`
+          )
+        else comR2NoMenu += 1
       })
       pedidos += contagem.total
       externos += contagem.externos.length
@@ -132,19 +176,28 @@ test('R2 ligada: as 7 páginas respondem 200 e passam no axe, na rolagem, nos al
     }
   }
 
-  /* O mapa do site com a R2 ligada: as 7, e /noticias pelo canônico. */
+  /* O mapa do site com a R2 ligada: as 8, cada uma pelo canônico que a própria página declara. */
   const mapa = await request.get(`${ORIGEM_R2_LIGADA}/sitemap.xml`, { maxRedirects: 0 })
   const corpo = mapa.status() === 200 ? await mapa.text() : ''
   const locs = [...corpo.matchAll(/<loc>([^<]*)<\/loc>/g)].map((achado) => achado[1] as string)
   if (mapa.status() !== 200) falhas.push(`/sitemap.xml respondeu ${mapa.status()}`)
   if (locs.length !== PAGINAS_COM_R2)
     falhas.push(`o mapa do site tem ${locs.length} endereços, e não ${PAGINAS_COM_R2}`)
-  if (!locs.includes('https://liacup.com.br/noticias'))
-    falhas.push('o mapa do site não tem https://liacup.com.br/noticias')
+  for (const daR2 of PAGINAS_DA_R2)
+    if (!locs.includes(`${ENDERECO_OFICIAL}${daR2}`))
+      falhas.push(`o mapa do site não tem ${ENDERECO_OFICIAL}${daR2}`)
+  /* A raiz pode vir com a barra final num e sem ela no outro: é o mesmo endereço. */
+  const semBarra = (endereco: string) => endereco.replace(/\/$/, '')
+  const canonicosNoMapa = canonicos.filter((canonico) =>
+    locs.some((loc) => semBarra(loc) === semBarra(canonico))
+  ).length
+  if (canonicosNoMapa !== PAGINAS_COM_R2)
+    falhas.push(`${canonicosNoMapa} canônicos no mapa do site, e não ${PAGINAS_COM_R2}`)
 
   console.log(
     `[${largura}] R2 ligada (${ORIGEM_R2_LIGADA}): páginas verificadas: ${verificadas} de ${paginas.length}\n` +
-      `  /noticias no menu: ${comNoticiasNoMenu} de ${paginas.length} páginas · mapa do site: ${locs.length} endereços\n` +
+      `  /noticias e /eventos no menu, na ordem: ${comR2NoMenu} de ${paginas.length} páginas · ` +
+      `mapa do site: ${locs.length} endereços, ${canonicosNoMapa} iguais ao canônico\n` +
       `  violações do axe: ${violacoes} · alvos medidos: ${alvosMedidos} · ` +
       `pedidos: ${pedidos}, ${externos} a domínio externo · sem rolagem: ${rolagens.length} de ${paginas.length}`
   )
@@ -153,34 +206,6 @@ test('R2 ligada: as 7 páginas respondem 200 e passam no axe, na rolagem, nos al
   expect(alvosMedidos).toBeGreaterThan(0)
   expect(pedidos).toBeGreaterThan(0)
 })
-
-/* O nome acessível calculado pelo Playwright, lido da árvore de acessibilidade. */
-async function nomeAcessivel(link: Locator): Promise<string> {
-  const arvore = await link.ariaSnapshot()
-  const achado = /^- link "((?:[^"\\]|\\.)*)"/.exec(arvore.trim())
-  return achado?.[1]?.replace(/\\"/g, '"') ?? ''
-}
-
-/* O contorno do elemento focado, e o mesmo elemento só com o ponteiro em cima. */
-async function contorno(alvo: Locator): Promise<string> {
-  return alvo.evaluate((elemento) => {
-    const estilo = getComputedStyle(elemento)
-    return estilo.outlineStyle === 'none' || parseFloat(estilo.outlineWidth) === 0
-      ? 'sem contorno'
-      : `${estilo.outlineStyle} ${estilo.outlineWidth} ${estilo.outlineColor}`
-  })
-}
-
-/* Tab do começo da página até `alvo` ter o foco. Devolve quantas teclas, ou null. */
-async function tabAte(page: Page, alvo: Locator, limite = 80): Promise<number | null> {
-  await page.mouse.move(0, 0)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  for (let tecla = 1; tecla <= limite; tecla += 1) {
-    await page.keyboard.press('Tab')
-    if (await alvo.evaluate((elemento) => elemento === document.activeElement)) return tecla
-  }
-  return null
-}
 
 test('/noticias: um título de nível 1, o link do título abre em nova aba, e o filtro funciona pelo teclado com aria-current', async ({
   page,

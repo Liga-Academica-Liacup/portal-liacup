@@ -8,6 +8,8 @@
  * horário.
  */
 
+import type { LadoDaAgenda } from './tipos'
+
 const FUSO_DE_BRASILIA = 'America/Sao_Paulo'
 
 const relogioDeBrasilia = new Intl.DateTimeFormat('en-US', {
@@ -54,4 +56,85 @@ export function inicioDoDiaEmBrasilia(agora: Date): Date {
     (instante) => diaDaParede(paredeEmBrasilia(instante)) === hoje
   )
   return new Date(candidatos.length > 0 ? Math.min(...candidatos) : primeiro)
+}
+
+const ENDERECO_DA_PAGINA = '/eventos'
+
+/**
+ * A aba pedida no endereço (`?lista=anteriores`). Valor desconhecido, repetido ou ausente é
+ * "Próximos", sem erro (change pagina-eventos, D2).
+ */
+export function ladoDaBusca(valor: string | readonly string[] | undefined): LadoDaAgenda {
+  return valor === 'anteriores' ? 'anteriores' : 'proximos'
+}
+
+/** O endereço de uma aba, que é também o do "Tentar de novo" dela. */
+export function enderecoDoLado(lado: LadoDaAgenda): string {
+  return lado === 'anteriores' ? `${ENDERECO_DA_PAGINA}?lista=anteriores` : ENDERECO_DA_PAGINA
+}
+
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+]
+
+/** A data e a hora de um evento, prontas para o cartão, sempre no relógio de Brasília. */
+export type QuandoDoEvento = {
+  /** Dia com dois dígitos: "22". */
+  dia: string
+  /** Mês abreviado, com o ano só se não for o corrente: "AGO" ou "JAN 2027". */
+  mes: string
+  /** "19h00", ou nulo às 00h00 em ponto. */
+  hora: string | null
+  /** Para o leitor de tela, sempre com o ano: "22 de agosto de 2026". */
+  porExtenso: string
+  /** O dia em Brasília, para o `<time>`: "2026-08-22". */
+  dataIso: string
+}
+
+const doisDigitos = (numero: number) => String(numero).padStart(2, '0')
+
+/**
+ * Quando é o evento, no fuso de Brasília em qualquer fuso do servidor (change
+ * pagina-eventos, D3).
+ *
+ * Às 00h00 não há hora: é o que o banco guarda quando a diretoria não informa o horário, e
+ * "00h00" seria uma hora falsa. O custo aceito: um evento que comece mesmo à meia-noite
+ * fica sem hora. Valor que não é um instante devolve nulo, para um evento com a data
+ * estragada não derrubar a página.
+ */
+export function quandoDoEvento(
+  dataEvento: string,
+  agora: Date = new Date()
+): QuandoDoEvento | null {
+  const instante = Date.parse(dataEvento)
+  if (Number.isNaN(instante)) return null
+
+  /* A parede de Brasília lida como UTC: por isso só os métodos getUTC*. */
+  const parede = new Date(paredeEmBrasilia(instante))
+  const ano = parede.getUTCFullYear()
+  const anoCorrente = new Date(paredeEmBrasilia(agora.getTime())).getUTCFullYear()
+  const dia = parede.getUTCDate()
+  const nomeDoMes = MESES[parede.getUTCMonth()] ?? ''
+  const abreviado = nomeDoMes.slice(0, 3).toUpperCase()
+  const horas = parede.getUTCHours()
+  const minutos = parede.getUTCMinutes()
+
+  return {
+    dia: doisDigitos(dia),
+    mes: ano === anoCorrente ? abreviado : `${abreviado} ${ano}`,
+    hora: horas === 0 && minutos === 0 ? null : `${doisDigitos(horas)}h${doisDigitos(minutos)}`,
+    porExtenso: `${dia === 1 ? '1º' : dia} de ${nomeDoMes} de ${ano}`,
+    dataIso: `${ano}-${doisDigitos(parede.getUTCMonth() + 1)}-${doisDigitos(dia)}`,
+  }
 }

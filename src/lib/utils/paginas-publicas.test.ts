@@ -376,7 +376,7 @@ describe('páginas no ar, com o interruptor da R2', () => {
   const DA_R1 = ['/', '/sobre', '/processo-seletivo', '/projetos', '/equipe', '/contato']
 
   it.each([undefined, '', 'false', 'TRUE', '1', ' true'])(
-    'com R2_PUBLICADA=%j, as seis da R1, sem /noticias em lugar nenhum',
+    'com R2_PUBLICADA=%j, as seis da R1, sem /noticias nem /eventos em lugar nenhum',
     (valor) => {
       expect(enderecos(paginasNoAr(valor))).toEqual(DA_R1)
       expect(rotulos(paginasDoMenu(valor))).toEqual([
@@ -388,15 +388,17 @@ describe('páginas no ar, com o interruptor da R2', () => {
       ])
       expect(rotulos(paginasDaColuna('Portal', valor))).toEqual(['Início', 'Sobre'])
       expect(estaNaLista('/noticias', valor)).toBe(false)
+      expect(estaNaLista('/eventos', valor)).toBe(false)
       expect(paginaDeDestaque(valor)?.endereco).toBe('/processo-seletivo')
     }
   )
 
-  it('com R2_PUBLICADA=true, Notícias logo depois de Sobre no menu e na coluna Portal', () => {
+  it('com R2_PUBLICADA=true, Notícias e Eventos, nessa ordem, logo depois de Sobre no menu e na coluna Portal', () => {
     expect(enderecos(paginasNoAr('true'))).toEqual([
       '/',
       '/sobre',
       '/noticias',
+      '/eventos',
       '/processo-seletivo',
       '/projetos',
       '/equipe',
@@ -406,20 +408,28 @@ describe('páginas no ar, com o interruptor da R2', () => {
       'Início',
       'Sobre',
       'Notícias',
+      'Eventos',
       'Projetos',
       'Equipe',
       'Contato',
     ])
-    expect(rotulos(paginasDaColuna('Portal', 'true'))).toEqual(['Início', 'Sobre', 'Notícias'])
+    expect(rotulos(paginasDaColuna('Portal', 'true'))).toEqual([
+      'Início',
+      'Sobre',
+      'Notícias',
+      'Eventos',
+    ])
     expect(rotulos(paginasDaColuna('Conteúdo', 'true'))).toEqual(['Projetos', 'Equipe', 'Contato'])
     expect(estaNaLista('/noticias', 'true')).toBe(true)
+    expect(estaNaLista('/eventos', 'true')).toBe(true)
   })
 
-  it('a entrada de /noticias é da R2, com o título da aba "Notícias · LIACUP"', () => {
-    const noticias = TODAS_AS_PAGINAS.find((pagina) => pagina.endereco === '/noticias')
-    expect(noticias?.release).toBe('R2')
-    expect(noticias?.titulo).toBe('Notícias · LIACUP')
-    expect(TODAS_AS_PAGINAS.filter((pagina) => pagina.release !== undefined)).toHaveLength(1)
+  it('as entradas da R2 são /noticias e /eventos, com o título da aba no formato', () => {
+    const daR2 = TODAS_AS_PAGINAS.filter((pagina) => pagina.release === 'R2')
+    expect(daR2.map((pagina) => [pagina.endereco, pagina.titulo])).toEqual([
+      ['/noticias', 'Notícias · LIACUP'],
+      ['/eventos', 'Eventos · LIACUP'],
+    ])
   })
 
   it('a lista lida pelos testes de ponta a ponta é a do processo, sem a R2 aqui', () => {
@@ -433,6 +443,10 @@ describe('páginas no ar, com o interruptor da R2', () => {
     ['/noticias.html', true],
     ['/noticias.rsc', true],
     ['/noti%63ias', true],
+    ['/eventos', true],
+    ['/eventos/x', true],
+    ['/eventos.rsc', true],
+    ['/eventos-antigos', false],
     ['/noticias-antigas', false],
     ['/noticiasx', false],
     ['/sobre', false],

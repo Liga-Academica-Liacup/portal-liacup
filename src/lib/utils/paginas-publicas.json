@@ -28,6 +28,16 @@
     "release": "R2"
   },
   {
+    "endereco": "/eventos",
+    "rotulo": "Eventos",
+    "titulo": "Eventos · LIACUP",
+    "descricao": "Roda de conversa, Cine Paliativo, ações na Semana Universitária da UnB e discussões de artigos.",
+    "noMenu": true,
+    "colunaDoRodape": "Portal",
+    "destaque": false,
+    "release": "R2"
+  },
+  {
     "endereco": "/processo-seletivo",
     "rotulo": "Processo seletivo",
     "titulo": "Processo seletivo · LIACUP",

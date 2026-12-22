@@ -1,15 +1,18 @@
+import { notFound } from 'next/navigation'
 import { LeituraDasNoticias } from '@/features/noticias/componentes/LeituraDasNoticias'
 import { TopoDasNoticias } from '@/features/noticias/componentes/TopoDasNoticias'
 import { categoriaDaBusca } from '@/features/noticias/regras'
 import { montarMetadados } from '@/lib/utils/metadados'
+import { estaNaLista } from '@/lib/utils/paginas-publicas'
 
 /*
  * A página Notícias, endereço /noticias (change pagina-noticias, R2).
  *
  * Só aparece com o site publicado E a R2 ligada (R2_PUBLICADA exatamente `true`). Com a R2
  * desligada, o interruptor (src/proxy.ts) responde 404 a este endereço, e esta página nem
- * roda; com o site não publicado, leva à raiz, como todo endereço. O passo a passo está no
- * README, seção "R2_PUBLICADA".
+ * roda; com o site não publicado, leva à raiz, como todo endereço. Se um dia ele falhar, a
+ * própria página se recusa, sem ler o banco (a segunda trava, change pagina-eventos, D7). O
+ * passo a passo está no README, seção "R2_PUBLICADA".
  *
  * A rota só compõe, na ordem do protótipo: o topo e, abaixo, o filtro e os cartões. A
  * categoria vem do endereço (`?categoria=liga`); valor desconhecido é "Todas", sem erro, e
@@ -29,7 +32,10 @@ type PropsDaPagina = {
 }
 
 export default async function PaginaNoticias({ searchParams }: PropsDaPagina) {
+  /* Antes da trava, de propósito: ler o endereço garante que a página roda a cada pedido, e
+     não na compilação, quando a trava gravaria um 404 para sempre. */
   const categoria = categoriaDaBusca((await searchParams).categoria)
+  if (!estaNaLista('/noticias')) notFound()
 
   return (
     <>

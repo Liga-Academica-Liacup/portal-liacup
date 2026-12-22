@@ -3,7 +3,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
+import {
+  ORIGEM_NAO_PUBLICADO,
+  ORIGEM_NAO_PUBLICADO_R2_LIGADA,
+  ORIGEM_PUBLICADO,
+} from '../../playwright.config'
 
 /*
  * REGRA A: COM A R2 DESLIGADA, A R1 FICA IDÊNTICA (change pagina-noticias,
@@ -30,9 +34,12 @@ import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
  *      das seis rotas da R1, de /noticias, /noticias/x, /noticias.rsc e de um
  *      endereço inexistente; e, ao vivo, /noticias e as duas variantes
  *      respondendo igual ao inexistente;
+ *      desde a pagina-eventos (D8), também /eventos, /eventos/x e /eventos.rsc, só ao vivo
+ *      contra o inexistente: o retrato é anterior a eles e não se regrava, porque a R1 não
+ *      muda. Os que respondem página trazem o mesmo título e o mesmo título de nível 1;
  *   2. os links de cada página (texto e destino), por região: cabeçalho (menu
  *      e botão de destaque), menu lateral, conteúdo (onde mora o hero) e
- *      rodapé; e nenhum deles leva a /noticias;
+ *      rodapé; e nenhum deles leva a /noticias nem a /eventos;
  *   3. o /sitemap.xml e o /robots.txt (status, destino e, quando 200, o corpo);
  *   4. a árvore de acessibilidade de cada página, em texto (ariaSnapshot do
  *      Playwright), e não em pixels, para não variar entre máquina e CI.
@@ -42,9 +49,10 @@ import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
  * entrada da R2, e a função das páginas no ar precisa continuar devolvendo
  * exatamente estas seis com a R2 desligada.
  *
- * Os dois servidores que este teste lê (3000 e 3001) sobem com R2_PUBLICADA='false'
- * explícito no playwright.config.ts: isso é a R2 desligada, e o `.env` de quem roda não
- * a troca. Este teste não lê nem exige a variável.
+ * Os servidores da R2 desligada (3000 e 3001) sobem com R2_PUBLICADA='false' explícito no
+ * playwright.config.ts, e o `.env` de quem roda não a troca. O da 3004 sobe com o site não
+ * publicado e a R2 LIGADA: o SITE_PUBLICADO vence, e ele se compara com o MESMO retrato do
+ * não publicado. Este teste não lê nem exige as variáveis.
  *
  * Contadores (RP-12): só conta o que foi comparado ATÉ O FIM e bateu. A falha
  * nomeia a rota, o item e a primeira linha diferente.
@@ -53,6 +61,9 @@ import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
 const ROTAS_DA_R1 = ['/', '/sobre', '/processo-seletivo', '/projetos', '/equipe', '/contato']
 const INEXISTENTE = '/endereco-que-nao-existe'
 const ROTAS_DA_R2 = ['/noticias', '/noticias/x', '/noticias.rsc']
+/* Posteriores ao retrato: comparadas só ao vivo, com o inexistente. */
+const ROTAS_SEM_RETRATO = ['/eventos', '/eventos/x', '/eventos.rsc']
+const TODAS_AS_DA_R2 = [...ROTAS_DA_R2, ...ROTAS_SEM_RETRATO]
 const ROTAS_DE_RESPOSTA = [...ROTAS_DA_R1, ...ROTAS_DA_R2, INEXISTENTE]
 const ARQUIVOS = ['/sitemap.xml', '/robots.txt']
 const COMMIT_DO_RETRATO = '18fd344'
@@ -76,8 +87,9 @@ type Retrato = {
 }
 
 const MODOS = [
-  { nome: 'publicado', origem: ORIGEM_PUBLICADO },
-  { nome: 'nao-publicado', origem: ORIGEM_NAO_PUBLICADO },
+  { nome: 'publicado', r2: 'desligada', origem: ORIGEM_PUBLICADO },
+  { nome: 'nao-publicado', r2: 'desligada', origem: ORIGEM_NAO_PUBLICADO },
+  { nome: 'nao-publicado', r2: 'ligada', origem: ORIGEM_NAO_PUBLICADO_R2_LIGADA },
 ] as const
 
 const normalizar = (texto: string) => texto.replace(/\s+/g, ' ').trim()
@@ -91,6 +103,21 @@ async function primeiraResposta(
   const location = resposta.headers()['location']
   const destino = location === undefined ? null : new URL(location, origem).pathname
   return { status: resposta.status(), destino }
+}
+
+/* O título da aba e o de nível 1 da página que a resposta traz, ou o tipo, se não é página. */
+async function paginaQueResponde(
+  request: APIRequestContext,
+  origem: string,
+  rota: string
+): Promise<string> {
+  const resposta = await request.get(`${origem}${rota}`, { maxRedirects: 0 })
+  const tipo = resposta.headers()['content-type'] ?? `sem página, ${resposta.status()}`
+  if (!tipo.startsWith('text/html')) return tipo
+  const html = await resposta.text()
+  const titulo = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? 'sem título'
+  const nivelUm = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? 'sem h1'
+  return `${titulo} | ${normalizar(nivelUm.replace(/<[^>]*>/g, ' '))}`
 }
 
 async function lerArquivo(
@@ -190,7 +217,7 @@ function srcIgualAoHead(): { commit: string; limpo: boolean } {
 }
 
 for (const modo of MODOS) {
-  test(`regra A, R2 desligada, site ${modo.nome}: a R1 é idêntica ao retrato de ${COMMIT_DO_RETRATO}`, async ({
+  test(`regra A, R2 ${modo.r2}, site ${modo.nome}: a R1 é idêntica ao retrato de ${COMMIT_DO_RETRATO}`, async ({
     page,
     request,
   }, informacoes) => {
@@ -203,6 +230,9 @@ for (const modo of MODOS) {
     const respostas: Record<string, Resposta> = {}
     for (const rota of ROTAS_DE_RESPOSTA)
       respostas[rota] = await primeiraResposta(request, modo.origem, rota)
+    const respostasAoVivo: Record<string, Resposta> = { ...respostas }
+    for (const rota of ROTAS_SEM_RETRATO)
+      respostasAoVivo[rota] = await primeiraResposta(request, modo.origem, rota)
     const arquivos: Record<string, Arquivo> = {}
     for (const rota of ARQUIVOS) arquivos[rota] = await lerArquivo(request, modo.origem, rota)
     const paginas: Record<string, RetratoDaPagina> = {}
@@ -210,6 +240,7 @@ for (const modo of MODOS) {
 
     /* --- gravação: só com motivo, só com o src/ igual ao HEAD, e nunca verde --- */
     if (motivoDaRegravacao !== undefined) {
+      expect(modo.r2, 'o retrato só se grava com a R2 desligada').toBe('desligada')
       const { commit, limpo } = srcIgualAoHead()
       expect(
         limpo,
@@ -268,12 +299,21 @@ for (const modo of MODOS) {
       if (ROTAS_DA_R2.includes(rota)) respostasDaR2 += 1
     }
     let iguaisAoInexistente = 0
-    for (const rota of ROTAS_DA_R2) {
-      if (igual(respostas[rota], respostas[INEXISTENTE])) iguaisAoInexistente += 1
+    for (const rota of TODAS_AS_DA_R2) {
+      if (igual(respostasAoVivo[rota], respostas[INEXISTENTE])) iguaisAoInexistente += 1
       else
         falhas.push(
-          `${rota} responde ${JSON.stringify(respostas[rota])}, diferente de ${INEXISTENTE} ${JSON.stringify(respostas[INEXISTENTE])}`
+          `${rota} responde ${JSON.stringify(respostasAoVivo[rota])}, diferente de ${INEXISTENTE} ${JSON.stringify(respostas[INEXISTENTE])}`
         )
+    }
+    /* O .rsc fica fora: a resposta dele não é uma página. */
+    const paginaInexistente = await paginaQueResponde(request, modo.origem, INEXISTENTE)
+    let mesmaPagina = 0
+    const comPagina = TODAS_AS_DA_R2.filter((rota) => !rota.endsWith('.rsc'))
+    for (const rota of comPagina) {
+      const pagina = await paginaQueResponde(request, modo.origem, rota)
+      if (pagina === paginaInexistente) mesmaPagina += 1
+      else falhas.push(`${rota} traz "${pagina}", e ${INEXISTENTE} traz "${paginaInexistente}"`)
     }
 
     /* 3. Mapa do site e robôs. */
@@ -281,7 +321,8 @@ for (const modo of MODOS) {
     for (const rota of ARQUIVOS) {
       const antes = gravado.arquivos[rota]
       const agora = arquivos[rota] as Arquivo
-      if (agora.corpo?.includes('/noticias')) falhas.push(`${rota} cita /noticias`)
+      for (const daR2 of ['/noticias', '/eventos'])
+        if (agora.corpo?.includes(daR2)) falhas.push(`${rota} cita ${daR2}`)
       if (!antes) falhas.push(`${rota}: sem registro no retrato`)
       else if (!igual(antes, agora))
         falhas.push(
@@ -309,8 +350,8 @@ for (const modo of MODOS) {
       if (agora.caminhoFinal !== antes.caminhoFinal)
         problemas.push(`${rota}: terminou em ${agora.caminhoFinal} (gravado ${antes.caminhoFinal})`)
       for (const link of agora.links)
-        if (/^\/noticias(\/|\.|\?|#|$)/.test(link.href))
-          problemas.push(`${rota}: link para /noticias: ${descreverLinks([link])[0]}`)
+        if (/^\/(noticias|eventos)(\/|\.|\?|#|$)/.test(link.href))
+          problemas.push(`${rota}: link para página da R2: ${descreverLinks([link])[0]}`)
       problemas.push(...compararLinks(rota, antes.links, agora.links))
       if (agora.arvore !== antes.arvore)
         problemas.push(
@@ -326,10 +367,11 @@ for (const modo of MODOS) {
     }
 
     console.log(
-      `[${largura}] regra A · site ${modo.nome} · retrato ${gravado.commit}\n` +
+      `[${largura}] regra A · site ${modo.nome}, R2 ${modo.r2} · retrato ${gravado.commit}\n` +
         `  rotas verificadas: ${rotasVerificadas} (primeira resposta igual ao retrato)\n` +
-        `  /noticias, /noticias/x, /noticias.rsc: ${respostasDaR2} iguais ao retrato · ` +
-        `${iguaisAoInexistente} de ${ROTAS_DA_R2.length} iguais a ${INEXISTENTE} (${respostas[INEXISTENTE]?.status} → ${respostas[INEXISTENTE]?.destino ?? 'sem Location'})\n` +
+        `  ${ROTAS_DA_R2.join(', ')}: ${respostasDaR2} iguais ao retrato\n` +
+        `  com ${ROTAS_SEM_RETRATO.join(', ')}: ${iguaisAoInexistente} de ${TODAS_AS_DA_R2.length} iguais a ${INEXISTENTE} (${respostas[INEXISTENTE]?.status} → ${respostas[INEXISTENTE]?.destino ?? 'sem Location'}) · ` +
+        `mesma página em ${mesmaPagina} de ${comPagina.length}: "${paginaInexistente}"\n` +
         `  sitemap.xml e robots.txt: ${arquivosIguais} de ${ARQUIVOS.length} iguais\n` +
         `  páginas verificadas: ${paginasVerificadas} de ${ROTAS_DA_R1.length} · ` +
         `${linksComparados} links comparados · ${linhasDaArvore} linhas de árvore comparadas`
@@ -340,7 +382,8 @@ for (const modo of MODOS) {
     ).toEqual([])
     expect(rotasVerificadas).toBe(ROTAS_DA_R1.length)
     expect(respostasDaR2).toBe(ROTAS_DA_R2.length)
-    expect(iguaisAoInexistente).toBe(ROTAS_DA_R2.length)
+    expect(iguaisAoInexistente).toBe(TODAS_AS_DA_R2.length)
+    expect(mesmaPagina).toBe(comPagina.length)
     expect(arquivosIguais).toBe(ARQUIVOS.length)
     expect(paginasVerificadas).toBe(ROTAS_DA_R1.length)
     expect(linksComparados).toBeGreaterThan(0)

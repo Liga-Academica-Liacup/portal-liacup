@@ -38,6 +38,11 @@ const ENDERECOS_DA_R2 = [
   '/noticias/',
   '/noticias?categoria=liga',
   '/noti%63ias',
+  '/eventos',
+  '/eventos/x',
+  '/eventos.html',
+  '/eventos.rsc',
+  '/eventos?lista=anteriores',
 ]
 
 type Linha = {
@@ -66,12 +71,14 @@ const TABELA: Linha[] = [
   })),
   // Site não publicado: o 307 de hoje, com a R2 ligada ou desligada.
   ...[undefined, 'true'].flatMap((r2) =>
-    ['/noticias', '/noticias/qualquer', '/noticias.html'].map((endereco) => ({
-      site: undefined,
-      r2,
-      endereco,
-      esperado: '307 para /' as const,
-    }))
+    ['/noticias', '/noticias/qualquer', '/noticias.html', '/eventos', '/eventos/x'].map(
+      (endereco) => ({
+        site: undefined,
+        r2,
+        endereco,
+        esperado: '307 para /' as const,
+      })
+    )
   ),
   // O resto da tabela de hoje não muda com a R2.
   ...[undefined, 'true'].flatMap((r2) => [

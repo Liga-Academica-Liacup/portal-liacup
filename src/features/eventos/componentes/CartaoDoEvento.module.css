@@ -1,0 +1,176 @@
+/* O cartão de um evento. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css,
+   com a origem de cada token no protótipo (<article data-linha>).
+
+   Sobre --color-surface #ebddc5 (RP-09): título --color-accent-800 #4e3260, 8,05:1;
+   título pressionado --color-accent-700 #683f74, 6,15:1; descrição, local e hora
+   --color-neutral-700 #645c50, 4,92:1; "Inscrição prévia" --color-accent-700, 6,15:1.
+
+   Sobre o fundo do destaque --color-fundo-do-cartao-em-destaque (rgb 240 227,5 206,5):
+   título --color-accent-800, 8,54:1; título pressionado --color-accent-700, 6,52:1;
+   descrição, local e hora --color-neutral-800 #474238, 7,91:1; "Inscrição prévia"
+   --color-accent-800, 8,54:1. */
+
+/* 24 px 28 px no protótipo: --space-2 + --space-3 (22 px) e --space-6 (26,4 px); 28 px de
+   vão, no degrau --space-6. Sem sombra em repouso. */
+.cartao {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--colunas-do-evento);
+  gap: var(--space-6);
+  align-items: center;
+  padding: calc(var(--space-2) + var(--space-3)) var(--space-6);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+
+  /* As cores que escurecem no destaque. */
+  --cor-do-texto-de-apoio: var(--color-neutral-700);
+  --cor-da-inscricao: var(--color-accent-700);
+}
+
+/* O destaque aprovado nas notícias (Q8 e rodada 5 da pagina-noticias): só o cartão com
+   destino leva esta variante. */
+.comDestino {
+  transition:
+    transform var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    box-shadow var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    background-color var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao);
+}
+
+@media (hover: hover) {
+  .comDestino:has(.link:hover) {
+    transform: translateY(var(--elevacao-destaque-do-cartao));
+    box-shadow: var(--shadow-lg);
+    background: var(--color-fundo-do-cartao-em-destaque);
+    --cor-do-texto-de-apoio: var(--color-neutral-800);
+    --cor-da-inscricao: var(--color-accent-800);
+  }
+}
+
+.comDestino:has(.link:focus-visible) {
+  transform: translateY(var(--elevacao-destaque-do-cartao));
+  box-shadow: var(--shadow-lg);
+  background: var(--color-fundo-do-cartao-em-destaque);
+  --cor-do-texto-de-apoio: var(--color-neutral-800);
+  --cor-da-inscricao: var(--color-accent-800);
+}
+
+/* Pressionado: mouse, caneta e toque (ADR-0006). */
+.comDestino:has(.link:active) {
+  transform: translateY(var(--elevacao-destaque-do-cartao));
+  box-shadow: var(--shadow-lg);
+  background: var(--color-fundo-do-cartao-em-destaque);
+  --cor-do-texto-de-apoio: var(--color-neutral-800);
+  --cor-da-inscricao: var(--color-accent-800);
+}
+
+/* A coluna é dita, e não automática: sem a data, o texto continua no lugar dele. */
+.texto {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--font-size-titulo-do-evento);
+  line-height: var(--line-height-titulo-do-evento);
+  color: var(--color-accent-800);
+  overflow-wrap: anywhere;
+}
+
+/* Alvo de toque de 44 px (RP-04), em toda largura. */
+.link {
+  display: flex;
+  align-items: center;
+  min-height: var(--alvo-de-toque);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* O link do título se estende sobre o cartão inteiro, cantos incluídos. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+  content: '';
+}
+
+/* O anel de foco sai do título e vai para a camada, em volta do cartão. */
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--color-accent-700);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.link:active {
+  color: var(--color-accent-700);
+}
+
+/* 6 px entre o título e a descrição no protótipo, no degrau --space-1 (4,4 px). */
+.descricao {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-descricao-do-evento);
+  color: var(--cor-do-texto-de-apoio);
+  overflow-wrap: anywhere;
+}
+
+.detalhes {
+  grid-column: 3;
+  min-width: 0;
+  font-size: var(--font-size-detalhes-do-evento);
+  line-height: var(--line-height-detalhes-do-evento);
+  color: var(--cor-do-texto-de-apoio);
+  overflow-wrap: anywhere;
+}
+
+.linha {
+  margin: 0;
+}
+
+/* 8 px acima no protótipo, no degrau --space-2 (8,8 px). */
+.inscricao {
+  margin: var(--space-2) 0 0;
+  color: var(--cor-da-inscricao);
+}
+
+/* O corte do protótipo: [data-linha], em uma coluna, com 14 px de vão (--space-3). */
+@media (max-width: 768px) {
+  .cartao {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .texto,
+  .detalhes {
+    grid-column: 1;
+  }
+}
+
+/* O "(abre em nova aba)" só para leitor de tela, na técnica C7, como no cabeçalho. */
+.soParaLeitorDeTela {
+  position: absolute;
+  width: var(--tamanho-so-para-leitor-de-tela);
+  height: var(--tamanho-so-para-leitor-de-tela);
+  margin: calc(var(--tamanho-so-para-leitor-de-tela) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Movimento reduzido: o cartão não sobe nem anima; a sombra, o fundo e o texto mudam na
+   hora. */
+@media (prefers-reduced-motion: reduce) {
+  .comDestino {
+    transition: none;
+  }
+
+  .comDestino:has(.link:hover),
+  .comDestino:has(.link:focus-visible),
+  .comDestino:has(.link:active) {
+    transform: none;
+  }
+}

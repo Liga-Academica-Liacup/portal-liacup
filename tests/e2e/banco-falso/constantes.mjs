@@ -4,7 +4,8 @@
  * Para quem não programa: a página Notícias lê o banco. No teste de ponta a ponta, ela não
  * lê banco nenhum de verdade, nem o de produção, nem o projeto de teste: lê um servidor
  * pequeno, nesta pasta, que responde como o banco responderia, com as notícias marcadas
- * [EXEMPLO] de supabase/dados-de-exemplo.sql. Ele só atende na própria máquina
+ * [EXEMPLO] de supabase/dados-de-exemplo.sql e, desde a change pagina-eventos, com eventos
+ * [EXEMPLO] de data relativa ao dia de Brasília. Ele só atende na própria máquina
  * (127.0.0.1).
  *
  * Por que não o banco local do `npm run test:banco:local`: aquele script sobe o banco,
@@ -30,6 +31,10 @@ export const CHAVE_DO_BANCO_FALSO = 'chave-do-banco-falso-do-e2e-nao-e-segredo'
 
 /* O que o banco falso põe na resposta de erro. A página nunca pode mostrar este texto. */
 export const TEXTO_DO_BANCO = 'MENSAGEM-INTERNA-DO-BANCO-FALSO relation noticias 42P01'
+
+/* O atraso do modo lento, em milissegundos: menos que os 5 s da camada de leitura. Mora aqui
+   porque o e2e confere que a resposta da página demorou pelo menos isto. */
+export const ATRASO_DO_MODO_LENTO = 3000
 
 /* As variáveis que apontam o site para o banco falso. */
 export const VARIAVEIS_DO_BANCO_FALSO = {

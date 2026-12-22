@@ -11,7 +11,7 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  * Sai da lista única de páginas públicas (src/lib/utils/paginas-publicas.json),
  * cada uma pelo endereço absoluto que é também o canônico dela. Página nova na
  * lista entra no mapa sozinha; página tirada da lista some dele. Só as páginas no ar
- * (paginasNoAr): com a R2 desligada, /noticias fica fora (pagina-noticias, D1). A página em
+ * (paginasNoAr): com a R2 desligada, /noticias e /eventos ficam fora (pagina-noticias, D1). A página em
  * construção e a vitrine não estão na lista, e por isso não aparecem.
  *
  * Com o site NÃO publicado, responde 404 (não encontrado), sem redirecionar.

@@ -73,7 +73,7 @@ export const TITULO_DA_PAGINA_NAO_ENCONTRADA = 'Página não encontrada'
  */
 export function montarMetadados(endereco: string): Metadata {
   /* Todas as páginas, no ar ou não: o metadado é da página. Quem a tira do ar é o
-     interruptor (src/proxy.ts), e a página fora do ar nem roda (pagina-noticias, D1). */
+     interruptor (src/proxy.ts) e a trava da própria página (pagina-eventos, D7). */
   const pagina = TODAS_AS_PAGINAS.find((entrada) => entrada.endereco === endereco)
   if (!pagina) {
     throw new Error(

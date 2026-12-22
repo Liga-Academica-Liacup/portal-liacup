@@ -159,15 +159,17 @@ insert into public.noticias (id, titulo, resumo, corpo, data_noticia, ordem, pub
 -- Brasilia. Data escrita por extenso envelhece (o futuro de antes era 2027-03-20), e data
 -- sem fuso vira meia-noite UTC, que e 21h da vespera em Brasilia. Um teste em
 -- tests/barreiras/ recusa as duas formas.
-insert into public.eventos (id, titulo, descricao, local, data_evento, ordem, publicado) values
+-- So o 401 tem link de inscricao, no mesmo dominio que nao existe das noticias: a previa
+-- mostra o cartao com destino e o cartao sem (pagina-eventos, tarefa 2.1).
+insert into public.eventos (id, titulo, descricao, local, data_evento, ordem, publicado, inscricao_url) values
 ('00000000-0000-4000-8000-000000000401', '[EXEMPLO] Evento futuro, para a lista de próximos',
  '[EXEMPLO] Descrição do evento.', '[EXEMPLO] Local a definir',
  (date_trunc('day', now() at time zone 'America/Sao_Paulo') + interval '30 days' + interval '19 hours') at time zone 'America/Sao_Paulo',
- 1, true),
+ 1, true, 'https://exemplo.invalid/inscricao-de-exemplo'),
 ('00000000-0000-4000-8000-000000000402', '[EXEMPLO] Evento já realizado, para a lista de passados',
  '[EXEMPLO] Descrição do evento.', '[EXEMPLO] Local a definir',
  (date_trunc('day', now() at time zone 'America/Sao_Paulo') - interval '30 days' + interval '19 hours') at time zone 'America/Sao_Paulo',
- 2, true);
+ 2, true, null);
 
 -- Materiais: a propria DEFINICAO da secao esta pendente (secao 8).
 insert into public.materiais (id, titulo, descricao, tipo, ordem, publicado) values

@@ -1,0 +1,122 @@
+/* O controle segmentado do protótipo (.seg e .seg-opt). Nenhum valor escrito à mão: tudo
+   vem de src/estilos/tokens.css.
+
+   Contrastes (RP-09), texto sobre o fundo da opção: em repouso, --color-text #201e1d sobre
+   --color-bg #f5ead8, 13,95:1; no hover, sobre --color-fundo-hover, 12,20:1; pressionada,
+   sobre --color-fundo-pressionado, 10,60:1. A escolhida, --color-bg sobre
+   --color-accent-600 #82558f, 4,84:1; no hover, sobre --color-accent-700 #683f74, 6,91:1;
+   pressionada, sobre --color-accent-800 #4e3260, 9,05:1.
+
+   Adaptações de acessibilidade: a escolhida em --color-accent-600, e não no lilás, que mede
+   3,48:1 com o texto creme (ADR-0003); a borda em --color-neutral-600 #82796a, 3,61:1 sobre
+   o fundo, como a do botão secundário, e não no --color-divider; e o alvo de 44 px em toda
+   largura (o protótipo só o dá até 1024 px). */
+
+/* 38 px abaixo no protótipo, na soma de --space-6 e --space-3 (39,6 px). */
+.abas {
+  margin-bottom: calc(var(--space-6) + var(--space-3));
+}
+
+.opcoes {
+  display: inline-flex;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: var(--largura-borda) solid var(--color-neutral-600);
+  border-radius: var(--radius-pill);
+  /* A linha de texto não soma altura embaixo do controle. */
+  vertical-align: top;
+}
+
+.item {
+  display: flex;
+}
+
+.item + .item {
+  border-left: var(--largura-borda) solid var(--color-neutral-600);
+}
+
+/* 7 px 12 px no protótipo: --space-2 e --space-3. */
+.opcao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--alvo-de-toque);
+  min-height: var(--alvo-de-toque);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-aba);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.opcao[aria-current='page'] {
+  background: var(--color-accent-600);
+  color: var(--color-bg);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+/* Hover só onde há hover (ADR-0006). */
+@media (hover: hover) {
+  .opcao:hover {
+    background: var(--color-fundo-hover);
+  }
+
+  .opcao[aria-current='page']:hover {
+    background: var(--color-accent-700);
+  }
+}
+
+/* Pressionada: mouse, caneta e toque. */
+.opcao:active {
+  background: var(--color-fundo-pressionado);
+}
+
+.opcao[aria-current='page']:active {
+  background: var(--color-accent-800);
+}
+
+/* O anel fica por dentro, como no protótipo (outline-offset: -2px), porque o controle corta
+   o que passa da borda. A opção da ponta tem o canto da pílula, para o anel não ser
+   cortado. Na escolhida, em creme: 4,84:1 sobre o --color-accent-600, onde o
+   --color-accent-700 do site quase some. */
+.opcao:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+.opcao[aria-current='page']:focus-visible {
+  outline-color: var(--color-bg);
+}
+
+.item:first-child .opcao {
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+}
+
+.item:last-child .opcao {
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+}
+
+/* Até 1024 px, a letra e o preenchimento maiores do protótipo (14 px; 10 px 16 px). */
+@media (max-width: 1024px) {
+  .opcao {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-size-aba-estreita);
+  }
+}
+
+/* Até 768 px, o controle ocupa a largura (.seg com display:flex no protótipo) e a última
+   opção termina antes da ponta dele: o fim dela volta a ser reto. */
+@media (max-width: 768px) {
+  .opcoes {
+    display: flex;
+  }
+
+  .item:last-child .opcao {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
