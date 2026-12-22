@@ -650,4 +650,31 @@ Desvios aceitos: a exceção ao item 4 pela Q4 (a); o inventário da §5 entrand
 | `npx --no-install openspec validate --all --strict` | 0 | 18 passaram, 0 falharam |
 
 A sequência foi interrompida no banco local, com as cinco primeiras já concluídas; as três últimas rodaram depois, sem
-nenhuma mudança de arquivo no meio.
+nenhuma mudança de arquivo no meio. Depois delas mudaram só o `docs/SEGURANCA.md`, o `README.md`, o `tasks.md` e este relatório.
+
+## Líder técnico — 4.3, o PR e a prévia com a R2 ligada (22/12/2026)
+
+- **Antes do commit:** `conferir-ambiente-local` 0 · busca de segredo 0 (157 arquivos, 12 formatos, 0 achados) · busca do link da
+  Vercel código 1, vazia. De novo antes do PR, com o corpo gravado: 0 (1 commit, 1 mensagem, 0 achados).
+- **PR:** [PR 42](https://github.com/Liga-Academica-Liacup/portal-liacup/pull/42), base `main`, `headRefOid`
+  `7298849840460cca851216643b09144487dff056`, igual ao `HEAD` e ao remoto. Sem responsável nem pedido de revisão: a barreira
+  recusa a edição do PR.
+- **A prévia do commit**, pela API de deployments (só GET): 1 deployment, `8746502867`, `Preview`; 1 status, `success`,
+  `vercel[bot]`, `2026-12-22T03:22:18Z`, host `portal-liacup-7i1fsnua4-liacup1.vercel.app` (forma conferida: sem hífen no meio).
+- **P23 em `/eventos`, `/eventos?lista=anteriores` e `/noticias`,** igual nas três: `HTTP/1.1 200 OK` · `X-Robots-Tag: noindex` ·
+  `Content-Security-Policy` com `img-src 'self' data:`, `connect-src 'self'` e `frame-ancestors 'none'` · `Permissions-Policy`
+  · `Referrer-Policy: strict-origin-when-cross-origin` · `Strict-Transport-Security: max-age=63072000` ·
+  `X-Content-Type-Options: nosniff` · `X-Matched-Path` `/eventos`, `/eventos` e `/noticias`. A aba "Anteriores" vai com o
+  parâmetro no endereço, que a lacuna `<rota>` da §5 não prevê; o host é o mesmo.
+- **Sem JavaScript**, pelo corpo da mesma forma, sem `-I`, com os scripts retirados antes de ler:
+  - Próximos: 1 cartão, "20 JAN 2027", "19h00", "Inscrição prévia", com o link para `exemplo.invalid` em outra aba e
+    `rel="noopener noreferrer"`;
+  - Anteriores: 1 cartão, "21 NOV", "19h00", nenhum link no cartão;
+  - Notícias: 2 cartões, um com link e um sem. Um título de nível 1 em cada uma.
+- **Não feito na prévia:** o clique, o mouse e o sinal de espera num navegador; estão no e2e, com o banco falso.
+- **Archive:** `openspec archive pagina-eventos --yes`, `Totals: + 10, ~ 2, - 0, → 0`, em `2026-12-22-pagina-eventos`, com os 32
+  PNG no caminho que a §7 do `SEGURANCA.md` cita; o `Purpose` da spec nova escrito por mim. A validação estrita recusou o
+  requisito das páginas da R2 da `publicacao-do-site`, com mais de 500 caracteres depois da fusão: a frase da segunda trava e o
+  cenário dela viraram um requisito próprio, com o mesmo texto. Depois: `verificar` 0, `npm test` 3435 de 3435, validação 18 de 18.
+- **CI do PR:** a conferência do verde e do tempo do job `Verificacoes` fica para o topo final, depois do archive, e vai na
+  entrega do Portão 2. Por isso a 4.3 vai ao archive sem a marca de feita: marcá-la depois mudaria o sha conferido.
