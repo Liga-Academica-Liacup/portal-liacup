@@ -35,19 +35,22 @@ export const NOME_DO_INSTAGRAM = `Instagram da LIACUP, ${DOC.instagram} ${ABRE_E
 export const ACOMPANHAR = `Acompanhar no Instagram ${ABRE_EM_NOVA_ABA}`
 export const TENTAR_DE_NOVO = 'Tentar de novo'
 
-/* Os quatro painéis (D5b): título, apoio e uma ação só. O dos eventos é a frase do documento. */
+/*
+ * Os quatro painéis (D5b): título, apoio e uma ação só. O dos eventos é a frase do documento. O
+ * das notícias vazias não tem botão: a ação é o @ da frase, para o botão não se repetir.
+ */
 const TITULO_SEM_EVENTO = 'Nosso próximo encontro está sendo preparado.'
 if (!DOC.semEvento.startsWith(`${TITULO_SEM_EVENTO} `))
   throw new Error('a frase sem eventos do documento não começa pelo título do painel')
-const NO_INSTAGRAM = `${ACOMPANHAR} → ${REF.contato.destinoDoInstagram} → _blank noopener noreferrer`
+const EM_NOVA_ABA = `${REF.contato.destinoDoInstagram} → _blank noopener noreferrer`
 const DE_NOVO = `${TENTAR_DE_NOVO} → /`
 const TENTE = 'Tente de novo em alguns minutos.'
-type PainelEsperado = { titulo: string; apoio: string; acao: string }
+type PainelEsperado = { titulo: string; apoio: string; acao: string; naFrase?: true }
 const PAINEIS = {
   semEvento: {
     titulo: TITULO_SEM_EVENTO,
     apoio: DOC.semEvento.slice(TITULO_SEM_EVENTO.length + 1),
-    acao: NO_INSTAGRAM,
+    acao: `${ACOMPANHAR} → ${EM_NOVA_ABA}`,
   },
   eventosFora: {
     titulo: 'Não conseguimos carregar os eventos agora.',
@@ -57,7 +60,8 @@ const PAINEIS = {
   semNoticia: {
     titulo: 'Nenhuma notícia publicada ainda.',
     apoio: `As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram ${DOC.instagram}.`,
-    acao: NO_INSTAGRAM,
+    acao: `${NOME_DO_INSTAGRAM} → ${EM_NOVA_ABA}`,
+    naFrase: true,
   },
   noticiasFora: {
     titulo: 'Não conseguimos carregar as notícias agora.',
@@ -180,7 +184,7 @@ async function lerInicial(page: Page) {
             links: [mensagem, painel].map((onde) => onde?.querySelectorAll('a, button').length),
             decorativo: mensagem.previousElementSibling?.getAttribute('aria-hidden') === 'true',
             caixa: caixa(painel),
-            partes: [mensagem.previousElementSibling, mensagem, acao].map(caixa),
+            partes: [mensagem.previousElementSibling, mensagem, ...(acao ? [acao] : [])].map(caixa),
           }
         }),
         links: Array.from(secao?.querySelectorAll('a') ?? [])
@@ -290,7 +294,7 @@ function problemasDoPainel(
   const esperado = JSON.stringify({
     titulo: [certo.titulo],
     apoio: [certo.apoio],
-    links: [0, 1],
+    links: [certo.naFrase ? 1 : 0, 1],
     decorativo: true,
   })
   if (lido !== esperado) problemas.push(`${onde}, painel: ${lido}, e não ${esperado}`)
@@ -298,6 +302,8 @@ function problemasDoPainel(
     problemas.push(`${onde}, painel: a região status diz "${texto}"`)
   if (!perto(caixa.width, larguraDaColuna))
     problemas.push(`${onde}, painel: ${caixa.width} px, numa coluna de ${larguraDaColuna}`)
+  if (partes.length !== (certo.naFrase ? 2 : 3))
+    problemas.push(`${onde}, painel: ${partes.length} partes`)
   const emLinha = largura > UMA_COLUNA_NOS_CARTOES
   const meio = (parte: (typeof partes)[number]) =>
     emLinha ? (parte.top + parte.bottom) / 2 : (parte.left + parte.right) / 2

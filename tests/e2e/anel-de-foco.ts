@@ -365,7 +365,7 @@ export async function medirAnelDoLink(
   secao: Locator,
   link: Locator,
   modo: ModoDoFoco = 'Tab',
-  { semCirculo = false } = {}
+  { semCirculo = false, tokenDoAnel = REF.faixa.tokenDoAnel } = {}
 ): Promise<{ registro: string; falhas: string[] }> {
   const falhas: string[] = []
   const lido = await focarEPreparar(page, link, modo)
@@ -425,10 +425,10 @@ export async function medirAnelDoLink(
   if (pixels.anel > 0 && !contorna) falhas.push('o anel não contorna o texto inteiro do link')
 
   /* A cor e o contraste. */
-  const creme = await compor(page, [
+  const corCerta = await compor(page, [
     await page.evaluate(
       (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim(),
-      REF.faixa.tokenDoAnel
+      tokenDoAnel
     ),
   ])
   const superficie = await compor(page, [lido.superficie])
@@ -436,9 +436,9 @@ export async function medirAnelDoLink(
   let contrastes = 'não medidos, sem anel'
   if (pixels.corDoAnel) {
     const corDoAnel = comoRgb(pixels.corDoAnel)
-    const nome = nomeDaCor(corDoAnel, REF.faixa.tokenDoAnel)
-    if (hex(corDoAnel) !== hex(creme))
-      falhas.push(`o anel é ${nome}, e não ${REF.faixa.tokenDoAnel} ${hex(creme)}`)
+    const nome = nomeDaCor(corDoAnel, tokenDoAnel)
+    if (hex(corDoAnel) !== hex(corCerta))
+      falhas.push(`o anel é ${nome}, e não ${tokenDoAnel} ${hex(corCerta)}`)
     const contra = [
       { onde: 'a superfície', cor: superficie },
       { onde: 'o círculo', cor: circulo },

@@ -99,12 +99,18 @@ Substitui o parágrafo da D5, que o Gabriel achou "largado".
 
 - O `EstadoDaLista` ganha uma apresentação em painel, para dentro de um bloco: a mesma borboleta no círculo (lilás no vazio,
   sálvia no indisponível), num tamanho menor, h3 em Caprasimo, apoio e **uma** ação. No computador, uma linha; no celular,
-  empilhado. A apresentação das páginas não muda. Largura da coluna, raio e superfície do cartão do bloco.
+  empilhado. A apresentação das páginas não muda. Toda a largura da coluna em que está (na agenda, ao lado do texto, cerca de 60 px mais larga que a dos cartões), raio e superfície do cartão do bloco.
 - **Altura:** no computador, a de um cartão do bloco, no máximo. No celular, empilhado, a mais baixa que o texto e o alvo de
   44 px permitem, medida.
-- **Entre 1025 e cerca de 1230 px**, a coluna ao lado do texto é estreita para o painel: em estado, ele desce para baixo do
-  texto quando não cabe com 800 px, sem corte de largura novo (os padrões só aceitam 480, 768 e 1024).
-- O `@liacup.unb` do painel é texto, porque a ação já leva ao Instagram; acima dos últimos eventos continua link.
+- **Entre 1025 e cerca de 1250 px**, a coluna ao lado do texto é estreita para o painel: em estado, ele desce para baixo do
+  texto quando não cabe com 890 px, sem corte de largura novo (os padrões só aceitam 480, 768 e 1024).
+- **Folga do texto:** a quebra de linha não pode depender da máquina. No CI, o título da agenda vazia em 1280 px quebrou, com 9,6%
+  de sobra, e o painel passou da linha de evento. De 1024 a 1280 px, título e apoio têm pelo menos 15% de sobra, medida no Linux, onde a letra sai mais larga, pelo vão e pelo
+  preenchimento do painel e pela largura da coluna, sem fonte menor. Ao lado
+  do painel, a coluna do texto tem 272 px, e "Próximos eventos" fica em duas linhas; com eventos, segue em 320 px.
+- O `@liacup.unb` do painel da agenda é texto, porque o botão já leva ao Instagram; acima dos últimos eventos continua link.
+- **O painel vazio das notícias não tem botão** (Gabriel, 22/12/2026 14:44): a ação dele é o `@liacup.unb` da frase, um link em
+  nova aba. Assim "Acompanhar no Instagram" não aparece duas vezes seguidas. Vale sempre, e não só com os dois blocos vazios.
 - "Tentar de novo" é um `<a>` comum para `/`, como nas páginas.
 - **Sem link para página vazia:** `listarEventosDaInicial` diz se a agenda está vazia de verdade, com as duas leituras
   respondidas; só então "Ver agenda completa" sai. "Todas as notícias" sai com a leitura respondida e vazia.

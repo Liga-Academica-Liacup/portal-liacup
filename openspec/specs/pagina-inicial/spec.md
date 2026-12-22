@@ -511,7 +511,8 @@ cartão de `/noticias`, e o link "Todas as notícias", que leva a `/noticias`.
 ### Requirement: Cada bloco da inicial diz quando está vazio ou indisponível, sem afetar os outros
 
 Sem item, ou com o banco indisponível, cada bloco SHALL manter o título e mostrar, no lugar dos cartões, um painel que, a
-partir de 1024 px, não passa da altura de um cartão, com a borboleta da liga, um título curto, a frase de apoio e uma ação, com os textos já aprovados. O estado de um
+partir de 1024 px, não passa da altura de um cartão, com a borboleta da liga, um título curto e a frase de apoio, com os textos já aprovados. O painel SHALL ter uma ação só:
+um botão ou, sem notícia nenhuma, o link do Instagram na própria frase. O estado de um
 bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código ou mensagem do banco SHALL aparecer.
 
 #### Scenario: Nenhum evento, nem futuro nem anterior
@@ -524,8 +525,10 @@ bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código o
 #### Scenario: Nenhuma notícia
 
 - **WHEN** o banco responde e não há notícia publicada
-- **THEN** o painel mostra "Nenhuma notícia publicada ainda.", "As notícias da Liga vão aparecer aqui. Enquanto isso,
-  acompanhe a Liga no Instagram @liacup.unb." e "Acompanhar no Instagram"
+- **THEN** o painel mostra "Nenhuma notícia publicada ainda." e "As notícias da Liga vão aparecer aqui. Enquanto isso,
+  acompanhe a Liga no Instagram @liacup.unb.", sem botão
+- **AND** o `@liacup.unb` da frase é um link para `https://www.instagram.com/liacup.unb/`, em nova aba, com nome que diz o
+  destino e alvo de 44 px
 
 #### Scenario: O banco não responde
 
@@ -547,7 +550,7 @@ bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código o
 #### Scenario: No celular e no desktop, o painel
 
 - **WHEN** alguém vê um painel em 390 px e em 1280 px
-- **THEN** em 1280 px a borboleta, o texto e a ação ficam numa linha, na largura da coluna dos cartões, e em 390 px empilhados
+- **THEN** em 1280 px a borboleta, o texto e o botão, quando há, ficam numa linha, em toda a largura da coluna do painel, e em 390 px empilhados
 
 ### Requirement: A inicial não leva a uma página vazia
 

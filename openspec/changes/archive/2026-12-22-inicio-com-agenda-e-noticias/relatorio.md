@@ -109,22 +109,34 @@ não se aplicam (0 células).
   das notícias cabe em uma linha em 1024 px. Painel com 83,2 px em 1024, 1025, 1100, 1279 e 1280, nos dois blocos, vazio e
   indisponível. **Fora da medida:** borda do botão pressionado contra o próprio fundo, 2,98:1 no escuro
   e 2,45:1 no claro (contra o painel, 4,19 e 3,21:1).
+- **Depois do CI vermelho em `b8dcda5` (valores finais, que substituem os de cima):** `--largura-do-texto-ao-lado-do-painel` 272 px,
+  `--largura-minima-do-painel-ao-lado` 890 px, vão do painel `--space-3` acima de 768 px. O painel da agenda fica ao lado do texto a
+  partir de 1250 px de janela, com "Próximos eventos" em duas linhas. O painel vazio das notícias perdeu o botão; o `@` da frase é
+  link pelo componente novo `FraseComInstagram`, que a frase dos últimos eventos também usa. Vazio das notícias em 390 px: 162,8 px.
 - **Incompleto:** a inversão da ordem foi medida só em repouso, sem hover nem foco, e não na vitrine. Um evento, três notícias
   e mais de três não foram vistos no navegador, nem Safari nem leitor de tela.
 
 ## qa-acessibilidade
 
-Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em três passagens. **Nenhuma
-conferência vermelha: os dois defeitos foram corrigidos.** Na 3.7 o QA rodou só o afetado; a suíte inteira, o `verificar` e o
-`npm test` foram do líder técnico, com o código final.
+Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em quatro passagens. **Suíte verde, 0 defeito aberto.**
 
-- **Defeito 2, corrigido:** o painel da agenda passava dos 84,6 px da linha de evento entre 1025 e 1230 px (até 121,7 px). Agora
-  tem 83,2 px em toda a faixa, e o teste das 9 alturas está verde.
+- **4ª passagem, depois do CI vermelho em `b8dcda5`.** Suíte inteira (`npx playwright test --trace off`, 8,7 min): código 0,
+  **886 passaram, 0 falharam, 28 pulados**.
+- **A quebra de linha de outra máquina virou teste:** com título, apoio e botão 10% mais largos, em 1024, 1025, 1100, 1260, 1279 e
+  1280 px, título e apoio ficam numa linha cada, e o painel não passa da linha de evento medida na mesma largura: 30 de 30, com
+  83,2 px. Contra o CSS de `b8dcda5`, vermelho nos dois casos da agenda sem evento, em 1260, 1279 e 1280 px (100,8 px); os outros
+  painéis e larguras já cabiam. **Os 6% pedidos não bastavam:** o CSS antigo aguenta 6% e quebra com 7%; o primeiro
+  ajuste aguentava 11% e quebrava com 12%, no Windows, e quebrava com 10% no Linux. O ajuste final passa com 10% nos dois.
+- **Notícias vazias sem botão:** a ação é o `@liacup.unb` da frase: destino certo, nova aba, `window.opener` nulo, alvo de 74,95 ×
+  44 px, anel com 0 pixels em comum com letra em 390 e 1280 px. "Acompanhar no Instagram" aparece uma vez com os dois vazios.
+  Vistos vermelhos: o botão de volta, e o anel sem a descida e sem o respiro (1 pixel em comum).
+- **Defeito 2, corrigido:** o painel da agenda passava da linha de evento entre 1025 e 1230 px (até 121,7 px). O teste das 9
+  alturas deu lugar ao do texto alargado, que mede as mesmas larguras e compara com a linha medida.
 - **Defeito 1, corrigido:** o anel do `@liacup.unb` não cruza letra: 0 pixels em comum, em 390 e 1280 px; 9,05:1; alvo de 44 px.
 - **20 estados, `larguras verificadas: 7 de 7` em cada um:** axe 0 · rolagem 0 · 146 a 160 alvos por estado, 0 abaixo de 44 px ·
   painel com h3, apoio e uma ação só, na largura da coluna, em linha acima de 768 px e empilhado até ali · "Ver agenda completa"
   e "Todas as notícias" ausentes só com o vazio confirmado · a frase dos últimos eventos em 1 linha em 1280 px · a etiqueta com a
-  largura do texto. Tempo da resposta, nesta passagem:
+  largura do texto. Tempo da resposta, na 3ª passagem:
 
 | Caso                                                     | Resposta         | Consultas: próximos + anteriores / notícias |
 | -------------------------------------------------------- | ---------------- | ------------------------------------------- |
@@ -138,16 +150,18 @@ conferência vermelha: os dois defeitos foram corrigidos.** Na 3.7 o QA rodou s�
 | Banco em 3 s · banco mudo: indisponível                  | 1.529 · 1.534 ms | 1+0/1 · canceladas só no mudo               |
 
 - **Painéis em 390 e 1280 px:** 32 de 32 estados da ação, com anel no foco, diferente do mouse; 8 de 8 com `role="status"` e h3.
-  Altura em 1280, 83,2 px (a linha de evento, 84,6); em 390, de 219,2 a 240,1 px. "Tentar de novo" recarrega a inicial, 2 de 2
+  Altura em 1280, 83,2 px (a linha de evento, 84,6); em 390, 162,8 px nas notícias vazias e de 219,2 a 240,1 px nos outros. "Tentar de novo" recarrega a inicial, 2 de 2
   com JavaScript e 2 de 2 sem; o Instagram abre outra aba sem acesso à de origem, 2 de 2.
-- **Contraste no pixel da captura, 88 medidas:**
+- **Contraste no pixel da captura, 78 medidas** (o painel das notícias vazias não tem mais borda nem anel de botão):
 
 | Par, contra o painel      | Escuro, #5a4069                            | Claro, #ebddc5                              |
 | ------------------------- | ------------------------------------------ | ------------------------------------------- |
 | título · apoio            | 7,43 · 6,99:1                              | 8,04 · 7,39:1                               |
 | ação, texto               | 7,43 · mouse 6,27 · pressionado 5,25:1     | 12,39 · mouse 10,80 · pressionado 9,37:1    |
-| ação, borda               | 3,79 · mouse 3,98 · pressionado 4,22:1     | 3,20:1 nos quatro estados                   |
+| ação, borda               | 3,79 · mouse 3,98 · foco 3,79 · pressionado 4,22:1 | 3,20:1 nos quatro estados           |
 | ação, anel de foco        | 7,43:1                                     | 6,14:1                                      |
+| `@` da frase, texto       | não há                                     | 6,02 · mouse 5,27 · foco 6,02 · pressionado 4,58:1 |
+| `@` da frase, anel        | não há                                     | 6,14:1                                      |
 
 - **Com itens:** contraste de 41 pares em 390 e 41 em 1280 px, o menor texto 5,56:1, ícone 3,11:1 e borda 3,38:1; WebKit em 390 e
   1280 px, axe 0. Repetidos nesta passagem, com a regra A: 43 passaram, 10 pulados.
@@ -158,8 +172,8 @@ conferência vermelha: os dois defeitos foram corrigidos.** Na 3.7 o QA rodou s�
   trocado. 3.2 a 3.4: botões do hero, blocos ausentes, limite 4, abas, ícone, espera de 5 s, texto do banco e a pergunta à lista.
 - **Teste instável, com causa:** `producao-sem-exemplo.test.mjs` levou 5.467 ms sozinho na primeira vez, e 175 e 169 ms depois.
   Limite de 30 s só nesse caso.
-- **Conferências que mudaram:** o estado deixou de ser uma frase e virou painel; o anel do link é medido só acima dos últimos
-  eventos, porque o painel não tem mais esse link. `leitura-publica.test.ts` não rodou contra banco.
+- **Conferências que mudaram:** o estado deixou de ser uma frase e virou painel; o anel do link é medido acima dos últimos
+  eventos e no painel das notícias vazias. `leitura-publica.test.ts` não rodou contra banco.
 - **Desvio da D8:** os estados rodam no fim do projeto `eventos-estados`, e não num projeto próprio.
 - **Sem cobertura:** a borda da ação contra o fundo do próprio botão, que não é par exigido (calculada das cores
   lidas: escuro, 2,99:1 pressionado; claro, 2,79:1 no mouse e 2,42:1 pressionado) · painéis e últimos eventos no WebKit · conexão recusada, só na unidade · a 2ª visita depois do banco em 3 s
@@ -167,8 +181,8 @@ conferência vermelha: os dois defeitos foram corrigidos.** Na 3.7 o QA rodou s�
 
 ## guardiao-visual
 
-Tarefa 3.5, 22/12/2026. **27 diferenças: 12 a decidir, 7 resolvidas, 7 já aprovadas, 1 correção
-obrigatória, 0 defeito.**
+Tarefa 3.5, 22/12/2026. **29 diferenças: 2 a decidir (28 e 29), 12 aprovadas pelo Gabriel nesta change, 7 resolvidas,
+7 já aprovadas antes, 1 correção obrigatória, 0 defeito.**
 
 - **Método:** build refeito com o banco falso, depois da última correção de CSS; servidores 3003 (R2 ligada), 3000 e 3001 (R2
   desligada). Chromium, movimento reduzido, fontes carregadas. O protótipo em 390 e 1280 px é o print do repositório; em 768 e
@@ -179,9 +193,15 @@ obrigatória, 0 defeito.**
   `inicial-vazia-*`), 10 mudaram, 9 iguais byte a byte, e `proposta-etiqueta-390.png` apagado.
 - **Passagem 5, sobre a correção da 25 e da 26:** build e capturas refeitos, em 10 larguras de 390 a 1280 px. Mudaram os 6 prints de
   1280 px com o painel; os outros 20 saíram iguais, byte a byte.
+- **Passagem 6, depois do aval:** build e capturas refeitos, em 10 larguras de 390 a 1280 px. Mudaram 10 prints: `agenda-1280`,
+  `ultimos-eventos-1280` e, em 390 e 1280, `noticias`, `antes-e-depois-estados`, `inicial-vazia` e `vazios-e-indisponivel`. Os outros
+  16 saíram iguais, byte a byte; os "antes" são os mesmos.
 - **R2 desligada:** 0 pixels diferentes nos 4 pares (5.334.820 comparados), e os 4 sha256 iguais aos da tarefa 1.1.
 
-**A decidir (aval do Gabriel):**
+**Aval do Gabriel**, 22/12/2026 14:44, literal, pela ponte: "aprovo suas recomendaçoes". Vale para 2, 4 a 9, 12, 21, 23, 24 e 27, esta
+com a mudança descrita nela.
+
+**Aprovadas pelo Gabriel ou resolvidas:**
 
 1. **Resolvida.** Sem evento, o ponto final ficava solto, "@liacup.unb .". Agora fica colado, e o anel de foco envolve o nome e o
    ponto, sem cruzar letra, em 390 e 1280 px; o alvo continua com 44 px.
@@ -211,10 +231,10 @@ obrigatória, 0 defeito.**
 
 **Correção obrigatória:** 20. e-mail e campus certos (§6).
 
-**A decidir, da passagem 3 (sem evento futuro, há anteriores; sem par no protótipo):**
+**Da passagem 3 (sem evento futuro, há anteriores; sem par no protótipo):**
 
 21. O bloco "Últimos eventos" · até três anteriores, do mais recente ao mais antigo, sem link, etiqueta nem destaque, com a frase
-    acima. O conteúdo já é decisão do Gabriel; falta o aval ao print. O título é provisório, e vai à liga.
+    acima. O título é provisório, e vai à liga.
 22. **Resolvida na largura**, que é o pedido do Gabriel: a frase tem a largura dos cartões, e uma linha em 1024 e 1280 px. A posição
     não mudou: em 390 são três linhas, e os eventos ainda começam 103 px mais abaixo que os futuros.
 23. Em 1280 · com um anterior, o conjunto fica centrado na altura do texto; com três, passa 108 px dele (três futuros passam 56), e
@@ -222,17 +242,25 @@ obrigatória, 0 defeito.**
 
 **Da passagem 4 (painel, sem par no protótipo):**
 
-24. A decidir · o painel nos dois blocos, vazio e indisponível. Em 1280, 83,2 px de altura, contra 84,6 da linha do evento; mesma
+24. O painel nos dois blocos, vazio e indisponível. Em 1280, 83,2 px de altura, contra 84,6 da linha do evento; mesma
     superfície e mesmo raio dos cartões. Deixou de parecer largado, e sou a favor. Sem o botão, o vão do título ou do texto ao painel é
     de 31 a 37 px em 390, e não parece buraco. Em 768, empilhado e centrado, fica largo e um pouco vazio, mas acompanha a data centrada.
 25. **Resolvida.** Em 1100 px, o painel da agenda vazia ia a 121,7 px, com o texto espremido. Agora ele desce para baixo do texto quando
-    não cabe ao lado; a virada fica entre 1220 e 1230 px. De 1024 a 1280 px, o painel tem 83,2 px nos dois blocos, vazio e
+    não cabe ao lado; desde a passagem 6, a virada é em 1250 px (em 1249, embaixo). De 1024 a 1280 px, o painel tem 83,2 px nos dois blocos, vazio e
     indisponível, com título e apoio em uma linha cada. Os cartões continuam ao lado do texto em 1100 px, e só o painel desce.
-26. **Resolvida.** Em 1024 px, o apoio das notícias vazias cabe em uma linha, com folga de só 1,4 px: noutro navegador pode voltar a
-    quebrar (WebKit não comparado). Se quebrar, o painel fica como antes, dentro da altura da D5b.
-27. A decidir, gosto · com os dois blocos vazios, "Acompanhar no Instagram" aparece duas vezes seguidas, e o @liacup.unb volta na faixa
-    e no contato. No indisponível de notícias em 1280, "Todas as notícias" e "Tentar de novo" ficam um sobre o outro, com as
-    bordas direitas a 22 px.
+26. **Resolvida.** Em 1024 px, o apoio das notícias vazias cabe em uma linha. Sem o botão, a folga passou de 1,4 para cerca de 265 px.
+27. **Aprovada com mudança:** o painel vazio das notícias não tem botão, e o @liacup.unb da frase é o link, em nova aba, com 44 px de
+    alvo. O "Acompanhar no Instagram" não se repete mais. Em 390, o painel caiu de 220 para 162,8 px, e em 768, de 199 para 141,9: compacto
+    e equilibrado. Em 1280, sobram cerca de 530 px vazios à direita da frase; lê-se como aviso, e não parece largado. No indisponível,
+    "Todas as notícias" e "Tentar de novo" continuam um sobre o outro, agora com as bordas a 17,6 px.
+
+**Da passagem 6, ainda não vistas pelo Gabriel:**
+
+28. A decidir · agenda vazia ou indisponível, a partir de 1250 px: "Próximos eventos" em duas linhas, com a coluna do texto em 272 px. O
+    painel continua com 83,2 px e centrado na altura do texto, e o bloco cresce 39 px. Fica bem composto, mas o mesmo título tem uma
+    linha em 1249 px e quando há eventos. Aceito, porque dá folga ao texto do painel.
+29. A decidir, gosto · o link da frase das notícias em 390 px: o fundo do mouse, com a altura do alvo, cobre parte da linha de cima, por
+    trás do texto; e o anel de foco encosta na perna do "q" de "Enquanto", sem cruzar letra. Em 1280, a frase tem uma linha, e nada encosta.
 
 - **Painel, conferido:** no vazio somem "Ver agenda completa" e "Todas as notícias"; no indisponível, e quando só os anteriores
   falham, ficam. Ação com 44 px; mouse e foco visíveis em 390 e 1280 px, nos dois fundos.
@@ -630,3 +658,48 @@ Entrou na spec `pagina-inicial`, no design (D3b), na proposta (só no critério 
 - **Archive:** `Totals: + 13, ~ 3, - 0, → 0`, em `2026-12-22-inicio-com-agenda-e-noticias`; o `Purpose` da `pagina-inicial`
   ajustado por mim. Depois: `verificar` 0, `npm test` 3509 de 3509, validação 18 de 18.
 - **CI do PR:** a conferência do verde fica para o topo final e vai na entrega do Portão 2; por isso a 4.3 vai sem a marca.
+
+### Portão 2 não aprovado, CI vermelho e aval do Gabriel (22/12/2026, 14:50)
+
+Fonte: `historico/2026-12-22-1450-inicio-com-agenda-e-noticias-ci-vermelho-e-aval.md`, na ponte.
+
+- **CI de `b8dcda5`, vermelho:** execução `51117067844`, `Verificacoes` 29m31s, 1 falha, 881 passaram, 28 pulados, 4 não rodaram.
+  Literal: "vazio, "Próximos eventos", 1280 px: painel de 100.8125 px, e a linha de evento tem 84.625". Na minha máquina, 83,2 px:
+  no executor o título do painel quebra em mais uma linha (visto depois, no Linux local).
+- **Aval do Gabriel**, 22/12/2026 14:44, literal: "aprovo suas recomendaçoes". Segundo o gestor, vale para os prints e as 12
+  diferenças da entrega das 14:10, com o item 12 mudado: "o painel vazio das notícias fica sem botão, e o `@liacup.unb` da frase
+  de apoio dele vira link para o Instagram, em nova aba, com nome acessível que diga o destino e alvo de 44 px".
+- **Gestor, Q4: (a)** e **Q5: (a)**, literais: "O `after` fica como não provado na Vercel, com a medida do site compilado
+  registrada; se lá falhar, vale o comportamento da (b), já aceito." · "Fica: com o banco a 1 s por leitura e sem evento futuro, o
+  painel vazio aparece, e os últimos eventos vêm na visita seguinte."
+- **Gestor, o teste do painel**, literal: "a intenção é "não pesar mais que um cartão", não um número de pixel que muda com a
+  máquina. […] Se o texto ainda puder quebrar numa máquina e não na outra, o teste passa a aceitar até a altura da linha do evento
+  mais uma linha do texto de apoio, dito no teste e na spec."
+- **Gestor, a borda do botão**, literal: "aceito se o limite do botão contra o fundo do bloco ficar em pelo menos 3:1 em todos os
+  estados. Mostre essa medida."
+- **Rodada autorizada** pelo gestor: "Uma rodada só, autorizada por mim".
+
+### A rodada do painel robusto e das notícias sem botão (22/12/2026, tarde)
+
+- **Medido num Linux local** (container `mcr.microsoft.com/playwright:v1.62.0-noble`, já na máquina, contra o site compilado com o
+  banco falso): lá a letra sai mais larga. O primeiro ajuste dava 17% de sobra ao título da agenda vazia no Windows, e 5,7% no
+  Linux: o teste novo falhou lá, com 100,8 px. O segundo, com a coluna do texto em 272 px, dá 16,4% no Linux e 28,6% no Windows.
+- **O teste** deixou o número fixo: alarga o texto do painel 10% e pede título e apoio em uma linha e a altura de até uma linha de
+  evento, medida na hora. O CSS de `b8dcda5` falha nele. A tolerância que o gestor permitiu não foi usada.
+- **Com o código final:** `npx playwright test`, código 0, 886 passaram, 28 pulados · no Linux local, os 6 testes dos painéis, dos
+  links e dos últimos eventos, código 0 · `verificar` 0 · `npm test` 3514 de 3514 · os 4 sha256 da regra A iguais.
+- **Borda do botão contra o fundo do painel**, no pixel, igual nas duas máquinas: escuro 3,79 parado, 3,98 no mouse, 3,79 no foco e
+  4,22 pressionado; claro 3,20 nos quatro.
+- **Prints:** 10 dos 26 refeitos; os outros 16 iguais, byte a byte.
+- **`revisor`, primeira passagem desta rodada: aprovado com ressalva**, 2 correções obrigatórias, de texto: a spec dizia que o painel
+  tem a largura dos cartões, o que deixou de valer na agenda; e a §7 do `SEGURANCA.md` atribuía ao Gabriel mais do que a ponte diz.
+  **`guardiao-appsec`: APROVADO COM RESSALVAS**, 1 baixa (AS-01), a mesma da §7. **Corrigidas:** a §7 agora separa o que o relato
+  cobre do que foi refeito ou não foi citado, e põe a aprovação destes como condição do merge.
+- **Segunda passagem, depois das correções. `revisor`: aprovado**, 0 obrigatória, 4 observações. **`guardiao-appsec`: APROVADO**,
+  bloqueante 0, alta 0, média 0, baixa 0, informativa 2: a palavra do Gabriel sobre os prints pendentes precisa ir a um `relatorio.md`
+  versionado (nesta change ou na seguinte, dito na entrega); e `FraseComInstagram` perderia texto numa frase com o `@` duas vezes, o
+  que nenhuma frase atual tem. P1 a P6 no `relatorio.md`: saída vazia, código 1 em cada.
+- **Não corrigido, das observações:** o comentário do CSS diz que no Linux a letra é cerca de 8% mais larga, e a conta dá cerca de
+  10%; o do `EstadoDaLista` diz que as ações ficam sempre fora da região `status`, e o link da frase fica dentro.
+- **Leituras depois de cada subagente:** só o escopo de cada um, índice vazio, HEAD `b8dcda5`, 213 commits, remoto e conjunto
+  `21128245` iguais.

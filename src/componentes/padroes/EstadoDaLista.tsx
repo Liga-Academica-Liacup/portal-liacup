@@ -51,8 +51,8 @@ type PropsDaMensagem = {
   apresentacao?: Apresentacao
   /** Título curto. */
   titulo: string
-  /** A frase de apoio. */
-  texto: string
+  /** A frase de apoio: o texto, ou ele com um link dentro (FraseComInstagram). */
+  texto: ReactNode
   /** Os links ou botões do estado, ou nada. */
   acoes?: ReactNode
   /** 2 numa página com h1 e cartões h2; 3 dentro de uma seção com h2. */

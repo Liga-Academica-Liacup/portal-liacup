@@ -1,0 +1,77 @@
+/* O @ da liga como link dentro de uma frase. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. Quem usa diz a entrelinha da frase em --entrelinha-da-frase, se ela
+   não for a do corpo.
+
+   Contraste (RP-09). No claro, sobre --color-surface #ebddc5: link e anel de foco
+   --color-accent-700 #683f74, 6,15:1; link no hover, sobre --color-fundo-hover, 5,39:1;
+   pressionado, sobre --color-fundo-pressionado, 4,70:1. O sublinhado o distingue do texto.
+   No escuro, sobre a seção --color-accent-800 #4e3260: link e anel --color-bg #f5ead8,
+   9,05:1; link no hover, sobre creme a 7%, 7,53:1; pressionado, sobre creme a 14%, 6,25:1. */
+
+/* O link e a pontuação colada nele, sem quebra entre os dois. É a caixa em que o anel de
+   foco do link se desenha, para envolver também o ponto final, que fica junto do nome. */
+.trecho {
+  position: relative;
+  display: inline-block;
+  margin-inline: var(--respiro-do-trecho);
+  white-space: nowrap;
+
+  /* No claro a letra é menor, e o espaço antes do link também: com metade, o anel tocaria a
+     palavra vizinha. */
+  --respiro-do-trecho: var(--focus-ring-offset);
+  /* E a linha é mais baixa: sem descer um pouco, o canto do anel tocaria o sublinhado. */
+  --descida-do-anel: calc(var(--focus-ring-offset) / 2);
+  --entrelinha: var(--entrelinha-da-frase, var(--line-height-body));
+  --cor-do-link-da-frase: var(--color-accent-700);
+  --fundo-do-link-no-hover: var(--color-fundo-hover);
+  --fundo-do-link-pressionado: var(--color-fundo-pressionado);
+}
+
+.noEscuro {
+  --descida-do-anel: calc(0 * var(--focus-ring-offset));
+  --respiro-do-trecho: calc(var(--focus-ring-offset) / 2);
+  --cor-do-link-da-frase: var(--color-bg);
+  --fundo-do-link-no-hover: var(--color-fundo-hover-sobre-escuro);
+  --fundo-do-link-pressionado: var(--color-fundo-pressionado-sobre-escuro);
+}
+
+/* Alvo de 44 px na frase (RP-04), pela conta do link da faixa da inicial: o preenchimento
+   completa o alvo, e a margem negativa devolve a linha à altura dela. */
+.link {
+  display: inline-block;
+  min-height: var(--alvo-de-toque);
+  padding-block: calc((var(--alvo-de-toque) - var(--entrelinha) * 1em) / 2);
+  margin-block: calc((var(--entrelinha) * 1em - var(--alvo-de-toque)) / 2);
+  border-radius: var(--radius-sm);
+  color: var(--cor-do-link-da-frase);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background: var(--fundo-do-link-no-hover);
+  }
+}
+
+.link:active {
+  background: var(--fundo-do-link-pressionado);
+}
+
+/* O anel é a borda do ::after, na altura da linha de texto, para não cruzar letra, como na
+   faixa do processo seletivo (preparar-lancamento-2, D1). O link não tem position: assim o
+   ::after se mede pelo .trecho, e dispensa o :has(), que o Firefox só tem desde o 121. */
+.link:focus-visible {
+  outline-style: none;
+}
+
+.link:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--focus-ring-width))
+    calc(-1 * (var(--focus-ring-width) + var(--focus-ring-offset)))
+    calc(-1 * (var(--focus-ring-width) + var(--descida-do-anel)));
+  border: var(--focus-ring-width) solid var(--cor-do-link-da-frase);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}

@@ -22,7 +22,6 @@ describe('os textos da página de Eventos', () => {
         apoio:
           'Roda de conversa, Cine Paliativo, ações na Semana Universitária da UnB e discussões de artigos.',
         verAgenda: 'Ver agenda completa',
-        nomeDoLinkDoInstagram: 'Instagram da LIACUP, @liacup.unb (abre em nova aba)',
       },
       inscricao: 'Inscrição prévia',
       abreEmNovaAba: '(abre em nova aba)',

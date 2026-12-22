@@ -1,10 +1,14 @@
 /*
  * O que o bloco das notícias da inicial mostra no lugar dos cartões (change
- * inicio-com-agenda-e-noticias, D5b): o painel do EstadoDaLista, com uma ação só. Os textos e
- * os rótulos são os de /noticias, do conteudo.ts, sem cópia.
+ * inicio-com-agenda-e-noticias, D5b): o painel do EstadoDaLista. Os textos e os rótulos são
+ * os de /noticias, do conteudo.ts, sem cópia.
+ *
+ *   vazio          sem botão: a ação é o @ da frase, que é o link do Instagram, para o botão
+ *                  da agenda, logo acima, não se repetir (Gabriel, 22/12/2026 14:44)
+ *   indisponivel   "Tentar de novo"
  */
 import { EstadoDaLista } from '@/componentes/padroes/EstadoDaLista'
-import { LinkDoInstagram } from '@/componentes/padroes/LinkDoInstagram'
+import { FraseComInstagram } from '@/componentes/padroes/FraseComInstagram'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
 import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
@@ -40,8 +44,8 @@ export function EstadoDasNoticiasDaInicial({ situacao }: PropsDoEstado) {
       variante="vazio"
       apresentacao="painel"
       nivelDoTitulo={3}
-      {...vazio}
-      acoes={<LinkDoInstagram variante="secundario">{acoes.instagram}</LinkDoInstagram>}
+      titulo={vazio.titulo}
+      texto={<FraseComInstagram texto={vazio.texto} fundo="claro" />}
     />
   )
 }

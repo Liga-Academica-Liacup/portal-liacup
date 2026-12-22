@@ -32,7 +32,7 @@ describe('NoticiasDaInicial', () => {
     expect(todas.className).toContain('secundario')
   })
 
-  it('vazio: o painel com o Instagram, e nenhum link para a página vazia', () => {
+  it('vazio: o painel com o @ da frase como link, sem botão, e nenhum link para a página vazia', () => {
     const { container } = render(
       <NoticiasDaInicial resultado={{ situacao: 'disponivel', itens: [] }} />
     )
@@ -40,14 +40,18 @@ describe('NoticiasDaInicial', () => {
     expect(within(estado).getByRole('heading', { level: 3 })).toHaveTextContent(
       /^Nenhuma notícia publicada ainda\.$/
     )
-    expect(
-      within(estado).getByText(
-        'As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb.'
-      )
-    ).toBeInTheDocument()
-    expect(screen.getByRole('link')).toHaveAccessibleName(
-      'Acompanhar no Instagram (abre em nova aba)'
+    expect(within(estado).getByRole('heading').nextElementSibling?.textContent).toBe(
+      'As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb.'
     )
+    /* Sem botão: a única ação é o @ da frase (Gabriel, 22/12/2026 14:44). */
+    const link = screen.getByRole('link')
+    expect(estado.contains(link)).toBe(true)
+    expect(link).toHaveTextContent(/^@liacup\.unb$/)
+    expect(link).toHaveAccessibleName('Instagram da LIACUP, @liacup.unb (abre em nova aba)')
+    expect(link).toHaveAttribute('href', 'https://www.instagram.com/liacup.unb/')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(container.querySelector('[class*="botao"]')).toBeNull()
     expect(container.querySelector('[class*="painel"]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('O que anda acontecendo')
   })

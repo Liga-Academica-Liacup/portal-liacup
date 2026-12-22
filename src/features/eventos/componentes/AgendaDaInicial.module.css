@@ -80,11 +80,13 @@
 /* Com o painel de um estado, as duas partes só ficam lado a lado se o painel tiver a largura
    mínima dele; senão, uma embaixo da outra, com o vão da coluna única. Sem ponto de corte
    novo: ao lado do texto, o botão espremeria o painel, que passaria da altura de uma linha de
-   evento. O painel cresce muito mais que o texto, que fica na largura da coluna de sempre. */
+   evento. O painel cresce muito mais que o texto. A coluna do texto e o vão são menores que os do
+   bloco com eventos, para o título do painel caber em uma linha com folga em qualquer máquina:
+   no Linux a letra é cerca de 8% mais larga. O título do bloco fica em duas linhas. */
 .grade.emEstado {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8) calc(var(--space-8) + var(--space-3));
+  gap: var(--space-8);
 }
 
 .emEstado > * {

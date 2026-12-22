@@ -643,8 +643,8 @@
     transparent
   ); /* protótipo: rgba(245, 234, 216, 0.4), a borda de "Ver agenda completa", clareada para passar de 3:1 */
   --tamanho-circulo-do-painel: 48px; /* D5b: o círculo da borboleta no painel, na altura do texto ao lado */
-  --largura-do-texto-ao-lado-do-painel: 320px; /* D5b: a 1ª coluna de --colunas-dos-objetivos, a do bloco com eventos */
-  --largura-minima-do-painel-ao-lado: 800px; /* D5b: o título, o apoio e o botão numa linha, com folga; menos que isto, o painel desce */
+  --largura-do-texto-ao-lado-do-painel: 272px; /* D5b: mais estreita que a do bloco com eventos (320 px), para o título do painel caber numa linha com folga em qualquer máquina */
+  --largura-minima-do-painel-ao-lado: 890px; /* D5b: o título, o apoio e o botão numa linha, com folga; menos que isto, o painel desce */
   --font-size-titulo-do-painel: 18px; /* D5b: um degrau abaixo do título da linha da agenda, 19 px */
   /* O --color-fundo-hover (.btn-secondary:hover, 7% da cor do texto), com a cor clara no
      lugar da escura, como o --color-fundo-pressionado-sobre-escuro. */

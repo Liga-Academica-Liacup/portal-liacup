@@ -36,8 +36,6 @@ export const CONTEUDO_DOS_EVENTOS = {
     apoio:
       'Roda de conversa, Cine Paliativo, ações na Semana Universitária da UnB e discussões de artigos.',
     verAgenda: 'Ver agenda completa',
-    /* O nome acessível do @ na frase sem eventos, como na faixa do processo seletivo. */
-    nomeDoLinkDoInstagram: `Instagram da LIACUP, ${CONTATO_DA_LIGA.instagram.valor} (abre em nova aba)`,
   },
   /* A linha do cartão com link de inscrição, no lugar da observação do protótipo. */
   inscricao: 'Inscrição prévia',
