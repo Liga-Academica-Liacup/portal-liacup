@@ -89,8 +89,8 @@ nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser text
 ### Requirement: A página de Notícias chega pronta do servidor, sem depender de JavaScript
 
 A página SHALL esperar a leitura no servidor e chegar pronta, com a lista ou o estado, com JavaScript ou sem, e NÃO SHALL
-mostrar carregando (Q13 (a) do gestor, 21/12/2026). O padrão dos estados SHALL manter a variante carregando, que diz
-"Carregando as notícias." só ao leitor de tela, para uso fora de /noticias.
+mostrar carregando (Q13 (a) do gestor, 21/12/2026). O padrão dos estados SHALL manter a variante carregando, que diz só ao
+leitor de tela o aviso de quem a usa, para uso fora de /noticias.
 
 #### Scenario: Sem JavaScript
 

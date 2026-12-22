@@ -608,3 +608,25 @@ Entrou na spec `pagina-inicial`, no design (D3b), na proposta (só no critério 
 - **Depois das últimas correções:** `npx playwright test inicial`, código 0, 145 passaram, 16 pulados ·
   `R2_PUBLICADA=true npm run test:desempenho`, código 0, 100, 100 e 100 em `/` com a R2 desligada e ligada, `/noticias` e
   `/eventos` · `npm run verificar` e `npm test` logo antes do commit.
+
+### 4.3, a prévia com a R2 ligada e o archive (22/12/2026)
+
+- **Commit da rodada:** `741eda098237b74a5ddf443da78d5ad984353bdb`, no PR 43. Antes dele: `conferir-ambiente-local` 0 · busca de
+  segredo 0, 0 achados · busca do link da Vercel código 1, vazia.
+- **A prévia do commit**, pela API de deployments (só GET): 1 deployment, `8765399470`, `Preview`; 1 status, `success`,
+  `vercel[bot]`, `2026-12-22T16:58:27Z`, host `portal-liacup-aa3pg8uqu-liacup1.vercel.app` (forma conferida).
+- **P23 em `/`, `/eventos` e `/noticias`,** igual nas três: `HTTP/1.1 200 OK` · `X-Robots-Tag: noindex` · `Content-Security-Policy`
+  com `img-src 'self' data:`, `connect-src 'self'` e `frame-ancestors 'none'` · `Permissions-Policy` · `Referrer-Policy:
+  strict-origin-when-cross-origin` · `Strict-Transport-Security: max-age=63072000` · `X-Content-Type-Options: nosniff` ·
+  `X-Matched-Path` da própria rota.
+- **A inicial sem JavaScript**, pelo corpo, com os scripts retirados: "Próximos eventos" com 1 evento ("20 JAN 2027", "Inscrição
+  prévia", link em outra aba com `noopener noreferrer`), "O que anda acontecendo" com 2 notícias, um título de nível 1.
+- **Tempo até o primeiro byte:** 1ª visita 1,66 s, 2ª (4 s depois) 0,74 s, 3ª 0,69 s. Na prévia de `952b963`: 2,32 s, 0,60 s,
+  0,43 s e 0,58 s. Nas duas, a 1ª visita já trouxe os itens.
+- **Condição 1 da Q1 (c), não provada:** como o banco de teste respondeu dentro de 1,5 s, o `after` não chegou a rodar na
+  Vercel. Forçar a lentidão pede um commit com código plantado, que o briefing proíbe. Fora da Vercel, no site compilado, ele
+  foi medido: 1ª visita em 1.559 ms sem os itens, 2ª em 28 ms com eles. Vai ao gestor como Q4. Se não funcionar lá, vale a (b).
+- **Não visto na prévia:** os estados vazio, indisponível e últimos eventos, porque o banco de teste tem itens; estão no e2e.
+- **Archive:** `Totals: + 13, ~ 3, - 0, → 0`, em `2026-12-22-inicio-com-agenda-e-noticias`; o `Purpose` da `pagina-inicial`
+  ajustado por mim. Depois: `verificar` 0, `npm test` 3509 de 3509, validação 18 de 18.
+- **CI do PR:** a conferência do verde fica para o topo final e vai na entrega do Portão 2; por isso a 4.3 vai sem a marca.
