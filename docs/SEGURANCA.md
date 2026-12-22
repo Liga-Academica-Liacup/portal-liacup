@@ -1,6 +1,8 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.18 · 21 de dezembro de 2026** · change `pagina-noticias`: na §3, a primeira rota que lê o banco, o interruptor da R2, as colunas de categoria
+**Versão 3.19 · 21 de dezembro de 2026** · change `pagina-eventos`: na §3, a segunda rota que lê o banco e a segunda trava
+da R2, na própria página; na §5, as linhas do inventário que mudaram; na §7, os prints da change e a origem dos 16 prints de
+estado da `pagina-noticias` corrigida. A versão 3.18, também de 21/12, veio da change `pagina-noticias`: na §3, a primeira rota que lê o banco, o interruptor da R2, as colunas de categoria
 e fonte e a política de conteúdo igual; na §5, o inventário dos processos filhos dos scripts e do e2e; na §6, o momento da condição da chave secreta de produção, esclarecido pelo Gabriel (o lançamento da R2); na §7, os 14 lados a lado, os 8 prints do cartão, os 16 dos estados, os 4 sem JavaScript e o vazio em 360. A versão 3.17, também de 21/12, veio da change
 `leitura-de-noticias-e-eventos`: na §3, a camada de leitura
 das notícias e dos eventos e os dados de exemplo fora de produção; na §5, o `chave-no-pacote.test.mjs` na categoria
@@ -231,6 +233,15 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   'self'`). O banco fora mostra uma frase neutra, sem texto do banco (AS-06); com resposta já guardada, a página continua
   mostrando a última resposta boa, mesmo vencidos os 5 minutos, enquanto a atualização falha (medido na máquina; relatório da
   change, item 3). O endereço do banco entra no código do servidor no build (`NEXT_PUBLIC_SUPABASE_URL`).
+  Desde a `pagina-eventos` (21/12/2026), a segunda rota que lê o banco: `/eventos`, com os próximos e, por endereço
+  (`?lista=anteriores`; valor desconhecido vale "Próximos"), os anteriores, pela camada que já existia, sem coluna,
+  concessão nem migração nova (AS-02, AS-10). O endereço de inscrição, só `https://`, abre em outra aba com
+  `rel="noopener noreferrer"`, e evento anterior nunca tem link (AS-04). Ela entra pelo mesmo interruptor da R2, e
+  `/noticias` e `/eventos` ganham uma **segunda trava**: com a R2 desligada, a própria página responde
+  404 antes de qualquer leitura, mesmo que o `src/proxy.ts` falhe (AS-02). Ela não confere o `SITE_PUBLICADO`: com o site
+  não publicado, quem segura as páginas, estas e as da R1, é só o `src/proxy.ts`. A variável é lida
+  em dois pontos, o `src/proxy.ts` e a lista única (`src/lib/utils/paginas-publicas.ts`), e a regra que decide se ela está
+  ligada mora num arquivo só (`src/lib/utils/r2-publicada.ts`). A política de conteúdo não muda.
 - **Pode dar errado:** tabela sem RLS ou concessão larga (AS-10); chave de serviço no navegador
   (AS-01, AS-10); erro do banco mostrado ao visitante (AS-06); chave antiga religada no painel (AS-01);
   retirada de linhas no projeto errado (AS-10), contra a qual o comando pede o projeto e a quantidade exata,
@@ -250,8 +261,8 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   mostraria à liga na homologação (acordo §5): conferido pelo gestor no painel em 21/12/2026, nenhum ambiente da Vercel
   lia banco; pela Q2 (a) da `pagina-noticias`, as prévias de branch passam a ler o projeto de teste, e a homologação
   fica com a R2 desligada (a exceção da `release/1.0.0`, conferida pelo líder técnico antes de cada atualização dela);
-  a exceção da `release/1.0.0` faltar ou não valer por cima da geral, o que mostraria `/noticias` na homologação
-  (AS-15); e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria a página no ar com a chave
+  a exceção da `release/1.0.0` faltar ou não valer por cima da geral, o que mostraria `/noticias` e `/eventos` na homologação
+  (AS-02), e a segunda trava não cobre, porque lê a mesma variável; e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria as páginas no ar com a chave
   secreta de produção ainda no `.env` (§6).
 
 ### R3 · login e painel
@@ -668,7 +679,11 @@ tabela.
     falso por cima), e `scripts/prints-do-site.mjs:171`, que sobe o `iniciar-servidor.mjs`, com `env:` na `:174` (até a
     `pagina-noticias` estavam, como `:82` e `:159`, entre os sem `env:` explícito); e
     `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:38`, o `next start` da porta 3003, com `env:` na `:40` (o ambiente
-    com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` por cima). Esse `next start`
+    com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` por cima); e, registrados na
+    `pagina-eventos` (22/12/2026), os cinco processos do `webServer` do `playwright.config.ts`, aos quais o Playwright repassa
+    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:137`) e o da 3003 (`:164`), sem `env`, e
+    os da 3000 (`:145`, que também compila), da 3001 (`:154`) e da 3004 (`:172`, da `pagina-eventos`: não publicado, com a R2
+    ligada), com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA`. O `next start` da 3003
     também carrega o `.env` do projeto, onde mora a chave secreta de produção (§6), como todo servidor do e2e; nenhum
     deles imprime o ambiente;
   - **processo filho sem `env:` explícito, que herda o ambiente inteiro de quem roda:**
@@ -680,7 +695,8 @@ tabela.
       até a `pagina-noticias`);
     - desde a `pagina-noticias` (conferido em 21/12/2026), `tests/e2e/banco-falso/subir.mjs:65`, o banco falso do
       e2e em `127.0.0.1`, e `:72`, o `taskkill` que o derruba, só no Windows; e os `execFileSync` do Git, só de
-      leitura (`rev-parse` e `diff --quiet`), em `tests/e2e/regra-a-r1-identica.spec.ts:180` e `:185`;
+      leitura (`rev-parse` e `diff --quiet`), em `tests/e2e/regra-a-r1-identica.spec.ts:207` e `:212` (eram `:180` e
+      `:185` até a `pagina-eventos`);
     - `scripts/verificar-navegador.mjs:22` (desde a `homologacao-r1`, roda uma vez por navegador,
       Chromium e WebKit) e `scripts/verificar-artefatos.mjs:95`, um `node -e` fixo e o
       `git ls-files`;
@@ -701,8 +717,8 @@ tabela.
       a suíte. O processo filho recebe só os nomes de sistema da lista `NOMES_DO_SISTEMA`. O
       `SUPABASE_ACCESS_TOKEN` só vai a quem fala com a hospedagem (`verificar-rls.mjs:61`, menos no modo local, e
       `escrever-no-banco.mjs:39`); o `banco-local.mjs:33` e `:37` não o repassam, e só a suíte recebe as chaves do
-      banco local, que nascem e morrem na execução. `tests/barreiras/escrever-no-banco.test.mjs:217`, com `env:`
-      na `:224`, confere a lista;
+      banco local, que nascem e morrem na execução. `tests/barreiras/escrever-no-banco.test.mjs:224`, com `env:`
+      na `:231`, confere a lista (eram `:217` e `:224` até a `pagina-eventos`, que conferiu as linhas);
     - `tests/barreiras/banco-acordado.test.mjs:1092`, com `env:` na `:1096`, um `spawnSync` do
       `node` que carrega `scripts/manter-banco-acordado.mjs` com dois valores falsos e mais nada (um
       endereço fora do formato e uma chave falsa), e com o `fetch` trocado por um que só conta: o
@@ -1241,8 +1257,11 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-18-preparar-lancamento-2/prints/equipe-lado-a-lado-{390,1280}.png` | 2 | Ativo aprovado: lado a lado do protótipo e de `/equipe`, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). Aprovados pelo Gabriel em 18/12/2026 com o ajuste do cartão do Christian, e conferidos pelo gestor em 18/12/2026, antes do Portão 2 (ponte, 19:25) |
 | `openspec/changes/archive/2026-12-21-pagina-noticias/prints/lado-a-lado-{contato,equipe,inicio,noticias,processo-seletivo,projetos,sobre}-{390,1280}.png` | 14 | Ativo aprovado: lado a lado de `/noticias` com a R2 ligada contra `prototipo/prints/noticias-*.png`, e das seis páginas da R1 com a R2 desligada contra os prints arquivados das últimas changes de tela, montados pelo `guardiao-visual` na tarefa 3.6, com o método escrito no `relatorio.md` da change (build com o banco falso do e2e, `npm run prints:site`, script temporário fora do repositório). A aprovar pelo gestor no Portão 2 (acordo de autonomia, 16/12/2026), com as três melhorias que eles mostram levadas ao Gabriel; sem a aprovação, a linha e os 14 arquivos saem do diff |
 | `openspec/changes/archive/2026-12-21-pagina-noticias/prints/cartao-{parado,mouse,foco,sem-link}-{390,1280}.png` | 8 | Ativo aprovado: o cartão de notícia parado, com o mouse em cima, com foco de teclado e sem link, depois dos pedidos do Gabriel de 21/12/2026 14:04 (fundo mais claro e texto mais escuro no destaque, mais espaço antes da linha "data · fonte"), tirados pelo `dev-frontend` na rodada 5, com a R2 ligada sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change. A aprovar pelo gestor no Portão 2 e a ver pelo Gabriel; sem a aprovação, a linha e os 8 arquivos saem do diff |
-| `openspec/changes/archive/2026-12-21-pagina-noticias/prints/{antes-estado,estado}-{carregando,vazio,categoria-vazia,indisponivel}-{390,1280}.png` | 16 | Ativo aprovado: os quatro estados de `/noticias` antes (tirados pelo líder técnico, sem mudar código, a pedido do gestor na ponte de 21/12/2026 14:20) e depois da rodada de design (rodada 5 do `dev-frontend`), com a R2 ligada sobre o banco falso do e2e; o carregando com um servidor local que segura a resposta. Método no `relatorio.md` da change. A aprovar pelo gestor no Portão 2; sem a aprovação, a linha e os 16 arquivos saem do diff |
+| `openspec/changes/archive/2026-12-21-pagina-noticias/prints/{antes-estado,estado}-{carregando,vazio,categoria-vazia,indisponivel}-{390,1280}.png` | 16 | Ativo aprovado: os quatro estados de `/noticias` antes (tirados pelo líder técnico, sem mudar código, a pedido do gestor na ponte de 21/12/2026 14:20) e depois da rodada de design (rodadas 5 e 6 do `dev-frontend`), com a R2 ligada sobre o banco falso do e2e; o carregando com um servidor local que segura a resposta. Método no `relatorio.md` da change. A aprovar pelo gestor no Portão 2; sem a aprovação, a linha e os 16 arquivos saem do diff |
 | `openspec/changes/archive/2026-12-21-pagina-noticias/prints/{sem-javascript-{lista,vazio,categoria-vazia,indisponivel}-390,estado-vazio-360}.png` | 5 | Ativo aprovado: `/noticias` com o JavaScript desligado, na lista e nos três estados, e o vazio em 360, depois da Q13 (a) e do título equilibrado (rodada 6 do `dev-frontend`), com a R2 ligada sobre o banco falso do e2e. Método no `relatorio.md` da change. A aprovar pelo gestor no Portão 2; sem a aprovação, a linha e os 5 arquivos saem do diff |
+| `openspec/changes/archive/2026-12-22-pagina-eventos/prints/{lado-a-lado-eventos,lado-a-lado-eventos-anteriores,eventos-proximos,eventos-anteriores}-{390,1280}.png` | 8 | Ativo aprovado: o lado a lado de `/eventos` nas duas abas (a "Próximos" contra `prototipo/prints/eventos-*.png`, a "Anteriores" contra o `prototipo/Portal-LIACUP.html`) e a página sozinha nas duas abas, tirados pelo `guardiao-visual` na tarefa 3.8, com a R2 ligada sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). A aprovar pelo gestor no Portão 2 e a ver pelo Gabriel; sem a aprovação, a linha e os 8 arquivos saem do diff |
+| `openspec/changes/archive/2026-12-22-pagina-eventos/prints/{estado-sem-proximos,estado-sem-anteriores,estado-indisponivel,estado-indisponivel-anteriores,sinal-de-espera-eventos,sinal-de-espera-noticias}-{390,1280}.png` | 12 | Ativo aprovado: os estados de `/eventos` e o sinal de espera nas abas e no filtro de `/noticias`, tirados pelo `guardiao-visual` na tarefa 3.8, com a R2 ligada sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). A aprovar pelo gestor no Portão 2 e a ver pelo Gabriel; sem a aprovação, a linha e os 12 arquivos saem do diff |
+| `openspec/changes/archive/2026-12-22-pagina-eventos/prints/cartao-{parado,mouse,foco,sem-link,anterior,outro-ano}-{390,1280}.png` | 12 | Ativo aprovado: o cartão de evento parado, com o mouse, com o foco do teclado, sem link, anterior e de outro ano, tirados pelo `guardiao-visual` na tarefa 3.8, com a R2 ligada sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change (script temporário, fora do repositório). A aprovar pelo gestor no Portão 2 e a ver pelo Gabriel; sem a aprovação, a linha e os 12 arquivos saem do diff |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1251,7 +1270,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, e os 43 da `pagina-noticias`. Total: 200 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias` e os 32 da `pagina-eventos`. Total: 232
+arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

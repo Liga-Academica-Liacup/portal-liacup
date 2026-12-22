@@ -1,0 +1,37 @@
+/* O sinal de espera. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. */
+
+.sinal {
+  position: relative;
+}
+
+/* Uma linha tracejada que corre embaixo do rótulo: a forma a distingue do sublinhado
+   contínuo da opção atual, sem depender da cor. Fica fora do fluxo, e a opção não muda de
+   tamanho. Usa a cor do próprio texto, com o contraste dele em todo estado da opção. */
+.sinal[aria-busy='true']::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: var(--altura-do-sinal-de-espera);
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 calc(var(--passo-do-sinal-de-espera) / 2),
+    transparent calc(var(--passo-do-sinal-de-espera) / 2) var(--passo-do-sinal-de-espera)
+  );
+  background-size: var(--passo-do-sinal-de-espera) 100%;
+  animation: correr var(--duracao-do-sinal-de-espera) linear infinite;
+  content: '';
+}
+
+@keyframes correr {
+  to {
+    background-position-x: var(--passo-do-sinal-de-espera);
+  }
+}
+
+/* Movimento reduzido: a linha tracejada aparece parada. */
+@media (prefers-reduced-motion: reduce) {
+  .sinal[aria-busy='true']::after {
+    animation: none;
+  }
+}

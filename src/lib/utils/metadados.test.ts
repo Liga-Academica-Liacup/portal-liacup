@@ -14,7 +14,7 @@ import { TODAS_AS_PAGINAS } from './paginas-publicas'
  * página da lista ganha título, descrição, canônico absoluto e Open Graph a
  * partir da entrada dela, e nada que outro layout já dá.
  *
- * Percorre a lista de verdade, no ar ou não (a /noticias da R2 também), então
+ * Percorre a lista de verdade, no ar ou não (as da R2 também), então
  * página nova entra na conta sozinha. O
  * número de páginas conferidas sai impresso no fim (RP-12).
  */

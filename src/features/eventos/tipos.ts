@@ -14,3 +14,11 @@ export type EventoPublico = {
   local: string | null
   inscricaoUrl: string | null
 }
+
+/**
+ * As duas listas da agenda: os eventos de hoje em diante e os de antes de hoje, no dia de
+ * Brasília. É também a aba escolhida no endereço (change pagina-eventos, D2).
+ */
+export const LADOS_DA_AGENDA = ['proximos', 'anteriores'] as const
+
+export type LadoDaAgenda = (typeof LADOS_DA_AGENDA)[number]

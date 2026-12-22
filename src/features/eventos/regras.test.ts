@@ -1,5 +1,5 @@
-import { afterAll, describe, expect, it } from 'vitest'
-import { inicioDoDiaEmBrasilia } from './regras'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { enderecoDoLado, inicioDoDiaEmBrasilia, ladoDaBusca, quandoDoEvento } from './regras'
 
 /*
  * A fronteira entre próximos e anteriores (change leitura-de-noticias-e-eventos, D4,
@@ -66,5 +66,89 @@ describe('inicioDoDiaEmBrasilia', () => {
 
   afterAll(() => {
     process.stdout.write(`Instantes da fronteira de Brasília conferidos: ${casosConferidos}\n`)
+  })
+})
+
+/* A aba, a data e a hora do cartão (change pagina-eventos, D2 e D3). */
+describe('a aba do endereço', () => {
+  it.each([
+    [undefined, 'proximos'],
+    ['anteriores', 'anteriores'],
+    ['proximos', 'proximos'],
+    ['Anteriores', 'proximos'],
+    ['outra', 'proximos'],
+    ['', 'proximos'],
+    [['anteriores', 'anteriores'], 'proximos'],
+  ] as const)('?lista=%j é %s', (valor, lado) => {
+    expect(ladoDaBusca(valor)).toBe(lado)
+  })
+
+  it('cada aba tem o próprio endereço', () => {
+    expect(enderecoDoLado('proximos')).toBe('/eventos')
+    expect(enderecoDoLado('anteriores')).toBe('/eventos?lista=anteriores')
+  })
+})
+
+const AGORA = new Date('2026-12-21T12:00:00-03:00')
+
+describe('a data e a hora do cartão, em Brasília', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  /* 22h de 22/08 em Brasília já é dia 23 em UTC. */
+  it.each(['America/Sao_Paulo', 'UTC', 'Asia/Tokyo', 'Pacific/Honolulu'])(
+    'não muda com o fuso do servidor em %s',
+    (fuso) => {
+      vi.stubEnv('TZ', fuso)
+      expect(quandoDoEvento('2026-08-23T01:00:00+00:00', AGORA)).toEqual({
+        dia: '22',
+        mes: 'AGO',
+        hora: '22h00',
+        porExtenso: '22 de agosto de 2026',
+        dataIso: '2026-08-22',
+      })
+    }
+  )
+
+  it('às 00h00 em ponto, sem hora; um minuto depois, com hora', () => {
+    expect(quandoDoEvento('2026-08-22T03:00:00+00:00', AGORA)).toMatchObject({
+      dia: '22',
+      hora: null,
+    })
+    expect(quandoDoEvento('2026-08-22T03:01:00+00:00', AGORA)?.hora).toBe('00h01')
+  })
+
+  it('meia-noite universal é 21h00 da véspera em Brasília', () => {
+    expect(quandoDoEvento('2026-08-22T00:00:00+00:00', AGORA)).toMatchObject({
+      dia: '21',
+      hora: '21h00',
+    })
+  })
+
+  it('o ano acompanha o mês só quando não é o corrente', () => {
+    expect(quandoDoEvento('2027-01-05T19:30:00-03:00', AGORA)).toMatchObject({
+      dia: '05',
+      mes: 'JAN 2027',
+      hora: '19h30',
+    })
+    expect(quandoDoEvento('2025-12-31T19:00:00-03:00', AGORA)?.mes).toBe('DEZ 2025')
+  })
+
+  it('o ano corrente é o de Brasília: às 22h de 31/12, ainda é o ano velho', () => {
+    const viradaEmUtc = new Date('2027-01-01T01:00:00Z')
+    expect(quandoDoEvento('2026-12-31T19:00:00-03:00', viradaEmUtc)?.mes).toBe('DEZ')
+    expect(quandoDoEvento('2027-01-01T19:00:00-03:00', viradaEmUtc)?.mes).toBe('JAN 2027')
+  })
+
+  it('o dia 1 por extenso é "1º"', () => {
+    expect(quandoDoEvento('2026-03-01T19:00:00-03:00', AGORA)).toMatchObject({
+      dia: '01',
+      porExtenso: '1º de março de 2026',
+    })
+  })
+
+  it('data que não é um instante devolve nulo, sem lançar', () => {
+    expect(quandoDoEvento('infinity', AGORA)).toBeNull()
   })
 })

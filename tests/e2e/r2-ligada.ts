@@ -1,22 +1,32 @@
 /*
- * Medidas comuns aos dois specs da R2 ligada (change pagina-noticias, tarefa 3.5):
- * noticias.spec.ts e noticias-estados.spec.ts.
+ * Medidas comuns aos specs da R2 ligada: noticias.spec.ts e noticias-estados.spec.ts (change
+ * pagina-noticias, tarefa 3.5), eventos.spec.ts e eventos-estados.spec.ts (change
+ * pagina-eventos, tarefas 3.4 a 3.7).
  *
  * Não é spec: o Playwright só roda arquivos `*.spec.ts`. O limiar e as etiquetas do axe
  * vêm de ./apoio.ts, num lugar só.
  */
 import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { ORIGEM_DO_BANCO_FALSO } from './banco-falso/constantes.mjs'
 import { ALVO_MINIMO, FONTE_MINIMA_DE_CAMPO, TAGS_DO_AXE } from './apoio'
 
-export type ModoDoBancoFalso = 'normal' | 'vazio' | 'categoria-vazia' | 'indisponivel' | 'lento'
+export type ModoDoBancoFalso =
+  | 'normal'
+  | 'vazio'
+  | 'categoria-vazia'
+  | 'sem-proximos'
+  | 'sem-anteriores'
+  | 'indisponivel'
+  | 'lento'
 
 export type EstadoDoBancoFalso = {
   modo: ModoDoBancoFalso
   consultas: number
   recusadas: number
   desconhecidas: number
+  /** As consultas entendidas ou não, por tabela. */
+  porTabela: { noticias: number; eventos: number }
 }
 
 export async function lerBancoFalso(): Promise<EstadoDoBancoFalso> {
@@ -93,4 +103,71 @@ export async function medirAlvos(
 /* Quantos elementos de nível 1 de título a página tem (h1 ou role heading level 1). */
 export async function titulosDeNivelUm(page: Page): Promise<number> {
   return page.getByRole('heading', { level: 1 }).count()
+}
+
+/* O nome acessível calculado pelo Playwright, lido da árvore de acessibilidade. */
+export async function nomeAcessivel(link: Locator): Promise<string> {
+  const arvore = await link.ariaSnapshot()
+  const achado = /^- link "((?:[^"\\]|\\.)*)"/.exec(arvore.trim())
+  return achado?.[1]?.replace(/\\"/g, '"') ?? ''
+}
+
+/* O contorno do elemento focado, e o mesmo elemento só com o ponteiro em cima. */
+export async function contorno(alvo: Locator): Promise<string> {
+  return alvo.evaluate((elemento) => {
+    const estilo = getComputedStyle(elemento)
+    return estilo.outlineStyle === 'none' || parseFloat(estilo.outlineWidth) === 0
+      ? 'sem contorno'
+      : `${estilo.outlineStyle} ${estilo.outlineWidth} ${estilo.outlineColor}`
+  })
+}
+
+/* Tab do começo da página até `alvo` ter o foco. Devolve quantas teclas, ou null. */
+export async function tabAte(page: Page, alvo: Locator, limite = 80): Promise<number | null> {
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  for (let tecla = 1; tecla <= limite; tecla += 1) {
+    await page.keyboard.press('Tab')
+    if (await alvo.evaluate((elemento) => elemento === document.activeElement)) return tecla
+  }
+  return null
+}
+
+/* O que um estado sem cartão (vazio, sem resultado, indisponível) diz e oferece. */
+export type MensagemEsperada = {
+  titulo: string
+  apoio: string
+  acoes: ReadonlyArray<{ nome: string; href: string; novaAba: boolean }>
+}
+
+/* O título, a frase e as ações do estado, dentro do <main>. Devolve os problemas. */
+export async function conferirMensagem(page: Page, estado: MensagemEsperada): Promise<string[]> {
+  const problemas: string[] = []
+  const main = page.getByRole('main')
+  const titulos = await main.getByRole('heading', { level: 2 }).allInnerTexts()
+  if (titulos.length !== 1 || titulos[0]?.trim() !== estado.titulo)
+    problemas.push(`títulos de nível 2 [${titulos.join(' | ')}], e não só "${estado.titulo}"`)
+  if (!(await main.getByText(estado.apoio, { exact: true }).isVisible()))
+    problemas.push(`sem a frase de apoio "${estado.apoio}"`)
+  const regiao = main.getByRole('status')
+  if ((await regiao.count()) !== 1)
+    problemas.push(`${await regiao.count()} regiões status, e não 1`)
+  else if (!(await regiao.innerText()).includes(estado.titulo))
+    problemas.push('o título do estado fora da região status')
+  if ((await main.getByRole('alert').count()) !== 0) problemas.push('o estado usa role="alert"')
+  for (const acao of estado.acoes) {
+    const link = main.getByRole('link', { name: acao.nome, exact: true })
+    if ((await link.count()) !== 1) {
+      problemas.push(`a ação "${acao.nome}" aparece ${await link.count()} vez(es), e não 1`)
+      continue
+    }
+    const href = await link.getAttribute('href')
+    if (href !== acao.href) problemas.push(`"${acao.nome}" leva a ${href}, e não a ${acao.href}`)
+    const alvo = await link.getAttribute('target')
+    const rel = (await link.getAttribute('rel')) ?? ''
+    if (acao.novaAba && (alvo !== '_blank' || rel !== 'noopener noreferrer'))
+      problemas.push(`"${acao.nome}": target "${alvo}" e rel "${rel}"`)
+    if (!acao.novaAba && alvo !== null) problemas.push(`"${acao.nome}" abre em outra aba`)
+  }
+  return problemas
 }

@@ -4,8 +4,9 @@
  *
  * NÃO APARECE EM /noticias desde a rodada 6 (Q13 (a) do gestor): a página espera a leitura
  * no servidor e chega pronta, com ou sem JavaScript. Fica no código, com os testes de
- * componente, pronto para um bloco de notícias que carregue depois da página (a inicial),
- * onde a falta de JavaScript não esconda o conteúdo principal.
+ * componente, só até a change inicio-com-agenda-e-noticias, que o usa, num bloco que carregue
+ * depois da página e onde a falta de JavaScript não esconda o conteúdo principal, ou o
+ * remove (change pagina-eventos, D9).
  *
  * O filtro fica na tela, no mesmo lugar em que a lista o mostra, porque não depende do
  * banco. No lugar da lista, três cartões fantasma na grade real (três colunas no

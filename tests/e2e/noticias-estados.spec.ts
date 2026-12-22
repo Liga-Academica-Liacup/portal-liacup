@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
 import { LARGURAS, ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { contarPedidos, primeiraLinha } from './apoio'
-import { TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
+import { ATRASO_DO_MODO_LENTO, TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
 import type { ModoDoBancoFalso } from './r2-ligada'
 import {
+  conferirMensagem,
   lerBancoFalso,
   medirAlvos,
   rolagemHorizontal,
@@ -25,7 +25,8 @@ import {
  * nota de design D3 a D5), as ações com o destino certo, nenhum texto do banco na página,
  * um título de nível 1, axe 0, nenhuma rolagem horizontal, alvos de 44 px e nenhum pedido
  * externo. No fim, a página com o banco lento (chega pronta, sem carregando) e a página
- * com o JavaScript desligado (rodada 6, Q13 (a)).
+ * com o JavaScript desligado (rodada 6, Q13 (a)). O "Tentar de novo" com JavaScript, nas duas
+ * páginas da R2, está em eventos-estados.spec.ts.
  *
  * Os textos esperados estão escritos aqui, e não importados de src/: o teste confere o
  * código e não pode partir do mesmo valor.
@@ -80,38 +81,6 @@ const ESTADOS: ReadonlyArray<{
     comFiltro: false,
   },
 ]
-
-/* O título, a frase e as ações do estado, dentro do <main>. Devolve os problemas. */
-async function conferirMensagem(page: Page, estado: (typeof ESTADOS)[number]): Promise<string[]> {
-  const problemas: string[] = []
-  const main = page.getByRole('main')
-  const titulos = await main.getByRole('heading', { level: 2 }).allInnerTexts()
-  if (titulos.length !== 1 || titulos[0]?.trim() !== estado.titulo)
-    problemas.push(`títulos de nível 2 [${titulos.join(' | ')}], e não só "${estado.titulo}"`)
-  if (!(await main.getByText(estado.apoio, { exact: true }).isVisible()))
-    problemas.push(`sem a frase de apoio "${estado.apoio}"`)
-  const regiao = main.getByRole('status')
-  if ((await regiao.count()) !== 1)
-    problemas.push(`${await regiao.count()} regiões status, e não 1`)
-  else if (!(await regiao.innerText()).includes(estado.titulo))
-    problemas.push('o título do estado fora da região status')
-  if ((await main.getByRole('alert').count()) !== 0) problemas.push('o estado usa role="alert"')
-  for (const acao of estado.acoes) {
-    const link = main.getByRole('link', { name: acao.nome, exact: true })
-    if ((await link.count()) !== 1) {
-      problemas.push(`a ação "${acao.nome}" aparece ${await link.count()} vez(es), e não 1`)
-      continue
-    }
-    const href = await link.getAttribute('href')
-    if (href !== acao.href) problemas.push(`"${acao.nome}" leva a ${href}, e não a ${acao.href}`)
-    const alvo = await link.getAttribute('target')
-    const rel = (await link.getAttribute('rel')) ?? ''
-    if (acao.novaAba && (alvo !== '_blank' || rel !== 'noopener noreferrer'))
-      problemas.push(`"${acao.nome}": target "${alvo}" e rel "${rel}"`)
-    if (!acao.novaAba && alvo !== null) problemas.push(`"${acao.nome}" abre em outra aba`)
-  }
-  return problemas
-}
 
 test.afterAll(async () => {
   await trocarModo('normal')
@@ -191,6 +160,10 @@ for (const estado of ESTADOS) {
  * Com o banco falso no modo lento (3 s), o documento que chega já tem os dois cartões, e
  * nenhum carregando, nenhum fantasma e nenhuma região status: a página não troca nada
  * depois de aberta, então não pula. Os pedidos externos contam como nos outros estados.
+ *
+ * Desde a pagina-eventos (3.7), o teste prova que o banco estava mesmo lento: cada visita faz
+ * exatamente uma consulta, e a resposta demora pelo menos o atraso do modo. E mede o axe e
+ * os alvos da página que chegou.
  */
 const CARREGANDO = 'Carregando as notícias.'
 
@@ -202,16 +175,29 @@ test(`/noticias com o banco lento chega pronta, nas ${LARGURAS.length} larguras:
   const falhas: string[] = []
   let larguras = 0
   let externos = 0
+  let violacoes = 0
+  let alvos = 0
+  let consultas = 0
+  const demoras: number[] = []
 
   for (const largura of LARGURAS) {
     await page.setViewportSize({ width: largura, height: 900 })
     const problemas: string[] = []
     try {
       let documento = ''
+      const antes = await lerBancoFalso()
+      const inicio = performance.now()
       const pedidos = await contarPedidos(page, async () => {
         const resposta = await page.goto(`${ORIGEM_R2_LIGADA}/noticias`, { waitUntil: 'load' })
         documento = (await resposta?.text()) ?? ''
       })
+      const demora = Math.round(performance.now() - inicio)
+      demoras.push(demora)
+      if (demora < ATRASO_DO_MODO_LENTO)
+        problemas.push(`a resposta demorou ${demora} ms, menos que ${ATRASO_DO_MODO_LENTO}`)
+      const feitas = (await lerBancoFalso()).porTabela.noticias - antes.porTabela.noticias
+      consultas += feitas
+      if (feitas !== 1) problemas.push(`${feitas} consultas de notícias, e não 1`)
       externos += pedidos.externos.length
       problemas.push(...pedidos.externos.map((url) => `pedido a domínio externo: ${url}`))
       const artigos = documento.match(/<article[\s>]/g)?.length ?? 0
@@ -222,7 +208,15 @@ test(`/noticias com o banco lento chega pronta, nas ${LARGURAS.length} larguras:
       if (regioes !== 0) problemas.push(`${regioes} regiões status na lista, e não 0`)
       if ((await page.locator('main article').count()) !== 2)
         problemas.push(`${await page.locator('main article').count()} cartões na tela, e não 2`)
-      if (problemas.length === 0) larguras += 1
+      const doAxe = await violacoesDoAxe(page)
+      violacoes += doAxe.length
+      problemas.push(...doAxe.map((v) => `axe: ${v}`))
+      const medida = await medirAlvos(page)
+      problemas.push(...medida.abaixo)
+      if (problemas.length === 0) {
+        larguras += 1
+        alvos += medida.medidos
+      }
     } catch (erro) {
       problemas.push(primeiraLinha(erro))
     }
@@ -232,7 +226,10 @@ test(`/noticias com o banco lento chega pronta, nas ${LARGURAS.length} larguras:
   await trocarModo('normal')
   console.log(
     `[banco lento] /noticias · larguras verificadas: ${larguras} de ${LARGURAS.length} · ` +
-      `pedidos externos: ${externos}`
+      `pedidos externos: ${externos}\n` +
+      `  atraso do modo: ${ATRASO_DO_MODO_LENTO} ms · respostas em ${demoras.join(', ')} ms · ` +
+      `consultas de notícias: ${consultas} em ${LARGURAS.length} visitas\n` +
+      `  violações do axe: ${violacoes} · alvos medidos: ${alvos}`
   )
   expect(falhas, `banco lento:\n${falhas.join('\n')}`).toEqual([])
   expect(larguras).toBe(LARGURAS.length)
@@ -260,13 +257,22 @@ test('/noticias sem JavaScript: a lista e os três estados aparecem, e o "Tentar
   const falhas: string[] = []
   let conferidos = 0
   let externos = 0
+  const respostas: string[] = []
   try {
     for (const caso of SEM_JAVASCRIPT) {
       await trocarModo(caso.modo)
       const problemas: string[] = []
+      let status: number | undefined
       const pedidos = await contarPedidos(page, async () => {
-        await page.goto(`${ORIGEM_R2_LIGADA}${caso.endereco}`, { waitUntil: 'load' })
+        const resposta = await page.goto(`${ORIGEM_R2_LIGADA}${caso.endereco}`, {
+          waitUntil: 'load',
+        })
+        status = resposta?.status()
       })
+      respostas.push(`${caso.nome} ${status}`)
+      if (status !== 200) problemas.push(`status ${status}, e não 200`)
+      if ((await page.content()).includes(TEXTO_DO_BANCO))
+        problemas.push('a página mostra texto interno do banco')
       externos += pedidos.externos.length
       problemas.push(...pedidos.externos.map((url) => `pedido a domínio externo: ${url}`))
       if ((await page.locator('main [data-fantasma]').count()) !== 0)
@@ -284,8 +290,9 @@ test('/noticias sem JavaScript: a lista e os três estados aparecem, e o "Tentar
         await page.waitForLoadState('load')
         if (new URL(page.url()).search !== '?categoria=liga')
           problemas.push(`"Tentar de novo" levou a ${page.url()}`)
-        if ((await page.locator('main article').count()) < 1)
-          problemas.push('"Tentar de novo", com o banco de volta, não trouxe a lista')
+        const cartoes = await page.locator('main article').count()
+        if (cartoes !== 1)
+          problemas.push(`"Tentar de novo", com o banco de volta: ${cartoes} cartões, e não 1`)
       }
       if (problemas.length === 0) conferidos += 1
       falhas.push(...problemas.map((problema) => `${caso.nome}: ${problema}`))
@@ -296,7 +303,7 @@ test('/noticias sem JavaScript: a lista e os três estados aparecem, e o "Tentar
   }
   console.log(
     `[sem JavaScript] 390 px · casos conferidos: ${conferidos} de ${SEM_JAVASCRIPT.length} · ` +
-      `pedidos externos: ${externos}`
+      `pedidos externos: ${externos}\n  status: ${respostas.join(' · ')} · texto do banco procurado em cada um`
   )
   expect(falhas, `sem JavaScript:\n${falhas.join('\n')}`).toEqual([])
   expect(conferidos).toBe(SEM_JAVASCRIPT.length)

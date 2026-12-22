@@ -28,12 +28,26 @@ export const ORIGEM_NAO_PUBLICADO = 'http://localhost:3001'
 export const ORIGEM_R2_LIGADA = 'http://localhost:3003'
 
 /*
+ * O site NÃO publicado com a R2 LIGADA (change pagina-eventos, tarefa 3.6): o
+ * SITE_PUBLICADO vence, e este servidor tem de responder igual ao da 3001. Quem confere é
+ * o regra-a-r1-identica.spec.ts.
+ */
+export const ORIGEM_NAO_PUBLICADO_R2_LIGADA = 'http://localhost:3004'
+
+/*
  * Os estados da página que dependem do banco (vazio, categoria vazia, indisponível) trocam
  * o modo do banco falso, que é um só para todos os testes. Por isso eles rodam num projeto
  * próprio, DEPOIS dos sete projetos das larguras (dependencies), e nunca ao mesmo tempo
  * que outro teste que lê /noticias. O spec mede as sete larguras por dentro.
  */
 const SPEC_DOS_ESTADOS = '**/noticias-estados.spec.ts'
+
+/*
+ * Os estados de /eventos, o sinal de espera e a contagem de consultas com a R2 desligada
+ * (change pagina-eventos, tarefas 3.4 a 3.7) usam o mesmo banco falso, e por isso rodam
+ * depois do projeto acima, e não junto dele.
+ */
+const SPEC_DOS_EVENTOS_EM_SERIE = '**/eventos-estados.spec.ts'
 
 /*
  * O motor de todo navegador do iPhone e o WebKit, e nao o Chromium (Q1 (c) da
@@ -58,13 +72,19 @@ export default defineConfig({
   projects: [
     ...LARGURAS.map((largura) => ({
       name: `largura-${largura}`,
-      testIgnore: [SPEC_DO_WEBKIT, SPEC_DOS_ESTADOS],
+      testIgnore: [SPEC_DO_WEBKIT, SPEC_DOS_ESTADOS, SPEC_DOS_EVENTOS_EM_SERIE],
       use: { ...devices['Desktop Chrome'], viewport: { width: largura, height: 900 } },
     })),
     {
       name: 'noticias-estados',
       testMatch: SPEC_DOS_ESTADOS,
       dependencies: LARGURAS.map((largura) => `largura-${largura}`),
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+    },
+    {
+      name: 'eventos-estados',
+      testMatch: SPEC_DOS_EVENTOS_EM_SERIE,
+      dependencies: ['noticias-estados'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
     },
     /*
@@ -143,6 +163,15 @@ export default defineConfig({
       name: 'r2-ligada-3003',
       command: 'node tests/e2e/banco-falso/iniciar-site-com-r2.mjs 3003',
       url: ORIGEM_R2_LIGADA,
+      stdout: 'pipe',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      name: 'nao-publicado-r2-ligada-3004',
+      command: 'npm run start -- -p 3004',
+      url: ORIGEM_NAO_PUBLICADO_R2_LIGADA,
+      env: { ...VARIAVEIS_DO_BANCO_FALSO, SITE_PUBLICADO: 'false', R2_PUBLICADA: 'true' },
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

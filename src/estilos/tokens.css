@@ -583,8 +583,9 @@
   --proporcao-do-traco-fantasma: 0.7; /* D7: a altura do traço, em relação ao tamanho da letra que ele substitui */
 
   /* Rodada 6 da pagina-noticias (revisor da rodada 5, ressalva 4): as medidas do cartão
-     fantasma que estavam escritas no CSS dele e na vitrine passam a token, com os mesmos
-     valores. Só acréscimo; nenhuma cor. Origem: a nota de design D7 da rodada 5. */
+     fantasma que estavam escritas no CSS dele e na vitrine passam a token. As do cartão têm
+     os mesmos valores; o traço da vitrine foi de 12em para 8em. Só acréscimo; nenhuma cor.
+     Origem: a nota de design D7 da rodada 5. */
   --altura-do-traco-fantasma: calc(
     1em * var(--proporcao-do-traco-fantasma)
   ); /* D7: o traço, mais baixo que a letra da linha em que está */
@@ -592,4 +593,31 @@
   --largura-traco-fantasma-quase-cheia: 92%; /* D7: a 2ª linha do resumo, para parecer texto */
   --largura-traco-fantasma-media: 64%; /* D7: a última linha do resumo e "data · fonte" */
   --largura-traco-fantasma-curta: 48%; /* D7: a 2ª linha do título */
+
+  /* ── Tokens da change pagina-eventos (R2, 21/12/2026) ───────────────────────
+     Nenhum token existente foi alterado, e nenhuma cor nova. "Protótipo" é
+     prototipo/Portal-LIACUP.html, na página Eventos: o valor é o do estilo do elemento
+     citado. O título usa os tokens do h1 da Equipe, que o protótipo escreve igual, e a
+     largura é o --largura-conteudo-da-pagina. Como nas changes anteriores, onde o protótipo
+     usa um preenchimento, margem ou vão a 2 px ou menos de um degrau --space-* (ou de uma
+     soma de dois), o componente usa o degrau, e não um token novo. */
+  --espaco-fim-da-secao-de-eventos: 80px; /* protótipo: padding-bottom da seção dos cartões */
+  --font-size-aba: 13px; /* protótipo: .seg-opt */
+  --font-size-aba-estreita: 14px; /* protótipo: .seg-opt, até 1024 px */
+  --colunas-do-evento: 96px minmax(0, 1fr) 200px; /* protótipo: grade [data-linha] do cartão */
+  --font-size-dia-do-evento: 30px; /* protótipo: o dia, no quadro da data */
+  --line-height-dia-do-evento: 1; /* protótipo: o dia, no quadro da data */
+  --font-size-mes-do-evento: 11px; /* protótipo: o mês, no quadro da data */
+  --letter-spacing-mes-do-evento: 0.12em; /* protótipo: o mês, no quadro da data */
+  --font-size-titulo-do-evento: 23px; /* protótipo: h3 de cada cartão */
+  --line-height-titulo-do-evento: 1.18; /* protótipo: h3 de cada cartão */
+  --font-size-descricao-do-evento: 14.5px; /* protótipo: descrição de cada cartão */
+  --font-size-detalhes-do-evento: 13.5px; /* protótipo: coluna do local e da hora */
+  --line-height-detalhes-do-evento: 1.7; /* protótipo: coluna do local e da hora */
+
+  /* O sinal de espera na troca de aba e de filtro (D6). O protótipo troca a lista na hora e
+     não tem sinal; a origem é o design.md da change. */
+  --altura-do-sinal-de-espera: 3px; /* D6: a linha tracejada, na espessura da barra da página atual do menu */
+  --passo-do-sinal-de-espera: 8px; /* D6: um traço e um vão, para se distinguir do sublinhado contínuo */
+  --duracao-do-sinal-de-espera: 0.6s; /* D6: o tempo de um passo, sem pressa */
 }

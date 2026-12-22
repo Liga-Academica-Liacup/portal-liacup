@@ -25,17 +25,19 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *   /robots.txt       passa: o arquivo diz "nao         passa: o arquivo libera
  *                     indexe nada" (Disallow: /)        o site
  *   /sitemap.xml      passa: responde 404               passa: o mapa da lista
- *   /noticias, e o    307 (redirecionamento             R2 desligada: 404, a pagina
- *   que vem abaixo    temporario) para /                normal de nao encontrada;
- *   ou com extensao                                     R2 ligada: passa
+ *   /noticias e       307 (redirecionamento             R2 desligada: 404, a pagina
+ *   /eventos, e o     temporario) para /                normal de nao encontrada;
+ *   que vem abaixo                                      R2 ligada: passa
+ *   ou com extensao
  *   qualquer outro    307 (redirecionamento             passa
  *                     temporario) para /
  *
- * A linha de /noticias e o interruptor da R2 (change pagina-noticias, D1): a variavel
+ * A linha de /noticias e /eventos e o interruptor da R2 (change pagina-noticias, D1): a variavel
  * R2_PUBLICADA, que so liga com o texto exato `true`, lida a cada pedido como o
  * SITE_PUBLICADO. Vale para toda pagina da lista unica marcada com `"release": "R2"`:
  * o endereco dela, `/noticias/...` e `/noticias.<extensao>` (como .rsc e .html). Com a R2
- * desligada, a pagina nem roda, entao nao le o banco. Com o site nao publicado, o 307 de
+ * desligada, a pagina nem roda, entao nao le o banco; e, se rodasse, ela mesma responderia
+ * 404 antes de ler (a segunda trava, change pagina-eventos, D7). Com o site nao publicado, o 307 de
  * sempre ja cobre, e a R2 ligada nao mostra nada. O passo a passo esta no README, secao
  * "R2_PUBLICADA".
  *

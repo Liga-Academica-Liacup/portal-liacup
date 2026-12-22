@@ -8,9 +8,11 @@
  * secundárias. A escolhida é anunciada como a página atual (`aria-current="page"`) e, pelo
  * mesmo contrato, ganha o sublinhado, para não depender só da cor (ADR-0006).
  *
- * Server Component: o link navega sozinho, sem estado.
+ * Enquanto a página nova não chega, a opção tocada mostra o sinal de espera (change
+ * pagina-eventos, D6). Server Component: só o sinal roda no navegador.
  */
 import Link from 'next/link'
+import { SinalDeEspera } from '@/componentes/padroes/SinalDeEspera'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
 import { enderecoDaCategoria, ROTULO_DA_CATEGORIA } from '../regras'
@@ -47,7 +49,7 @@ export function FiltroDeCategorias({ escolhida }: PropsDoFiltro) {
                 className={aparenciaDeBotao(atual ? 'primario' : 'secundario')}
                 aria-current={atual ? 'page' : undefined}
               >
-                {rotulo}
+                <SinalDeEspera>{rotulo}</SinalDeEspera>
               </Link>
             </li>
           )

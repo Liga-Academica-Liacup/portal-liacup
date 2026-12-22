@@ -1017,41 +1017,42 @@ a bloquear.
 
 ### `R2_PUBLICADA`: o interruptor das páginas da R2
 
-É o segundo interruptor, só das páginas da R2 (hoje, só `/noticias`). Ele existe para que a página
-de Notícias entre na `main` antes do lançamento da R2 sem aparecer para o público nem na
-homologação da R1 (change `pagina-noticias`, Q1 (a)). Não é segredo.
+É o segundo interruptor, só das páginas da R2 (hoje, `/noticias` e `/eventos`). Ele existe para que
+as páginas de Notícias e de Eventos entrem na `main` antes do lançamento da R2 sem aparecer para o
+público nem na homologação da R1 (change `pagina-noticias`, Q1 (a)). Não é segredo.
 
 **Só o texto exato `true` liga.** `TRUE`, `True`, `1`, `sim`, um espaço antes do `true`, vazio ou a
-variável ausente: a R2 fica **desligada**. Erro de digitação esconde a página, nunca a expõe antes
-da hora. O site lê a variável a cada visita, como o `SITE_PUBLICADO`.
+variável ausente: a R2 fica **desligada**. Erro de digitação esconde as páginas, nunca as expõe
+antes da hora. O site lê a variável a cada visita, como o `SITE_PUBLICADO`.
 
-**O `SITE_PUBLICADO` continua vencendo.** Com o site não publicado, `/noticias` leva para a raiz
-como qualquer outro endereço, com a R2 ligada ou desligada.
+**O `SITE_PUBLICADO` continua vencendo.** Com o site não publicado, `/noticias` e `/eventos` levam para
+a raiz como qualquer outro endereço, com a R2 ligada ou desligada.
 
-| Com o site publicado                                   | R2 desligada                                                    | R2 ligada (`true`)                |
-| ------------------------------------------------------ | --------------------------------------------------------------- | --------------------------------- |
-| `/noticias`, `/noticias/...`, `/noticias.html` e afins | Página não encontrada (404), igual a um endereço que não existe | A página de Notícias              |
-| O menu e a coluna "Portal" do rodapé                   | Sem "Notícias", como na R1                                      | "Notícias" logo depois de "Sobre" |
-| O `sitemap.xml`                                        | As seis páginas da R1                                           | As seis e `/noticias`             |
+| Com o site publicado                                              | R2 desligada                                                    | R2 ligada (`true`)                                                         |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `/noticias`, `/eventos`, `/eventos/...`, `/noticias.html` e afins | Página não encontrada (404), igual a um endereço que não existe | `/noticias` e `/eventos` abrem; os endereços abaixo delas continuam em 404 |
+| O menu e a coluna "Portal" do rodapé                              | Sem "Notícias" nem "Eventos", como na R1                        | "Notícias" e "Eventos", nessa ordem, logo depois de "Sobre"                |
+| O `sitemap.xml`                                                   | As seis páginas da R1                                           | As seis, `/noticias` e `/eventos`                                          |
 
-Com a R2 desligada, a página nem roda, então não consulta o banco. Quem decide isso é o
-`src/proxy.ts`; a página entra na R2 pela marca `"release": "R2"` dela na lista única
+Com a R2 desligada, as duas páginas nem rodam, então não consultam o banco. Quem decide isso é o
+`src/proxy.ts`, e, se ele falhar, cada página responde 404 por conta própria, antes de ler o banco.
+Uma página entra na R2 pela marca `"release": "R2"` dela na lista única
 (`src/lib/utils/paginas-publicas.json`).
 
 **Como fica na Vercel.** Em _Settings › Environment Variables_:
 
 - **Production:** **sem** `R2_PUBLICADA` até o lançamento da R2;
 - **Preview** geral (as prévias de cada alteração proposta): `R2_PUBLICADA` igual a `true`, para
-  revisar a página de Notícias;
+  revisar as páginas de Notícias e de Eventos;
 - **Preview** só da branch `release/1.0.0` (a homologação da R1): `R2_PUBLICADA` igual a `false`,
-  para a liga revisar a R1 sem a página de Notícias.
+  para a liga revisar a R1 sem as páginas da R2.
 
-**A página de Notícias lê o banco.** Onde a R2 estiver ligada, o mesmo ambiente precisa também de
+**As páginas de Notícias e de Eventos leem o banco.** Onde a R2 estiver ligada, o mesmo ambiente precisa também de
 `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`, e elas precisam existir quando o site é
 montado, porque o endereço do banco entra no código nessa hora. Na **Preview** geral, as do projeto
 de **teste** (Q2 (a) da `pagina-noticias`); em **Production**, as do projeto de **produção**, só no
-lançamento da R2. Sem elas, a página abre sempre com o aviso de que não conseguiu carregar as
-notícias. Aqui só entram essas duas: a chave secreta do banco nunca vai para a Vercel.
+lançamento da R2. Sem elas, as páginas abrem sempre com o aviso de que não conseguiram carregar
+as notícias ou os eventos. Aqui só entram essas duas: a chave secreta do banco nunca vai para a Vercel.
 
 Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implantação**.
 
@@ -1059,15 +1060,15 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.
 - **Voltar atrás:** em _Production_, apagar `R2_PUBLICADA` e pedir uma nova implantação. As duas do
-  banco podem ficar: com a R2 desligada, a página não roda e não lê o banco.
-- **Conferir depois:** abra `/noticias` no endereço. Ligada, a página abre; desligada, aparece a
-  página não encontrada.
+  banco podem ficar: com a R2 desligada, as páginas não rodam e não leem o banco.
+- **Conferir depois:** abra `/noticias` e `/eventos` no endereço. Ligada, as páginas abrem;
+  desligada, aparece a página não encontrada.
 
-**Na sua máquina.** O `.env.example` não traz a variável, então a R2 fica desligada. Para ver a
-página de Notícias com o `npm run dev`, acrescente ao seu `.env` a linha `R2_PUBLICADA=true` (com o
+**Na sua máquina.** O `.env.example` não traz a variável, então a R2 fica desligada. Para ver as
+páginas de Notícias e de Eventos com o `npm run dev`, acrescente ao seu `.env` a linha `R2_PUBLICADA=true` (com o
 `SITE_PUBLICADO=true` que já está lá) e reinicie o `npm run dev`. Para voltar à R1, apague a linha.
-**Atenção:** com a R2 ligada, a página lê o banco para onde apontam as variáveis
-`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` do seu `.env`. Para ver as notícias de
+**Atenção:** com a R2 ligada, elas leem o banco para onde apontam as variáveis
+`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` do seu `.env`. Para ver as notícias e os eventos de
 exemplo, aponte as duas para o projeto de teste.
 Os testes de ponta a ponta da R1 sobem o site com `R2_PUBLICADA=false`, explícito, para a linha do
 seu `.env` não mudar o que eles conferem.
