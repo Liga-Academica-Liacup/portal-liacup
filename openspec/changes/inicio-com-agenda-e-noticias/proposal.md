@@ -1,6 +1,6 @@
 # Proposta · inicio-com-agenda-e-noticias (R2-5)
 
-14 tarefas, dentro do limite: a change não se divide. Se a sessão não couber, vale a divisão do briefing: os itens 6 e 7
+16 tarefas, com as duas que as decisões do Gabriel de 22/12/2026 trouxeram: a change não se divide. Se a sessão não couber, vale a divisão do briefing: os itens 6 e 7
 (tarefa 2.5 e parte da 3.2 e da 4.1) saem para uma change curta logo depois.
 
 ## Por quê
@@ -18,10 +18,12 @@ espera com o banco fora é a decisão principal (Q1).
 ## O que muda
 
 1. **O bloco "Próximos eventos"**, com a R2 ligada, logo depois dos números: o texto de apoio do §2.0, até três eventos, do
-   mais perto ao mais distante, e "Ver agenda completa", que leva a `/eventos`.
+   mais perto ao mais distante, e "Ver agenda completa", que leva a `/eventos`. Sem evento futuro, os três últimos, com o
+   título "Últimos eventos" (Gabriel, 22/12/2026 12:08).
 2. **O bloco de notícias**, em seguida: "O que anda acontecendo", as três mais recentes e "Todas as notícias", que leva a
    `/noticias`.
-3. **Os estados** sem eventos, sem notícias e indisponível, em cada bloco, sem derrubar o resto da página (Q3).
+3. **Os estados** sem eventos, sem notícias e indisponível, em cada bloco, sem derrubar o resto da página, num painel com a
+   borboleta da liga (Gabriel, 22/12/2026 12:57, no lugar da Q3).
 4. **A proteção contra o banco lento** (Q1). Tirar as novas tentativas vale também para `/noticias` e `/eventos`.
 5. **Da `pagina-eventos`:** as abas dividem a largura por igual até 480 px, e o cartão com inscrição ganha o ícone de link
    externo.
@@ -104,7 +106,7 @@ migração e `.claude/`.
 
 ## Capacidades
 
-- **`pagina-inicial`:** 7 requisitos novos e 2 modificados (os blocos ausentes e a ordem).
+- **`pagina-inicial`:** 9 requisitos novos e 2 modificados (os blocos ausentes e a ordem).
 - **`leitura-de-noticias-e-eventos`:** 2 novos (uma tentativa só; esperar menos que o tempo limite).
 - **`pagina-eventos`:** 2 novos (a largura das abas; o ícone do cartão).
 - **`pagina-noticias`:** 1 modificado (o aviso do carregamento é de quem o usa).

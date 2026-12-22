@@ -32,18 +32,38 @@ describe('NoticiasDaInicial', () => {
     expect(todas.className).toContain('secundario')
   })
 
-  it.each([
-    ['vazio', { situacao: 'disponivel' as const, itens: [] }, 'Nenhuma notícia publicada ainda.'],
-    [
-      'indisponível',
-      { situacao: 'indisponivel' as const },
-      'Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.',
-    ],
-  ])('%s: só a frase, com o título e o link do bloco no lugar', (_nome, resultado, frase) => {
-    render(<NoticiasDaInicial resultado={resultado} />)
-    expect(screen.getByRole('status').textContent).toBe(frase)
+  it('vazio: o painel com o Instagram, e nenhum link para a página vazia', () => {
+    const { container } = render(
+      <NoticiasDaInicial resultado={{ situacao: 'disponivel', itens: [] }} />
+    )
+    const estado = screen.getByRole('status')
+    expect(within(estado).getByRole('heading', { level: 3 })).toHaveTextContent(
+      /^Nenhuma notícia publicada ainda\.$/
+    )
+    expect(
+      within(estado).getByText(
+        'As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link')).toHaveAccessibleName(
+      'Acompanhar no Instagram (abre em nova aba)'
+    )
+    expect(container.querySelector('[class*="painel"]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('O que anda acontecendo')
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Todas as notícias'])
+  })
+
+  it('indisponível: o painel com só "Tentar de novo", para a inicial; "Todas as notícias" fica', () => {
+    render(<NoticiasDaInicial resultado={{ situacao: 'indisponivel' }} />)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Não conseguimos carregar as notícias agora.'
+    )
+    expect(screen.getByText('Tente de novo em alguns minutos.')).toBeInTheDocument()
+    expect(screen.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual(
+      [
+        ['Todas as notícias', '/noticias'],
+        ['Tentar de novo', '/'],
+      ]
+    )
     expect(screen.queryByRole('article')).toBeNull()
   })
 })

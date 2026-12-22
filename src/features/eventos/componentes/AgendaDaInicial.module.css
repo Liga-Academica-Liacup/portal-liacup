@@ -46,6 +46,11 @@
   color: var(--color-accent-200);
 }
 
+/* Sem o botão, no bloco vazio, não sobra o vão dele. */
+.apoio:last-child {
+  margin-bottom: 0;
+}
+
 /* 14 px de vão no protótipo, no degrau --space-3 (13,2 px). */
 .eventos {
   display: flex;
@@ -70,6 +75,25 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   min-width: 0;
+}
+
+/* Com o painel de um estado, as duas partes só ficam lado a lado se o painel tiver a largura
+   mínima dele; senão, uma embaixo da outra, com o vão da coluna única. Sem ponto de corte
+   novo: ao lado do texto, o botão espremeria o painel, que passaria da altura de uma linha de
+   evento. O painel cresce muito mais que o texto, que fica na largura da coluna de sempre. */
+.grade.emEstado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) calc(var(--space-8) + var(--space-3));
+}
+
+.emEstado > * {
+  flex: 1 1 var(--largura-do-texto-ao-lado-do-painel);
+  min-width: 0;
+}
+
+.emEstado > .eventos {
+  flex: 999 1 var(--largura-minima-do-painel-ao-lado);
 }
 
 /* O corte do protótipo: [data-resp], em uma coluna, com 34 px de vão (--space-8). */

@@ -96,68 +96,89 @@ não se aplicam (0 células).
   em texto corrido e sem `role="status"`, e a aba "Anteriores". Vermelho antes: 22 casos falhos. Depois: `npm test` e
   `npm run verificar` com código 0; os quatro sha256 da "Tarefa 1.1" iguais e 0 consultas com a R2 desligada. Visto em 390 e
   1280 px com dois anteriores; com um e três, **simulado no navegador**. A segunda leitura lenta só foi medida em unidade.
+- **Painéis, frase e etiqueta (3.7, D5b).** `EstadoDaLista` ganhou `apresentacao` (`PainelDoEstado.module.css`); a das páginas
+  não mudou. Altura do painel: 83,2 px em 1280 (a linha da agenda tem 84,6); em 390, 240,1 no vazio da agenda, 220 no das
+  notícias e 219,2 nos indisponíveis. `EventosDaInicial` diz `nenhumEvento`, e só então "Ver agenda completa" sai. Frase dos
+  últimos eventos na largura dos cartões, em uma linha em 1280. Etiqueta com 101 px, a largura do texto, em 390 e 1280.
+  Tokens novos: `--tamanho-circulo-do-painel` 48 px e `--font-size-titulo-do-painel` 18 px. Vermelho antes: 16 casos. Os
+  quatro sha256 iguais e 0 consultas com a R2 desligada. **Corrigido depois:** em 1100 px, o vazio da
+  agenda ia a 121,7 px; com um estado, o painel só fica ao lado do texto se couber com
+  800 px, o que acontece entre 1220 e 1240 px de janela. **Desvio do pedido** (uma coluna até 1279): o `verificar:tokens` só
+  aceita os cortes 480, 768 e 1024. Mais dois tokens: `--largura-do-texto-ao-lado-do-painel` 320 px e
+  `--largura-minima-do-painel-ao-lado` 800 px. O vão do painel desceu a `--space-4`, e o apoio
+  das notícias cabe em uma linha em 1024 px. Painel com 83,2 px em 1024, 1025, 1100, 1279 e 1280, nos dois blocos, vazio e
+  indisponível. **Fora da medida:** borda do botão pressionado contra o próprio fundo, 2,98:1 no escuro
+  e 2,45:1 no claro (contra o painel, 4,19 e 3,21:1).
 - **Incompleto:** a inversão da ordem foi medida só em repouso, sem hover nem foco, e não na vitrine. Um evento, três notícias
   e mais de três não foram vistos no navegador, nem Safari nem leitor de tela.
 
 ## qa-acessibilidade
 
-Tarefas 3.1 a 3.4 e a parte do QA na 3.6, 22/12/2026, em duas passagens. **Suíte verde, 0 defeito aberto.**
+Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em três passagens. **Nenhuma
+conferência vermelha: os dois defeitos foram corrigidos.** Na 3.7 o QA rodou só o afetado; a suíte inteira, o `verificar` e o
+`npm test` foram do líder técnico, com o código final.
 
-- **Suíte inteira** (`npx playwright test --trace off --workers=10`, 7,8 min): código 0, **883 passaram, 0 falharam, 28
-  pulados** (18 de antes e 10 novos, medidos só em 390 e 1280 px). `npm run verificar`: código 0. `npm test`: código 0, 3506 de
-  3506.
-- **Defeito 1, corrigido:** sem evento, o anel do `@liacup.unb` cobria o ponto final. Agora, 0 pixels em comum com letra, com e
-  sem os últimos eventos, em 390 e 1280 px; contraste do anel 9,05:1; alvo com 44 px.
-- **Inicial com a R2 ligada, 7 larguras:** axe 0 · rolagem 0 · 160 alvos medidos, 0 abaixo de 44 px · 0 pedidos externos · 10
-  focos com anel, na ordem de leitura. WebKit em 390 (toque) e 1280: axe 0, 50 alvos.
-- **20 estados em série, `larguras verificadas: 7 de 7` em cada um, axe 0, 146 a 160 alvos por estado.** Tempo da resposta:
+- **Defeito 2, corrigido:** o painel da agenda passava dos 84,6 px da linha de evento entre 1025 e 1230 px (até 121,7 px). Agora
+  tem 83,2 px em toda a faixa, e o teste das 9 alturas está verde.
+- **Defeito 1, corrigido:** o anel do `@liacup.unb` não cruza letra: 0 pixels em comum, em 390 e 1280 px; 9,05:1; alvo de 44 px.
+- **20 estados, `larguras verificadas: 7 de 7` em cada um:** axe 0 · rolagem 0 · 146 a 160 alvos por estado, 0 abaixo de 44 px ·
+  painel com h3, apoio e uma ação só, na largura da coluna, em linha acima de 768 px e empilhado até ali · "Ver agenda completa"
+  e "Todas as notícias" ausentes só com o vazio confirmado · a frase dos últimos eventos em 1 linha em 1280 px · a etiqueta com a
+  largura do texto. Tempo da resposta, nesta passagem:
 
-| Caso                                                           | Resposta   | Consultas: próximos + anteriores / notícias |
-| -------------------------------------------------------------- | ---------- | ------------------------------------------- |
-| Com evento futuro (5 casos)                                    | 26 a 32 ms | 1+0/1                                       |
-| Sem futuro, com 1, 2, 3 e mais de 3 anteriores                 | 26 a 29 ms | 1+1/1                                       |
-| Os dois blocos vazios · anteriores em 503                      | 29 · 28 ms | 1+1/1                                       |
-| Próximos vazio rápido, **anteriores em 3 s**: só a frase       | 1.524 ms   | 1+1/1, todas até o fim                      |
-| Próximos vazio rápido, **anteriores mudo**: só a frase         | 1.530 ms   | 1+1/1, a de anteriores cancelada nos 5 s    |
-| **Próximos em 1 s e anteriores em 1 s**: só a frase            | 1.532 ms   | 1+1/1, todas até o fim                      |
-| Só eventos fora · só notícias fora · as duas em 503            | 27 a 32 ms | 1+0/1                                       |
-| Banco em 1 s, com futuro: os itens aparecem                    | 1.033 ms   | 1+0/1                                       |
-| Banco em 3 s · banco mudo: indisponível                        | 1.524 · 1.536 ms | 1+0/1 · canceladas só no mudo         |
+| Caso                                                     | Resposta         | Consultas: próximos + anteriores / notícias |
+| -------------------------------------------------------- | ---------------- | ------------------------------------------- |
+| Com evento futuro (5 casos)                              | 37 a 72 ms       | 1+0/1                                       |
+| Sem futuro, com 1, 2, 3 e mais de 3 anteriores           | 31 a 43 ms       | 1+1/1                                       |
+| Os dois blocos vazios · anteriores em 503                | 48 · 29 ms       | 1+1/1                                       |
+| Anteriores em 3 s · anteriores mudo                      | 1.521 · 1.536 ms | 1+1/1 · cancelada só no mudo                |
+| Próximos em 1 s e anteriores em 1 s                      | 1.528 ms         | 1+1/1, todas até o fim                      |
+| Só eventos fora · só notícias fora · as duas em 503      | 27 a 35 ms       | 1+0/1                                       |
+| Banco em 1 s, com futuro: os itens aparecem              | 1.031 ms         | 1+0/1                                       |
+| Banco em 3 s · banco mudo: indisponível                  | 1.529 · 1.534 ms | 1+0/1 · canceladas só no mudo               |
 
-- **Últimos eventos:** só os três mais recentes, na ordem; a frase com o link acima da lista; "Ver agenda completa" abre
-  "Anteriores", com 4; nenhum link, etiqueta ou ícone nas linhas, mesmo com inscrição gravada; o ano só no de outro ano; 6 de 6
-  linhas paradas no mouse. Sem JavaScript, 5 de 5 casos.
-- **Contraste, 41 pares em 390 e 41 em 1280 px:** o menor texto, 5,56:1; ícone, 3,11:1; borda do botão, 3,38:1. Lido no modo
-  `normal`, e não nos últimos eventos (lá, o axe).
-- **`/eventos`:** abas iguais em 360, 390, 430 e 480 px; o ícone, só no cartão com inscrição.
-- **Regra A:** retrato sem regravação, 6 de 6 páginas · 45 pedidos, 0 consultas · os 4 sha256 da inicial, refeitos com o código
-  final, iguais aos da tarefa 1.1: 0 pixels diferentes.
-- **Vistos vermelhos, por mutação desfeita (sha256 dos 268 arquivos de `src/` iguais no fim):** a segunda leitura sem dividir a
-  espera (2.082 ms) · os anteriores sempre lidos (1+1/1 com um futuro) · o título trocado · e, na 1ª passagem, botões do hero,
-  blocos ausentes, limite 4, abas sem a regra dos 480 px, sem o ícone, espera de 5 s, texto do banco na frase e sem a pergunta à
-  lista. A suíte antiga não pegava o encolhimento dos botões do hero (78 de 78 verdes); o teste novo pega.
-- **Teste instável, com causa:** `producao-sem-exemplo.test.mjs`, "o repositório fica verde", lê o repositório inteiro. Sozinho,
-  5.467 ms na primeira vez (estourou os 5 s) e 175 e 169 ms nas seguintes. Limite de 30 s só nesse caso; o que confere não mudou.
-- **Conferências que mudaram:** em `eventos.spec.ts`, "0 imagens" virou "o ícone só no cartão com inscrição", e a lista de
-  anteriores foi para `eventos-de-exemplo.ts`; as 0 consultas nomeiam a rota; os dois vazios agora têm 2 consultas de eventos.
-  `leitura-publica.test.ts` com `retry: false`, só com o `tsc`: não rodei contra banco.
-- **Desvio da D8:** os estados rodam no fim do projeto `eventos-estados` (`inicial-estados.ts`), e não num projeto próprio.
-- **Sem cobertura:** a 2ª visita com os dados depois do banco em 3 s (medida pelo líder técnico) · conexão recusada, só na
-  unidade · últimos eventos no WebKit · a borboleta pequena e o botão da 404 não foram vistos vermelhos · leitor de tela real.
+- **Painéis em 390 e 1280 px:** 32 de 32 estados da ação, com anel no foco, diferente do mouse; 8 de 8 com `role="status"` e h3.
+  Altura em 1280, 83,2 px (a linha de evento, 84,6); em 390, de 219,2 a 240,1 px. "Tentar de novo" recarrega a inicial, 2 de 2
+  com JavaScript e 2 de 2 sem; o Instagram abre outra aba sem acesso à de origem, 2 de 2.
+- **Contraste no pixel da captura, 88 medidas:**
+
+| Par, contra o painel      | Escuro, #5a4069                            | Claro, #ebddc5                              |
+| ------------------------- | ------------------------------------------ | ------------------------------------------- |
+| título · apoio            | 7,43 · 6,99:1                              | 8,04 · 7,39:1                               |
+| ação, texto               | 7,43 · mouse 6,27 · pressionado 5,25:1     | 12,39 · mouse 10,80 · pressionado 9,37:1    |
+| ação, borda               | 3,79 · mouse 3,98 · pressionado 4,22:1     | 3,20:1 nos quatro estados                   |
+| ação, anel de foco        | 7,43:1                                     | 6,14:1                                      |
+
+- **Com itens:** contraste de 41 pares em 390 e 41 em 1280 px, o menor texto 5,56:1, ícone 3,11:1 e borda 3,38:1; WebKit em 390 e
+  1280 px, axe 0. Repetidos nesta passagem, com a regra A: 43 passaram, 10 pulados.
+- **Regra A:** retrato sem regravação · 45 pedidos, 0 consultas · os 4 sha256 da inicial iguais aos da tarefa 1.1, antes da
+  correção da grade.
+- **Vistos vermelhos, por mutação desfeita (sha256 de todo o `src/` iguais no fim).** 3.7: o link sempre visível, a etiqueta
+  esticada (sobra de 180 px em 360) e a ação trocada. 3.6: sem dividir a espera (2.082 ms), anteriores sempre lidos, título
+  trocado. 3.2 a 3.4: botões do hero, blocos ausentes, limite 4, abas, ícone, espera de 5 s, texto do banco e a pergunta à lista.
+- **Teste instável, com causa:** `producao-sem-exemplo.test.mjs` levou 5.467 ms sozinho na primeira vez, e 175 e 169 ms depois.
+  Limite de 30 s só nesse caso.
+- **Conferências que mudaram:** o estado deixou de ser uma frase e virou painel; o anel do link é medido só acima dos últimos
+  eventos, porque o painel não tem mais esse link. `leitura-publica.test.ts` não rodou contra banco.
+- **Desvio da D8:** os estados rodam no fim do projeto `eventos-estados`, e não num projeto próprio.
+- **Sem cobertura:** a borda da ação contra o fundo do próprio botão, que não é par exigido (calculada das cores
+  lidas: escuro, 2,99:1 pressionado; claro, 2,79:1 no mouse e 2,42:1 pressionado) · painéis e últimos eventos no WebKit · conexão recusada, só na unidade · a 2ª visita depois do banco em 3 s
+  (medida pelo líder técnico) · leitor de tela real.
 
 ## guardiao-visual
 
-Tarefa 3.5, 22/12/2026. **23 diferenças: 13 a decidir, 2 resolvidas, 7 já aprovadas, 1 correção
+Tarefa 3.5, 22/12/2026. **27 diferenças: 12 a decidir, 7 resolvidas, 7 já aprovadas, 1 correção
 obrigatória, 0 defeito.**
 
 - **Método:** build refeito com o banco falso, depois da última correção de CSS; servidores 3003 (R2 ligada), 3000 e 3001 (R2
   desligada). Chromium, movimento reduzido, fontes carregadas. O protótipo em 390 e 1280 px é o print do repositório; em 768 e
   1024 px, o `Portal-LIACUP.html`, sem rede e sem gravar print. Os "antes" de `/eventos` são os prints arquivados.
 - **Comparado:** a inicial inteira em 4 larguras e 12 estados do banco; em `/eventos`, só as abas e o cartão com inscrição, em 390
-  e 1280 px. 20 PNG em `prints/`, 3,4 MB, todos olhados.
-- **Passagem 3, sobre o código final (D3b):** build refeito e os 20 prints refeitos. Novos, `ultimos-eventos-*`; mudaram
-  `agenda-*`, só no rótulo do primeiro caso, e `lado-a-lado-inicio-*`, agora com três eventos e três notícias. Os outros 14 saíram
-  iguais, byte a byte.
+  e 1280 px. 26 PNG em `prints/`, 4,5 MB, todos olhados.
+- **Passagem 4, sobre o painel (D5b):** build e capturas refeitos, também em 1100 px. 7 prints novos (`antes-e-depois-*` e
+  `inicial-vazia-*`), 10 mudaram, 9 iguais byte a byte, e `proposta-etiqueta-390.png` apagado.
+- **Passagem 5, sobre a correção da 25 e da 26:** build e capturas refeitos, em 10 larguras de 390 a 1280 px. Mudaram os 6 prints de
+  1280 px com o painel; os outros 20 saíram iguais, byte a byte.
 - **R2 desligada:** 0 pixels diferentes nos 4 pares (5.334.820 comparados), e os 4 sha256 iguais aos da tarefa 1.1.
 
 **A decidir (aval do Gabriel):**
@@ -166,14 +187,14 @@ obrigatória, 0 defeito.**
    ponto, sem cruzar letra, em 390 e 1280 px; o alvo continua com 44 px.
 2. **Cartão de `/eventos` em 1280 · o ícone tira largura do título**: o do exemplo passou de uma para duas linhas, e o ícone fica
    longe do texto, encostado no local. Em 390, nada muda de linha.
-3. Etiqueta em 390 · esticada, igual ao protótipo; proposta com a largura do texto (100,6 px). Sou a favor.
+3. **Resolvida**, a pedido do Gabriel (22/12/2026). A etiqueta tem a largura do texto em todas as larguras. Em 1280, já tinha.
 4. Linha com inscrição · clicável inteira, com ícone, fundo mais claro no mouse e no foco, e anel creme (Q2 (a)).
 5. "Inscrição prévia" no lugar do tipo, só na linha com link; as outras ficam sem etiqueta (Q2 (a)).
 6. "Ver agenda completa" · borda creme a 60%, contra 40% no protótipo, pelo contraste; mouse, pressionado e foco novos.
 7. Um ou dois eventos em 1280 · centrados na altura do texto ao lado (D3 e gestor).
 8. Uma ou duas notícias em 1280 · à esquerda, com as colunas da direita vazias (D4).
 9. Notícias em 1024 px · três colunas, onde o protótipo tem duas e deixa a terceira notícia sozinha (D4).
-10. Sem nenhum evento, nem futuro nem anterior, sem notícia e indisponível · uma frase no lugar dos cartões, sem par no protótipo (Q3 (a)).
+10. **Resolvida.** A frase solta no vazio e no indisponível deu lugar ao painel (24).
 11. **Resolvida.** Indisponível em 1280, "minutos." ficava sozinho na segunda linha. Agora nenhuma palavra sobra, em 4 larguras.
 12. Abas de `/eventos` em 390 · metade da largura cada uma (D7).
 
@@ -194,17 +215,33 @@ obrigatória, 0 defeito.**
 
 21. O bloco "Últimos eventos" · até três anteriores, do mais recente ao mais antigo, sem link, etiqueta nem destaque, com a frase
     acima. O conteúdo já é decisão do Gabriel; falta o aval ao print. O título é provisório, e vai à liga.
-22. Até 1024 px · a frase fica entre "Ver agenda completa" e a primeira linha. Em 390, os eventos começam 103 px mais abaixo que
-    os futuros, e a frase sobre o próximo encontro vem logo antes da lista dos que já passaram.
-23. Em 1280 · com um anterior, o conjunto fica centrado na altura do texto; com dois, passa 36 px dele, e com três, 134 px (três
-    futuros passam 56). Com três, sobra roxo vazio embaixo do botão. Não parece quebrado.
+22. **Resolvida na largura**, que é o pedido do Gabriel: a frase tem a largura dos cartões, e uma linha em 1024 e 1280 px. A posição
+    não mudou: em 390 são três linhas, e os eventos ainda começam 103 px mais abaixo que os futuros.
+23. Em 1280 · com um anterior, o conjunto fica centrado na altura do texto; com três, passa 108 px dele (três futuros passam 56), e
+    sobra roxo vazio embaixo do botão. Não parece quebrado.
 
+**Da passagem 4 (painel, sem par no protótipo):**
+
+24. A decidir · o painel nos dois blocos, vazio e indisponível. Em 1280, 83,2 px de altura, contra 84,6 da linha do evento; mesma
+    superfície e mesmo raio dos cartões. Deixou de parecer largado, e sou a favor. Sem o botão, o vão do título ou do texto ao painel é
+    de 31 a 37 px em 390, e não parece buraco. Em 768, empilhado e centrado, fica largo e um pouco vazio, mas acompanha a data centrada.
+25. **Resolvida.** Em 1100 px, o painel da agenda vazia ia a 121,7 px, com o texto espremido. Agora ele desce para baixo do texto quando
+    não cabe ao lado; a virada fica entre 1220 e 1230 px. De 1024 a 1280 px, o painel tem 83,2 px nos dois blocos, vazio e
+    indisponível, com título e apoio em uma linha cada. Os cartões continuam ao lado do texto em 1100 px, e só o painel desce.
+26. **Resolvida.** Em 1024 px, o apoio das notícias vazias cabe em uma linha, com folga de só 1,4 px: noutro navegador pode voltar a
+    quebrar (WebKit não comparado). Se quebrar, o painel fica como antes, dentro da altura da D5b.
+27. A decidir, gosto · com os dois blocos vazios, "Acompanhar no Instagram" aparece duas vezes seguidas, e o @liacup.unb volta na faixa
+    e no contato. No indisponível de notícias em 1280, "Todas as notícias" e "Tentar de novo" ficam um sobre o outro, com as
+    bordas direitas a 22 px.
+
+- **Painel, conferido:** no vazio somem "Ver agenda completa" e "Todas as notícias"; no indisponível, e quando só os anteriores
+  falham, ficam. Ação com 44 px; mouse e foco visíveis em 390 e 1280 px, nos dois fundos.
 - **Sem diferença:** ordem dos blocos, cores, títulos (36 px na agenda; 23 px em 390), data centrada no celular e a linha em três
-  colunas a partir de 1024 px. Rolagem horizontal 0 na inicial, em 4 larguras, com 0, 1, 2 e 3 eventos,
+  colunas a partir de 1024 px. Rolagem horizontal 0 na inicial, em 10 larguras, com 0, 1, 2 e 3 eventos,
   futuros ou anteriores.
 - **Últimos eventos, em 4 larguras:** as cores são as das linhas futuras, com os contrastes da seção do `dev-frontend`; o anel do
   @liacup.unb envolve o nome e o ponto, sem cruzar letra nem tocar a primeira linha; alvo de 44 px; a linha não muda no mouse.
-- **Limite dos prints:** o conteúdo é de exemplo, e só um evento e uma notícia têm link. Os "antes" de `/eventos` são de 21/12, com a data de um dia antes. A proposta 3 foi simulada no navegador.
+- **Limite dos prints:** o conteúdo é de exemplo, e só um evento e uma notícia têm link. Os "antes" de `/eventos` são de 21/12, com a data de um dia antes.
 - **Não comparado:** a linha pressionada; mouse e foco do cartão de notícia; mouse no link do Instagram; toque em celular real; WebKit;
   360, 430 e 480 px.
 
@@ -500,3 +537,74 @@ Entrou na spec `pagina-inicial`, no design (D3b), na proposta (só no critério 
 | `npm run banco:rls` | 0 | 328 fatos |
 
 `npm run verificar`, `npm test` e a validação rodaram de novo logo antes do commit.
+
+### PR, prévia e pedidos do Gabriel antes do Portão 2 (22/12/2026)
+
+- **PR 43**, `headRefOid` `952b9633a4f7d4a1dde1ab81cb80ec97be789d0e`, base `main`. A prévia e o archive ficam para o topo final:
+  a ponte trouxe estes pedidos, gravados às 12:59, antes do Portão 2. O archive, feito só na árvore local, foi desfeito.
+- As observações O1, O2 e O3 da rodada 2 do `revisor` foram corrigidas aqui, porque o texto mudou de novo e ele revisa o diff.
+
+> Change: inicio-com-agenda-e-noticias · Etapa: pedidos do Gabriel sobre os prints, antes do Portão 2 · Data: 2026-12-22 13:15
+>
+> # Para o líder técnico
+>
+> Vale tudo o que já está na ponte desta change (10:20, 10:50 e 12:20). O Gabriel viu os prints novos (`ultimos-eventos`, `vazios-e-indisponivel`, `agenda`, `proposta-etiqueta`) e pediu mudanças. Se o PR já estiver aberto, siga com commits novos nele; o Portão 2 vem depois desta rodada.
+>
+> ## O que o Gabriel escreveu (22/12/2026 12:57, literal)
+>
+> "acho que o texto "nosso proximo encontro está..." nao deveria quebrar a linha ali no enquanto, ele deveria ter o mesmo tamanho que o card do evento. a etiqueta do event deveria ser do tamanho do texto como na proposta visto que as outras etiquetas tbm sao do tamanho do texto. E as etiquetas estao componentizadas? E nao gostei do texto largado de nenhuma noticia e nenhum evento. nao achei que ficou bonito. seguindo o design, o padrao, o branding, a proposta do site, UX e UI, vc ve alaguma forma de melhorar?"
+>
+> ## O que fazer (a forma é minha; os prints vão a ele no Portão 2)
+>
+> 1. **A frase do §2.0 no caso "Últimos eventos":** a largura dela passa a ser a da coluna dos cartões, igual à linha do evento; no computador ela não quebra em "Enquanto".
+> 2. **A etiqueta "Inscrição prévia":** com a largura do texto, como na sua proposta, em toda largura. Ela já usa o componente `Etiqueta` (`src/componentes/ui`); o que estica é o invólucro dela na grade da `LinhaDoEvento`. Confira também que nenhuma outra etiqueta do site estica, e responda no Portão 2 à pergunta dele: onde cada etiqueta usa o componente e onde não.
+> 3. **Os estados da inicial deixam de ser uma frase solta.** A Q3 (a) do Portão 1 ("uma linha calma") fica substituída por isto, que segue o padrão dos estados que ele aprovou nas páginas, em tamanho de bloco:
+>    - um **painel compacto** no lugar dos cartões, com a largura da coluna dos cartões, o mesmo raio e a mesma superfície dos cartões daquele bloco (na agenda, o creme a 8% das linhas sobre o roxo; nas notícias, a superfície dos cartões sobre o creme);
+>    - dentro dele, a **borboleta da liga num círculo pequeno** (o lilás no vazio, o verde-sálvia no indisponível, como nas páginas), um **título curto** em Caprasimo de tamanho moderado, a **frase de apoio** em Figtree e **uma ação**;
+>    - no computador, numa linha só (borboleta, texto, ação); no celular, empilhado;
+>    - sem texto novo: no vazio da agenda, "Nosso próximo encontro está sendo preparado." com "Enquanto isso, acompanhe a Liga no Instagram @liacup.unb." e "Acompanhar no Instagram"; no vazio das notícias, "Nenhuma notícia publicada ainda." com "As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb." e "Acompanhar no Instagram"; no indisponível, os títulos e o apoio que já existem, com "Tentar de novo";
+>    - o painel não pode pesar mais que um cartão: altura de um cartão, no máximo.
+> 4. **Sem link para página vazia:** com o bloco vazio de verdade (nenhuma notícia; nenhum evento, nem futuro nem anterior), "Todas as notícias" e "Ver agenda completa" saem, porque levariam a uma página vazia. No indisponível e nos casos com conteúdo, ficam.
+> 5. Contraste de cada par novo medido (texto 4,5:1, borda, ícone e foco 3:1), axe 0, alvos de 44 px, R1 idêntica com a R2 desligada.
+>
+> Esta rodada do `dev-frontend` está autorizada por mim, por ser pedido do Gabriel, qualquer que seja o número dela. O `revisor` e o `guardiao-appsec` só no diff dela.
+>
+> ## Prints no Portão 2
+>
+> Os de antes e os novos lado a lado: a frase no "Últimos eventos" (1280); a etiqueta em 390 e 1280; os dois vazios e os dois indisponíveis da inicial, em 390 e 1280; e a inicial inteira com os dois blocos vazios.
+
+### A rodada dos pedidos do Gabriel (22/12/2026, tarde)
+
+- **Passagem 14, `dev-frontend`:** `src/` (vitrine, `EstadoDaLista`, `LinkDoInstagram`, `tokens.css` com tokens novos, eventos e
+  notícias). **15, `guardiao-visual`:** `prints/`; 1 defeito, o painel da agenda com 121,7 px em 1100 px. **16,
+  `qa-acessibilidade`:** `tests/e2e/`. **17, `dev-frontend`:** o defeito e o apoio das notícias em 1024 px corrigidos; o painel
+  tem 83,2 px em 1024, 1025, 1100, 1279 e 1280 px. A 3ª do QA e a 4ª do guardião visual foram avisadas na ponte antes.
+- **Leituras depois de cada uma:** índice vazio; `HEAD` e branch remota `952b9633a4f7d4a1dde1ab81cb80ec97be789d0e`; `main` remota
+  `3911f55f757dabd0862f391706430bab44c2c467`; 211 commits alcançáveis; `conferir-ambiente-local` com código 0; conjunto
+  `21128245` igual.
+- **A pergunta do Gabriel sobre as etiquetas** ("as etiquetas estao componentizadas?"), medida em 390 e 1280 px: usam o componente
+  `Etiqueta` a linha da agenda ("Inscrição prévia") e o cartão de notícia (a categoria). Não usam, e têm estilo próprio, os selos
+  "Inscrições fechadas" da faixa da inicial e do topo de `/processo-seletivo`. No cartão de `/eventos`, "Inscrição prévia" é
+  texto, sem etiqueta, e o cartão de Projetos não tem etiqueta. Nenhuma estica: todas têm a largura do texto.
+- **`revisor`, rodada 3 (só este diff): aprovado com ressalva**, 1 correção obrigatória, de texto: o requisito das notícias exigia
+  "Todas as notícias" também sem notícia nenhuma. 6 observações. **Corrigidas** a obrigatória, a O1 (o painel é da altura de um
+  cartão só no computador), a O2 (evento "de hoje em diante" no cenário), a O3 e a O4 (sobra e comentário nos testes), a O5
+  (seções desatualizadas) e a O6 (a resposta acima). O `revisor` e o guardião rodam depois delas.
+- **`npx playwright test`, com o código final:** código 0, 886 passaram, 0 falharam, 28 pulados. Depois dela só mudaram, nos testes,
+  uma sobra (`dentro`, em `pixel-da-tela.ts`) e um comentário.
+- **`revisor`, rodada 4 (depois das correções): aprovado com ressalva**, 1 correção obrigatória, de texto: "A inicial não espera o
+  banco…" tratava a agenda como uma leitura só, e contradizia os últimos eventos quando só os anteriores não chegam a tempo.
+  **Corrigida**, com a O1 (o título do painel) e a O2 (a altura do painel vale a partir de 1024 px, onde foi medida). A O3 (o
+  84,6 px do teste não é comparado com a medida) fica. A passagem seguinte foi avisada na ponte antes.
+- **Passagem 18, `guardiao-visual`:** só `prints/` e a seção dele; 0 defeito aberto.
+- **`revisor`, rodada 5: aprovado**, 0 correção obrigatória, 4 observações, nenhuma corrigida: os requisitos dos itens não
+  ressalvam o banco indisponível, que está em outros dois requisitos; a altura do painel em 1024 px e nas notícias só está
+  medida, sem teste; a constante de 84,6 px; diferença de até 0,11 entre o contraste calculado e o do pixel.
+- **`guardiao-appsec`, rodada desta parte: APROVADO**, bloqueante 0, alta 0, média 0, baixa 0, informativa 1: "Tentar de novo"
+  repete a carga da inicial, como recarregar a página; a `banco-sempre-acordado` leva isso em conta ao limitar os pedidos. P1 a
+  P6 no `relatorio.md`: saída vazia, código 1 em cada. **Rodou duas vezes:** na primeira, também APROVADO, o diff que entreguei
+  trazia este `relatorio.md`, que ele não deve ler; erro meu, e a passagem válida é a segunda, com o diff sem ele.
+- **Prints:** 26; os 4 sha256 da regra A iguais.
+- **Depois das últimas correções:** `npx playwright test inicial`, código 0, 145 passaram, 16 pulados ·
+  `R2_PUBLICADA=true npm run test:desempenho`, código 0, 100, 100 e 100 em `/` com a R2 desligada e ligada, `/noticias` e
+  `/eventos` · `npm run verificar` e `npm test` logo antes do commit.

@@ -4,7 +4,7 @@
 
 ### Requirement: Com a R2 ligada, a inicial mostra os próximos eventos
 
-Com o site publicado e a R2 ligada, a raiz SHALL mostrar o bloco da agenda: o sobretítulo "Agenda", o título de seção
+Com o site publicado, a R2 ligada e algum evento de hoje em diante, a raiz SHALL mostrar o bloco da agenda: o sobretítulo "Agenda", o título de seção
 "Próximos eventos", o texto de apoio do documento de conteúdo (seção 2.0), no máximo três eventos de hoje em diante, do mais
 perto ao mais distante, e o link "Ver agenda completa", que leva a `/eventos`.
 
@@ -48,7 +48,7 @@ aparecer nem ser lidos.
 - **WHEN** o banco responde sem evento futuro, e há mais de três eventos anteriores publicados
 - **THEN** o bloco mostra só os três mais recentes, do mais recente ao mais antigo, com o título "Últimos eventos"
 - **AND** acima deles fica "Nosso próximo encontro está sendo preparado. Enquanto isso, acompanhe a Liga no Instagram
-  @liacup.unb.", inteira e sem mudança, com o `@liacup.unb` como link
+  @liacup.unb.", inteira e sem mudança, com o `@liacup.unb` como link, na largura da coluna dos cartões
 - **AND** "Ver agenda completa" leva a `/eventos` na aba "Anteriores"
 
 #### Scenario: Um ou dois eventos anteriores
@@ -70,19 +70,19 @@ aparecer nem ser lidos.
 #### Scenario: Os anteriores não chegam a tempo
 
 - **WHEN** a leitura dos próximos volta vazia, e a dos anteriores falha ou passa do tempo que resta
-- **THEN** o bloco fica como o de nenhum evento, só com a frase, sem dizer que houve falha
+- **THEN** o bloco mostra o painel de nenhum evento, sem dizer que houve falha
 - **AND** a página não espera mais de 1,5 s, contadas as duas leituras
 
 ### Requirement: Cada evento da inicial traz a data, o local e a hora, e leva à inscrição quando há
 
 Cada evento da inicial SHALL mostrar o dia, o mês, o título, o local e a hora, pelas mesmas regras de data, ano e hora do
-cartão de `/eventos`, sem a descrição e sem o tipo. Com link de inscrição, o cartão SHALL ser inteiro clicável, em outra aba,
-com a etiqueta "Inscrição prévia", o ícone de link e os mesmos destaques do cartão de `/eventos`. Sem link, SHALL ficar
-parado.
+cartão de `/eventos`, sem a descrição e sem o tipo. De hoje em diante e com link de inscrição, o cartão SHALL ser inteiro clicável, em outra aba,
+com a etiqueta "Inscrição prévia", da largura do texto dela, o ícone de link e os mesmos destaques do cartão de `/eventos`. Sem link, ou já realizado,
+SHALL ficar parado.
 
 #### Scenario: Um evento com inscrição
 
-- **WHEN** alguém ativa qualquer ponto do cartão de um evento com link de inscrição
+- **WHEN** alguém ativa qualquer ponto do cartão de um evento de hoje em diante com link de inscrição
 - **THEN** a inscrição abre em outra aba, sem passar à página aberta acesso à de origem nem o endereço dela
 - **AND** o cartão tem um único elemento interativo, e o leitor de tela anuncia o título e que o link abre em nova aba
 
@@ -104,7 +104,7 @@ parado.
 
 ### Requirement: Com a R2 ligada, a inicial mostra as notícias mais recentes
 
-Com o site publicado e a R2 ligada, a raiz SHALL mostrar, depois da agenda, o bloco das notícias: o sobretítulo "Notícias", o
+Com o site publicado, a R2 ligada e alguma notícia publicada, a raiz SHALL mostrar, depois da agenda, o bloco das notícias: o sobretítulo "Notícias", o
 título de seção "O que anda acontecendo", no máximo três notícias publicadas, da mais recente para a mais antiga, no mesmo
 cartão de `/noticias`, e o link "Todas as notícias", que leva a `/noticias`.
 
@@ -136,43 +136,70 @@ cartão de `/noticias`, e o link "Todas as notícias", que leva a `/noticias`.
 
 ### Requirement: Cada bloco da inicial diz quando está vazio ou indisponível, sem afetar os outros
 
-Sem item, ou com o banco indisponível, cada bloco SHALL manter o título e o link dele e mostrar, no lugar dos cartões, só a
-frase aprovada na Q3 do Portão 1 desta change. O estado de um bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum
-texto, código ou mensagem do banco SHALL aparecer.
+Sem item, ou com o banco indisponível, cada bloco SHALL manter o título e mostrar, no lugar dos cartões, um painel que, a
+partir de 1024 px, não passa da altura de um cartão, com a borboleta da liga, um título curto, a frase de apoio e uma ação, com os textos já aprovados. O estado de um
+bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código ou mensagem do banco SHALL aparecer.
 
 #### Scenario: Nenhum evento, nem futuro nem anterior
 
 - **WHEN** o banco responde e não há nenhum evento publicado
-- **THEN** o bloco se chama "Próximos eventos" e mostra só "Nosso próximo encontro está sendo preparado. Enquanto isso, acompanhe a Liga no Instagram
-  @liacup.unb.", a frase do documento de conteúdo, inteira e sem mudança
-- **AND** o `@liacup.unb` é um link para `https://www.instagram.com/liacup.unb/`, em nova aba, com nome acessível que diz o
-  destino e alvo de pelo menos 44 × 44 px
+- **THEN** o bloco se chama "Próximos eventos", e o painel mostra "Nosso próximo encontro está sendo preparado." e "Enquanto
+  isso, acompanhe a Liga no Instagram @liacup.unb.", que juntos são a frase do documento de conteúdo, sem mudança
+- **AND** a ação é "Acompanhar no Instagram", que abre `https://www.instagram.com/liacup.unb/` em nova aba
 
 #### Scenario: Nenhuma notícia
 
 - **WHEN** o banco responde e não há notícia publicada
-- **THEN** o bloco mostra "Nenhuma notícia publicada ainda.", sem cartão
+- **THEN** o painel mostra "Nenhuma notícia publicada ainda.", "As notícias da Liga vão aparecer aqui. Enquanto isso,
+  acompanhe a Liga no Instagram @liacup.unb." e "Acompanhar no Instagram"
 
 #### Scenario: O banco não responde
 
 - **WHEN** a leitura diz que o banco está indisponível
-- **THEN** a raiz responde 200, com todos os outros blocos, e os dois mostram "Não conseguimos carregar os eventos agora.
-  Tente de novo em alguns minutos." e "Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos."
+- **THEN** a raiz responde 200, com todos os outros blocos, e os dois painéis mostram "Não conseguimos carregar os eventos
+  agora." e "Não conseguimos carregar as notícias agora.", cada um com "Tente de novo em alguns minutos."
+- **AND** a ação é "Tentar de novo", que recarrega a inicial, com ou sem JavaScript
 
 #### Scenario: Os dois blocos vazios ao mesmo tempo
 
 - **WHEN** o banco responde, e não há nenhum evento nem notícia publicada
-- **THEN** a raiz mostra os dois blocos, cada um com o título, o link e a frase de vazio dele, e o resto da página igual
+- **THEN** a raiz mostra os dois blocos, cada um com o título e o painel de vazio dele, e o resto da página igual
 
 #### Scenario: Só uma das leituras falha
 
-- **WHEN** a leitura dos eventos falha e a das notícias não
-- **THEN** o bloco da agenda mostra a frase de indisponível, e o das notícias mostra os cartões
+- **WHEN** a leitura dos próximos eventos falha e a das notícias não
+- **THEN** o bloco da agenda mostra o painel de indisponível, e o das notícias mostra os cartões
+
+#### Scenario: No celular e no desktop, o painel
+
+- **WHEN** alguém vê um painel em 390 px e em 1280 px
+- **THEN** em 1280 px a borboleta, o texto e a ação ficam numa linha, na largura da coluna dos cartões, e em 390 px empilhados
+
+### Requirement: A inicial não leva a uma página vazia
+
+Com um bloco confirmado vazio, o link dele para a página da coleção ("Ver agenda completa" ou "Todas as notícias") NÃO SHALL
+aparecer. Com itens, com o banco indisponível, ou sem se saber se há eventos anteriores, o link SHALL ficar.
+
+#### Scenario: Nenhuma notícia publicada
+
+- **WHEN** o banco responde e não há notícia publicada
+- **THEN** "Todas as notícias" não aparece
+
+#### Scenario: Nenhum evento publicado
+
+- **WHEN** o banco responde às duas leituras de eventos, e não há nenhum
+- **THEN** "Ver agenda completa" não aparece
+
+#### Scenario: Não se sabe se há eventos anteriores
+
+- **WHEN** não há evento futuro, e a leitura dos anteriores falha ou não chega a tempo
+- **THEN** o painel é o de nenhum evento, e "Ver agenda completa" continua, para `/eventos`
 
 ### Requirement: A inicial não espera o banco por mais de um segundo e meio
 
-A raiz SHALL esperar as leituras dos dois blocos ao mesmo tempo, por no máximo 1,5 s, e SHALL responder com o bloco
-indisponível quando a leitura dele não chegar nesse tempo. A leitura que ficou para trás SHALL poder terminar depois da
+A raiz SHALL esperar as leituras dos dois blocos ao mesmo tempo, por no máximo 1,5 s. Quando a leitura das
+notícias ou a dos próximos eventos não chegar nesse tempo, SHALL responder com o bloco dela indisponível; quando só a dos
+eventos anteriores não chegar, vale o requisito dos últimos eventos. A leitura que ficou para trás SHALL poder terminar depois da
 resposta, para que a visita seguinte já encontre os dados.
 
 #### Scenario: O banco não responde nunca
@@ -187,12 +214,12 @@ resposta, para que a visita seguinte já encontre os dados.
 
 #### Scenario: O banco demora mais que a espera
 
-- **WHEN** o banco responde em 3 s, e alguém abre a raiz duas vezes, a segunda depois de a resposta chegar
+- **WHEN** há evento de hoje em diante e notícia, o banco responde em 3 s, e alguém abre a raiz duas vezes, a segunda depois de a resposta chegar
 - **THEN** a primeira visita mostra os blocos indisponíveis em cerca de 1,5 s, e a segunda mostra os eventos e as notícias
 
 #### Scenario: O banco demora menos que a espera
 
-- **WHEN** o banco responde em 1 s
+- **WHEN** há evento de hoje em diante e notícia, e o banco responde em 1 s
 - **THEN** a página chega depois disso, com os eventos e as notícias
 
 ### Requirement: A inicial com os blocos da R2 chega pronta do servidor
@@ -279,5 +306,5 @@ nenhum título SHALL pular nível.
 - **THEN** o único título principal é "Cuidar é o ato mais sublime da conexão humana"
 - **AND** a faixa e o contato têm cada um um título de seção, um nível abaixo do principal, e os
   números não têm título
-- **AND** com a R2 ligada, a agenda e as notícias também têm cada uma um título de seção, e cada evento e cada notícia, um
-  título um nível abaixo dele
+- **AND** com a R2 ligada, a agenda e as notícias também têm cada uma um título de seção, e cada evento, cada notícia e cada
+  painel, um título um nível abaixo dele

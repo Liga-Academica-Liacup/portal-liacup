@@ -20,9 +20,17 @@ const COM_LINK = { inscricaoUrl: 'https://example.com/i' }
 const INTERATIVOS = 'a, button, input, select, textarea, [tabindex]'
 
 const abrir = (...itens: EventoPublico[]) =>
-  render(<AgendaDaInicial resultado={{ situacao: 'disponivel', itens, lado: 'proximos' }} />)
+  render(
+    <AgendaDaInicial
+      resultado={{ situacao: 'disponivel', itens, lado: 'proximos', nenhumEvento: false }}
+    />
+  )
 const abrirAnteriores = (...itens: EventoPublico[]) =>
-  render(<AgendaDaInicial resultado={{ situacao: 'disponivel', itens, lado: 'anteriores' }} />)
+  render(
+    <AgendaDaInicial
+      resultado={{ situacao: 'disponivel', itens, lado: 'anteriores', nenhumEvento: false }}
+    />
+  )
 const linhas = () => screen.getAllByRole('article')
 
 beforeEach(() => {
@@ -112,34 +120,58 @@ describe('AgendaDaInicial: a linha do evento', () => {
   })
 })
 
-describe('AgendaDaInicial: os estados', () => {
-  it('nenhum evento: a frase inteira, com o @ como link, e o título e o botão no lugar', () => {
-    abrir()
-    expect(screen.getByRole('status').textContent).toBe(
-      'Nosso próximo encontro está sendo preparado. Enquanto isso, acompanhe a Liga no Instagram @liacup.unb.'
+describe('AgendaDaInicial: os estados em painel (D5b)', () => {
+  const abrirVazia = (nenhumEvento: boolean) =>
+    render(
+      <AgendaDaInicial
+        resultado={{ situacao: 'disponivel', itens: [], lado: 'proximos', nenhumEvento }}
+      />
     )
-    const link = within(screen.getByRole('status')).getByRole('link', {
-      name: 'Instagram da LIACUP, @liacup.unb (abre em nova aba)',
-    })
-    expect(link).toHaveTextContent(/^@liacup\.unb$/)
-    // O anel de foco se desenha no trecho do link com a pontuação, que não se separam.
-    expect(link.parentElement).not.toBe(screen.getByRole('status'))
-    expect(link.parentElement?.textContent).toBe('@liacup.unb.')
+
+  it('nenhum evento: título, apoio com o @ em texto e uma ação, o Instagram, sem a agenda', () => {
+    const { container } = abrirVazia(true)
+    const estado = screen.getByRole('status')
+    expect(within(estado).getByRole('heading', { level: 3 })).toHaveTextContent(
+      /^Nosso próximo encontro está sendo preparado\.$/
+    )
+    expect(
+      within(estado).getByText('Enquanto isso, acompanhe a Liga no Instagram @liacup.unb.')
+    ).toBeInTheDocument()
+    const link = screen.getByRole('link')
+    expect(link).toHaveAccessibleName('Acompanhar no Instagram (abre em nova aba)')
     expect(link).toHaveAttribute('href', 'https://www.instagram.com/liacup.unb/')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ver agenda completa' })).toBeInTheDocument()
+    expect(link.className).toContain('contorno')
+    expect(container.querySelector('[class*="painelNoEscuro"]')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'Próximos eventos' })).toBeInTheDocument()
     expect(screen.queryByRole('list')).toBeNull()
   })
 
-  it('indisponível: a frase, sem link nela, sem botão e sem cartão', () => {
-    render(<AgendaDaInicial resultado={{ situacao: 'indisponivel', lado: 'proximos' }} />)
-    const estado = screen.getByRole('status')
-    expect(estado.textContent).toBe(
-      'Não conseguimos carregar os eventos agora. Tente de novo em alguns minutos.'
+  it('sem próximo e sem saber dos anteriores: o mesmo painel, e a agenda completa fica', () => {
+    abrirVazia(false)
+    expect(screen.getByRole('status')).toHaveTextContent('Nosso próximo encontro')
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual([
+      '/eventos',
+      'https://www.instagram.com/liacup.unb/',
+    ])
+  })
+
+  it('indisponível: título, apoio e só "Tentar de novo", para a inicial; a agenda fica', () => {
+    render(
+      <AgendaDaInicial
+        resultado={{ situacao: 'indisponivel', lado: 'proximos', nenhumEvento: false }}
+      />
     )
-    expect(estado.querySelectorAll(INTERATIVOS)).toHaveLength(0)
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Ver agenda completa'])
+    const estado = screen.getByRole('status')
+    expect(within(estado).getByRole('heading', { level: 3 })).toHaveTextContent(
+      /^Não conseguimos carregar os eventos agora\.$/
+    )
+    expect(within(estado).getByText('Tente de novo em alguns minutos.')).toBeInTheDocument()
+    expect(screen.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual(
+      [
+        ['Ver agenda completa', '/eventos'],
+        ['Tentar de novo', '/'],
+      ]
+    )
     expect(screen.queryByRole('article')).toBeNull()
   })
 })
@@ -155,6 +187,13 @@ describe('AgendaDaInicial: sem evento futuro, os últimos (D3b)', () => {
     expect(screen.queryByText('Próximos eventos')).toBeNull()
     const lista = screen.getByRole('list')
     const frase = screen.getByText((_t, e) => e?.tagName === 'P' && e.textContent === FRASE)
+    // O anel de foco se desenha no trecho do link com a pontuação, que não se separam.
+    const link = within(frase).getByRole('link', {
+      name: 'Instagram da LIACUP, @liacup.unb (abre em nova aba)',
+    })
+    expect(link).toHaveTextContent(/^@liacup\.unb$/)
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link.parentElement?.textContent).toBe('@liacup.unb.')
     expect(frase.compareDocumentPosition(lista)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(within(lista).getAllByRole('listitem')).toHaveLength(quantos)
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
@@ -195,6 +234,12 @@ const regra = (seletor: string) => {
   const inicio = CSS.indexOf(`${seletor} {`)
   return inicio < 0 ? '' : CSS.slice(inicio, CSS.indexOf('}', inicio) + 1)
 }
+
+describe('LinhaDoEvento: a etiqueta', () => {
+  it('tem a largura do texto: o invólucro é flex, e não grade, que estica o item', () => {
+    expect(regra('.inscricao')).toMatch(/display:\s*flex/)
+  })
+})
 
 describe('LinhaDoEvento: o destaque', () => {
   it.each([':hover', ':focus-visible', ':active'])('no %s: sobe e clareia o fundo', (estado) => {

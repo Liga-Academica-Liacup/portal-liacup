@@ -96,15 +96,16 @@ export function listarEventosAnteriores(
  *
  * As duas leituras dividem a `esperaMaxima`: a segunda espera o que sobrou da primeira. Sem
  * sobra, ela começa assim mesmo e termina depois da resposta (`lerDoBanco`), para a visita
- * seguinte achar os dados no cache. Se ela falhar ou não couber, o resultado é "nenhum
- * evento", que já se sabe verdadeiro para os próximos.
+ * seguinte achar os dados no cache. Se ela falhar ou não couber, o resultado é nenhum
+ * item, que já se sabe verdadeiro para os próximos; `nenhumEvento` só é verdadeiro com as duas
+ * respondidas e vazias.
  */
 export async function listarEventosDaInicial(opcoes: Opcoes): Promise<EventosDaInicial> {
   const { agora = new Date(), esperaMaxima } = opcoes
   const comeco = performance.now()
   const proximos = await listarProximosEventos({ ...opcoes, agora })
   if (proximos.situacao === 'indisponivel' || proximos.itens.length > 0) {
-    return { ...proximos, lado: 'proximos' }
+    return { ...proximos, lado: 'proximos', nenhumEvento: false }
   }
 
   const sobra =
@@ -113,7 +114,11 @@ export async function listarEventosDaInicial(opcoes: Opcoes): Promise<EventosDaI
       : Math.max(0, esperaMaxima - (performance.now() - comeco))
   const anteriores = await listarEventosAnteriores({ ...opcoes, agora, esperaMaxima: sobra })
   if (anteriores.situacao === 'indisponivel' || anteriores.itens.length === 0) {
-    return { ...proximos, lado: 'proximos' }
+    return {
+      ...proximos,
+      lado: 'proximos',
+      nenhumEvento: anteriores.situacao === 'disponivel',
+    }
   }
-  return { ...anteriores, lado: 'anteriores' }
+  return { ...anteriores, lado: 'anteriores', nenhumEvento: false }
 }

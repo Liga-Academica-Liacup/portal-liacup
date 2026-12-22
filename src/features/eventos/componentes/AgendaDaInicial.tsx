@@ -1,9 +1,9 @@
 /*
  * O bloco "Próximos eventos" da inicial, com a R2 ligada (change
  * inicio-com-agenda-e-noticias, D3): o texto e "Ver agenda completa" à esquerda e, à
- * direita, uma linha por evento, na ordem recebida, ou a frase de um estado.
+ * direita, uma linha por evento, na ordem recebida, ou o painel de um estado.
  * Sem evento futuro, os últimos (D3b): outro título, a frase de sempre acima das linhas, e
- * "Ver agenda completa" na aba dos anteriores.
+ * "Ver agenda completa" na aba dos anteriores. Sem evento nenhum, esse link sai: levaria a uma página vazia (D5b).
  *
  * Só desenha: quem lê os eventos e decide se o bloco existe é a rota (D1). Não há
  * carregando, porque a inicial chega pronta do servidor.
@@ -15,6 +15,7 @@ import { enderecoDoLado } from '../regras'
 import type { EventosDaInicial } from '../tipos'
 import estilos from './AgendaDaInicial.module.css'
 import { EstadoDaAgenda } from './EstadoDaAgenda'
+import { FraseSemProximos } from './FraseSemProximos'
 import { LinhaDoEvento } from './LinhaDoEvento'
 
 type PropsDaAgenda = {
@@ -30,7 +31,7 @@ const LINHAS_QUE_ENCHEM_A_COLUNA = 3
 export function AgendaDaInicial({ resultado }: PropsDaAgenda) {
   const { sobretitulo, titulo, tituloSemProximos, apoio, verAgenda } =
     CONTEUDO_DOS_EVENTOS.blocoDaInicial
-  const { lado } = resultado
+  const { lado, nenhumEvento } = resultado
   const eventos = resultado.situacao === 'disponivel' ? resultado.itens : []
   const coluna =
     eventos.length < LINHAS_QUE_ENCHEM_A_COLUNA
@@ -50,16 +51,20 @@ export function AgendaDaInicial({ resultado }: PropsDaAgenda) {
 
   return (
     <section className={estilos.secao} aria-labelledby={ID_DO_TITULO}>
-      <div className={estilos.grade}>
+      <div
+        className={eventos.length === 0 ? `${estilos.grade} ${estilos.emEstado}` : estilos.grade}
+      >
         <div>
           <p className={estilos.sobretitulo}>{sobretitulo}</p>
           <h2 id={ID_DO_TITULO} className={estilos.titulo}>
             {lado === 'proximos' ? titulo : tituloSemProximos}
           </h2>
           <p className={estilos.apoio}>{apoio}</p>
-          <Link href={enderecoDoLado(lado)} className={aparenciaDeBotao('contorno')}>
-            {verAgenda}
-          </Link>
+          {nenhumEvento ? null : (
+            <Link href={enderecoDoLado(lado)} className={aparenciaDeBotao('contorno')}>
+              {verAgenda}
+            </Link>
+          )}
         </div>
         {eventos.length === 0 ? (
           <div className={coluna}>
@@ -67,7 +72,7 @@ export function AgendaDaInicial({ resultado }: PropsDaAgenda) {
           </div>
         ) : lado === 'anteriores' ? (
           <div className={`${estilos.semProximos} ${estilos.centrada}`}>
-            <EstadoDaAgenda situacao={resultado.situacao} posicao="acima da lista" />
+            <FraseSemProximos />
             {lista}
           </div>
         ) : (

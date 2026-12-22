@@ -1,8 +1,7 @@
 /* O bloco das notícias da inicial. Nenhum valor escrito à mão: tudo vem de
    src/estilos/tokens.css, com a origem no protótipo (Início, "O que anda acontecendo").
 
-   Contraste (RP-09), sobre --color-bg #f5ead8: frase dos estados --color-neutral-800
-   #474238, 8,38:1. O título está em TituloDeSecao.module.css, e o cartão, no CSS dele. */
+   O contraste (RP-09) está em TituloDeSecao, no cartão e em PainelDoEstado, no CSS de cada um. */
 
 /* 72 px 28 px no protótipo; 28 px no degrau --space-6 (26,4 px). */
 .secao {
@@ -39,16 +38,6 @@
 /* display:flex no protótipo: o cartão estica até a altura da linha. */
 .item {
   display: flex;
-}
-
-.frase {
-  max-width: var(--largura-texto-do-cartao-da-faixa);
-  margin: 0;
-  font-size: var(--font-size-texto-do-cartao-da-faixa);
-  line-height: var(--line-height-apresentacao);
-  color: var(--color-neutral-800);
-  /* Linhas equilibradas: nenhuma palavra fica sozinha na última. */
-  text-wrap: balance;
 }
 
 /* Os cortes do protótipo: [data-pad] e [data-resp3]. Três colunas acima de 768 px, e não

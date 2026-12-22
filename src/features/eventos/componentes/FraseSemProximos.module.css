@@ -1,17 +1,16 @@
-/* A frase dos estados da agenda na inicial. Nenhum valor escrito à mão: tudo vem de
-   src/estilos/tokens.css. O protótipo não tem estes estados (Q3 (a)).
+/* A frase acima dos últimos eventos, na inicial. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. Sem limite de largura próprio: ela tem a dos cartões (D5b).
 
    Contraste (RP-09), sobre a seção --color-accent-800 #4e3260: frase --color-accent-200
    #eee0f4, 8,52:1; link e anel de foco --color-bg #f5ead8, 9,05:1; link no hover, sobre
    creme a 7%, 7,53:1; pressionado, sobre creme a 14%, 6,25:1. */
 .frase {
-  max-width: var(--largura-texto-do-cartao-da-faixa);
   margin: 0;
   font-size: var(--font-size-texto-do-cartao-da-faixa);
   line-height: var(--line-height-apresentacao);
   color: var(--color-accent-200);
-  /* Linhas equilibradas: nenhuma palavra fica sozinha na última. */
-  text-wrap: balance;
+  /* Só pela largura; `pretty` evita o @ sozinho na última linha, onde há suporte. */
+  text-wrap: pretty;
 }
 
 /* O link e a pontuação colada nele, sem quebra entre os dois. É a caixa em que o anel de

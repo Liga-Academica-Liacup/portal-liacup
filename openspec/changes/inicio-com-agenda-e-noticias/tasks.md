@@ -1,6 +1,6 @@
 # Tarefas · inicio-com-agenda-e-noticias
 
-14 tarefas. Supõem a opção recomendada da Q1 à Q3. Comandos em sintaxe de bash. Depois de **cada** passagem de subagente, o
+16 tarefas. Supõem a opção recomendada da Q1 à Q3. Comandos em sintaxe de bash. Depois de **cada** passagem de subagente, o
 líder técnico faz as leituras do `CLAUDE.md`, as do lado do GitHub e a conferência do ambiente.
 
 **Em todas as tarefas:** a R1 idêntica com a R2 desligada; nenhuma escrita em produção, nenhuma conta, nenhum dado pessoal,
@@ -68,6 +68,11 @@ nenhum evento ou notícia real; nada plantado entra em commit; nenhum valor de c
       de 22/12/2026 12:08; D3b). **RP-12:** visto vermelho contra o código anterior. Verificar: unidade e e2e com 0, 1, 2 e
       mais de 3 anteriores, com um futuro (0 consultas de anteriores) e com o banco lento na segunda leitura, resposta em
       menos de 2,5 s; prints com 1, 2 e 3 anteriores, sem nenhum evento e com os dois blocos vazios; regra A igual.
+
+- [x] 3.7 **`dev-frontend`, `qa-acessibilidade` e `guardiao-visual`:** os pedidos do Gabriel de 22/12/2026 12:57 (D5b): a frase
+      na largura dos cartões, a etiqueta na largura do texto, os estados em painel e nenhum link para página vazia. **RP-12:**
+      visto vermelho antes. Verificar: unidade e e2e dos estados nas 7 larguras; contraste de cada par novo; prints de antes e
+      depois em 390 e 1280 px; regra A igual.
 
 ## 4. Documentos, conferência e prévia
 

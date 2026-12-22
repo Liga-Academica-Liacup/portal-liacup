@@ -1,0 +1,94 @@
+/* O EstadoDaLista em painel, dentro de um bloco (change inicio-com-agenda-e-noticias, D5b).
+   Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. As medidas são as do
+   cartão do bloco, para o painel não pesar mais que ele.
+
+   Contraste (RP-09). No claro, sobre --color-surface #ebddc5: título --color-accent-800,
+   8,05:1; apoio --color-neutral-800, 7,45:1; botão "secundario": texto --color-text, 12,40:1,
+   10,88:1 no hover e 9,48:1 pressionado; borda --color-neutral-600 contra o painel, 3,21:1;
+   anel de foco --color-accent-700, 6,15:1.
+   No escuro, sobre creme a 8% na seção --color-accent-800 (rgb 91 65 106): título e anel de
+   foco --color-bg, 7,34:1; apoio --color-accent-200, 6,90:1; botão "contorno": texto
+   --color-bg, 7,34:1, 6,18:1 no hover e 5,21:1 pressionado; borda, creme a 60%, contra o
+   painel, 3,78:1, 3,98:1 e 4,19:1. A borboleta e o círculo são decorativos. */
+.painel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Um degrau a menos que o vão da linha: o apoio das notícias cabe em uma linha em 1024 px. */
+  gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-4) calc(var(--space-2) + var(--space-3));
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+
+  --cor-do-titulo-do-painel: var(--color-accent-800);
+  --cor-do-texto-do-painel: var(--color-neutral-800);
+}
+
+/* A linha da agenda da inicial: creme a 8% sobre o roxo, sem sombra. */
+.painelNoEscuro {
+  background: var(--color-fundo-da-linha-da-agenda);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+
+  --cor-do-titulo-do-painel: var(--color-bg);
+  --cor-do-texto-do-painel: var(--color-accent-200);
+}
+
+.circulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tamanho-circulo-do-painel);
+  height: var(--tamanho-circulo-do-painel);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-200);
+}
+
+/* Indisponível: a sálvia e a borboleta mais clara, como nas páginas. */
+.indisponivel .circulo {
+  background: var(--color-accent-2-100);
+}
+
+.borboleta {
+  width: var(--largura-borboleta-no-circulo-do-estado);
+}
+
+.indisponivel .borboleta {
+  opacity: var(--opacidade-borboleta-do-estado-em-pausa);
+}
+
+.mensagem {
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: var(--font-size-titulo-do-painel);
+  line-height: var(--line-height-titulo);
+  color: var(--cor-do-titulo-do-painel);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.texto {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-detalhes-do-evento);
+  color: var(--cor-do-texto-do-painel);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* O corte da linha da agenda e da grade das notícias: empilhado, tudo pelo centro, como o
+   estado das páginas. */
+@media (max-width: 768px) {
+  .painel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    justify-items: center;
+    text-align: center;
+  }
+}

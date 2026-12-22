@@ -1,6 +1,6 @@
 /*
  * O QUE A INICIAL COM A R2 LIGADA TEM DE MOSTRAR, e a leitura dela (change
- * inicio-com-agenda-e-noticias, tarefas 3.1 a 3.3 e 3.6). Não é spec: usam-no o
+ * inicio-com-agenda-e-noticias, tarefas 3.1 a 3.3, 3.6 e 3.7). Não é spec: usam-no o
  * inicial-com-a-r2.spec.ts, o inicial-estados.ts e o navegadores.spec.ts.
  *
  * O texto de apoio e a frase sem eventos vêm do documento de conteúdo (leitura-da-inicial.ts).
@@ -32,9 +32,39 @@ export const NOTICIAS = 'O que anda acontecendo'
 export const VER_AGENDA = 'Ver agenda completa'
 export const TODAS_AS_NOTICIAS = 'Todas as notícias'
 export const NOME_DO_INSTAGRAM = `Instagram da LIACUP, ${DOC.instagram} ${ABRE_EM_NOVA_ABA}`
-const SEM_NOTICIAS = 'Nenhuma notícia publicada ainda.'
-const EVENTOS_FORA = 'Não conseguimos carregar os eventos agora. Tente de novo em alguns minutos.'
-const NOTICIAS_FORA = 'Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.'
+export const ACOMPANHAR = `Acompanhar no Instagram ${ABRE_EM_NOVA_ABA}`
+export const TENTAR_DE_NOVO = 'Tentar de novo'
+
+/* Os quatro painéis (D5b): título, apoio e uma ação só. O dos eventos é a frase do documento. */
+const TITULO_SEM_EVENTO = 'Nosso próximo encontro está sendo preparado.'
+if (!DOC.semEvento.startsWith(`${TITULO_SEM_EVENTO} `))
+  throw new Error('a frase sem eventos do documento não começa pelo título do painel')
+const NO_INSTAGRAM = `${ACOMPANHAR} → ${REF.contato.destinoDoInstagram} → _blank noopener noreferrer`
+const DE_NOVO = `${TENTAR_DE_NOVO} → /`
+const TENTE = 'Tente de novo em alguns minutos.'
+type PainelEsperado = { titulo: string; apoio: string; acao: string }
+const PAINEIS = {
+  semEvento: {
+    titulo: TITULO_SEM_EVENTO,
+    apoio: DOC.semEvento.slice(TITULO_SEM_EVENTO.length + 1),
+    acao: NO_INSTAGRAM,
+  },
+  eventosFora: {
+    titulo: 'Não conseguimos carregar os eventos agora.',
+    apoio: TENTE,
+    acao: DE_NOVO,
+  },
+  semNoticia: {
+    titulo: 'Nenhuma notícia publicada ainda.',
+    apoio: `As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram ${DOC.instagram}.`,
+    acao: NO_INSTAGRAM,
+  },
+  noticiasFora: {
+    titulo: 'Não conseguimos carregar as notícias agora.',
+    apoio: TENTE,
+    acao: DE_NOVO,
+  },
+} satisfies Record<string, PainelEsperado>
 const EDUCATIVO = [
   'Conteúdo educativo',
   'Cuidados paliativos, explicados sem rodeio',
@@ -49,6 +79,8 @@ if (!TITULO_DO_HERO) throw new Error('conteudo-institucional.md §2.0 sem o tít
    e as três das notícias, acima de 768 px (D3 e D4). */
 const UMA_COLUNA_NA_AGENDA = 1024
 const UMA_COLUNA_NOS_CARTOES = 768
+/* A partir daqui, a frase dos últimos eventos cabe numa linha (D5b). */
+const FRASE_NUMA_LINHA = 1280
 
 const [HOJE, COM_INSCRICAO] = PROXIMOS as [EventoEsperado, EventoEsperado]
 const EM_CINCO_DIAS: EventoEsperado = {
@@ -86,6 +118,8 @@ export type BlocosEsperados = {
   eventos: readonly EventoEsperado[] | 'fora'
   /** Os eventos são os últimos, porque não há futuro. */
   ultimos?: true
+  /** Não há futuro, e não se sabe dos anteriores: "Ver agenda completa" fica (D5b). */
+  semSaber?: true
   noticias: readonly NoticiaEsperada[] | 'fora'
 }
 
@@ -105,7 +139,7 @@ export const MUITOS: BlocosEsperados = {
 }
 export const SEM_EVENTOS_NO_AR: BlocosEsperados = { ...NORMAL, eventos: 'fora' }
 export const SEM_NOTICIAS_NO_AR: BlocosEsperados = { ...NORMAL, noticias: 'fora' }
-export const SO_A_FRASE: BlocosEsperados = { ...NORMAL, eventos: [] }
+export const SEM_SABER: BlocosEsperados = { ...NORMAL, eventos: [], semSaber: true }
 export const UM_ANTERIOR: BlocosEsperados = { ...NORMAL, ultimos: true, eventos: [ONTEM] }
 export const DOIS_ANTERIORES: BlocosEsperados = { ...NORMAL, ultimos: true, eventos: ANTERIORES }
 export const TRES_ANTERIORES: BlocosEsperados = {
@@ -133,11 +167,22 @@ async function lerInicial(page: Page) {
       const grade = (lista ?? secao?.querySelector('[role="status"]'))?.closest('section > div')
       return {
         paragrafos: Array.from(secao?.querySelectorAll('p') ?? [])
-          .filter((p) => !p.closest('article') && !p.matches('[role="status"]'))
+          .filter((p) => !p.closest('article, [role="status"]'))
           .map((p) => n(p.textContent)),
-        estados: Array.from(secao?.querySelectorAll('[role="status"]') ?? []).map((p) =>
-          n(p.textContent)
-        ),
+        alertas: secao?.querySelectorAll('[role="alert"], [aria-live="assertive"]').length ?? 0,
+        paineis: Array.from(secao?.querySelectorAll('[role="status"]') ?? []).map((mensagem) => {
+          const painel = mensagem.parentElement
+          const acao = mensagem.nextElementSibling
+          return {
+            titulo: Array.from(mensagem.querySelectorAll('h3')).map((h3) => n(h3.textContent)),
+            apoio: Array.from(mensagem.querySelectorAll('p')).map((p) => n(p.textContent)),
+            texto: n(mensagem.textContent),
+            links: [mensagem, painel].map((onde) => onde?.querySelectorAll('a, button').length),
+            decorativo: mensagem.previousElementSibling?.getAttribute('aria-hidden') === 'true',
+            caixa: caixa(painel),
+            partes: [mensagem.previousElementSibling, mensagem, acao].map(caixa),
+          }
+        }),
         links: Array.from(secao?.querySelectorAll('a') ?? [])
           .filter((a) => !a.closest('article'))
           .map((a) => {
@@ -150,15 +195,40 @@ async function lerInicial(page: Page) {
         acimaDaLista: {
           texto: n(lista?.previousElementSibling?.textContent),
           caixa: caixa(lista?.previousElementSibling),
+          linhas: lista?.previousElementSibling
+            ? Math.round(
+                lista.previousElementSibling.getBoundingClientRect().height /
+                  parseFloat(getComputedStyle(lista.previousElementSibling).lineHeight)
+              )
+            : 0,
         },
+        larguraDaColuna: caixa(
+          secao?.querySelector('[role="status"]')?.parentElement?.closest('section > div > *')
+        ).width,
         coluna: caixa(lista ?? secao?.querySelector('[role="status"]')?.parentElement),
         itens: Array.from(lista?.children ?? []).map((item) => {
           const artigo = item.querySelector('article')
           const data = artigo?.querySelector('time')
           const partes = Array.from(artigo?.children ?? []).map(caixa)
+          /* Quanto a etiqueta passa do texto dela, fora o preenchimento e a borda. */
+          const etiqueta = artigo?.querySelector('p > span')
+          let sobraDaEtiqueta: number | null = null
+          if (etiqueta) {
+            const trecho = document.createRange()
+            trecho.selectNodeContents(etiqueta)
+            const estilo = getComputedStyle(etiqueta)
+            sobraDaEtiqueta = [
+              trecho.getBoundingClientRect().width,
+              parseFloat(estilo.paddingLeft),
+              parseFloat(estilo.paddingRight),
+              parseFloat(estilo.borderLeftWidth),
+              parseFloat(estilo.borderRightWidth),
+            ].reduce((sobra, parte) => sobra - parte, etiqueta.getBoundingClientRect().width)
+          }
           return {
             caixa: caixa(artigo),
             partes,
+            sobraDaEtiqueta,
             titulo: n(artigo?.querySelector('h3')?.textContent),
             quando: Array.from(data?.children ?? []).map((parte) =>
               [n(parte.textContent), parte.getAttribute('aria-hidden') ?? 'lido'].join('/')
@@ -196,13 +266,61 @@ async function lerInicial(page: Page) {
 
 const perto = (a: number, b: number) => Math.abs(a - b) <= 1
 
+type Lido = Awaited<ReturnType<typeof lerInicial>>['agenda']
+
+/*
+ * O painel de um estado (D5b): as partes, uma ação só, a largura da coluna e o desenho, em linha
+ * acima de 768 px e empilhado até ali. `null`: o bloco tem itens, e nenhum painel.
+ */
+function problemasDoPainel(
+  onde: string,
+  { paineis, alertas }: Lido,
+  certo: PainelEsperado | null,
+  larguraDaColuna: number,
+  largura: number
+): string[] {
+  const problemas: string[] = []
+  if (alertas) problemas.push(`${onde}: ${alertas} regiões que interrompem o leitor de tela`)
+  if (paineis.length !== (certo ? 1 : 0))
+    problemas.push(`${onde}: ${paineis.length} painéis, e não ${certo ? 1 : 0}`)
+  const [painel] = paineis
+  if (!painel || !certo) return problemas
+  const { titulo, apoio, texto, links, decorativo, caixa, partes } = painel
+  const lido = JSON.stringify({ titulo, apoio, links, decorativo })
+  const esperado = JSON.stringify({
+    titulo: [certo.titulo],
+    apoio: [certo.apoio],
+    links: [0, 1],
+    decorativo: true,
+  })
+  if (lido !== esperado) problemas.push(`${onde}, painel: ${lido}, e não ${esperado}`)
+  if (texto.replace(/\s/g, '') !== `${certo.titulo}${certo.apoio}`.replace(/\s/g, ''))
+    problemas.push(`${onde}, painel: a região status diz "${texto}"`)
+  if (!perto(caixa.width, larguraDaColuna))
+    problemas.push(`${onde}, painel: ${caixa.width} px, numa coluna de ${larguraDaColuna}`)
+  const emLinha = largura > UMA_COLUNA_NOS_CARTOES
+  const meio = (parte: (typeof partes)[number]) =>
+    emLinha ? (parte.top + parte.bottom) / 2 : (parte.left + parte.right) / 2
+  for (const [i, parte] of partes.entries()) {
+    const antes = partes[i - 1]
+    if (parte.width === 0) problemas.push(`${onde}, painel: a parte ${i + 1} não aparece`)
+    if (antes && (emLinha ? parte.left < antes.right : parte.top < antes.bottom))
+      problemas.push(
+        `${onde}, painel: a parte ${i + 1} não está ${emLinha ? 'ao lado' : 'embaixo'}`
+      )
+    if (!perto(meio(parte), meio(caixa)))
+      problemas.push(`${onde}, painel: a parte ${i + 1} fora do meio`)
+  }
+  return problemas
+}
+
 const comAviso = ({ titulo, link }: { titulo: string; link: unknown }) =>
   link ? `${titulo} ${ABRE_EM_NOVA_ABA}` : titulo
 
 /** O conteúdo e o desenho dos dois blocos, e a ordem da página. Devolve os problemas. */
 export async function problemasDaInicial(
   page: Page,
-  { eventos, noticias, ultimos }: BlocosEsperados,
+  { eventos, noticias, ultimos, semSaber }: BlocosEsperados,
   hoje: string
 ): Promise<string[]> {
   const largura = page.viewportSize()?.width ?? 0
@@ -214,6 +332,14 @@ export async function problemasDaInicial(
   }
   const listaDeEventos = eventos === 'fora' ? [] : eventos
   const listaDeNoticias = noticias === 'fora' ? [] : noticias
+
+  const semEventos = eventos !== 'fora' && eventos.length === 0
+  const semNoticias = noticias !== 'fora' && noticias.length === 0
+  const painelDaAgenda =
+    eventos === 'fora' ? PAINEIS.eventosFora : semEventos ? PAINEIS.semEvento : null
+  const painelDasNoticias =
+    noticias === 'fora' ? PAINEIS.noticiasFora : semNoticias ? PAINEIS.semNoticia : null
+  const tituloDoPainel = (painel: PainelEsperado | null) => (painel ? [`h3 ${painel.titulo}`] : [])
 
   const tituloDaAgenda = ultimos ? ULTIMOS : AGENDA
   conferir('ordem dos blocos', lido.blocos, [
@@ -227,8 +353,10 @@ export async function problemasDaInicial(
   conferir('títulos', lido.titulos, [
     `h1 ${TITULO_DO_HERO}`,
     `h2 ${tituloDaAgenda}`,
+    ...tituloDoPainel(painelDaAgenda),
     ...listaDeEventos.map((evento) => `h3 ${comAviso(evento)}`),
     `h2 ${NOTICIAS}`,
+    ...tituloDoPainel(painelDasNoticias),
     ...listaDeNoticias.map((noticia) => `h3 ${comAviso(noticia)}`),
     `h2 ${REF.faixa.titulo}`,
     `h2 ${REF.contato.titulo}`,
@@ -243,15 +371,17 @@ export async function problemasDaInicial(
     DOC.apoioDaAgenda,
     ...(ultimos ? [DOC.semEvento] : []),
   ])
-  const semEventos = eventos !== 'fora' && eventos.length === 0
-  conferir(
-    'estado da agenda',
-    agenda.estados,
-    eventos === 'fora' ? [EVENTOS_FORA] : semEventos ? [DOC.semEvento] : []
+  /* A largura do painel é a da coluna em que ele está. */
+  problemas.push(
+    ...problemasDoPainel('agenda', agenda, painelDaAgenda, agenda.larguraDaColuna, largura)
   )
+  /* Só com nenhum evento confirmado o link sai: levaria a uma página vazia (D5b). */
   conferir('links da agenda', agenda.links, [
-    `${VER_AGENDA} → /eventos${ultimos ? '?lista=anteriores' : ''}`,
-    ...(semEventos || ultimos
+    ...(semEventos && !semSaber
+      ? []
+      : [`${VER_AGENDA} → /eventos${ultimos ? '?lista=anteriores' : ''}`]),
+    ...(painelDaAgenda ? [painelDaAgenda.acao] : []),
+    ...(ultimos
       ? [`${NOME_DO_INSTAGRAM} → ${REF.contato.destinoDoInstagram} → _blank noopener noreferrer`]
       : []),
   ])
@@ -275,6 +405,10 @@ export async function problemasDaInicial(
       linha.links,
       evento.link ? [`${evento.link} _blank noopener noreferrer`] : []
     )
+    if ((linha.sobraDaEtiqueta !== null) !== Boolean(evento.link))
+      problemas.push(`${onde}: etiqueta ${evento.link ? 'ausente' : 'sem inscrição'}`)
+    if (Math.abs(linha.sobraDaEtiqueta ?? 0) > 1)
+      problemas.push(`${onde}: a etiqueta passa ${linha.sobraDaEtiqueta} px do texto dela`)
     conferir(`${onde}, ícones`, [linha.icones, linha.imagens], evento.link ? [1, 1] : [0, 0])
     if (!perto(linha.caixa.width, agenda.coluna.width))
       problemas.push(`${onde}: ${linha.caixa.width} px, numa coluna de ${agenda.coluna.width}`)
@@ -292,6 +426,10 @@ export async function problemasDaInicial(
   const frase = agenda.acimaDaLista
   if (ultimos && (frase.texto !== DOC.semEvento || frase.caixa.bottom > agenda.coluna.top))
     problemas.push(`acima dos últimos eventos: "${frase.texto}"`)
+  if (ultimos && !perto(frase.caixa.width, agenda.coluna.width))
+    problemas.push(`a frase tem ${frase.caixa.width} px, e os cartões, ${agenda.coluna.width}`)
+  if (ultimos && largura >= FRASE_NUMA_LINHA && frase.linhas !== 1)
+    problemas.push(`a frase dos últimos eventos em ${frase.linhas} linhas`)
   const topo = ultimos ? frase.caixa.top : agenda.coluna.top
   const conjunto = { top: topo, bottom: agenda.coluna.bottom }
   const maisBaixo = conjunto.bottom - conjunto.top < agenda.texto.height
@@ -308,12 +446,19 @@ export async function problemasDaInicial(
 
   /* As notícias. */
   conferir('textos das notícias', lido.noticias.paragrafos, ['Notícias'])
-  conferir(
-    'estado das notícias',
-    lido.noticias.estados,
-    noticias === 'fora' ? [NOTICIAS_FORA] : noticias.length === 0 ? [SEM_NOTICIAS] : []
+  problemas.push(
+    ...problemasDoPainel(
+      'notícias',
+      lido.noticias,
+      painelDasNoticias,
+      lido.noticias.grade.width,
+      largura
+    )
   )
-  conferir('links das notícias', lido.noticias.links, [`${TODAS_AS_NOTICIAS} → /noticias`])
+  conferir('links das notícias', lido.noticias.links, [
+    ...(semNoticias ? [] : [`${TODAS_AS_NOTICIAS} → /noticias`]),
+    ...(painelDasNoticias ? [painelDasNoticias.acao] : []),
+  ])
   const { left, width } = lido.noticias.coluna
   for (const [i, { caixa }] of lido.noticias.itens.entries()) {
     const antes = lido.noticias.itens[i - 1]?.caixa

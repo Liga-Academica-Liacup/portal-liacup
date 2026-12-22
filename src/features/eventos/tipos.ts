@@ -26,7 +26,11 @@ export type LadoDaAgenda = (typeof LADOS_DA_AGENDA)[number]
 
 /**
  * O que a agenda da inicial mostra, e de que lado são os itens. `anteriores` só com pelo
- * menos um item; nenhum evento e indisponível são sempre `proximos` (change
+ * menos um item; sem itens e indisponível são sempre `proximos` (change
  * inicio-com-agenda-e-noticias, D3b).
  */
-export type EventosDaInicial = ResultadoDeLeitura<EventoPublico> & { lado: LadoDaAgenda }
+export type EventosDaInicial = ResultadoDeLeitura<EventoPublico> & {
+  lado: LadoDaAgenda
+  /** As duas leituras responderam, e não há evento nenhum: /eventos está vazia (D5b). */
+  nenhumEvento: boolean
+}

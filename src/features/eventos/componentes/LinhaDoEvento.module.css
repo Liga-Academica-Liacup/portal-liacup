@@ -136,9 +136,10 @@
   overflow-wrap: anywhere;
 }
 
-/* Grade, para a etiqueta ocupar a coluna dela, como o item de grade do protótipo. */
+/* A etiqueta tem a largura do texto em toda largura, como as outras do site; no protótipo,
+   ela estica no celular (pedido do Gabriel, 22/12/2026). */
 .inscricao {
-  display: grid;
+  display: flex;
   grid-column: 3;
   margin: 0;
 }

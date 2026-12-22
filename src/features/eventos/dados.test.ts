@@ -237,11 +237,17 @@ describe('listarEventosDaInicial', () => {
   const depoisDe = (milissegundos: number, resposta: Resposta) =>
     new Promise<Resposta>((passar) => setTimeout(() => passar(resposta), milissegundos))
   const ler = () => listarEventosDaInicial({ limite: 3, agora: AS_22H_DE_D, esperaMaxima: ESPERA })
-  const NENHUM = { situacao: 'disponivel', itens: [], lado: 'proximos' }
+  const NENHUM = { situacao: 'disponivel', itens: [], lado: 'proximos', nenhumEvento: true }
+  /* Não há próximo, e não se sabe dos anteriores: não é "nenhum evento" (D5b). */
+  const SEM_SABER = { ...NENHUM, nenhumEvento: false }
 
   it('com um futuro: só ele, e os anteriores não são lidos', async () => {
     banco.fila = [Promise.resolve(boa('futuro'))]
-    expect(await ler()).toMatchObject({ lado: 'proximos', itens: [{ id: 'futuro' }] })
+    expect(await ler()).toMatchObject({
+      lado: 'proximos',
+      itens: [{ id: 'futuro' }],
+      nenhumEvento: false,
+    })
     expect(chamadasDe('from')).toHaveLength(1)
     expect(chamadasDe('lt')).toEqual([])
   })
@@ -250,7 +256,11 @@ describe('listarEventosDaInicial', () => {
     const ids = ['a', 'b', 'c'].slice(0, n)
     banco.fila = [Promise.resolve(boa()), Promise.resolve(boa(...ids))]
     const resultado = await ler()
-    expect(resultado).toMatchObject({ situacao: 'disponivel', lado: 'anteriores' })
+    expect(resultado).toMatchObject({
+      situacao: 'disponivel',
+      lado: 'anteriores',
+      nenhumEvento: false,
+    })
     expect(resultado).toMatchObject({ itens: ids.map((id) => ({ id })) })
   })
 
@@ -277,13 +287,13 @@ describe('listarEventosDaInicial', () => {
 
   it('os próximos falham: indisponível, e os anteriores não são lidos', async () => {
     banco.fila = [Promise.resolve({ data: null, error: {}, status: 503 })]
-    expect(await ler()).toMatchObject({ situacao: 'indisponivel' })
+    expect(await ler()).toMatchObject({ situacao: 'indisponivel', nenhumEvento: false })
     expect(chamadasDe('from')).toHaveLength(1)
   })
 
-  it('os anteriores falham: nenhum evento, sem dizer falha', async () => {
+  it('os anteriores falham: nenhum item, sem dizer falha nem que não há evento', async () => {
     banco.fila = [Promise.resolve(boa()), Promise.resolve({ data: null, error: {}, status: 503 })]
-    expect(await ler()).toEqual(NENHUM)
+    expect(await ler()).toEqual(SEM_SABER)
   })
 
   it.each([
@@ -299,7 +309,7 @@ describe('listarEventosDaInicial', () => {
     await vi.advanceTimersByTimeAsync(fim - 1_000)
     expect(resultado).toBe('ainda esperando')
     await vi.advanceTimersByTimeAsync(1)
-    expect(resultado).toMatchObject({ situacao: 'disponivel', lado })
+    expect(resultado).toMatchObject({ situacao: 'disponivel', lado, nenhumEvento: false })
     expect(banco.sinal?.aborted, 'o pedido segue depois da página').toBe(false)
   })
 
@@ -308,7 +318,7 @@ describe('listarEventosDaInicial', () => {
     banco.fila = [Promise.resolve(boa()), new Promise(() => {})]
     const lendo = listarEventosDaInicial({ limite: 3, agora: AS_22H_DE_D, esperaMaxima: 0 })
     await vi.advanceTimersByTimeAsync(1)
-    expect(await lendo).toEqual(NENHUM)
+    expect(await lendo).toEqual(SEM_SABER)
     expect(chamadasDe('lt')).toHaveLength(1)
     expect(banco.sinal?.aborted).toBe(false)
     await vi.advanceTimersByTimeAsync(5_000)

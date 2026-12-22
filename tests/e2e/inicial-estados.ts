@@ -1,7 +1,7 @@
 /*
  * O QUE DA INICIAL DEPENDE DO MODO DO BANCO FALSO (change inicio-com-agenda-e-noticias, tarefa
- * 3.3 e 3.6; design.md D2, D3b, D5 e D8): quantos itens, os últimos eventos quando não há
- * futuro, os estados de cada bloco, a espera de 1,5 s e a inicial sem JavaScript.
+ * 3.3, 3.6 e 3.7; design.md D2, D3b, D5b e D8): quantos itens, os últimos eventos quando não há
+ * futuro, o painel de cada estado, a espera de 1,5 s e a inicial sem JavaScript.
  *
  * Não é spec: o eventos-estados.spec.ts chama `declararEstadosDaInicial` no fim, e estes
  * testes rodam no projeto dele, em série, sem mais ninguém lendo o banco falso. Por isso toda
@@ -19,9 +19,11 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { LARGURAS, ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { medirAnelDoLink } from './anel-de-foco'
+import { esperarAnimacoes } from './apoio'
 import { ATRASO_DO_MODO_LENTO_CURTO } from './banco-falso/constantes.mjs'
 import type { BlocosEsperados } from './inicial-da-r2'
 import {
+  ACOMPANHAR,
   AGENDA,
   DOIS_ANTERIORES,
   DOIS_EVENTOS,
@@ -30,9 +32,11 @@ import {
   MUITOS_ANTERIORES,
   NOME_DO_INSTAGRAM,
   NORMAL,
+  NOTICIAS,
   SEM_EVENTOS_NO_AR,
   SEM_NOTICIAS_NO_AR,
-  SO_A_FRASE,
+  SEM_SABER,
+  TENTAR_DE_NOVO,
   TODAS_AS_NOTICIAS,
   TRES_ANTERIORES,
   TRES_NOTICIAS,
@@ -47,12 +51,17 @@ import {
   medirAcessibilidade,
   problemasDaInicial,
 } from './inicial-da-r2'
+import type { Rgb } from './leitura-da-inicial'
+import { REF, contraste, nomeDaCor, razao } from './leitura-da-inicial'
+import { corDoTexto, coresDaBeira } from './pixel-da-tela'
 import type { EstadoDoBancoFalso, ModoDoBancoFalso } from './r2-ligada'
-import { lerBancoFalso, trocarModo } from './r2-ligada'
+import { contorno, lerBancoFalso, rolagemHorizontal, tabAte, trocarModo } from './r2-ligada'
 
 /* A espera da inicial, escrita aqui e não lida de src/, e a folga da D8: longe dos 5 s. */
 const ESPERA_DA_INICIAL = 1_500
 const TETO_DA_RESPOSTA = 2_500
+/* A linha de evento de título em uma linha só, no computador; o teste dos painéis a mede. */
+const ALTURA_DA_LINHA = 84.6
 
 type Caso = {
   nome: string
@@ -97,13 +106,13 @@ const CASOS: readonly Caso[] = [
   semFuturo('dois anteriores e nenhum futuro', 'sem-proximos', DOIS_ANTERIORES),
   semFuturo('três anteriores e nenhum futuro', 'tres-anteriores', TRES_ANTERIORES),
   semFuturo('mais de três anteriores e nenhum futuro', 'muitos-anteriores', MUITOS_ANTERIORES),
-  semFuturo('os anteriores em 503', 'anteriores-fora', SO_A_FRASE),
-  semFuturo('os anteriores em 3 s', 'anteriores-lentos', SO_A_FRASE, { tempo: NO_LIMITE }),
-  semFuturo('os anteriores mudos', 'anteriores-mudos', SO_A_FRASE, {
+  semFuturo('os anteriores em 503', 'anteriores-fora', SEM_SABER),
+  semFuturo('os anteriores em 3 s', 'anteriores-lentos', SEM_SABER, { tempo: NO_LIMITE }),
+  semFuturo('os anteriores mudos', 'anteriores-mudos', SEM_SABER, {
     tempo: NO_LIMITE,
     canceladas: '1/0',
   }),
-  semFuturo('próximos em 1 s e anteriores em 1 s', 'dois-lados-lentos', SO_A_FRASE, {
+  semFuturo('próximos em 1 s e anteriores em 1 s', 'dois-lados-lentos', SEM_SABER, {
     tempo: DIVIDINDO_A_ESPERA,
   }),
   comItens('só os eventos fora', 'eventos-fora', SEM_EVENTOS_NO_AR),
@@ -234,6 +243,7 @@ export function declararEstadosDaInicial() {
     const tempos: string[] = []
     let conferidos = 0
     const nomes = [
+      'os anteriores em 503',
       'banco em 503',
       'banco mudo',
       'os dois vazios',
@@ -265,39 +275,181 @@ export function declararEstadosDaInicial() {
         await page.getByRole('main').getByRole('link', { name: rotulo, exact: true }).click()
         await page.waitForURL((url) => url.pathname === destino)
       }
+      for (const titulo of [AGENDA, NOTICIAS]) {
+        await trocarModo('indisponivel')
+        await abrirInicial(page, ORIGEM_R2_LIGADA)
+        await trocarModo('normal')
+        await secaoDe(page, titulo).getByRole('link', { name: TENTAR_DE_NOVO, exact: true }).click()
+        await expect(
+          page.locator('main article'),
+          `"${TENTAR_DE_NOVO}" sem JavaScript`
+        ).toHaveCount(NORMAL.eventos.length + NORMAL.noticias.length)
+      }
     } finally {
       await contexto.close()
     }
     console.log(
       `[inicial, sem JavaScript] 390 px · casos conferidos: ${conferidos} de ${casos.length} · ` +
-        `${tempos.join(' · ')} · links seguidos: 2 de 2`
+        `${tempos.join(' · ')} · links seguidos: 2 de 2 · "${TENTAR_DE_NOVO}": 2 de 2`
     )
     expect(falhas, `inicial sem JavaScript:\n${falhas.join('\n')}`).toEqual([])
     expect(conferidos).toBe(casos.length)
   })
 
-  test('a inicial sem evento futuro, com e sem os últimos: o link do Instagram tem anel que não cruza letra, contraste e 44 px', async ({
+  test('os painéis da inicial, em 390 e 1280 px: tamanho, foco, leitor de tela, e o contraste no pixel, nos dois fundos', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000)
+    const falhas: string[] = []
+    const pares = new Map<string, number>()
+    const alturas: string[] = []
+    let medidos = 0
+    let estados = 0
+    let anunciados = 0
+    const par = (onde: string, cor: Rgb, fundo: Rgb, minimo: number) => {
+      const valor = contraste(cor, fundo)
+      medidos += 1
+      const nome = `${onde}: ${nomeDaCor(cor)} sobre ${nomeDaCor(fundo)} ${razao(valor)}`
+      pares.set(nome, (pares.get(nome) ?? 0) + 1)
+      if (valor < minimo) falhas.push(`${nome}, abaixo de ${minimo}:1`)
+    }
+    for (const largura of [390, 1280]) {
+      await page.setViewportSize({ width: largura, height: 900 })
+      await trocarModo('normal')
+      await abrirInicial(page, ORIGEM_R2_LIGADA)
+      /* A linha mais baixa: a de título em uma linha só. */
+      const linha = Math.min(
+        ...(await secaoDe(page, AGENDA)
+          .locator('article')
+          .evaluateAll((linhas) => linhas.map((l) => l.getBoundingClientRect().height)))
+      )
+      alturas.push(`${largura} px: linha de evento ${linha.toFixed(1)}`)
+      for (const [modo, acao] of [
+        ['vazio', ACOMPANHAR],
+        ['indisponivel', TENTAR_DE_NOVO],
+      ] as const) {
+        await trocarModo(modo)
+        await abrirInicial(page, ORIGEM_R2_LIGADA)
+        const foco = await conferirOFoco(page)
+        falhas.push(...foco.problemas.map((problema) => `${modo}, ${largura} px: ${problema}`))
+        if (foco.ordem.filter((nome) => nome === acao).length !== 2)
+          falhas.push(`${modo}, ${largura} px: o Tab não passa por duas ações "${acao}"`)
+        for (const titulo of [AGENDA, NOTICIAS]) {
+          const onde = `${titulo === AGENDA ? 'escuro' : 'claro'}`
+          const local = `${modo}, "${titulo}", ${largura} px`
+          const secao = secaoDe(page, titulo)
+          const regiao = secao.getByRole('status')
+          const painel = regiao.locator('..')
+          const botao = painel.getByRole('link', { name: acao, exact: true })
+          if ((await regiao.getByRole('heading', { level: 3 }).count()) === 1) anunciados += 1
+          else falhas.push(`${local}: a região status não anuncia o título`)
+          const altura = (await painel.boundingBox())?.height ?? Infinity
+          alturas.push(`${local} ${altura.toFixed(1)}`)
+          if (titulo === AGENDA && largura === 1280 && altura > linha + 0.5)
+            falhas.push(`${local}: painel de ${altura} px, e a linha de evento tem ${linha}`)
+
+          const animacoes = () =>
+            esperarAnimacoes(page, `main section:has(h2:text-is("${titulo}"))`)
+          const noMeio = () =>
+            painel.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+          const contornos: string[] = []
+          for (const estado of ['parado', 'mouse', 'foco', 'pressionado'] as const) {
+            await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+            await page.mouse.move(0, 0)
+            if (estado === 'foco' && (await tabAte(page, botao)) === null)
+              falhas.push(`${local}: o Tab não chega à ação`)
+            await noMeio()
+            if (estado === 'mouse' || estado === 'pressionado') await botao.hover()
+            if (estado === 'pressionado') await page.mouse.down()
+            await animacoes()
+            if (estado === 'parado')
+              for (const [nome, alvo] of [
+                ['título', regiao.locator('h3')],
+                ['apoio', regiao.locator('p')],
+              ] as const) {
+                const { letra, fundo } = await corDoTexto(page, alvo)
+                par(`${onde}, ${nome}`, letra, fundo, 4.5)
+              }
+            const { letra, fundo } = await corDoTexto(page, botao)
+            par(`${onde}, ação, ${estado}, texto`, letra, fundo, 4.5)
+            const beira = await coresDaBeira(page, botao)
+            par(`${onde}, ação, ${estado}, borda contra o painel`, beira.borda, beira.fora, 3)
+            if (estado === 'foco') par(`${onde}, ação, anel`, beira.anel, beira.fora, 3)
+            contornos.push(await contorno(botao))
+            if (estado === 'pressionado') {
+              /* Solta fora do alvo: não é um clique. */
+              await page.mouse.move(0, 0)
+              await page.mouse.up()
+            }
+            estados += 1
+          }
+          if (contornos[2] === 'sem contorno' || contornos[2] === contornos[1])
+            falhas.push(`${local}: o foco "${contornos[2]}" não se distingue do mouse`)
+        }
+      }
+    }
+    console.log(
+      `[inicial, painéis] estados da ação: ${estados} de 32 · anunciados como status, com h3: ${anunciados} de 8 · ` +
+        `contrastes medidos no pixel: ${medidos}\n  alturas: ${alturas.join(' · ')}\n  ` +
+        [...pares].map(([nome, vezes]) => `${nome} (${vezes}x)`).join('\n  ')
+    )
+    expect(falhas, `painéis da inicial:\n${falhas.join('\n')}`).toEqual([])
+    expect([estados, anunciados, medidos]).toEqual([32, 8, 88])
+  })
+
+  test('as ações dos painéis: "Tentar de novo" recarrega a inicial, e "Acompanhar no Instagram" abre outra aba, sem acesso à de origem', async ({
+    page,
+    context,
+  }) => {
+    /* A resposta é daqui: nenhum pedido sai da máquina. */
+    await context.route('https://www.instagram.com/**', (rota) =>
+      rota.fulfill({ contentType: 'text/html', body: '<title>Instagram</title>' })
+    )
+    let recarregou = 0
+    let abriu = 0
+    for (const titulo of [AGENDA, NOTICIAS]) {
+      await trocarModo('indisponivel')
+      await abrirInicial(page, ORIGEM_R2_LIGADA)
+      const antes = await trocarModo('normal')
+      await secaoDe(page, titulo).getByRole('link', { name: TENTAR_DE_NOVO, exact: true }).click()
+      await expect(page.locator('main article')).toHaveCount(5)
+      expect(new URL(page.url()).pathname).toBe('/')
+      expect(contagens(antes, await lerBancoFalso()).consultas).toBe('1+0/1')
+      recarregou += 1
+
+      await trocarModo('vazio')
+      await abrirInicial(page, ORIGEM_R2_LIGADA)
+      const nova = page.waitForEvent('popup')
+      await secaoDe(page, titulo).getByRole('link', { name: ACOMPANHAR, exact: true }).click()
+      const aberta = await nova
+      await aberta.waitForLoadState()
+      expect(aberta.url()).toBe(REF.contato.destinoDoInstagram)
+      expect(await aberta.evaluate(() => window.opener)).toBeNull()
+      await aberta.close()
+      abriu += 1
+    }
+    console.log(
+      `[inicial, ações dos painéis] recarregam a inicial: ${recarregou} de 2 · abrem o Instagram: ${abriu} de 2`
+    )
+  })
+
+  test('a frase acima dos últimos eventos: o link do Instagram tem anel que não cruza letra, contraste e 44 px', async ({
     page,
   }) => {
     const falhas: string[] = []
     const registros: string[] = []
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    for (const [modo, titulo] of [
-      ['vazio', AGENDA],
-      ['tres-anteriores', ULTIMOS],
-    ] as const) {
-      await trocarModo(modo)
-      for (const largura of [390, 1280]) {
-        await page.setViewportSize({ width: largura, height: 900 })
-        await abrirInicial(page, ORIGEM_R2_LIGADA)
-        const secao = secaoDe(page, titulo)
-        const link = secao.getByRole('link', { name: NOME_DO_INSTAGRAM, exact: true })
-        const medida = await medirAnelDoLink(page, secao, link, 'Tab', { semCirculo: true })
-        registros.push(`"${titulo}", ${largura} px: ${medida.registro}`)
-        falhas.push(...medida.falhas.map((falha) => `"${titulo}", ${largura} px: ${falha}`))
-      }
+    await trocarModo('tres-anteriores')
+    for (const largura of [390, 1280]) {
+      await page.setViewportSize({ width: largura, height: 900 })
+      await abrirInicial(page, ORIGEM_R2_LIGADA)
+      const secao = secaoDe(page, ULTIMOS)
+      const link = secao.getByRole('link', { name: NOME_DO_INSTAGRAM, exact: true })
+      const medida = await medirAnelDoLink(page, secao, link, 'Tab', { semCirculo: true })
+      registros.push(`${largura} px: ${medida.registro}`)
+      falhas.push(...medida.falhas.map((falha) => `${largura} px: ${falha}`))
     }
-    console.log(`[inicial, sem evento futuro] anel do Instagram\n  ${registros.join('\n  ')}`)
+    console.log(`[inicial, últimos eventos] anel do Instagram\n  ${registros.join('\n  ')}`)
     expect(falhas, falhas.join('\n')).toEqual([])
   })
 
@@ -340,5 +492,31 @@ export function declararEstadosDaInicial() {
     )
     expect(falhas, falhas.join('\n')).toEqual([])
     expect(paradas).toBe(6)
+  })
+
+  test('entre 1025 e 1279 px, o painel da agenda não passa da altura de uma linha de evento', async ({
+    page,
+  }) => {
+    const falhas: string[] = []
+    const alturas: string[] = []
+    for (const modo of ['vazio', 'anteriores-fora', 'indisponivel'] as const) {
+      await trocarModo(modo)
+      await abrirInicial(page, ORIGEM_R2_LIGADA)
+      for (const largura of [1025, 1100, 1279]) {
+        await page.setViewportSize({ width: largura, height: 900 })
+        const painel = secaoDe(page, AGENDA).getByRole('status').locator('..')
+        const altura = (await painel.boundingBox())?.height ?? Infinity
+        const lida = `${modo}, ${largura} px: ${altura.toFixed(1)} px`
+        alturas.push(lida)
+        if (altura > ALTURA_DA_LINHA + 0.1) falhas.push(`${lida}, acima de ${ALTURA_DA_LINHA}`)
+        const rolagem = await rolagemHorizontal(page)
+        if (rolagem.rola) falhas.push(`${modo}, ${largura} px: rolagem, ${rolagem.texto}`)
+      }
+    }
+    console.log(
+      `[inicial, painel da agenda] ${alturas.length} de 9 alturas: ${alturas.join(' · ')}`
+    )
+    expect(falhas, `painel da agenda:\n${falhas.join('\n')}`).toEqual([])
+    expect(alturas).toHaveLength(9)
   })
 }

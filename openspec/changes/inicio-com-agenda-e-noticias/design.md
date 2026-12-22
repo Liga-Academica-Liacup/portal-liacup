@@ -93,6 +93,23 @@ de tela real.
 - Rótulos novos, do protótipo e provisórios: "Agenda", "Próximos eventos", "Ver agenda completa", "O que anda acontecendo" e
   "Todas as notícias".
 
+### D5b. Os estados em painel (pedido do Gabriel, 22/12/2026 12:57; forma do gestor, 13:15)
+
+Substitui o parágrafo da D5, que o Gabriel achou "largado".
+
+- O `EstadoDaLista` ganha uma apresentação em painel, para dentro de um bloco: a mesma borboleta no círculo (lilás no vazio,
+  sálvia no indisponível), num tamanho menor, h3 em Caprasimo, apoio e **uma** ação. No computador, uma linha; no celular,
+  empilhado. A apresentação das páginas não muda. Largura da coluna, raio e superfície do cartão do bloco.
+- **Altura:** no computador, a de um cartão do bloco, no máximo. No celular, empilhado, a mais baixa que o texto e o alvo de
+  44 px permitem, medida.
+- **Entre 1025 e cerca de 1230 px**, a coluna ao lado do texto é estreita para o painel: em estado, ele desce para baixo do
+  texto quando não cabe com 800 px, sem corte de largura novo (os padrões só aceitam 480, 768 e 1024).
+- O `@liacup.unb` do painel é texto, porque a ação já leva ao Instagram; acima dos últimos eventos continua link.
+- "Tentar de novo" é um `<a>` comum para `/`, como nas páginas.
+- **Sem link para página vazia:** `listarEventosDaInicial` diz se a agenda está vazia de verdade, com as duas leituras
+  respondidas; só então "Ver agenda completa" sai. "Todas as notícias" sai com a leitura respondida e vazia.
+- **Últimos eventos:** a frase ocupa a largura da coluna dos cartões. **A etiqueta** tem a largura do texto em toda largura.
+
 ### D6. O que sai
 
 `CarregandoNoticias`, `CartaoFantasmaDaNoticia`, o texto `carregando` das notícias e os testes dos três. Ficam a variante
