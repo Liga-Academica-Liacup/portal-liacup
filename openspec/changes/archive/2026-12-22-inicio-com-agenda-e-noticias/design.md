@@ -104,7 +104,7 @@ Substitui o parágrafo da D5, que o Gabriel achou "largado".
   44 px permitem, medida.
 - **Entre 1025 e cerca de 1250 px**, a coluna ao lado do texto é estreita para o painel: em estado, ele desce para baixo do
   texto quando não cabe com 826 px, sem corte de largura novo (os padrões só aceitam 480, 768 e 1024).
-- **A coluna do texto da agenda é a mesma em todos os estados** (Gabriel, 22/12/2026 16:03): 336 px, com 35 px de vão, com eventos,
+- **A coluna do texto da agenda é a mesma em todos os estados** (recomendação do gestor, aprovada pelo Gabriel, 22/12/2026 16:03): 336 px, com 35 px de vão, com eventos,
   últimos eventos, vazio e indisponível. Assim "Próximos eventos" fica em uma linha, também no Linux, onde o título mede 322 px, e o
   painel ocupa a coluna dos cartões. O protótipo tem 320 e 48 px; a coluna dos cartões muda 3 px.
 - **O título do painel pode quebrar uma vez** noutra máquina: em 1280 px sobram 13% no Windows e 2% no Linux. Por isso a altura

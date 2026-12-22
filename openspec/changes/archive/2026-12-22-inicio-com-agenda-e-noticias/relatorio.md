@@ -185,7 +185,7 @@ Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em cinco passagen
 
 ## guardiao-visual
 
-Tarefa 3.5, 22/12/2026. **30 diferenças: 2 a decidir (29 e 30), 12 aprovadas pelo Gabriel nesta change, 8 resolvidas,
+Tarefa 3.5, 22/12/2026. **30 diferenças: 2 ditas ao Gabriel antes do aval das 18:59 (29 e 30), 12 aprovadas pelo Gabriel nesta change, 8 resolvidas,
 7 já aprovadas antes, 1 correção obrigatória, 0 defeito.**
 
 - **Método:** build refeito com o banco falso, depois da última correção de CSS; servidores 3003 (R2 ligada), 3000 e 3001 (R2
@@ -264,12 +264,12 @@ com a mudança descrita nela.
 
 **Das passagens 6 e 7:**
 
-28. **Resolvida**, a pedido do Gabriel (22/12/2026 16:03, "aprovo com sua recomendaçao", pela ponte). A coluna do texto da agenda tem 336 px
+28. **Resolvida**, por recomendação do gestor, aprovada pelo Gabriel (22/12/2026 16:03, "aprovo com sua recomendaçao", pela ponte). A coluna do texto da agenda tem 336 px
     em todos os estados, e "Próximos eventos" fica em uma linha. A partir de 1250 px, o painel começa e termina onde os cartões começam e
     terminam, com 83,2 px de altura e uma linha de título e uma de apoio, medidas nesta máquina.
-29. A decidir, gosto · o link da frase das notícias em 390 px: o fundo do mouse, com a altura do alvo, cobre parte da linha de cima, por
+29. Aceita (gestor, e dita ao Gabriel antes do aval das 18:59), gosto · o link da frase das notícias em 390 px: o fundo do mouse, com a altura do alvo, cobre parte da linha de cima, por
     trás do texto; e o anel de foco encosta na perna do "q" de "Enquanto", sem cruzar letra. Em 1280, a frase tem uma linha, e nada encosta.
-30. A decidir · coluna do texto de 336 px e vão de 35,2, contra 320 e 48 no protótipo, para o título caber em uma linha também no Linux.
+30. Aceita (gestor, e dita ao Gabriel antes do aval das 18:59) · coluna do texto de 336 px e vão de 35,2, contra 320 e 48 no protótipo, para o título caber em uma linha também no Linux.
     No computador, os cartões começam 3 px mais à direita e ficam 3 px mais estreitos. No lado a lado, não se vê. Sou a favor.
 
 - **Painel, conferido:** no vazio somem "Ver agenda completa" e "Todas as notícias"; no indisponível, e quando só os anteriores
@@ -743,3 +743,20 @@ Fonte: `historico/2026-12-22-1605-inicio-com-agenda-e-noticias-coluna-da-agenda.
 - **Das observações, sem mudar arquivo:** a coluna igual foi recomendação do gestor, aprovada pelo Gabriel às 16:03, e não pedido
   dele, como a §7 e a diferença 28 resumem; de 1025 a 1249 px, com painel, o texto ocupa a largura toda e o painel fica embaixo; e
   em `antes-e-depois-etiqueta-1280` o título diz "nada muda", o que vale para a etiqueta: os cartões andaram 3 px.
+
+### Aval do Gabriel aos 26 prints finais (22/12/2026, 18:59)
+
+Fonte: `historico/2026-12-22-1900-inicio-com-agenda-e-noticias-aval-aos-prints.md`, na ponte.
+
+- **CI de `53f2958`:** execução `51152894518`, success, 29m19s.
+- **Pergunta do gestor ao Gabriel:** "Você aprova os 26 prints finais da página inicial?" **Resposta, literal, 22/12/2026 18:59:**
+  "aprovo". Vale para os 26 do commit `53f2958`, citados pelo nome na §7 do `docs/SEGURANCA.md`.
+- **Dito a ele antes do aval,** e aceito também pelo gestor: a diferença 30 (coluna de 336 px com vão de 35, cartões 3 px para a
+  direita); a 29 (em 390 px, o fundo do `@liacup.unb` com o mouse cobre parte da linha de cima, e nenhum print mostra); o "nada
+  muda" de `antes-e-depois-etiqueta-1280`, que vale só para a etiqueta; e o painel embaixo do texto de 1025 a 1249 px.
+- **Corrigido:** a coluna igual foi recomendação do gestor, aprovada pelo Gabriel às 16:03, e não pedido dele.
+- **Esta rodada só muda texto:** nenhum print e nenhum código.
+- **`revisor`: aprovado**, 0 obrigatória, 2 observações. **`guardiao-appsec`: APROVADO**, bloqueante 0, alta 0, média 0, baixa 0,
+  informativa 0. P1 a P4 no `relatorio.md`: saída vazia, código 1 em cada. O P5, `git diff --stat` só com três arquivos de texto,
+  é conferido depois do commit e vai na entrega.
+- **Leituras depois de cada subagente:** nada escrito, índice vazio, HEAD `53f2958`, remoto e conjunto `21128245` iguais.
