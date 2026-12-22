@@ -14,7 +14,8 @@
  */
 import estilos from './Botao.module.css'
 
-export type VarianteDoBotao = 'primario' | 'secundario' | 'fantasma' | 'icone' | 'claro'
+export type VarianteDoBotao =
+  'primario' | 'secundario' | 'fantasma' | 'icone' | 'claro' | 'contorno'
 
 /** As variantes que um link com aparência de botão pode ter. */
 export type VarianteDoLinkBotao = Exclude<VarianteDoBotao, 'icone'>

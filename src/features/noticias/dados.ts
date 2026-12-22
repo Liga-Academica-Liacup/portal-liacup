@@ -35,14 +35,18 @@ const COLUNAS = 'id, titulo, resumo, imagem_url, link_externo, data_noticia, cat
 export function listarNoticiasPublicadas({
   limite,
   categoria,
+  esperaMaxima,
 }: {
   limite: number
   categoria?: CategoriaDaNoticia
+  /** Milissegundos até desistir de esperar, sem cancelar o pedido. Padrão: o tempo limite. */
+  esperaMaxima?: number
 }): Promise<ResultadoDeLeitura<NoticiaPublica>> {
   const quantas = limiteDaLeitura(limite)
 
   return lerDoBanco({
     dominio: 'noticias',
+    esperaMaxima,
     /* Chave publicável, com o cache de dados de 5 minutos (Q1 (a)). Só a resposta do banco
        fica no cache; o resultado é montado a cada chamada. */
     criarCliente: criarClienteDeLeituraPublica,

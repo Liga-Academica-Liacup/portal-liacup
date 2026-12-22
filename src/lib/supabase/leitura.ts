@@ -9,8 +9,10 @@
  *   1. a leitura nunca lança: todo caminho de falha vira `indisponivel`;
  *   2. `indisponivel` é diferente de "nenhum item": a página decide o que mostrar;
  *   3. nem o resultado nem o registro do servidor levam a mensagem do banco, o conteúdo
- *      da resposta ou valor de variável (AS-06).
+ *      da resposta ou valor de variável (AS-06). Vale também para o que termina depois da
+ *      resposta da página.
  */
+import { after } from 'next/server'
 
 /**
  * O resultado de uma leitura pública. `disponivel` com `itens: []` é "nenhum item";
@@ -22,6 +24,12 @@ export type ResultadoDeLeitura<T> =
 
 /** Quanto a leitura espera o banco antes de dizer `indisponivel`. */
 export const MILISSEGUNDOS_DE_TEMPO_LIMITE = 5_000
+
+/**
+ * Quanto a página inicial espera os blocos dela, em milissegundos (change
+ * inicio-com-agenda-e-noticias, Q1 (c)). As páginas das coleções não pedem espera.
+ */
+export const ESPERA_MAXIMA_DA_INICIAL = 1_500
 
 /** O máximo de itens de uma leitura, peça quem pedir. */
 export const TETO_DE_ITENS = 50
@@ -73,18 +81,64 @@ function esperarNoMaximo<T>(pedido: PromiseLike<T>, cancelar: AbortController): 
   return Promise.race([Promise.resolve(pedido), esgotado]).finally(() => clearTimeout(relogio))
 }
 
+type Leitura<Cliente, Linha, Item> = {
+  dominio: string
+  criarCliente: () => Cliente
+  consultar: (cliente: Cliente, sinal: AbortSignal) => PromiseLike<RespostaDoBanco<Linha>>
+  montar: (linha: Linha) => Item
+}
+
 /**
  * Faz uma leitura e devolve o resultado comum. `criarCliente` roda aqui dentro, para a
  * falta do endereço ou da chave virar `indisponivel`; `consultar` recebe o sinal que
  * cancela o pedido quando o tempo limite acaba; `montar` copia campo a campo só o que é
  * público, então coluna a mais que o banco mande não sai.
+ *
+ * Com `esperaMaxima` (milissegundos), quem chamou recebe `indisponivel` ao fim dela, e o
+ * pedido continua até responder ou até o tempo limite, para a resposta boa ficar no cache da
+ * visita seguinte. Sem ela, a espera é o tempo limite.
  */
-export async function lerDoBanco<Cliente, Linha, Item>(leitura: {
-  dominio: string
-  criarCliente: () => Cliente
-  consultar: (cliente: Cliente, sinal: AbortSignal) => PromiseLike<RespostaDoBanco<Linha>>
-  montar: (linha: Linha) => Item
-}): Promise<ResultadoDeLeitura<Item>> {
+export async function lerDoBanco<Cliente, Linha, Item>({
+  esperaMaxima,
+  ...leitura
+}: Leitura<Cliente, Linha, Item> & { esperaMaxima?: number }): Promise<ResultadoDeLeitura<Item>> {
+  const inteira = lerAteOTempoLimite(leitura)
+  if (esperaMaxima === undefined) return inteira
+
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  const espera = new Promise<'passou'>((passar) => {
+    relogio = setTimeout(() => passar('passou'), esperaMaxima)
+  })
+  const primeiro = await Promise.race([inteira, espera])
+  clearTimeout(relogio)
+  if (primeiro !== 'passou') return primeiro
+
+  terminarDepoisDaResposta(inteira)
+  return { situacao: 'indisponivel' }
+}
+
+/*
+ * Entrega o resto da leitura ao `after`, que segura o servidor até ela acabar. Chamado só no
+ * fim da espera, e não antes: a página ainda espera esta leitura, então o pedido está aberto,
+ * e o contexto dele atravessa o relógio. Vai como FUNÇÃO, e não como promessa: só assim o Next
+ * espera também a gravação no cache, que ele faz à parte da resposta lida aqui.
+ *
+ * `inteira` nunca rejeita (garantia 1). Fora de um pedido o `after` lança; a leitura segue
+ * sozinha até o tempo limite, e quem chamou não vê erro.
+ */
+function terminarDepoisDaResposta(inteira: Promise<unknown>): void {
+  try {
+    after(async () => {
+      await inteira
+    })
+  } catch {
+    /* Sem o `after`, perde-se só a garantia de que o servidor espera o fim. */
+  }
+}
+
+async function lerAteOTempoLimite<Cliente, Linha, Item>(
+  leitura: Leitura<Cliente, Linha, Item>
+): Promise<ResultadoDeLeitura<Item>> {
   /* GARANTIA 1: tudo abaixo está dentro do try. */
   try {
     let cliente: Cliente

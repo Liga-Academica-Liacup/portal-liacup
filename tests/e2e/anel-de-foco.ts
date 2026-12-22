@@ -358,17 +358,20 @@ async function focarEPreparar(page: Page, link: Locator, modo: ModoDoFoco = 'Tab
  * Mede o anel do `link` dentro da `secao`, com a página recém-aberta. Devolve o
  * registro para imprimir e os defeitos, e não faz `expect` do resultado: quem
  * chama imprime antes de reprovar, para a contagem aparecer também no vermelho.
+ * `semCirculo` é da frase sem eventos da inicial, que não tem o círculo da faixa.
  */
 export async function medirAnelDoLink(
   page: Page,
   secao: Locator,
   link: Locator,
-  modo: ModoDoFoco = 'Tab'
+  modo: ModoDoFoco = 'Tab',
+  { semCirculo = false } = {}
 ): Promise<{ registro: string; falhas: string[] }> {
   const falhas: string[] = []
   const lido = await focarEPreparar(page, link, modo)
   if (!lido) return { registro: 'o Tab não chega ao link', falhas: ['o Tab não chega'] }
-  if (!lido.superficie || !lido.circulo) throw new Error('faixa sem o fundo opaco ou sem o círculo')
+  if (!lido.superficie || (!lido.circulo && !semCirculo))
+    throw new Error('faixa sem o fundo opaco ou sem o círculo')
   const { clip, foco } = lido
   const focado = await link.evaluate((elemento) => elemento.matches(':focus-visible'))
   if (!focado) falhas.push('focado, sem :focus-visible')
@@ -429,7 +432,7 @@ export async function medirAnelDoLink(
     ),
   ])
   const superficie = await compor(page, [lido.superficie])
-  const circulo = await compor(page, [lido.superficie, lido.circulo])
+  const circulo = await compor(page, [lido.superficie, lido.circulo || lido.superficie])
   let contrastes = 'não medidos, sem anel'
   if (pixels.corDoAnel) {
     const corDoAnel = comoRgb(pixels.corDoAnel)

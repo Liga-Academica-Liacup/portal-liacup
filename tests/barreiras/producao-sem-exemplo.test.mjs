@@ -216,6 +216,7 @@ describe('produção nunca lê dado de exemplo', () => {
     expect(r).toEqual({ producao: 3, migracoes: 1, citacoes: 4, violacoes: [] })
   })
 
+  /* Lê o repositório inteiro: 0,2 s com o disco em cache, 5,5 s sem. Daí os 30 s de limite. */
   it('o repositório fica verde, e diz quanto conferiu', () => {
     const r = conferir(RAIZ)
     relatar('repositório', r)
@@ -223,5 +224,5 @@ describe('produção nunca lê dado de exemplo', () => {
     expect(r.producao).toBeGreaterThan(50)
     expect(r.migracoes).toBe(17)
     expect(r.citacoes).toBeGreaterThan(0)
-  })
+  }, 30_000)
 })

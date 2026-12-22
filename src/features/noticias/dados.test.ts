@@ -198,6 +198,20 @@ describe('o banco indisponível', () => {
     expect(registro).toHaveBeenCalledWith('[noticias] leitura indisponivel: tempo esgotado')
   })
 
+  it('com `esperaMaxima`, indisponível nela, e o pedido só é cancelado aos 5 segundos', async () => {
+    vi.useFakeTimers()
+    banco.resposta = new Promise(() => {})
+    let resultado: unknown = 'ainda esperando'
+    void listarNoticiasPublicadas({ limite: 3, esperaMaxima: 1_500 }).then((r) => (resultado = r))
+    await vi.advanceTimersByTimeAsync(1_499)
+    expect(resultado).toBe('ainda esperando')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(resultado).toEqual(INDISPONIVEL)
+    expect(banco.sinal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(3_500)
+    expect(banco.sinal?.aborted).toBe(true)
+  })
+
   it('falta o endereço ou a chave pública', async () => {
     banco.semConfiguracao = true
     expect(await listarNoticiasPublicadas({ limite: 5 })).toEqual(INDISPONIVEL)

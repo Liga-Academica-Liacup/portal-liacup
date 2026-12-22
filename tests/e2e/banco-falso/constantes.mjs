@@ -36,6 +36,10 @@ export const TEXTO_DO_BANCO = 'MENSAGEM-INTERNA-DO-BANCO-FALSO relation noticias
    porque o e2e confere que a resposta da página demorou pelo menos isto. */
 export const ATRASO_DO_MODO_LENTO = 3000
 
+/* O atraso do modo lento-curto: menos que o 1,5 s que a inicial espera (change
+   inicio-com-agenda-e-noticias, D2 e D8). O do modo lento é mais que isso. */
+export const ATRASO_DO_MODO_LENTO_CURTO = 1000
+
 /* As variáveis que apontam o site para o banco falso. */
 export const VARIAVEIS_DO_BANCO_FALSO = {
   NEXT_PUBLIC_SUPABASE_URL: ORIGEM_DO_BANCO_FALSO,

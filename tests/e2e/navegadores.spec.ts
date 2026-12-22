@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO } from '../../playwright.config'
+import { ORIGEM_NAO_PUBLICADO, ORIGEM_PUBLICADO, ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { medirAnelDoLink } from './anel-de-foco'
 import { TAGS_DO_AXE, esperarAnimacoes, primeiraLinha } from './apoio'
+import { LINK_DA_INSCRICAO } from './eventos-de-exemplo'
+import { NORMAL, abrirInicial, medirAcessibilidade, problemasDaInicial } from './inicial-da-r2'
 import {
   LINK_PARA_A_INICIAL,
   medirEmendaDaNaoEncontrada,
@@ -529,3 +531,48 @@ for (const endereco of ['/', '/processo-seletivo']) {
     expect(falhas, `anel do link em ${endereco}, ${browserName}:\n${falhas.join('\n')}`).toEqual([])
   })
 }
+
+/*
+ * A inicial com a R2 ligada no motor do iPhone (change inicio-com-agenda-e-noticias, tarefa
+ * 3.2): os dois blocos com o conteúdo e as colunas da largura, as listas anunciadas como
+ * lista (o WebKit tira o papel da lista sem marcador), axe, rolagem, alvos, e a linha do
+ * evento aberta pelo toque no iPhone e pelo clique no Safari de computador.
+ */
+test('no motor do iPhone, a inicial com a R2 ligada: blocos, listas, axe, rolagem, alvos e a inscrição pelo toque', async ({
+  page,
+  context,
+  browserName,
+}, informacoes) => {
+  const comToque = informacoes.project.use.hasTouch === true
+  await context.route('https://exemplo.invalid/**', (rota) =>
+    rota.fulfill({ contentType: 'text/html', body: '<title>inscrição</title>' })
+  )
+  const aberta = await abrirInicial(page, ORIGEM_R2_LIGADA)
+  const medida = await medirAcessibilidade(page)
+  const falhas = [
+    ...aberta.problemas,
+    ...(await problemasDaInicial(page, NORMAL, aberta.hoje)),
+    ...medida.problemas,
+  ]
+  const itens = await page.locator('main section:has(article)').getByRole('listitem').count()
+  if (itens !== 5) falhas.push(`${itens} itens de lista anunciados, e não 5`)
+
+  const linha = page
+    .locator('main article')
+    .filter({ has: page.locator('h3 a') })
+    .first()
+  await linha.scrollIntoViewIfNeeded()
+  const caixa = await linha.boundingBox()
+  const ponto = [(caixa?.x ?? 0) + 14, (caixa?.y ?? 0) + (caixa?.height ?? 0) - 14] as const
+  const nova = page.waitForEvent('popup', { timeout: 10_000 }).catch(() => null)
+  if (comToque) await page.touchscreen.tap(...ponto)
+  else await page.mouse.click(...ponto)
+  const destino = (await nova)?.url() ?? 'nenhuma aba'
+  if (destino !== LINK_DA_INSCRICAO) falhas.push(`o canto da linha abriu ${destino}`)
+  console.log(
+    `[${informacoes.project.name}] motor ${browserName} · inicial com a R2 ligada: itens anunciados ${itens} · ` +
+      `violações do axe: ${medida.violacoes} · alvos medidos: ${medida.alvos} · ` +
+      `${comToque ? 'toque' : 'clique'} no canto da linha: ${destino}`
+  )
+  expect(falhas, `inicial com a R2 ligada, ${browserName}:\n${falhas.join('\n')}`).toEqual([])
+})

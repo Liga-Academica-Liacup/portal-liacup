@@ -8,8 +8,8 @@
  *     os parênteses da frase "Os indicadores aprovados (...)", com o sinal de
  *     porcentagem quando houver ("100%", respostas-da-liga); o aviso de
  *     inscrições fechadas do §5.1; o @ e o e-mail da tabela do §1; e, do §2.0,
- *     o texto de apoio da agenda e a mensagem de quando não há evento, que são
- *     da R2 e não podem aparecer;
+ *     o texto de apoio da agenda e a mensagem de quando não há evento, que só
+ *     aparecem com a R2 ligada;
  *   - da docs/REFERENCIA-VISUAL.md §7, linhas "Inicial, números", "Inicial,
  *     faixa do processo seletivo" e "Inicial, bloco de contato": os rótulos
  *     entre aspas, as cores nomeadas e o texto de exemplo que não vai; e, da

@@ -30,6 +30,23 @@
   color: var(--color-accent-700);
 }
 
+/* Na linha da inicial, sem quadro: o fundo é o da linha, e os contrastes estão no
+   LinhaDoEvento.module.css, que dá a cor do mês em cada estado. */
+.naLinha {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.naLinha .dia {
+  font-size: var(--font-size-dia-da-linha-da-agenda);
+  color: var(--color-bg);
+}
+
+.naLinha .mes {
+  color: var(--cor-do-mes);
+}
+
 /* A data por extenso só para leitor de tela, na técnica C7, como no cabeçalho. */
 .soParaLeitorDeTela {
   position: absolute;

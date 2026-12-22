@@ -8,7 +8,7 @@
  * horário.
  */
 
-import type { LadoDaAgenda } from './tipos'
+import type { EventoPublico, LadoDaAgenda } from './tipos'
 
 const FUSO_DE_BRASILIA = 'America/Sao_Paulo'
 
@@ -71,6 +71,14 @@ export function ladoDaBusca(valor: string | readonly string[] | undefined): Lado
 /** O endereço de uma aba, que é também o do "Tentar de novo" dela. */
 export function enderecoDoLado(lado: LadoDaAgenda): string {
   return lado === 'anteriores' ? `${ENDERECO_DA_PAGINA}?lista=anteriores` : ENDERECO_DA_PAGINA
+}
+
+/**
+ * O link de inscrição que o evento mostra: em "Anteriores" nunca há, mesmo com endereço
+ * gravado (change pagina-eventos, Q4 (a)). Vale para o cartão e para a linha da inicial.
+ */
+export function inscricaoNoLado(evento: EventoPublico, lado: LadoDaAgenda): string | null {
+  return lado === 'proximos' ? evento.inscricaoUrl : null
 }
 
 const MESES = [
@@ -137,4 +145,9 @@ export function quandoDoEvento(
     porExtenso: `${dia === 1 ? '1º' : dia} de ${nomeDoMes} de ${ano}`,
     dataIso: `${ano}-${doisDigitos(parede.getUTCMonth() + 1)}-${doisDigitos(dia)}`,
   }
+}
+
+/** "Auditório · 19h00", ou só a parte que o evento tem. Nenhuma das duas: nulo. */
+export function linhaDoLocalEDaHora(local: string | null, hora: string | null): string | null {
+  return [local, hora].filter(Boolean).join(' · ') || null
 }

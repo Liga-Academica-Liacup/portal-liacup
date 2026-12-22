@@ -32,8 +32,9 @@
  *   - as páginas da R1 são medidas SEMPRE com a R2 desligada (R2_PUBLICADA=false explícito
  *     no servidor), que é o que vai à produção. O site não publicado também;
  *   - com R2_PUBLICADA exatamente `true` no processo que roda este script, entra um modo a
- *     mais, "site publicado, R2 ligada", só com as páginas marcadas `"release": "R2"`
- *     (/noticias). O servidor desse modo sobe com a R2 ligada e lendo o banco falso do e2e
+ *     mais, "site publicado, R2 ligada", com a inicial, que ganha os blocos da agenda e das
+ *     notícias (change inicio-com-agenda-e-noticias, D9), e as páginas marcadas
+ *     `"release": "R2"` na lista única. O servidor desse modo sobe com a R2 ligada e lendo o banco falso do e2e
  *     (tests/e2e/banco-falso/), e o script recusa medir se o build traz o endereço de um
  *     projeto do Supabase.
  * No CI, o passo do Lighthouse roda com R2_PUBLICADA=true: mede as duas configurações.
@@ -59,7 +60,10 @@ const r2 = prepararR2()
 const r2Desligada = prepararR2({ R2_PUBLICADA: 'false' })
 const lista = lerJson('src/lib/utils/paginas-publicas.json')
 const paginasDaR1 = r2Desligada.filtrar(lista)
-const paginasDaR2 = lista.filter((pagina) => pagina.release !== undefined)
+/* A inicial entra nas duas medições: com a R2 ligada, ela é outra página. */
+const paginasComR2 = lista.filter(
+  (pagina) => pagina.endereco === '/' || pagina.release !== undefined
+)
 const executavelDoLhci = createRequire(import.meta.url).resolve('@lhci/cli/src/cli.js')
 
 const MODOS = [
@@ -82,7 +86,7 @@ const MODOS = [
         {
           nome: 'site publicado, R2 ligada',
           modo: 'publicado',
-          urls: paginasDaR2.map((pagina) => `${ORIGEM}${pagina.endereco}`),
+          urls: paginasComR2.map((pagina) => `${ORIGEM}${pagina.endereco}`),
           cobraSeo: true,
           variaveis: r2.variaveis,
         },

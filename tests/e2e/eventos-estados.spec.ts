@@ -9,6 +9,7 @@ import {
 } from '../../playwright.config'
 import { contarPedidos, primeiraLinha } from './apoio'
 import { ATRASO_DO_MODO_LENTO, TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
+import { declararEstadosDaInicial } from './inicial-estados'
 import type { MensagemEsperada, ModoDoBancoFalso } from './r2-ligada'
 import {
   conferirMensagem,
@@ -27,7 +28,8 @@ import {
  *   - a página sem JavaScript, e a troca de aba e de categoria sem ele;
  *   - o "Tentar de novo" com JavaScript, em /eventos e em /noticias;
  *   - o sinal de espera, nas abas e no filtro de Notícias, com e sem movimento reduzido;
- *   - com a R2 desligada ou o site não publicado, nenhuma consulta ao banco.
+ *   - com a R2 desligada ou o site não publicado, nenhuma consulta ao banco;
+ *   - os estados da inicial, no fim (inicial-estados.ts, change inicio-com-agenda-e-noticias).
  *
  * O banco falso é um só. Este spec roda no projeto `eventos-estados`, depois do
  * `noticias-estados`, em série, e devolve o banco ao modo normal no fim: por isso a
@@ -524,6 +526,7 @@ test('R2 desligada ou site não publicado: 0 consultas ao banco falso', async ({
   ]
   const antes = await total()
   let pedidos = 0
+  let consultasAteAqui = antes
   const falhas: string[] = []
   for (const [origem, statusDaR2] of [
     [ORIGEM_PUBLICADO, 404],
@@ -533,6 +536,10 @@ test('R2 desligada ou site não publicado: 0 consultas ao banco falso', async ({
     for (const rota of rotas) {
       const resposta = await request.get(`${origem}${rota}`, { maxRedirects: 0 })
       pedidos += 1
+      const agora = await total()
+      if (agora !== consultasAteAqui)
+        falhas.push(`${origem}${rota}: ${agora - consultasAteAqui} consultas ao banco, e não 0`)
+      consultasAteAqui = agora
       const destino = resposta.headers()['location']
       if (!/^\/(noticias|eventos)/.test(rota)) continue
       const naRaiz = destino !== undefined && new URL(destino, origem).pathname === '/'
@@ -551,3 +558,5 @@ test('R2 desligada ou site não publicado: 0 consultas ao banco falso', async ({
     falhas.push(`a visita com a R2 ligada fez ${comR2 - depois} consultas, e não 1`)
   expect(falhas, `R2 desligada ou site não publicado:\n${falhas.join('\n')}`).toEqual([])
 })
+
+declararEstadosDaInicial()

@@ -27,6 +27,12 @@
   line-height: var(--line-height-titulo-das-perguntas);
 }
 
+/* 38 px no protótipo: "O que anda acontecendo", na inicial. */
+.maior {
+  font-size: var(--font-size-titulo-das-noticias-da-inicial);
+  line-height: var(--line-height-titulo-das-perguntas);
+}
+
 /* Protótipo: margin-bottom do título de seção. 18 px (história do Sobre) e
    30 px (docentes do Sobre) ficam nos degraus mais perto. */
 .espacoPadrao {
@@ -48,14 +54,16 @@
 /* No protótipo, a regra .t-h2 vence o tamanho dos títulos no celular. */
 @media (max-width: 768px) {
   .padrao,
-  .grande {
+  .grande,
+  .maior {
     font-size: var(--font-size-titulo-de-secao-tablet);
   }
 }
 
 @media (max-width: 480px) {
   .padrao,
-  .grande {
+  .grande,
+  .maior {
     font-size: var(--font-size-titulo-de-secao-celular);
   }
 }

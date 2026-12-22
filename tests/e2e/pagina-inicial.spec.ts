@@ -47,6 +47,11 @@ import type { Rgb } from './leitura-da-inicial'
  * é lido do documento, da REFERENCIA-VISUAL.md §7 e do protótipo pelo
  * leitura-da-inicial.ts, e comparado também com os arquivos de dados.
  *
+ * AQUI A R2 ESTÁ DESLIGADA: a raiz não tem a agenda nem as notícias. Com a R2 ligada, quem a
+ * mede são o inicial-com-a-r2.spec.ts e o inicial-estados.ts (change
+ * inicio-com-agenda-e-noticias). O tamanho dos botões do hero é medido nos dois modos, também
+ * no inicial-com-a-r2.spec.ts.
+ *
  * Axe, rolagem, alvos e pedidos externos da raiz estão também no
  * paginas-publicas.spec.ts, que mede toda página da lista.
  */
@@ -1464,7 +1469,7 @@ test('o contato: lista anunciada de 2, cada cartão é um link inteiro, com dest
  */
 const PROJETO_DA_ORDEM = `largura-${LARGURAS[0]}`
 
-test('a ordem dos blocos, um h1 e dois h2 sem salto, e a ordem de foco no conteúdo igual à de leitura nas 7 larguras', async ({
+test('com a R2 desligada, a ordem dos blocos, um h1 e dois h2 sem salto, e a ordem de foco no conteúdo igual à de leitura nas 7 larguras', async ({
   page,
 }, informacoes) => {
   const motivo = `as ${LARGURAS.length} larguras são medidas no projeto ${PROJETO_DA_ORDEM}`

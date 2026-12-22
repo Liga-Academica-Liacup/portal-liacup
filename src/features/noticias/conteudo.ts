@@ -1,7 +1,7 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
 
 /*
- * Os textos da página de Notícias.
+ * Os textos da página de Notícias e do bloco das notícias na inicial.
  *
  * PROVISÓRIOS, À ESPERA DA LIGA (Q4 (a) do Portão 1 da change pagina-noticias, aprovada
  * pelo gestor em 21/12/2026). O `docs/conteudo-institucional.md` ainda não tem a seção de
@@ -18,6 +18,13 @@ export const CONTEUDO_DAS_NOTICIAS = {
   titulo: 'O que a Liga tem feito',
   abertura:
     'Notícias da liga e do campo dos cuidados paliativos no geral. Os cards com o ícone de link abrem a publicação original em uma nova aba.',
+  /* O bloco das notícias da inicial (change inicio-com-agenda-e-noticias, D4). Rótulos do
+     protótipo, PROVISÓRIOS, à espera da liga. */
+  blocoDaInicial: {
+    sobretitulo: 'Notícias',
+    titulo: 'O que anda acontecendo',
+    todas: 'Todas as notícias',
+  },
   filtro: {
     /* Nome da navegação do filtro para o leitor de tela, que não aparece na tela. Rótulo de
        interface, provisório como os outros. */
@@ -26,13 +33,10 @@ export const CONTEUDO_DAS_NOTICIAS = {
   },
   /*
    * Os estados da lista desenhados na rodada 5 (nota de design D3 a D5, no relatorio.md da
-   * change). O carregando e os títulos são as frases da Q4, sem mudança; a do indisponível
+   * change). Os títulos são as frases da Q4, sem mudança; a do indisponível
    * ("Não conseguimos carregar as notícias agora. Tente de novo em alguns minutos.") se
    * divide no ponto, em título e apoio, as duas literais. Um lugar só para cada frase
    * (rodada 6): o conteudo.test.ts confere as da Q4 contra o texto escrito no teste.
-   *
-   * O carregando é dito só ao leitor de tela, e /noticias não o mostra desde a rodada 6 (a
-   * página chega pronta do servidor); fica para o CarregandoNoticias.
    *
    * PROVISÓRIOS, À ESPERA DA LIGA, como os de cima: as frases de apoio do vazio e do sem
    * resultado são novas, propostas na rodada 5 no tom da frase da agenda
@@ -41,7 +45,6 @@ export const CONTEUDO_DAS_NOTICIAS = {
    * Instagram vem de contato-da-liga.ts.
    */
   estadosDaLista: {
-    carregando: 'Carregando as notícias.',
     vazio: {
       titulo: 'Nenhuma notícia publicada ainda.',
       texto: `As notícias da Liga vão aparecer aqui. Enquanto isso, acompanhe a Liga no Instagram ${CONTATO_DA_LIGA.instagram.valor}.`,

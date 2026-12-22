@@ -189,7 +189,8 @@ jobs:
       # com o banco apontado para o banco falso do e2e), e nao o do passo Build.
       # Duas configuracoes (pagina-noticias, D11): as paginas da R1 e o site nao
       # publicado com a R2 DESLIGADA, como antes desta change e como vai a producao; e,
-      # com R2_PUBLICADA=true aqui, um modo a mais so com /noticias e a R2 LIGADA, lendo
+      # com R2_PUBLICADA=true aqui, um modo a mais, com a R2 LIGADA: a inicial e as paginas
+      # da R2 na lista unica (/noticias e /eventos), lendo
       # o banco falso (tests/e2e/banco-falso/), nunca um projeto do Supabase. O script
       # recusa medir se o build trouxer o endereco de um projeto.
       - name: Desempenho e acessibilidade por pagina

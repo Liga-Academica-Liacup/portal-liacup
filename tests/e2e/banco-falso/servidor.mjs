@@ -19,7 +19,8 @@
  *   consulta desconhecida. Ele nunca responde ignorando uma parte do pedido.
  *   Chave errada no cabeçalho `apikey`: 401, contado como recusado.
  *
- * OS MODOS, para os estados das páginas (noticias-estados.spec.ts e eventos-estados.spec.ts):
+ * OS MODOS, para os estados das páginas (noticias-estados.spec.ts, eventos-estados.spec.ts e
+ * inicial-estados.ts):
  *   POST /__modo/normal           as notícias e os eventos de exemplo
  *   POST /__modo/vazio            nenhuma notícia e nenhum evento
  *   POST /__modo/categoria-vazia  nenhuma notícia em `paliativos`; `liga` e todas, normais
@@ -29,7 +30,31 @@
  *   POST /__modo/lento            os exemplos, só depois de ATRASO_DO_MODO_LENTO
  *                                 (./constantes.mjs), que é menos que os 5 s do tempo limite
  *                                 da camada de leitura
+ *   Os da inicial (change inicio-com-agenda-e-noticias, D8). O que o nome não diz fica normal:
+ *   POST /__modo/um-evento        só o próximo com inscrição
+ *   POST /__modo/dois-eventos     só os dois próximos mais perto
+ *   POST /__modo/uma-noticia      só a notícia com link
+ *   POST /__modo/tres-noticias    três publicadas
+ *   POST /__modo/muitos           cinco próximos e quatro notícias publicadas
+ *   POST /__modo/eventos-fora     503 só na consulta de eventos
+ *   POST /__modo/noticias-fora    503 só na consulta de notícias
+ *   POST /__modo/lento-curto      os exemplos, depois de ATRASO_DO_MODO_LENTO_CURTO
+ *   POST /__modo/mudo             recebe o pedido e nunca responde
+ *   Os sem evento futuro (D3b). "sem-proximos", acima, tem dois anteriores:
+ *   POST /__modo/um-anterior         só o de ontem, com inscrição gravada
+ *   POST /__modo/tres-anteriores     os dois e um de outro ano
+ *   POST /__modo/muitos-anteriores   quatro
+ *   POST /__modo/anteriores-fora     503 só na consulta de anteriores
+ *   POST /__modo/anteriores-lentos   os anteriores, depois de ATRASO_DO_MODO_LENTO
+ *   POST /__modo/anteriores-mudos    a consulta de anteriores nunca responde
+ *   POST /__modo/dois-lados-lentos   cada lado, depois de ATRASO_DO_MODO_LENTO_CURTO
  *   GET  /__estado                o modo e as contagens, no total e por tabela
+ *
+ * `porLado` conta as consultas de eventos de cada lado de hoje.
+ *
+ * AS CONTAGENS DO FIM: cada consulta entra, quando acaba, em `terminadas` (a resposta saiu
+ * inteira) ou em `canceladas` (quem pediu desistiu antes). A que ainda espera não está em
+ * nenhuma das duas.
  *
  * POR QUE 203, E NÃO 200: o Next guarda no cache de dados, por 5 minutos e em disco
  * (.next/cache), toda resposta 200 de leitura com revalidação. Com 200, o modo trocado no
@@ -40,6 +65,7 @@
 import { createServer } from 'node:http'
 import {
   ATRASO_DO_MODO_LENTO,
+  ATRASO_DO_MODO_LENTO_CURTO,
   CHAVE_DO_BANCO_FALSO,
   PORTA_DO_BANCO_FALSO,
   TEXTO_DO_BANCO,
@@ -93,6 +119,17 @@ const NOTICIAS = [
   },
 ]
 
+/* Só nos modos `tres-noticias` (a primeira) e `muitos` (as duas), sem link. */
+const NOTICIAS_A_MAIS = [
+  { final: '304', titulo: '[EXEMPLO] Notícia a mais, entre as duas outras', data: '2026-07-20' },
+  { final: '305', titulo: '[EXEMPLO] Notícia a mais, a mais recente de todas', data: '2026-08-10' },
+].map(({ final, titulo, data }) => ({
+  ...NOTICIAS[1],
+  id: `00000000-0000-4000-8000-000000000${final}`,
+  titulo,
+  data_noticia: data,
+}))
+
 const MINUTO = 60_000
 const DIA = 24 * 60 * MINUTO
 const diaDeBrasilia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
@@ -114,6 +151,8 @@ function inicioDeHoje() {
  *                       gravado, que a página não pode mostrar;
  *   30 dias atrás       sem link;
  *   rascunho, arquivado nunca aparecem.
+ * No modo `muitos`, mais dois próximos: daqui a 5 e a 60 dias. Nos modos `tres-anteriores` e
+ * `muitos-anteriores`, um de 400 dias atrás, sempre em outro ano; no último, mais um, de 5.
  */
 function listarEventosDeExemplo() {
   const hoje = inicioDeHoje()
@@ -148,6 +187,18 @@ function listarEventosDeExemplo() {
     evento('407', 'Evento arquivado, que não aparece', 11, 19, { arquivado: true }),
     evento('408', 'Evento anterior em rascunho, que não aparece', -10, 19, { publicado: false }),
     evento('409', 'Evento anterior arquivado, que não aparece', -11, 19, { arquivado: true }),
+    ...(estado.modo === 'muitos'
+      ? [
+          evento('410', 'Evento a mais, daqui a 60 dias', 60, 10),
+          evento('411', 'Evento a mais, daqui a 5 dias', 5, 14),
+        ]
+      : []),
+    ...(['tres-anteriores', 'muitos-anteriores'].includes(estado.modo)
+      ? [evento('412', 'Evento a mais, de outro ano, já realizado', -400, 9)]
+      : []),
+    ...(estado.modo === 'muitos-anteriores'
+      ? [evento('413', 'Evento a mais, de 5 dias atrás', -5, 14)]
+      : []),
   ]
 }
 
@@ -159,7 +210,54 @@ const MODOS = new Set([
   'sem-anteriores',
   'indisponivel',
   'lento',
+  'um-evento',
+  'dois-eventos',
+  'uma-noticia',
+  'tres-noticias',
+  'muitos',
+  'eventos-fora',
+  'noticias-fora',
+  'lento-curto',
+  'mudo',
+  'um-anterior',
+  'tres-anteriores',
+  'muitos-anteriores',
+  'anteriores-fora',
+  'anteriores-lentos',
+  'anteriores-mudos',
+  'dois-lados-lentos',
 ])
+
+/* Os modos sem nenhum evento de hoje em diante. */
+const SEM_PROXIMOS = new Set([
+  'sem-proximos',
+  'um-anterior',
+  'tres-anteriores',
+  'muitos-anteriores',
+  'anteriores-fora',
+  'anteriores-lentos',
+  'anteriores-mudos',
+  'dois-lados-lentos',
+])
+
+/* O que cada modo derruba com 503: uma tabela, as duas, ou um lado dos eventos. */
+const FORA = {
+  indisponivel: ['noticias', 'eventos'],
+  'eventos-fora': ['eventos'],
+  'noticias-fora': ['noticias'],
+  'anteriores-fora': ['anteriores'],
+}
+
+/* O que nunca responde, por modo. */
+const MUDOS = { mudo: ['noticias', 'eventos'], 'anteriores-mudos': ['anteriores'] }
+
+/* O atraso de cada tabela, ou de um lado dos eventos, por modo. */
+const ATRASOS = {
+  lento: { noticias: ATRASO_DO_MODO_LENTO, eventos: ATRASO_DO_MODO_LENTO },
+  'lento-curto': { noticias: ATRASO_DO_MODO_LENTO_CURTO, eventos: ATRASO_DO_MODO_LENTO_CURTO },
+  'anteriores-lentos': { anteriores: ATRASO_DO_MODO_LENTO },
+  'dois-lados-lentos': { eventos: ATRASO_DO_MODO_LENTO_CURTO },
+}
 
 const estado = {
   modo: 'normal',
@@ -167,6 +265,9 @@ const estado = {
   recusadas: 0,
   desconhecidas: 0,
   porTabela: { noticias: 0, eventos: 0 },
+  porLado: { proximos: 0, anteriores: 0 },
+  terminadas: { noticias: 0, eventos: 0 },
+  canceladas: { noticias: 0, eventos: 0 },
 }
 
 function responder(resposta, status, corpo) {
@@ -183,6 +284,9 @@ const TABELAS = {
       if (estado.modo === 'vazio') return []
       if (estado.modo === 'categoria-vazia')
         return NOTICIAS.filter((linha) => linha.categoria !== 'paliativos')
+      if (estado.modo === 'uma-noticia') return NOTICIAS.slice(0, 1)
+      if (estado.modo === 'tres-noticias') return [...NOTICIAS, NOTICIAS_A_MAIS[0]]
+      if (estado.modo === 'muitos') return [...NOTICIAS, ...NOTICIAS_A_MAIS]
       return NOTICIAS
     },
   },
@@ -194,8 +298,11 @@ const TABELAS = {
       const hoje = inicioDeHoje()
       const ehProximo = (linha) => Date.parse(linha.data_evento) >= hoje
       const eventos = listarEventosDeExemplo()
-      if (estado.modo === 'sem-proximos') return eventos.filter((linha) => !ehProximo(linha))
+      if (estado.modo === 'um-anterior') return eventos.filter(({ id }) => id.endsWith('404'))
+      if (SEM_PROXIMOS.has(estado.modo)) return eventos.filter((linha) => !ehProximo(linha))
       if (estado.modo === 'sem-anteriores') return eventos.filter(ehProximo)
+      if (estado.modo === 'um-evento') return eventos.filter(({ id }) => id.endsWith('401'))
+      if (estado.modo === 'dois-eventos') return eventos.filter(({ id }) => /40[13]$/.test(id))
       return eventos
     },
   },
@@ -306,6 +413,9 @@ const servidor = createServer((pedido, resposta) => {
 
   estado.consultas += 1
   estado.porTabela[nome] += 1
+  resposta.once('close', () => {
+    estado[resposta.writableFinished ? 'terminadas' : 'canceladas'][nome] += 1
+  })
   /* Antes do modo: pedido que ele não entende é acusado em todo modo, e não só no normal. */
   let linhas
   try {
@@ -316,12 +426,19 @@ const servidor = createServer((pedido, resposta) => {
     responder(resposta, 400, { message: `o banco falso não entende: ${erro.message}` })
     return
   }
-  if (estado.modo === 'indisponivel') {
+  /* De que lado de hoje é a consulta de eventos: a camada pede "desde hoje" ou "antes de hoje". */
+  const lado = url.searchParams.get('data_evento')?.startsWith('lt.') ? 'anteriores' : 'proximos'
+  if (nome === 'eventos') estado.porLado[lado] += 1
+  const vale = (lista) => lista?.includes(nome) || (nome === 'eventos' && lista?.includes(lado))
+  if (vale(MUDOS[estado.modo])) return
+  if (vale(FORA[estado.modo])) {
     responder(resposta, 503, { code: '42P01', message: TEXTO_DO_BANCO, details: TEXTO_DO_BANCO })
     return
   }
-  if (estado.modo === 'lento') {
-    setTimeout(() => responder(resposta, 203, linhas), ATRASO_DO_MODO_LENTO)
+  const atraso =
+    ATRASOS[estado.modo]?.[nome === 'eventos' ? lado : nome] ?? ATRASOS[estado.modo]?.[nome]
+  if (atraso !== undefined) {
+    setTimeout(() => responder(resposta, 203, linhas), atraso)
     return
   }
   responder(resposta, 203, linhas)

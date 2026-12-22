@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventoPublico } from '../tipos'
@@ -49,6 +52,23 @@ describe('TopoDosEventos', () => {
       ).toEqual([atual])
     }
   )
+})
+
+describe('AbasDaAgenda: a largura no celular', () => {
+  const css = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'AbasDaAgenda.module.css'),
+    'utf8'
+  )
+  const inicio = css.indexOf('@media (max-width: 480px)')
+
+  it('até 480 px, cada aba tem metade da largura, e a ponta direita volta a ser a da pílula', () => {
+    expect(inicio).toBeGreaterThan(css.indexOf('@media (max-width: 768px)'))
+    const celular = css.slice(inicio)
+    expect(celular).toMatch(/\.item \{\s*flex: 1 1 0;/)
+    expect(celular).toMatch(/\.opcao \{\s*flex: 1;/)
+    expect(celular).toMatch(/border-start-end-radius: var\(--radius-pill\)/)
+    expect(css.slice(0, inicio)).not.toMatch(/flex: 1/)
+  })
 })
 
 describe('LeituraDosEventos', () => {
