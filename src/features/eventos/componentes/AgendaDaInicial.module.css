@@ -11,12 +11,14 @@
   background: var(--color-accent-800);
 }
 
-/* 48 px de vão no protótipo, na soma de --space-8 e --space-3 (48,4 px). As colunas são as
-   dos objetivos do Sobre, que o protótipo escreve igual. */
+/* A coluna do texto e o vão são os mesmos com eventos e com o painel de um estado, para um
+   ocupar o lugar do outro (Gabriel, 22/12/2026 16:03). No protótipo, 320 px de texto e 48 px
+   de vão: aqui o texto tem 16 px a mais, para o título caber em uma linha também no Linux, e o
+   vão, no degrau --space-8 (35,2 px), devolve essa largura aos cartões. */
 .grade {
   display: grid;
-  grid-template-columns: var(--colunas-dos-objetivos);
-  gap: calc(var(--space-8) + var(--space-3));
+  grid-template-columns: minmax(0, var(--largura-do-texto-da-agenda)) minmax(0, 1fr);
+  gap: var(--space-8);
   align-items: start;
   max-width: var(--largura-maxima-conteudo);
   margin: 0 auto;
@@ -80,17 +82,16 @@
 /* Com o painel de um estado, as duas partes só ficam lado a lado se o painel tiver a largura
    mínima dele; senão, uma embaixo da outra, com o vão da coluna única. Sem ponto de corte
    novo: ao lado do texto, o botão espremeria o painel, que passaria da altura de uma linha de
-   evento. O painel cresce muito mais que o texto. A coluna do texto e o vão são menores que os do
-   bloco com eventos, para o título do painel caber em uma linha com folga em qualquer máquina:
-   no Linux a letra é cerca de 8% mais larga. O título do bloco fica em duas linhas. */
+   evento. O painel cresce muito mais que o texto, que fica na largura da coluna de sempre.
+   O título do painel cabe em uma linha por pouco onde a letra é mais larga: ele mede 415 px
+   no Windows e 448 px no Linux. Se quebrar, são duas linhas equilibradas. */
 .grade.emEstado {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
 }
 
 .emEstado > * {
-  flex: 1 1 var(--largura-do-texto-ao-lado-do-painel);
+  flex: 1 1 var(--largura-do-texto-da-agenda);
   min-width: 0;
 }
 
@@ -98,11 +99,10 @@
   flex: 999 1 var(--largura-minima-do-painel-ao-lado);
 }
 
-/* O corte do protótipo: [data-resp], em uma coluna, com 34 px de vão (--space-8). */
+/* O corte do protótipo: [data-resp], em uma coluna, com 34 px de vão, o --space-8 de cima. */
 @media (max-width: 1024px) {
   .grade {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
   }
 }
 

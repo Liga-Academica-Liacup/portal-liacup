@@ -109,7 +109,7 @@ não se aplicam (0 células).
   das notícias cabe em uma linha em 1024 px. Painel com 83,2 px em 1024, 1025, 1100, 1279 e 1280, nos dois blocos, vazio e
   indisponível. **Fora da medida:** borda do botão pressionado contra o próprio fundo, 2,98:1 no escuro
   e 2,45:1 no claro (contra o painel, 4,19 e 3,21:1).
-- **Depois do CI vermelho em `b8dcda5` (valores finais, que substituem os de cima):** `--largura-do-texto-ao-lado-do-painel` 272 px,
+- **Depois do CI vermelho em `b8dcda5` (substituem os de cima; a coluna mudou de novo às 16:05):** `--largura-do-texto-ao-lado-do-painel` 272 px,
   `--largura-minima-do-painel-ao-lado` 890 px, vão do painel `--space-3` acima de 768 px. O painel da agenda fica ao lado do texto a
   partir de 1250 px de janela, com "Próximos eventos" em duas linhas. O painel vazio das notícias perdeu o botão; o `@` da frase é
   link pelo componente novo `FraseComInstagram`, que a frase dos últimos eventos também usa. Vazio das notícias em 390 px: 162,8 px.
@@ -118,20 +118,24 @@ não se aplicam (0 células).
 
 ## qa-acessibilidade
 
-Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em quatro passagens. **Suíte verde, 0 defeito aberto.**
+Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em cinco passagens. **Suíte verde, 0 defeito aberto.**
 
-- **4ª passagem, depois do CI vermelho em `b8dcda5`.** Suíte inteira (`npx playwright test --trace off`, 8,7 min): código 0,
-  **886 passaram, 0 falharam, 28 pulados**.
-- **A quebra de linha de outra máquina virou teste:** com título, apoio e botão 10% mais largos, em 1024, 1025, 1100, 1260, 1279 e
-  1280 px, título e apoio ficam numa linha cada, e o painel não passa da linha de evento medida na mesma largura: 30 de 30, com
-  83,2 px. Contra o CSS de `b8dcda5`, vermelho nos dois casos da agenda sem evento, em 1260, 1279 e 1280 px (100,8 px); os outros
-  painéis e larguras já cabiam. **Os 6% pedidos não bastavam:** o CSS antigo aguenta 6% e quebra com 7%; o primeiro
-  ajuste aguentava 11% e quebrava com 12%, no Windows, e quebrava com 10% no Linux. O ajuste final passa com 10% nos dois.
+- **5ª passagem, a coluna do texto da agenda igual em todos os estados.** Suíte inteira no Windows (`npx playwright test --trace
+  off`, 10,3 min): código 0, **887 passaram, 0 falharam, 28 pulados**. No Linux, em container, com o mesmo build, 7 testes da
+  inicial: código 0, **7 passaram**.
+- **Teste novo da coluna, em 1280 px, 4 de 4 estados** (com eventos, últimos eventos, vazio e indisponível): texto com 336 px a
+  partir de 40 px, cartões ou painel com 828,8 px a partir de 411,2 px, e o título em uma linha. Iguais no Windows e no Linux.
+  Vermelho contra o CSS de `a7be2e9`: 272 px nos dois estados com painel, contra 320 px, e o título em 2 linhas.
+- **A margem do painel, dita no teste:** a linha de evento (84,6 px) mais uma linha do texto de apoio (20,9 px), as duas medidas na
+  hora, e no máximo uma quebra. O motivo: o título do painel cabe numa linha por pouco no Linux. Com título, apoio e botão 10% mais
+  largos, em 1024, 1025, 1100, 1260, 1279 e 1280 px, 30 de 30 nas duas máquinas, 6 delas com uma quebra: a agenda sem evento, de 1260
+  a 1280 px, com 100,8 px. Sem alargar, nenhum quebra: 83,2 px, com sobra no título de 13,2% no Windows e 2,1% no Linux.
+- **A margem vista vermelha:** com o texto do painel espremido em 220 px (de 120,97 a 163,6 px, nos dois testes) e com o texto 35% mais
+  largo (2 quebras, 121,7 px).
 - **Notícias vazias sem botão:** a ação é o `@liacup.unb` da frase: destino certo, nova aba, `window.opener` nulo, alvo de 74,95 ×
   44 px, anel com 0 pixels em comum com letra em 390 e 1280 px. "Acompanhar no Instagram" aparece uma vez com os dois vazios.
   Vistos vermelhos: o botão de volta, e o anel sem a descida e sem o respiro (1 pixel em comum).
-- **Defeito 2, corrigido:** o painel da agenda passava da linha de evento entre 1025 e 1230 px (até 121,7 px). O teste das 9
-  alturas deu lugar ao do texto alargado, que mede as mesmas larguras e compara com a linha medida.
+- **Defeito 2, corrigido:** o painel da agenda chegava a 121,7 px entre 1025 e 1230 px, e a 100,8 px em 1280 px no CI.
 - **Defeito 1, corrigido:** o anel do `@liacup.unb` não cruza letra: 0 pixels em comum, em 390 e 1280 px; 9,05:1; alvo de 44 px.
 - **20 estados, `larguras verificadas: 7 de 7` em cada um:** axe 0 · rolagem 0 · 146 a 160 alvos por estado, 0 abaixo de 44 px ·
   painel com h3, apoio e uma ação só, na largura da coluna, em linha acima de 768 px e empilhado até ali · "Ver agenda completa"
@@ -181,7 +185,7 @@ Tarefas 3.1 a 3.4 e a parte do QA na 3.6 e na 3.7, 22/12/2026, em quatro passage
 
 ## guardiao-visual
 
-Tarefa 3.5, 22/12/2026. **29 diferenças: 2 a decidir (28 e 29), 12 aprovadas pelo Gabriel nesta change, 7 resolvidas,
+Tarefa 3.5, 22/12/2026. **30 diferenças: 2 a decidir (29 e 30), 12 aprovadas pelo Gabriel nesta change, 8 resolvidas,
 7 já aprovadas antes, 1 correção obrigatória, 0 defeito.**
 
 - **Método:** build refeito com o banco falso, depois da última correção de CSS; servidores 3003 (R2 ligada), 3000 e 3001 (R2
@@ -196,6 +200,10 @@ Tarefa 3.5, 22/12/2026. **29 diferenças: 2 a decidir (28 e 29), 12 aprovadas pe
 - **Passagem 6, depois do aval:** build e capturas refeitos, em 10 larguras de 390 a 1280 px. Mudaram 10 prints: `agenda-1280`,
   `ultimos-eventos-1280` e, em 390 e 1280, `noticias`, `antes-e-depois-estados`, `inicial-vazia` e `vazios-e-indisponivel`. Os outros
   16 saíram iguais, byte a byte; os "antes" são os mesmos.
+- **Passagem 7, sobre a coluna única da agenda:** build e capturas refeitos, nas mesmas 10 larguras. Mudaram 10 prints, todos de 1280 px:
+  `agenda`, `antes-e-depois-estados`, `antes-e-depois-etiqueta`, `antes-e-depois-frase`, `inicial-vazia`, `lado-a-lado-inicio`,
+  `linha-estados`, `noticias`, `ultimos-eventos` e `vazios-e-indisponivel`. Em `noticias`, só o arredondamento do desenho da borboleta e do
+  título do painel vazio, porque o bloco mudou de altura na página. Os outros 16, com todos os de 390, saíram iguais, byte a byte.
 - **R2 desligada:** 0 pixels diferentes nos 4 pares (5.334.820 comparados), e os 4 sha256 iguais aos da tarefa 1.1.
 
 **Aval do Gabriel**, 22/12/2026 14:44, literal, pela ponte: "aprovo suas recomendaçoes". Vale para 2, 4 a 9, 12, 21, 23, 24 e 27, esta
@@ -254,16 +262,19 @@ com a mudança descrita nela.
     e equilibrado. Em 1280, sobram cerca de 530 px vazios à direita da frase; lê-se como aviso, e não parece largado. No indisponível,
     "Todas as notícias" e "Tentar de novo" continuam um sobre o outro, agora com as bordas a 17,6 px.
 
-**Da passagem 6, ainda não vistas pelo Gabriel:**
+**Das passagens 6 e 7:**
 
-28. A decidir · agenda vazia ou indisponível, a partir de 1250 px: "Próximos eventos" em duas linhas, com a coluna do texto em 272 px. O
-    painel continua com 83,2 px e centrado na altura do texto, e o bloco cresce 39 px. Fica bem composto, mas o mesmo título tem uma
-    linha em 1249 px e quando há eventos. Aceito, porque dá folga ao texto do painel.
+28. **Resolvida**, a pedido do Gabriel (22/12/2026 16:03, "aprovo com sua recomendaçao", pela ponte). A coluna do texto da agenda tem 336 px
+    em todos os estados, e "Próximos eventos" fica em uma linha. A partir de 1250 px, o painel começa e termina onde os cartões começam e
+    terminam, com 83,2 px de altura e uma linha de título e uma de apoio, medidas nesta máquina.
 29. A decidir, gosto · o link da frase das notícias em 390 px: o fundo do mouse, com a altura do alvo, cobre parte da linha de cima, por
     trás do texto; e o anel de foco encosta na perna do "q" de "Enquanto", sem cruzar letra. Em 1280, a frase tem uma linha, e nada encosta.
+30. A decidir · coluna do texto de 336 px e vão de 35,2, contra 320 e 48 no protótipo, para o título caber em uma linha também no Linux.
+    No computador, os cartões começam 3 px mais à direita e ficam 3 px mais estreitos. No lado a lado, não se vê. Sou a favor.
 
 - **Painel, conferido:** no vazio somem "Ver agenda completa" e "Todas as notícias"; no indisponível, e quando só os anteriores
   falham, ficam. Ação com 44 px; mouse e foco visíveis em 390 e 1280 px, nos dois fundos.
+- **"artigos." sozinha na última linha do apoio da agenda, em 1280 px:** o protótipo quebra igual. Não é diferença.
 - **Sem diferença:** ordem dos blocos, cores, títulos (36 px na agenda; 23 px em 390), data centrada no celular e a linha em três
   colunas a partir de 1024 px. Rolagem horizontal 0 na inicial, em 10 larguras, com 0, 1, 2 e 3 eventos,
   futuros ou anteriores.
@@ -699,7 +710,36 @@ Fonte: `historico/2026-12-22-1450-inicio-com-agenda-e-noticias-ci-vermelho-e-ava
   bloqueante 0, alta 0, média 0, baixa 0, informativa 2: a palavra do Gabriel sobre os prints pendentes precisa ir a um `relatorio.md`
   versionado (nesta change ou na seguinte, dito na entrega); e `FraseComInstagram` perderia texto numa frase com o `@` duas vezes, o
   que nenhuma frase atual tem. P1 a P6 no `relatorio.md`: saída vazia, código 1 em cada.
-- **Não corrigido, das observações:** o comentário do CSS diz que no Linux a letra é cerca de 8% mais larga, e a conta dá cerca de
-  10%; o do `EstadoDaLista` diz que as ações ficam sempre fora da região `status`, e o link da frase fica dentro.
+- **Não corrigido naquela rodada:** o comentário do CSS diz que no Linux a letra é cerca de 8% mais larga, o que está certo (415 e
+  448 px, medidos depois); o do `EstadoDaLista` diz que as ações ficam sempre fora da região `status`, e o link da frase fica dentro.
 - **Leituras depois de cada subagente:** só o escopo de cada um, índice vazio, HEAD `b8dcda5`, 213 commits, remoto e conjunto
   `21128245` iguais.
+
+### A coluna da agenda igual em todos os estados (22/12/2026, 16:05)
+
+Fonte: `historico/2026-12-22-1605-inicio-com-agenda-e-noticias-coluna-da-agenda.md`, na ponte.
+
+- O gestor levou os 10 prints refeitos em `a7be2e9` ao Gabriel, com a recomendação de corrigir antes de aprovar o título "Próximos
+  eventos" em duas linhas nos estados vazio e indisponível. Resposta do Gabriel, 22/12/2026 16:03, literal: "aprovo com sua
+  recomendaçao".
+- **Pedido do gestor**, literal: "A coluna do texto da agenda com a **mesma largura em todos os estados** (com eventos, últimos
+  eventos, vazio e indisponível), e o título "Próximos eventos" em uma linha no computador em todos eles. Se o texto de apoio do
+  painel não couber em uma linha, ele quebra: vale a margem de uma linha que eu liberei às 14:50, dita no teste e na spec, com o
+  teste visto falhando antes." · "Não grave na §7 um aval que ainda não existe." · "Esta rodada está autorizada por mim."
+- **Feito pelo `dev-frontend`:** a coluna do texto em 336 px (`--largura-do-texto-da-agenda`) e o vão em 35,2 px (`--space-8`), nos
+  quatro estados; `--largura-minima-do-painel-ao-lado` 826 px. No Linux "Próximos eventos" mede 322,4 px, e não cabia nos 320 px do
+  protótipo. A coluna dos cartões fica 3 px mais estreita. O painel fica ao lado do texto a partir de 1250 px.
+- **O título do painel vazio** sobra 13,2% no Windows e 2,1% no Linux (1,5% em 1250 px). Nada quebra hoje; se quebrar noutra
+  máquina, vale a margem de uma linha do gestor, que está no teste e na spec.
+- **O requisito da spec** passou de 500 caracteres, o que a validação recusa: a altura do painel virou um cenário próprio.
+- **Com o código final:** `npx playwright test`, código 0, 887 passaram, 28 pulados · Linux local, 7 de 7, código 0.
+- **Prints:** 10 dos 26 refeitos, todos de 1280 px: `agenda`, `antes-e-depois-estados`, `antes-e-depois-etiqueta`,
+  `antes-e-depois-frase`, `inicial-vazia`, `lado-a-lado-inicio`, `linha-estados`, `noticias`, `ultimos-eventos` e
+  `vazios-e-indisponivel`. O aval do Gabriel aos 26 finais está pendente; diferenças 29 e 30, a mostrar a ele.
+- **Leituras depois de cada subagente:** só o escopo de cada um, índice vazio, HEAD `a7be2e9`, 214 commits, remoto e conjunto
+  `21128245` iguais.
+- **`revisor`: aprovado**, 0 obrigatória, 5 observações. **`guardiao-appsec`: APROVADO**, bloqueante 0, alta 0, média 0, baixa 0,
+  informativa 1. P1 a P4 no `relatorio.md`: saída vazia, código 1 em cada.
+- **Das observações, sem mudar arquivo:** a coluna igual foi recomendação do gestor, aprovada pelo Gabriel às 16:03, e não pedido
+  dele, como a §7 e a diferença 28 resumem; de 1025 a 1249 px, com painel, o texto ocupa a largura toda e o painel fica embaixo; e
+  em `antes-e-depois-etiqueta-1280` o título diz "nada muda", o que vale para a etiqueta: os cartões andaram 3 px.

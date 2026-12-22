@@ -136,10 +136,9 @@ cartão de `/noticias`, e o link "Todas as notícias", que leva a `/noticias`.
 
 ### Requirement: Cada bloco da inicial diz quando está vazio ou indisponível, sem afetar os outros
 
-Sem item, ou com o banco indisponível, cada bloco SHALL manter o título e mostrar, no lugar dos cartões, um painel que, a
-partir de 1024 px, não passa da altura de um cartão, com a borboleta da liga, um título curto e a frase de apoio, com os textos já aprovados. O painel SHALL ter uma ação só:
-um botão ou, sem notícia nenhuma, o link do Instagram na própria frase. O estado de um
-bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código ou mensagem do banco SHALL aparecer.
+Sem item, ou com o banco indisponível, cada bloco SHALL manter o título e mostrar, no lugar dos cartões, um painel com a
+borboleta da liga, um título curto, a frase de apoio e uma ação só: um botão ou, sem notícia nenhuma, o link na própria frase.
+O estado de um bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código ou mensagem do banco SHALL aparecer.
 
 #### Scenario: Nenhum evento, nem futuro nem anterior
 
@@ -173,10 +172,17 @@ bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum texto, código o
 - **WHEN** a leitura dos próximos eventos falha e a das notícias não
 - **THEN** o bloco da agenda mostra o painel de indisponível, e o das notícias mostra os cartões
 
+#### Scenario: O painel não pesa mais que um cartão
+
+- **WHEN** alguém vê um painel numa largura de 1024 px ou mais
+- **THEN** a altura dele não passa da de um cartão do bloco mais uma linha do texto de apoio
+
 #### Scenario: No celular e no desktop, o painel
 
 - **WHEN** alguém vê um painel em 390 px e em 1280 px
-- **THEN** em 1280 px a borboleta, o texto e o botão, quando há, ficam numa linha, em toda a largura da coluna do painel, e em 390 px empilhados
+- **THEN** em 1280 px a borboleta, o texto e o botão, quando há, ficam lado a lado, na largura da coluna dos cartões, e em 390 px empilhados
+- **AND** em 1280 px, com eventos, com últimos eventos, vazio ou indisponível, a coluna do texto da agenda tem a mesma largura, e
+  o título dela fica em uma linha
 
 ### Requirement: A inicial não leva a uma página vazia
 

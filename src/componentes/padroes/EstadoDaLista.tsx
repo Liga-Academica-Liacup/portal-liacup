@@ -24,7 +24,9 @@
  *
  * A mensagem fica numa região `status` (educada) em todas as variantes, inclusive a
  * indisponível: num site de cuidados paliativos o aviso não interrompe quem usa leitor de
- * tela (D6). As ações ficam fora da região. A borboleta é decorativa (BorboletaDaLiga).
+ * tela (D6). As ações de `acoes` ficam fora da região; o link que vem dentro do apoio
+ * (FraseComInstagram) fica dentro dela, porque é parte da frase. A borboleta é decorativa
+ * (BorboletaDaLiga).
  *
  * O EstadoVazio, ao lado, continua para quem já o usa (a vitrine e a feature exemplo).
  */

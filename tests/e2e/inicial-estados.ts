@@ -16,7 +16,7 @@
  * fim. O resto é medição do líder técnico, no relatorio.md da change.
  */
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { LARGURAS, ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { lerDesenhoDoAnel, medirAnelDoLink } from './anel-de-foco'
 import { esperarAnimacoes } from './apoio'
@@ -61,9 +61,8 @@ import { contorno, lerBancoFalso, rolagemHorizontal, tabAte, trocarModo } from '
 const ESPERA_DA_INICIAL = 1_500
 const TETO_DA_RESPOSTA = 2_500
 /*
- * Quanto o texto do painel alarga, botão incluído, para uma quebra de outra máquina aparecer nesta
- * (D5b). Medido em 22/12/2026: o CSS que quebrou no CI não aguenta 7% no Windows, nem nada no Linux; o
- * corrigido aguenta os 10% nos dois.
+ * Quanto o texto do painel alarga, botão incluído, para a quebra de outra máquina aparecer nesta
+ * (D5b): no Linux a letra é cerca de 8% mais larga que no Windows.
  */
 const ALARGAMENTO = 0.1
 
@@ -185,6 +184,21 @@ const alturaDaLinhaDeEvento = async (page: Page) =>
       .locator('article')
       .evaluateAll((linhas) => linhas.map((linha) => linha.getBoundingClientRect().height)))
   )
+
+/*
+ * A MARGEM DO PAINEL: a linha de evento mais UMA linha do texto de apoio, as duas medidas na hora
+ * (gestor, 22/12/2026, 14:50 e 16:05). O painel não pode pesar mais que um cartão, mas o título
+ * dele cabe numa linha por pouco no Linux, e pode quebrar uma vez numa máquina e não na outra.
+ */
+const linhaDoApoio = (painel: Locator) =>
+  painel.locator('p').evaluate((apoio) => parseFloat(getComputedStyle(apoio).lineHeight))
+
+const passaDaMargem = (altura: number, linhaDeEvento: number, linhaDeApoio: number) =>
+  altura <= linhaDeEvento + linhaDeApoio + 0.5
+    ? []
+    : [
+        `painel de ${altura} px, acima da linha de evento, ${linhaDeEvento}, mais uma de apoio, ${linhaDeApoio}`,
+      ]
 
 const problemasDoTempo = (demora: number, [de, ate]: Caso['tempo']) =>
   demora < de || demora > ate ? [`respondeu em ${demora} ms, e não de ${de} a ${ate}`] : []
@@ -359,8 +373,12 @@ export function declararEstadosDaInicial() {
           else falhas.push(`${local}: a região status não anuncia o título`)
           const altura = (await painel.boundingBox())?.height ?? Infinity
           alturas.push(`${local} ${altura.toFixed(1)}`)
-          if (titulo === AGENDA && largura === 1280 && altura > linha + 0.5)
-            falhas.push(`${local}: painel de ${altura} px, e a linha de evento tem ${linha}`)
+          if (largura === 1280)
+            falhas.push(
+              ...passaDaMargem(altura, linha, await linhaDoApoio(painel)).map(
+                (problema) => `${local}: ${problema}`
+              )
+            )
 
           const animacoes = () =>
             esperarAnimacoes(page, `main section:has(h2:text-is("${titulo}"))`)
@@ -526,11 +544,11 @@ export function declararEstadosDaInicial() {
 
   /*
    * A largura da letra muda com a máquina: no executor do GitHub o título quebrou, e aqui não.
-   * Então o texto do painel é alargado, e tem de caber assim mesmo: título e apoio numa linha
-   * cada, e o painel não mais alto que a linha de evento, medida na mesma largura. Além de 1024,
-   * 1100 e 1280: 1025 e 1279, as pontas, e 1260, onde o painel já está ao lado do texto.
+   * Então o texto do painel é alargado, e a altura tem de ficar na margem assim mesmo: no máximo uma
+   * quebra a mais, no título ou no apoio. A linha de evento é medida na mesma largura. Além de
+   * 1024, 1100 e 1280: 1025 e 1279, as pontas, e 1260, onde o painel já está ao lado do texto.
    */
-  test('os painéis, de 1024 a 1280 px, com o texto 10% mais largo: título e apoio numa linha, e a altura de um cartão', async ({
+  test('os painéis, de 1024 a 1280 px, com o texto 10% mais largo: no máximo uma quebra, e a altura de um cartão mais uma linha de apoio', async ({
     page,
   }) => {
     test.setTimeout(60_000)
@@ -538,6 +556,7 @@ export function declararEstadosDaInicial() {
     const falhas: string[] = []
     const lidos: string[] = []
     const linhas = new Map<number, number>()
+    let umaQuebra = 0
     const porCento = (valor: number) => `${(valor * 100).toFixed(1).replace('.', ',')}%`
     await trocarModo('normal')
     await abrirInicial(page, ORIGEM_R2_LIGADA)
@@ -605,21 +624,82 @@ export function declararEstadosDaInicial() {
             `${onde}: ${lido.altura.toFixed(1)} px, linha de evento ${linha.toFixed(1)} · ` +
               `linhas ${lido.linhas.join(' e ')} · sobra sem alargar ${lido.sobras.map(porCento).join(' e ')}`
           )
-          if (lido.linhas.join() !== '1,1')
-            falhas.push(`${onde}: o texto quebra, em ${lido.linhas.join(' e ')} linhas`)
+          const quebras = lido.linhas.reduce((soma, quantas) => soma + quantas - 1, 0)
+          if (quebras > 1)
+            falhas.push(`${onde}: ${quebras} quebras, em ${lido.linhas.join(' e ')} linhas`)
+          if (quebras === 1) umaQuebra += 1
           if (lido.alargou.some((quanto) => Math.abs(quanto - ALARGAMENTO) > 0.01))
             falhas.push(`${onde}: o texto alargou ${lido.alargou.map(porCento).join(' e ')}`)
-          if (linha === 0 || lido.altura > linha + 0.5)
-            falhas.push(`${onde}: painel de ${lido.altura} px, e a linha de evento tem ${linha}`)
+          falhas.push(
+            ...passaDaMargem(lido.altura, linha, await linhaDoApoio(painel)).map(
+              (problema) => `${onde}: ${problema}`
+            )
+          )
           const rolagem = await rolagemHorizontal(page)
           if (rolagem.rola) falhas.push(`${onde}: rolagem, ${rolagem.texto}`)
         }
       }
     }
     console.log(
-      `[inicial, painéis alargados] medidos: ${lidos.length} de 30\n  ${lidos.join('\n  ')}`
+      `[inicial, painéis alargados] medidos: ${lidos.length} de 30 · com uma quebra: ${umaQuebra}\n  ${lidos.join('\n  ')}`
     )
     expect(falhas, `painéis com o texto alargado:\n${falhas.join('\n')}`).toEqual([])
     expect(lidos).toHaveLength(30)
+  })
+
+  test('a coluna do texto da agenda, em 1280 px: a mesma largura e posição com eventos, últimos eventos, vazio e indisponível, o título numa linha, e o painel na coluna dos cartões', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const falhas: string[] = []
+    const lidos: string[] = []
+    let certa = ''
+    for (const [modo, titulo, temPainel] of [
+      ['normal', AGENDA, false],
+      ['tres-anteriores', ULTIMOS, false],
+      ['vazio', AGENDA, true],
+      ['indisponivel', AGENDA, true],
+    ] as const) {
+      await trocarModo(modo)
+      await abrirInicial(page, ORIGEM_R2_LIGADA)
+      const lido = await secaoDe(page, titulo).evaluate((secao) => {
+        const arredondar = (valor: number) => Math.round(valor * 10) / 10
+        const topo = secao.getBoundingClientRect().top
+        const caixa = (elemento: Element | null | undefined) => {
+          const { left, width } = elemento?.getBoundingClientRect() ?? new DOMRect()
+          return { esquerda: arredondar(left), largura: arredondar(width) }
+        }
+        const h2 = secao.querySelector('h2')
+        const texto = h2?.parentElement
+        const painel = secao.querySelector('[role="status"]')?.parentElement
+        return {
+          linhas: h2
+            ? Math.round(
+                h2.getBoundingClientRect().height / parseFloat(getComputedStyle(h2).lineHeight)
+              )
+            : 0,
+          colunas: {
+            texto: caixa(texto),
+            topoDoTexto: arredondar((texto?.getBoundingClientRect().top ?? 0) - topo),
+            cartoes: caixa(texto?.nextElementSibling),
+          },
+          painel: painel ? caixa(painel) : null,
+        }
+      })
+      const colunas = JSON.stringify(lido.colunas)
+      certa ||= colunas
+      lidos.push(`${modo}: ${colunas}, título em ${lido.linhas} linha`)
+      if (colunas !== certa) falhas.push(`${modo}: ${colunas}, e com eventos ${certa}`)
+      if (lido.linhas !== 1) falhas.push(`${modo}: "${titulo}" em ${lido.linhas} linhas`)
+      if ((lido.painel !== null) !== temPainel)
+        falhas.push(`${modo}: ${temPainel ? 'sem painel' : 'com painel'}`)
+      if (lido.painel && JSON.stringify(lido.painel) !== JSON.stringify(lido.colunas.cartoes))
+        falhas.push(`${modo}: painel ${JSON.stringify(lido.painel)}, fora da coluna dos cartões`)
+    }
+    console.log(
+      `[inicial, coluna da agenda] estados: ${lidos.length} de 4, em 1280 px\n  ${lidos.join('\n  ')}`
+    )
+    expect(falhas, `coluna da agenda:\n${falhas.join('\n')}`).toEqual([])
+    expect(lidos).toHaveLength(4)
   })
 }
