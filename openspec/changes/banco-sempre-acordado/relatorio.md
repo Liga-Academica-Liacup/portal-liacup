@@ -47,8 +47,7 @@ Tarefas 2.1, 2.2 e 2.3, 22/12/2026. **Migrações:** nenhuma · **tabelas:** nen
 
 ## qa-acessibilidade
 
-**PARCIAL**, interrompida em 23/12/2026 a pedido do líder técnico. Tarefas 3.1 a 3.4 e o teste da 4.1: escritas; **falta a suíte
-e2e inteira**.
+Tarefas 3.1 a 3.4 e o teste da 4.1, em duas passagens (22 e 23/12/2026).
 
 - **Novo:** `tests/barreiras/agenda-da-vercel.test.mjs`, `tests/e2e/banco-com-falha.spec.ts` (3.2 e 3.3), `tests/e2e/site-a-parte.ts`,
   `tests/e2e/banco-falso/relogio-de-teste.mjs`. **Mudado:** o banco falso, `r2-ligada.ts`, os specs de estados, `inicial-da-r2.ts`,
@@ -73,12 +72,10 @@ e2e inteira**.
   vermelho no `zz-relatorio`, o Vitest passa a rodá-lo primeiro, e ele falha sempre: apaguei o cache de ordem em
   `node_modules/.vite/vitest`. **Achado 2:** a validade guardada conta por `performance.now()` contra a data da gravação, e não só pela
   data, como diz a seção `dev-dados`. Nenhum defeito achado em `src/`.
-- **Não feito:** a suíte e2e inteira; a regra A com o código final (`páginas verificadas: 6 de 6`), vista só sob mutação; `npm test` e
-  `npm run verificar` depois dos testes novos (rodei `eslint`, `prettier` e `tsc`, limpos, nos arquivos mudados).
-  **`test:banco:local` não executado:** código 2, o Docker está parado.
-- **Próximo passo:** com as portas 3000 a 3005 e 3990 a 3992 livres, `npx playwright test --trace off`; `npm test`; `npm run
-  verificar`; com o Docker ligado, `npm run test:banco:local`; `git diff main --stat -- tests/e2e/retrato-da-r1` sem saída; e fechar
-  esta seção. O sha256 de `git diff main -- src` tem de seguir `3a01d7af…40fe8`.
+- **Estado final:** a suíte e2e inteira, o `test:banco:local`, o `npm test` e o `verificar` foram rodados pelo líder técnico (ver "5.1").
+- **Passagem 2 (correções da revisão):** o site à parte não sobe com a 3005 ou a 3992 ocupada, e as respostas novas da virada do dia
+  saem de um contador novo do banco falso (`comItens`) e são afirmadas: 0 e 0. `banco-com-falha` código 0, 8 de 8. Vistos vermelhos: um
+  servidor alheio em cada porta, e o banco respondendo com itens na virada (6 e 2 respostas novas). A suíte inteira não foi repetida.
 
 ## Líder técnico
 
@@ -213,25 +210,96 @@ Fonte: `historico/2026-12-22-2340-banco-sempre-acordado-portao-1-aprovado.md`, n
 > 3. No máximo 2 rodadas por agente; a 3ª vem a mim antes de rodar.
 > 4. No fim, o Portão 2 na ponte, só com o CI do sha final já verde. Para.
 
-### Estado em 23/12/2026 00:40, com o trabalho parado a pedido do Gabriel (computador desligado)
+### Implementação (22 e 23/12/2026)
 
-- **Pronto:** 1.1; 2.1 a 2.3 (`dev-dados`, 1ª passagem; `npm test` 3543 de 3543 e `npm run verificar` com código 0, rodados por ele);
-  `vercel.json`; README, PLANO, comentário do `banco-acordado.yml` e a §3 do `SEGURANCA.md` (4.3).
-- **Leituras depois do `dev-dados`, iguais às de antes:** índice vazio, `HEAD` `b4f17199176759dc17d2dc407af4af024d5aaa74`, 217 linhas em
-  `git rev-list --all`, `main` remota no mesmo sha, conjunto `21128245` igual, `conferir-ambiente-local` com código 0; só arquivos de `src/` e
-  a pasta da change.
-- **4.2, primeira medição** (`medidas/depois.txt`): 20 visitas juntas, 2 pedidos nos 6 casos; 2ª visita depois da falha, 0 pedidos; eventos na
-  virada do dia; R2 desligada, 0 pedidos. **Um número fora do critério de 5,5 s:** com a resposta vencida, o banco mudo e 20 visitas juntas, o
-  último pedido fechou em 5649 ms, contados da chegada das visitas, com outras medições em paralelo. As demais, até 5412 ms. Falta
-  medir de novo sozinha; as duas vão ao gestor, e o critério não muda.
-- **Falta:** terminar a passagem 1 do `qa-acessibilidade` (3.1 a 3.4 e a prova da 4.1); a §5 do `SEGURANCA.md` (linhas do inventário que o
-  `qa` deslocar); 5.1 a 5.3.
-- **Ressalva para a revisão e o gestor:** o comentário de `LeituraDosEventos.tsx` ("uma consulta por visita, a da aba escolhida") ficou
-  falso, e a tarefa 2.2 pede que nenhum componente mude.
+**Interrupção.** O Gabriel pediu para desligar o computador em 23/12/2026 00:34. A passagem 1 do `qa-acessibilidade` parou com os testes
+escritos, e o trabalho foi guardado no commit `2c71185`, com as três conferências em 0, 0 e 1. O que faltava rodar, rodei eu, abaixo.
+
+**Ressalvas do item 8, fechadas** (`grep -n`): `src/lib/supabase/servidor.ts:35` e `navegador.ts:29` citam o `.env`; no `SEGURANCA.md`, a
+`:224` e a `:231` do `escrever-no-banco.test.mjs` batem com o teste (o `spawnSync` e o `env:`).
+
+**Leituras depois do `dev-dados` e do `qa-acessibilidade`, iguais às de antes:** índice vazio, `HEAD` `b4f1719`, 217 linhas em todas as
+referências (a do `qa`, antes do commit), `main` remota no mesmo sha, conjunto `21128245` igual, `conferir-ambiente-local` com código 0.
+Arquivos fora do escopo: nenhum.
+
+**4.2, as medidas depois** (`medidas/depois.txt`; as de antes, em `hoje.txt`)
+
+| O que | Antes | Depois | Critério |
+| --- | --- | --- | --- |
+| 20 visitas juntas à inicial, 6 casos | 40 pedidos | 2 | até 2, cumprido |
+| Uma visita, maior tempo ocupado | mais de 13 s | 5,2 s | até 5,5 s, cumprido |
+| **20 visitas juntas com o banco mudo**, até o último pedido fechar | mais de 13 s com a resposta vencida; 5,3 s sem nada guardado | **5,60 a 5,69 s**; 5,41 e 5,58 s | até 5,5 s, **não cumprido** |
+| 2ª visita depois da falha | os mesmos pedidos da 1ª | 0 | 0, cumprido |
+| Virada do dia com o banco fora | eventos somem | eventos ficam | cumprido |
+| R2 desligada | 0 pedidos | 0 pedidos | 0, cumprido |
+
+O número fora do critério foi medido 4 vezes, uma com outras medições em paralelo (5649 ms) e três sozinha (5602, 5687 e 5660 ms). O
+relógio dessa linha começa quando as 20 visitas chegam. O pedido em si dura 5 s: no e2e, foi cancelado aos 5009 e 5017 ms. O resto é o
+servidor começando a atender 20 visitas de uma vez, logo depois de subir: no mesmo roteiro, com o banco em 503, o último pedido
+fecha aos 0,58 a 0,67 s. **O critério não mudou; a decisão é do gestor.**
+
+**5.1, a conferência final**
+
+- `npm test`: código 0, 3556 de 3556, em 75 arquivos. Antes, junto com mais duas suítes, 3 casos passaram do tempo limite.
+- `npm run verificar`, `npm run banco:rls` (328 fatos) e `openspec validate --all --strict` (19 de 19): código 0.
+- `npm run test:banco:local`: código 0, 405 de 405. `npm run test:banco`: código 0, 405 de 405, 433 células (rodado pelo `qa`).
+- `npx playwright test --trace off --workers=4`: código 0, **894 passaram, 28 pulados**, axe 0, regra A `páginas verificadas: 6 de 6`.
+  A primeira vez, com o paralelismo padrão, deu código 1: 12 casos passaram dos 30 s, 50 não rodaram. Nenhum dos 12 é
+  de arquivo desta change, e o computador estava no modo silencioso, que reduz o processador. Nenhum limite nem teste mudou. Depois das correções
+  da passagem 1 do `revisor`, a suíte inteira de novo: código 0, **894 passaram, 28 pulados**.
+- `tests/e2e/retrato-da-r1`: sem diferença da `main`.
+- `R2_PUBLICADA=true npm run test:desempenho`: código 0. 100, 100 e 100 nas 6 páginas da R1, e em `/noticias` e `/eventos`, 3 vezes cada. Na
+  inicial com a R2 ligada, desempenho 100, 100 e **99**, com acessibilidade e SEO em 100; na `main`, 100 nas três. **Uma
+  medida abaixo da `main`: critério não cumprido ao pé da letra.** Medida de novo, sozinha, 9 vezes: 100 nas 9. As doze estão aqui, e o
+  gestor decide.
+- Todos os eventos já passados, com o banco em 3 s: a 1ª visita sem os blocos, a 2ª com os últimos eventos (`medidas/depois.txt`).
+
+**`revisor`, passagem 1 (23/12/2026): APROVADO COM RESSALVAS**, sem correção exigida antes do PR; 8 ressalvas. Corrigi 7: a medida com
+todos os eventos passados, quatro frases do `SEGURANCA.md` e do README, a porta ocupada no site à parte e o número fixo no log da virada do
+dia (as duas últimas, pelo `qa-acessibilidade`, passagem 2). Fica registrada a 8ª: o pedido é um só, mas cada visita que se junta a ele grava
+a mesma resposta; inofensivo aqui, não medido na Vercel.
+
+**`revisor`, passagem 2 (23/12/2026, contexto limpo): APROVADO COM RESSALVAS**, sem correção de código exigida antes do PR.
+
+- R1: o desempenho 99 numa das três medidas da inicial com a R2 ligada é critério não cumprido ao pé da letra, e tem de ser dito assim.
+- R2: `resposta-guardada.ts:47-55`: quem mudar coluna, filtro, ordem ou limite de uma consulta sem mudar o nome da lista recebe linhas
+  antigas, porque a resposta guardada atravessa implantações. Hoje nada quebra. Falta o aviso no comentário e no README da pasta.
+- R3: a mesma causa no e2e: uma resposta guardada de outro banco em `.next/cache` pode aparecer na 3003. Não reproduzido; o CI parte de pasta limpa.
+- R4: `AgendaDaInicial.tsx:63` trata um estado que não acontece mais; inofensivo, e a tarefa 2.2 proíbe tocar no componente.
+- R5: duas constantes exportadas sem uso fora do arquivo; o README da pasta não cita a pilha que o Next escreve no registro.
+
+**`guardiao-appsec`, passagem 1 (23/12/2026, checklist inteiro): APROVADO COM RESSALVAS.** Bloqueante 0 · alta 0 · média 0 · baixa 2 ·
+informativa 4. O achado da §3 da R2 (banco lento ocupando o servidor): **resolvido para a visita repetida e para as simultâneas**; o que
+fica está dito na §3. A chave não leva nada de quem visita nem valor de segredo, conferido também no texto compilado.
+
+- Achado 1 · AS-02 · baixa: a chave não distingue o banco (`resposta-guardada.ts:47-56`). Se o guardador da hospedagem não separasse os
+  ambientes, a produção poderia mostrar os exemplos lidos pela prévia. Critério: provar que um banco nunca serve a resposta de outro; até lá,
+  não ligar a `R2_PUBLICADA` em produção sem evidência de que o guardado de produção é separado do da prévia.
+- Achado 2 · AS-03 · baixa, hipótese: o rótulo que o Next monta com o caminho e a busca da visita vai ao guardador; se um rótulo enorme fosse
+  recusado, cada visita dessas perguntaria ao banco, ainda sob o pedido único e a pausa.
+- Achado 3 · AS-06, AS-02 · informativa: esse rótulo não está dito na §3 do `SEGURANCA.md`; e, quando a R3 abrir a escrita, limitar no servidor
+  o tamanho de `descricao` e `local` dos eventos.
+- Achado 4 · AS-06 · informativa: com a resposta vencida e o banco fora, o Next escreve no registro a cada visita. Já dito na §3.
+- Achado 5 · AS-09 · informativa, fora do diff: faltam no inventário da §5 `regra-a-r1-identica.spec.ts:227` e `banco-falso/subir.mjs:23`.
+- Achado 6 · AS-02 · informativa: o teste interrompido no meio pode deixar na máquina o site à parte e a cópia do build.
+- Pedidos P1 a P7 (padrões de chave, token, link da Vercel e chave privada neste relatório): código 1 e saída vazia nos sete.
+
+**Sobre o achado 1, a documentação da Vercel** (`/docs/data-cache`, 14/12/2026, e `/docs/runtime-cache`, 15/12/2026, lidas em 23/12/2026): "Each
+deployment environment (`production` or `preview`) uses its own cache". Ela não fala em separação por branch, diz que o guardado
+atravessa implantações e que, no plano gratuito, os projetos da mesma equipe dividem o guardado. Isso responde à produção contra a prévia
+pela documentação, e não por medida.
+
+**Para a revisão e o gestor**
+
+- O comentário de `LeituraDosEventos.tsx` ("uma consulta por visita, a da aba escolhida") ficou falso, e a tarefa 2.2 pede que nenhum
+  componente mude. Não mudei.
+- Com a resposta vencida e o banco fora, o próprio Next escreve no registro a cada visita, mesmo na pausa (48 linhas no teste, sem nada
+  do banco). A camada escreve uma por pedido.
 
 ### Recusas da barreira nesta etapa
 
-Três, todas de leitura ou de cópia de medida, nenhuma escrita no Git: um `gh api` do repositório, com outra leitura na mesma
+No Portão 1, três, todas de leitura ou de cópia de medida, nenhuma escrita no Git: um `gh api` do repositório, com outra leitura na mesma
 linha (a do conjunto de regras foi refeita sozinha, na forma da lista); um `grep` de documentação cujo padrão citava o comando
 (refeito com a ferramenta de busca); e a cópia das medidas, porque a mesma linha calculava o sha256 da configuração local. A
-cópia foi refeita sem esse trecho, e o sha256 veio do `conferir-ambiente-local`.
+cópia foi refeita sem esse trecho, e o sha256 veio do `conferir-ambiente-local`. Na implementação, duas, por texto de documento que
+citava o comando: uma do `dev-dados` e uma minha, as duas refeitas com Edit.

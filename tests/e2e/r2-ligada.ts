@@ -49,6 +49,8 @@ export type EstadoDoBancoFalso = {
   /** As consultas que já acabaram: a resposta saiu inteira, ou quem pediu desistiu antes. */
   terminadas: PorTabela
   canceladas: PorTabela
+  /** As terminadas com sucesso, 200 ou 203. */
+  comItens: PorTabela
   /** Quantos milissegundos durou a última consulta que acabou. */
   ultimaDuracao: PorTabela
 }

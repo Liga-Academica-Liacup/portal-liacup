@@ -64,7 +64,7 @@ const juntas = (endereco: string) =>
   Promise.all(Array.from({ length: VISITAS_JUNTAS }, () => visitar(endereco)))
 
 const mudou = (
-  qual: 'porTabela' | 'canceladas',
+  qual: 'porTabela' | 'canceladas' | 'comItens',
   antes: EstadoDoBancoFalso,
   agora: EstadoDoBancoFalso
 ): PorTabela => ({
@@ -217,7 +217,9 @@ test.describe('com a resposta guardada, num site à parte', () => {
   })
 
   test.afterAll(async () => {
-    const apagada = await site?.parar()
+    /* Sem o site, o erro é o da subida, e não há cópia para apagar. */
+    if (!site) return
+    const apagada = await site.parar()
     console.log(`[site à parte] encerrado · cópia do build apagada: ${apagada ? 'sim' : 'não'}`)
     expect(apagada, 'a cópia do build ficou no disco').toBe(true)
   })
@@ -255,8 +257,9 @@ test.describe('com a resposta guardada, num site à parte', () => {
         expect((await visitar(`${ORIGEM_A_PARTE}${caminho}`)).avisos, caminho).toEqual([])
         await esperarConsultas()
       }
-      const guardadas = pedidos(antes, await lerBancoFalso())
-      expect(guardadas, 'quatro visitas, duas listas').toEqual(UM_DE_CADA)
+      const guardou = await lerBancoFalso()
+      expect(pedidos(antes, guardou), 'quatro visitas, duas listas').toEqual(UM_DE_CADA)
+      expect(mudou('comItens', antes, guardou), 'respostas guardadas').toEqual(UM_DE_CADA)
       const agora = hojeEmBrasilia()
       if (agora === hoje) break
       hoje = agora
@@ -272,10 +275,12 @@ test.describe('com a resposta guardada, num site à parte', () => {
       await adiantarRelogio(10 * MINUTO, PORTA_DO_RELOGIO_A_PARTE)
       lidos.push(await lerAgendas(page))
     }
-    const feitos = pedidos(antes, await esperarConsultas())
+    const depois = await esperarConsultas()
+    const feitos = pedidos(antes, depois)
+    const novas = mudou('comItens', antes, depois)
     const [as23h59, as00h01] = lidos
     console.log(
-      `[virada do dia, banco fora] respostas novas: 0 · pedidos em 503: ${feitos.eventos} de eventos e ${feitos.noticias} de notícias\n` +
+      `[virada do dia, banco fora] respostas novas: ${novas.eventos} de eventos e ${novas.noticias} de notícias · pedidos: ${feitos.eventos} e ${feitos.noticias}\n` +
         `  23h59: ${JSON.stringify(as23h59)}\n  00h01: ${JSON.stringify(as00h01)}`
     )
     expect(as23h59).toEqual({
@@ -288,6 +293,7 @@ test.describe('com a resposta guardada, num site à parte', () => {
       proximos: '2 eventos, sem o do dia',
       anteriores: '3 eventos, com o do dia',
     })
+    expect(novas, 'respostas novas do banco').toEqual(NENHUM)
     /* O banco foi mesmo perguntado, uma vez por lista em cada hora, e recusou. */
     expect(feitos).toEqual({ eventos: 2, noticias: 2 })
   })

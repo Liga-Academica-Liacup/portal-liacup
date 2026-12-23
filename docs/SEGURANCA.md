@@ -250,7 +250,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   próximos eventos, ou os três últimos quando não há nenhum marcado, e as três notícias mais recentes, pela mesma camada, sem coluna, concessão nem migração nova (AS-02,
   AS-10). Cada bloco só existe, e só lê, se a página dele estiver na lista das páginas no ar: com a R2 desligada, a
   inicial é a da R1 e o banco não é consultado. A leitura pública não repete mais o pedido por conta própria, nas três
-  rotas. A inicial espera no máximo 1,5 s, contadas as duas leituras de eventos; a que passa disso termina depois da resposta, até
+  rotas. A inicial espera no máximo 1,5 s (até a `banco-sempre-acordado`, contadas as duas leituras de eventos; desde ela, há uma só); a que passa disso termina depois da resposta, até
   os 5 s de sempre, para a visita seguinte achar os dados, e só registra a linha fixa da camada, sem mensagem do banco (AS-06). O link de
   inscrição segue a regra de `/eventos` (AS-04). A política de conteúdo não muda.
   Desde a `banco-sempre-acordado` (23/12/2026), nas três rotas que leem o banco: por lista (os eventos, as notícias e as
@@ -287,11 +287,12 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   a exceção da `release/1.0.0` faltar ou não valer por cima da geral, o que mostraria `/noticias`, `/eventos` e, desde a
   `inicio-com-agenda-e-noticias`, os dois blocos da página inicial, com os dados de exemplo, na homologação
   (AS-02), e a segunda trava não cobre, porque lê a mesma variável; e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria as páginas e os dois blocos da inicial no ar com a chave
-  secreta de produção ainda no `.env` (§6); e, o banco lento ou mudo ocupando o servidor, resolvido
-  na `banco-sempre-acordado` para a visita repetida e para as visitas juntas. O que fica: as regras valem por servidor,
+  secreta de produção ainda no `.env` (§6); e o banco lento ou mudo, que ocupava o servidor a cada visita: resolvido na
+  `banco-sempre-acordado`, para a visita repetida e para as visitas juntas. O que fica: as regras valem por servidor,
   e a Vercel pode abrir mais de um, cada um com os seus pedidos; com o banco mudo, cada servidor ainda se ocupa por até
   5 s a cada 35 s, por lista; e não há limite de pedidos por visitante, então um robô que recarregue a página ainda gasta o servidor, sem
-  chegar ao banco a cada vez.
+  chegar ao banco a cada vez, e, com a resposta vencida e o banco fora, faz o Next escrever no registro a cada visita, também
+  nos 30 s de pausa.
 
 ### R3 · login e painel
 
@@ -695,7 +696,8 @@ tabela.
     segredo; desde a `banco-acordado-e-tipos`), e a conferência do
     ambiente local (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
     (`scripts/buscar-segredo-antes-do-envio.mjs:59`), que leem `PATH` e `SYSTEMROOT` e só os
-    repassam ao Git, com `GIT_CONFIG_NOSYSTEM`;
+    repassam ao Git, com `GIT_CONFIG_NOSYSTEM`; e, desde a `banco-sempre-acordado`, o relógio de teste do e2e
+    (`tests/e2e/banco-falso/relogio-de-teste.mjs:34`), que lê só o número da porta em que atende, em `127.0.0.1`;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:82`, ao OpenSpec, com as três variáveis que desligam a
     telemetria e a checagem de versão por cima, sem imprimi-lo; desde a `papeis-da-diretoria-no-banco-3`,
@@ -706,11 +708,14 @@ tabela.
     `iniciar-servidor.mjs`, com `env:` na `:134` (o ambiente com `R2_PUBLICADA` e, no modo da R2, o endereço do banco
     falso por cima), e `scripts/prints-do-site.mjs:171`, que sobe o `iniciar-servidor.mjs`, com `env:` na `:174` (até a
     `pagina-noticias` estavam, como `:82` e `:159`, entre os sem `env:` explícito); e
-    `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:38`, o `next start` da porta 3003, com `env:` na `:40` (o ambiente
-    com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` por cima); e, registrados na
+    `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:43`, o `next start` da porta 3003, com `env:` na `:45` (o ambiente
+    com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO`, `R2_PUBLICADA` e, desde a `banco-sempre-acordado`,
+    a porta do relógio de teste por cima; era `:38` e `:40`); desde a mesma change (23/12/2026), `tests/e2e/site-a-parte.ts:69`,
+    o `next start` da porta 3005, numa cópia do build em `test-results/`, com `env:` na `:72` (o mesmo ambiente do anterior,
+    com outra porta de relógio), que não carrega o `.env` do projeto e cuja saída o teste lê sem imprimir o ambiente; e, registrados na
     `pagina-eventos` (22/12/2026), os cinco processos do `webServer` do `playwright.config.ts`, aos quais o Playwright repassa
-    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:137`) e o da 3003 (`:164`), sem `env`, e
-    os da 3000 (`:145`, que também compila), da 3001 (`:154`) e da 3004 (`:172`, da `pagina-eventos`: não publicado, com a R2
+    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:160`) e o da 3003 (`:187`), sem `env`, e
+    os da 3000 (`:168`, que também compila), da 3001 (`:177`) e da 3004 (`:195`, da `pagina-eventos`: não publicado, com a R2
     ligada), com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA`. O `next start` da 3003
     também carrega o `.env` do projeto, onde mora a chave secreta de produção (§6), como os outros três servidores do
     site; o banco falso não carrega o `.env`. Nenhum dos cinco imprime o ambiente;

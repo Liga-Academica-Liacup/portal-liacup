@@ -56,7 +56,7 @@
  *
  * AS CONTAGENS DO FIM: cada consulta entra, quando acaba, em `terminadas` (a resposta saiu
  * inteira) ou em `canceladas` (quem pediu desistiu antes). A que ainda espera não está em
- * nenhuma das duas. `ultimaDuracao` diz quantos milissegundos durou a última que acabou.
+ * nenhuma das duas. `comItens` conta as terminadas com sucesso (200 ou 203). `ultimaDuracao` diz quantos milissegundos durou a última que acabou.
  *
  * POR QUE 203, E NÃO 200: a camada de leitura guarda, por 5 minutos e em disco (.next/cache),
  * toda resposta 200. Com 200, o modo trocado no meio do teste não chegaria à página, e o
@@ -266,6 +266,7 @@ const estado = {
   porTabela: { noticias: 0, eventos: 0 },
   terminadas: { noticias: 0, eventos: 0 },
   canceladas: { noticias: 0, eventos: 0 },
+  comItens: { noticias: 0, eventos: 0 },
   ultimaDuracao: { noticias: 0, eventos: 0 },
 }
 
@@ -407,6 +408,7 @@ const servidor = createServer((pedido, resposta) => {
   resposta.once('close', () => {
     estado.ultimaDuracao[nome] = Math.round(performance.now() - comeco)
     estado[resposta.writableFinished ? 'terminadas' : 'canceladas'][nome] += 1
+    if (resposta.writableFinished && resposta.statusCode < 300) estado.comItens[nome] += 1
   })
   /* Antes do modo: pedido que ele não entende é acusado em todo modo, e não só no normal. */
   let linhas

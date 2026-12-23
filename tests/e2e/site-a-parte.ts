@@ -10,6 +10,7 @@
 import { spawn } from 'node:child_process'
 import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { connect } from 'node:net'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } from './banco-falso/constantes.mjs'
@@ -23,6 +24,18 @@ export const PORTA_DO_RELOGIO_A_PARTE = 3992
 const apagarACopia = () =>
   rmSync(PASTA, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 
+/* Pergunta conectando, nos dois endereços de `localhost` (IPv4 e IPv6). */
+const portaOcupada = (porta: number) =>
+  new Promise<boolean>((pronto) => {
+    const conexao = connect({ host: 'localhost', port: porta })
+    const responder = (ocupada: boolean) => {
+      conexao.destroy()
+      pronto(ocupada)
+    }
+    conexao.once('connect', () => responder(true))
+    conexao.once('error', () => responder(false))
+  })
+
 export type SiteAParte = {
   /** Tudo o que o site escreveu até agora, nas duas saídas. */
   saida: () => string
@@ -34,6 +47,10 @@ export async function subirSiteAParte(): Promise<SiteAParte> {
   const build = buildComProjetoReal(RAIZ)
   if (build.comProjetoReal > 0 || build.comBancoFalso === 0)
     throw new Error('o build não é o do banco falso: o site à parte não sobe')
+  /* Sem isto, a espera do fim aceitaria a resposta de um servidor alheio. */
+  for (const porta of [PORTA, PORTA_DO_RELOGIO_A_PARTE])
+    if (await portaOcupada(porta))
+      throw new Error(`a porta ${porta} já está ocupada: o site à parte não sobe`)
   apagarACopia()
   const doBuild = join(RAIZ, '.next')
   const deFora = ['cache', 'dev', 'diagnostics', 'types'].map((nome) => join(doBuild, nome))

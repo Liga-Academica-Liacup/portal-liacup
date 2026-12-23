@@ -68,9 +68,10 @@ Chromium: eles também pedem o WebKit (cerca de 60 MiB, baixado uma vez).
 O teste de ponta a ponta compila o site uma vez e sobe cinco processos: o banco falso, na porta 3990,
 que responde no lugar do banco e só nesta máquina, e quatro servidores do site. Na 3000, o site
 publicado, e na 3001, não publicado, os dois com a R2 desligada; na 3003, publicado, e na 3004, não
-publicado, os dois com a R2 ligada. Antes de rodar, as cinco
+publicado, os dois com a R2 ligada. No fim, o teste sobe mais um
+site, na 3005, e usa as portas 3991 e 3992 para adiantar o relógio. Antes de rodar, as oito
 portas precisam estar livres: feche o `npm run dev` e qualquer `npm start`. Se uma
-delas estiver ocupada, o teste usa o servidor que já está aberto em vez de compilar o site de novo,
+das cinco primeiras estiver ocupada, o teste usa o servidor que já está aberto em vez de compilar o site de novo,
 e pode passar testando uma versão antiga do código.
 
 ## Todos os comandos
@@ -788,7 +789,7 @@ pontos) › _Disable workflow_. O ambiente pode ficar: sem uso, não faz nada.
 
 Desde a change `banco-sempre-acordado` (dezembro de 2026), a própria Vercel abre três páginas do site,
 uma vez por dia cada, como uma visita comum: a inicial (depois das 8h de Brasília), `/noticias` (depois
-das 14h) e `/eventos` (depois das 20h). A página aberta lê o banco, e isso conta como atividade. Não há
+das 14h) e `/eventos` (depois das 20h). A página aberta lê o banco, que é o tipo de uso que a documentação do Supabase descreve. Não há
 chave, nada é escrito, e a lista fica no arquivo `vercel.json`.
 
 - **Ela só lê o banco com a R2 ligada em produção.** Até o lançamento da R2, as visitas acontecem e não

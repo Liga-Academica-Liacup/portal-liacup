@@ -30,38 +30,38 @@ vai ao gestor antes de rodar.
 
 ## 3. Testes
 
-- [ ] 3.1 **`qa-acessibilidade`:** o banco falso com a consulta sem data, o relógio de teste, os casos que mudam e a suíte de banco
+- [x] 3.1 **`qa-acessibilidade`:** o banco falso com a consulta sem data, o relógio de teste, os casos que mudam e a suíte de banco
       (D7). Verificar: `npx playwright test`, `npm run test:banco:local` e `npm run test:banco` com código 0;
       `git diff main -- src` sem nada do relógio de teste; no relatório, a lista dos 4 casos que saíram e dos 3 que entraram, e
       nenhuma outra conferência retirada (`git diff main -- tests`, lido pelo `revisor`).
-- [ ] 3.2 **`qa-acessibilidade`:** 20 visitas juntas à inicial, com o banco em 3 s, em 503 e mudo; a pausa em `/`, `/noticias` e
+- [x] 3.2 **`qa-acessibilidade`:** 20 visitas juntas à inicial, com o banco em 3 s, em 503 e mudo; a pausa em `/`, `/noticias` e
       `/eventos`; e "Tentar de novo" dentro dela, que repete o aviso, e depois dela, que traz a lista. **RP-12:** visto vermelho sem
       o pedido único e sem a pausa, só na máquina. Verificar: `npx playwright test` com código 0; a saída imprime, por caso, os
       pedidos (no máximo 1 por lista) e o tempo, com a inicial em menos de 2,5 s; na pausa, 0 pedidos.
-- [ ] 3.3 **`qa-acessibilidade`:** no site à parte (D7), com a resposta guardada: a virada do dia com o banco fora, em `/` e nas duas
+- [x] 3.3 **`qa-acessibilidade`:** no site à parte (D7), com a resposta guardada: a virada do dia com o banco fora, em `/` e nas duas
       abas de `/eventos`; e a atualização por trás com o banco mudo. **RP-12:** visto vermelho com a data de volta ao pedido e sem o
       limite por trás, só na máquina. Verificar: `npx playwright test` com código 0; o evento do dia em "Próximos" às 23h59 e em
       "Anteriores" às 00h01 de Brasília, com 0 respostas novas do banco; o pedido por trás cancelado em até 5,5 s; na saída do site,
       0 ocorrências do texto do banco, do endereço e da chave, com o número de linhas lidas; a cópia do build apagada no fim.
-- [ ] 3.4 **`qa-acessibilidade`:** a regra A, nos dois modos do `SITE_PUBLICADO`. Verificar: `npx playwright test` com código 0, com
+- [x] 3.4 **`qa-acessibilidade`:** a regra A, nos dois modos do `SITE_PUBLICADO`. Verificar: `npx playwright test` com código 0, com
       `páginas verificadas: 6 de 6` e 0 consultas com a R2 desligada; `git diff main --stat -- tests/e2e/retrato-da-r1` sem saída.
 
 ## 4. Agenda, medidas e documentos
 
-- [ ] 4.1 **`qa-acessibilidade`, depois líder técnico:** o teste de barreira da agenda e, em seguida, o `vercel.json` (D6). **RP-12:** o
+- [x] 4.1 **`qa-acessibilidade`, depois líder técnico:** o teste de barreira da agenda e, em seguida, o `vercel.json` (D6). **RP-12:** o
       teste visto vermelho sem o arquivo, com um endereço fora da lista e com duas visitas por dia. Verificar: `npm test` com código
       0, com `endereços da agenda: 3 de 3`; `git diff main -- .github/workflows` só com linha de comentário e o mesmo número de linhas.
-- [ ] 4.2 **Líder técnico:** as medidas de `medidas/` repetidas com o código da change e o mesmo roteiro, com a saída em
+- [x] 4.2 **Líder técnico:** as medidas de `medidas/` repetidas com o código da change e o mesmo roteiro, com a saída em
       `medidas/depois.txt`, ao lado de `hoje.txt`. Verificar, na tabela do relatório: 20 visitas juntas com no máximo 2 pedidos nos 6
       casos; ocupado no máximo 5,5 s; a 2ª visita depois da falha com 0 pedidos; os eventos na virada do dia; 0 pedidos com a R2
       desligada. Número fora disso vai ao gestor, e não se ajusta o critério.
-- [ ] 4.3 **Líder técnico:** `README.md`, `SEGURANCA.md` com versão nova, PLANO e o comentário do `banco-acordado.yml` (D8). Verificar:
+- [x] 4.3 **Líder técnico:** `README.md`, `SEGURANCA.md` com versão nova, PLANO e o comentário do `banco-acordado.yml` (D8). Verificar:
       `grep -c -F 'A forma definitiva da rotina e o aviso na tela' README.md` dá 0 (hoje, 1); o README diz o que acontece aos 60 dias, quem recebe cada aviso e a
       R5; as linhas do inventário da §5 conferidas com `grep -n`; `npm run formatar:check` com código 0.
 
 ## 5. Conferência e prévia
 
-- [ ] 5.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
+- [x] 5.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
       `npm run test:banco`, `npm run test:banco:local`, `npm run banco:rls` e `npx --no-install openspec validate --all --strict` com
       código 0 e os contadores; axe 0; `npm run test:desempenho`, com a R2 desligada e com `R2_PUBLICADA=true`, sem nota abaixo da
       `main`.

@@ -130,3 +130,40 @@ build: 232 arquivos, 0 com projeto do Supabase, 1 com o banco falso
 /noticias  404 resposta 90 ms · ocupado 90 ms · pedidos 0 · eventos - · noticias -
 /eventos   404 resposta 28 ms · ocupado 28 ms · pedidos 0 · eventos - · noticias -
 
+Todos os eventos ja aconteceram, 23/12/2026: o mesmo roteiro, com uma linha mudada, para o banco de mentira devolver o evento passado
+na consulta sem data (nas linhas "semfuturo" de cima ele devolve lista vazia, e por isso o "eventos -").
+/          semfuturo1000 1a: 200 resposta 1077 ms · ocupado 1077 ms · pedidos 2 · eventos itens · noticias itens
+                         2a: 200 resposta 18 ms · ocupado 18 ms · pedidos 0 · eventos itens · noticias itens
+/          semfuturo3000 1a: 200 resposta 1563 ms · ocupado 3059 ms · pedidos 2 · eventos - · noticias -
+                         2a: 200 resposta 22 ms · ocupado 22 ms · pedidos 0 · eventos itens · noticias itens
+
+Segunda medicao, 23/12/2026 10:19: so as visitas em fila e juntas, um roteiro de cada vez, com a maquina livre.
+--- vencido, sozinha, repeticao 1
+vencido  lento3000  em fila  pedidos 2 · maior resposta 344 ms · todas em 648 ms · ultimo pedido fechou em 3294 ms
+vencido  lento3000  juntas   pedidos 2 · maior resposta 1030 ms · todas em 1037 ms · ultimo pedido fechou em 3774 ms
+vencido  503        em fila  pedidos 2 · maior resposta 238 ms · todas em 478 ms · ultimo pedido fechou em 184 ms
+vencido  503        juntas   pedidos 2 · maior resposta 1076 ms · todas em 1081 ms · ultimo pedido fechou em 649 ms
+vencido  mudo       em fila  pedidos 2 · maior resposta 191 ms · todas em 382 ms · ultimo pedido fechou em 5164 ms
+vencido  mudo       juntas   pedidos 2 · maior resposta 873 ms · todas em 877 ms · ultimo pedido fechou em 5602 ms
+--- vencido, sozinha, repeticao 2
+vencido  lento3000  em fila  pedidos 2 · maior resposta 246 ms · todas em 453 ms · ultimo pedido fechou em 3233 ms
+vencido  lento3000  juntas   pedidos 2 · maior resposta 812 ms · todas em 817 ms · ultimo pedido fechou em 3613 ms
+vencido  503        em fila  pedidos 2 · maior resposta 263 ms · todas em 458 ms · ultimo pedido fechou em 213 ms
+vencido  503        juntas   pedidos 2 · maior resposta 827 ms · todas em 830 ms · ultimo pedido fechou em 581 ms
+vencido  mudo       em fila  pedidos 2 · maior resposta 247 ms · todas em 415 ms · ultimo pedido fechou em 5226 ms
+vencido  mudo       juntas   pedidos 2 · maior resposta 917 ms · todas em 922 ms · ultimo pedido fechou em 5687 ms
+--- vencido, sozinha, repeticao 3
+vencido  lento3000  em fila  pedidos 2 · maior resposta 199 ms · todas em 389 ms · ultimo pedido fechou em 3181 ms
+vencido  lento3000  juntas   pedidos 2 · maior resposta 795 ms · todas em 802 ms · ultimo pedido fechou em 3646 ms
+vencido  503        em fila  pedidos 2 · maior resposta 248 ms · todas em 454 ms · ultimo pedido fechou em 189 ms
+vencido  503        juntas   pedidos 2 · maior resposta 920 ms · todas em 926 ms · ultimo pedido fechou em 674 ms
+vencido  mudo       em fila  pedidos 2 · maior resposta 219 ms · todas em 390 ms · ultimo pedido fechou em 5193 ms
+vencido  mudo       juntas   pedidos 2 · maior resposta 829 ms · todas em 836 ms · ultimo pedido fechou em 5660 ms
+--- frio, sozinha
+frio     lento3000  em fila  pedidos 2 · maior resposta 1688 ms · todas em 3389 ms · ultimo pedido fechou em 3241 ms
+frio     lento3000  juntas   pedidos 2 · maior resposta 1975 ms · todas em 1988 ms · ultimo pedido fechou em 3669 ms
+frio     503        em fila  pedidos 2 · maior resposta 283 ms · todas em 432 ms · ultimo pedido fechou em 238 ms
+frio     503        juntas   pedidos 2 · maior resposta 886 ms · todas em 890 ms · ultimo pedido fechou em 632 ms
+frio     mudo       em fila  pedidos 2 · maior resposta 1692 ms · todas em 5279 ms · ultimo pedido fechou em 5207 ms
+frio     mudo       juntas   pedidos 2 · maior resposta 2053 ms · todas em 2062 ms · ultimo pedido fechou em 5581 ms
+
