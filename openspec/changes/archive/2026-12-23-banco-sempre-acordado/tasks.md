@@ -67,7 +67,7 @@ vai ao gestor antes de rodar.
       `main`.
 - [x] 5.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito
       de cada um no relatório, com a contagem por severidade; nenhum BLOQUEADO aberto; o achado da §3 da R2 dito resolvido ou não.
-- [ ] 5.3 **Líder técnico:** o PR; na prévia, com a R2 ligada, o P23 em `/`, `/noticias` e `/eventos`, com o tempo da primeira e da
+- [x] 5.3 **Líder técnico:** o PR; na prévia, com a R2 ligada, o P23 em `/`, `/noticias` e `/eventos`, com o tempo da primeira e da
       segunda visita; e a rotina do GitHub. Verificar: o CI do PR verde; as três páginas em 200 na prévia;
       `gh run list --workflow banco-acordado.yml` com a execução mais recente em `success`; no relatório, o que só se vê depois do
       merge e fica para a change seguinte.

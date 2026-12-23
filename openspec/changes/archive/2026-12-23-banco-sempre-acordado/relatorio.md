@@ -340,6 +340,34 @@ Leituras depois das três passagens: árvore só com os cinco arquivos das corre
 `rev-list --all`, `main` remota `b4f1719`, sem PR, conjunto `21128245` igual, `conferir-ambiente-local` 0. Depois das correções:
 `npm test` 0 (3556 de 3556), `npm run verificar` 0 e a suíte de ponta a ponta inteira, código 0, 894 passaram e 28 pulados.
 
+### 5.3, o archive, o PR e a prévia com a R2 ligada (23/12/2026)
+
+- **Archive:** `openspec archive` com código 0 (4 requisitos acrescentados, 8 alterados, em cinco specs); `openspec validate --all --strict` 0,
+  18 de 18 (a change saiu da lista). **Commit:** `dc6f301efef1403cf77ef906b028dea174cf956d`, no PR 44. Antes dele: `conferir-ambiente-local` 0 · busca de
+  segredo 0, 0 achados · busca do link da Vercel código 1, vazia. Antes do PR: busca de segredo 0, com o corpo já gravado; o segredo de
+  proteção da Vercel, código 1 e vazio nos três commits da branch, na árvore e no índice (`main` local e remota iguais, `b4f1719`).
+- **A prévia do commit**, pela API de deployments (só GET): 1 deployment, `8799369571`, `Preview`; 1 status, `success`,
+  `vercel[bot]`, `2026-12-23T18:05:51Z`, host `portal-liacup-n2wkggpb1-liacup1.vercel.app` (forma conferida).
+- **P23 em `/`, `/noticias` e `/eventos`,** igual nas três: `HTTP/1.1 200 OK` · `X-Robots-Tag: noindex` · `Content-Security-Policy` com
+  `img-src 'self' data:`, `connect-src 'self'` e `frame-ancestors 'none'` · `Permissions-Policy` · `Referrer-Policy:
+  strict-origin-when-cross-origin` · `Strict-Transport-Security: max-age=63072000` · `X-Content-Type-Options: nosniff` ·
+  `X-Matched-Path` da própria rota.
+- **O conteúdo, pelo corpo sem os scripts:** a inicial com 1 evento e 2 notícias, `/noticias` com 2 notícias, `/eventos` com 1 evento;
+  um título de nível 1 em cada; nenhum aviso de indisponível, na primeira visita e na terceira.
+- **Tempo até o primeiro byte**, em segundos, com 2 s entre as visitas e nesta ordem de páginas:
+
+  | Página      | 1ª visita | 2ª visita | 3ª visita |
+  | ----------- | --------- | --------- | --------- |
+  | `/`         | 2,44      | 0,56      | 0,58      |
+  | `/noticias` | 0,58      | 0,61      | 0,42      |
+  | `/eventos`  | 0,56      | 0,42      | 0,58      |
+
+  A 1ª da inicial é a primeira do servidor inteiro. As de `/noticias` e `/eventos` vieram depois dela, com o servidor já de pé, e `/eventos` usa
+  a mesma lista guardada que a inicial; por isso não mostram diferença.
+- **Rotina do banco acordado:** as três últimas execuções agendadas em `success` (21, 22 e 23/12/2026; a mais recente às 16:45 UTC).
+- **Só se vê depois do merge, e fica para a change seguinte:** a primeira execução da agenda da Vercel, que só roda em produção.
+- **Não medido na Vercel:** o banco lento, mudo ou pausado, e a separação dos guardados entre produção e prévia.
+
 ### Recusas da barreira nesta etapa
 
 No Portão 1, três, todas de leitura ou de cópia de medida, nenhuma escrita no Git: um `gh api` do repositório, com outra leitura na mesma
