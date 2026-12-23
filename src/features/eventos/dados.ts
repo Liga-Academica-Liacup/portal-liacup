@@ -3,15 +3,15 @@
  * Nenhum componente chama o banco direto.
  *
  * A leitura pública dos eventos (change leitura-de-noticias-e-eventos, D3 e D4): duas
- * funções, uma consulta cada. A home só precisa dos próximos; a página de eventos chama as
- * duas, e se uma falhar e a outra não, a página decide. A forma do resultado, o limite e o
- * tempo limite são comuns às coleções, em `lib/supabase/leitura.ts`.
+ * funções, uma consulta cada. A página de eventos lê uma por visita, a da aba aberta; a
+ * inicial lê os próximos e, só se não houver nenhum, os anteriores. A forma do resultado, o
+ * limite, a espera e o tempo limite são comuns às coleções, em `lib/supabase/leitura.ts`.
  */
 import { lerDoBanco, limiteDaLeitura, type ResultadoDeLeitura } from '@/lib/supabase/leitura'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
 import { inicioDoDiaEmBrasilia } from './regras'
-import type { EventoPublico } from './tipos'
+import type { EventoPublico, EventosDaInicial } from './tipos'
 
 /* Só as colunas públicas (Seção 4 dos padrões). `autor_id` o público nem pode ler (0016). */
 const COLUNAS = 'id, titulo, descricao, data_evento, local, inscricao_url'
@@ -20,11 +20,13 @@ type Opcoes = {
   limite: number
   /** O instante da leitura. Padrão: o relógio. Os testes passam um instante fixo. */
   agora?: Date
+  /** Milissegundos até desistir de esperar, sem cancelar o pedido. Padrão: o tempo limite. */
+  esperaMaxima?: number
 }
 
 function lerEventos(
   lado: 'proximos' | 'anteriores',
-  { limite, agora = new Date() }: Opcoes
+  { limite, agora = new Date(), esperaMaxima }: Opcoes
 ): Promise<ResultadoDeLeitura<EventoPublico>> {
   const quantos = limiteDaLeitura(limite)
   /* Calculada a cada chamada, fora do cache: só a resposta do banco fica guardada, e por
@@ -34,6 +36,7 @@ function lerEventos(
 
   return lerDoBanco({
     dominio: 'eventos',
+    esperaMaxima,
     /* Chave publicável, com o cache de dados de 5 minutos (Q1 (a)). */
     criarCliente: criarClienteDeLeituraPublica,
     consultar: (supabase, sinal) => {
@@ -85,4 +88,37 @@ export function listarEventosAnteriores(
   opcoes: Opcoes
 ): Promise<ResultadoDeLeitura<EventoPublico>> {
   return lerEventos('anteriores', opcoes)
+}
+
+/**
+ * Os eventos da inicial (change inicio-com-agenda-e-noticias, D3b): os próximos e, só se o
+ * banco responder que não há nenhum, os anteriores, com o mesmo `agora`.
+ *
+ * As duas leituras dividem a `esperaMaxima`: a segunda espera o que sobrou da primeira. Sem
+ * sobra, ela começa assim mesmo e termina depois da resposta (`lerDoBanco`), para a visita
+ * seguinte achar os dados no cache. Se ela falhar ou não couber, o resultado é nenhum
+ * item, que já se sabe verdadeiro para os próximos; `nenhumEvento` só é verdadeiro com as duas
+ * respondidas e vazias.
+ */
+export async function listarEventosDaInicial(opcoes: Opcoes): Promise<EventosDaInicial> {
+  const { agora = new Date(), esperaMaxima } = opcoes
+  const comeco = performance.now()
+  const proximos = await listarProximosEventos({ ...opcoes, agora })
+  if (proximos.situacao === 'indisponivel' || proximos.itens.length > 0) {
+    return { ...proximos, lado: 'proximos', nenhumEvento: false }
+  }
+
+  const sobra =
+    esperaMaxima === undefined
+      ? undefined
+      : Math.max(0, esperaMaxima - (performance.now() - comeco))
+  const anteriores = await listarEventosAnteriores({ ...opcoes, agora, esperaMaxima: sobra })
+  if (anteriores.situacao === 'indisponivel' || anteriores.itens.length === 0) {
+    return {
+      ...proximos,
+      lado: 'proximos',
+      nenhumEvento: anteriores.situacao === 'disponivel',
+    }
+  }
+  return { ...anteriores, lado: 'anteriores', nenhumEvento: false }
 }

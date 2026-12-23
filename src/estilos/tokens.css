@@ -620,4 +620,33 @@
   --altura-do-sinal-de-espera: 3px; /* D6: a linha tracejada, na espessura da barra da página atual do menu */
   --passo-do-sinal-de-espera: 8px; /* D6: um traço e um vão, para se distinguir do sublinhado contínuo */
   --duracao-do-sinal-de-espera: 0.6s; /* D6: o tempo de um passo, sem pressa */
+
+  /* ── Tokens da change inicio-com-agenda-e-noticias (R2, 22/12/2026) ─────────
+     Nenhum token existente foi alterado, e nenhuma cor nova: as misturas saem do creme da
+     paleta. "Protótipo" é prototipo/Portal-LIACUP.html, na página Início: o valor é o do
+     estilo do elemento citado. Como nas changes anteriores, onde o protótipo usa um
+     preenchimento, margem ou vão a 2 px ou menos de um degrau --space-* (ou de uma soma de
+     dois), o componente usa o degrau, e não um token novo. */
+  --font-size-titulo-da-agenda-da-inicial: 36px; /* protótipo: h2 "Próximos eventos" */
+  --font-size-titulo-das-noticias-da-inicial: 38px; /* protótipo: h2 "O que anda acontecendo" */
+  --colunas-da-linha-da-agenda: 78px minmax(0, 1fr) auto; /* protótipo: grade [data-linha] da agenda */
+  --font-size-dia-da-linha-da-agenda: 28px; /* protótipo: o dia de cada linha */
+  --font-size-titulo-da-linha-da-agenda: 19px; /* protótipo: h3 de cada linha */
+  --color-fundo-da-linha-da-agenda: color-mix(
+    in srgb,
+    var(--color-bg) 8%,
+    transparent
+  ); /* protótipo: rgba(245, 234, 216, 0.08), o fundo de cada linha */
+  --color-borda-sobre-escuro: color-mix(
+    in srgb,
+    var(--color-bg) 60%,
+    transparent
+  ); /* protótipo: rgba(245, 234, 216, 0.4), a borda de "Ver agenda completa", clareada para passar de 3:1 */
+  --tamanho-circulo-do-painel: 48px; /* D5b: o círculo da borboleta no painel, na altura do texto ao lado */
+  --largura-do-texto-da-agenda: 336px; /* D5b: 320 px no protótipo; no Linux "Próximos eventos" mede 322 px, e quebrava */
+  --largura-minima-do-painel-ao-lado: 826px; /* D5b: a coluna dos cartões na largura máxima do bloco, 829 px, menos 3; menos que isto, o painel desce */
+  --font-size-titulo-do-painel: 18px; /* D5b: um degrau abaixo do título da linha da agenda, 19 px */
+  /* O --color-fundo-hover (.btn-secondary:hover, 7% da cor do texto), com a cor clara no
+     lugar da escura, como o --color-fundo-pressionado-sobre-escuro. */
+  --color-fundo-hover-sobre-escuro: color-mix(in srgb, var(--color-bg) 7%, transparent);
 }

@@ -120,3 +120,20 @@
     border-end-end-radius: 0;
   }
 }
+
+/* Até 480 px, as duas abas dividem a largura por igual (inicio-com-agenda-e-noticias, D7).
+   A última volta a acabar na ponta do controle, e o canto dela, a ser o da pílula. */
+@media (max-width: 480px) {
+  .item {
+    flex: 1 1 0;
+  }
+
+  .opcao {
+    flex: 1;
+  }
+
+  .item:last-child .opcao {
+    border-start-end-radius: var(--radius-pill);
+    border-end-end-radius: var(--radius-pill);
+  }
+}

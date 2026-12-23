@@ -3,6 +3,9 @@
  * A seção 7 dos padrões exige teste para todo componente de ui/, cobrindo
  * renderização, variantes e interação. O FR-008 acrescenta teclado e foco.
  */
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { aparenciaDeBotao } from './aparencia-de-botao'
@@ -105,6 +108,9 @@ describe('Botao', () => {
     // A variante "claro" (Q9 (a) e Q10 (a) da inicio-completo).
     ['claro', 'natural'],
     ['claro', 'total'],
+    // A variante "contorno" (inicio-com-agenda-e-noticias, D3).
+    ['contorno', 'natural'],
+    ['contorno', 'total'],
   ] as const)(
     'botao e link da variante %s, largura %s, tem as mesmas classes',
     (variante, largura) => {
@@ -145,6 +151,49 @@ describe('Botao', () => {
       expect(link.className.includes('larguraTotal')).toBe(largura === 'total')
     }
   )
+
+  /* A variante "contorno": só a base e a dela, e os quatro estados no CSS, com o anel de
+     foco creme, porque ela só existe para fundo escuro. */
+  it('o link da variante contorno tem só as classes do contrato', () => {
+    render(
+      <a href="/destino" className={aparenciaDeBotao('contorno')}>
+        Link
+      </a>
+    )
+    const { className } = screen.getByRole('link', { name: 'Link' })
+    for (const classe of ['botao', 'contorno']) expect(className).toContain(classe)
+    for (const outra of ['primario', 'secundario', 'fantasma', 'icone', 'claro']) {
+      expect(className).not.toContain(outra)
+    }
+  })
+
+  it.each([
+    ['repouso', '.contorno {', /border-color:\s*var\(--color-borda-sobre-escuro\)/],
+    [
+      'hover, só onde há hover',
+      '.contorno:not(:disabled):hover {',
+      /background:\s*var\(--color-fundo-hover-sobre-escuro\)/,
+    ],
+    [
+      'pressionado',
+      '.contorno:not(:disabled):active {',
+      /background:\s*var\(--color-fundo-pressionado-sobre-escuro\)/,
+    ],
+    ['foco', '.contorno:focus-visible {', /outline-color:\s*var\(--color-bg\)/],
+  ])('a variante contorno define o estado: %s', (_estado, seletor, declaracao) => {
+    const css = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'Botao.module.css'),
+      'utf8'
+    )
+    const inicio = css.indexOf(seletor)
+    expect(inicio).toBeGreaterThan(-1)
+    expect(css.slice(inicio, css.indexOf('}', inicio))).toMatch(declaracao)
+    if (seletor.includes(':hover')) {
+      const aberta = css.slice(css.lastIndexOf('@media', inicio), inicio)
+      expect(aberta).toMatch(/^@media \(hover: hover\) \{/)
+      expect(aberta).not.toMatch(/\n\}/)
+    }
+  })
 
   it.each(['Enter', ' '])('e ativado pela tecla %s', (tecla) => {
     const aoClicar = vi.fn()

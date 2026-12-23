@@ -43,9 +43,9 @@ export const ORIGEM_NAO_PUBLICADO_R2_LIGADA = 'http://localhost:3004'
 const SPEC_DOS_ESTADOS = '**/noticias-estados.spec.ts'
 
 /*
- * Os estados de /eventos, o sinal de espera e a contagem de consultas com a R2 desligada
- * (change pagina-eventos, tarefas 3.4 a 3.7) usam o mesmo banco falso, e por isso rodam
- * depois do projeto acima, e não junto dele.
+ * Os estados de /eventos, o sinal de espera e a contagem de consultas com a R2 desligada (change
+ * pagina-eventos, 3.4 a 3.7) e os estados da inicial com a R2 (change inicio-com-agenda-e-noticias,
+ * 3.3) usam o mesmo banco falso, e por isso rodam depois do projeto acima, e não junto dele.
  */
 const SPEC_DOS_EVENTOS_EM_SERIE = '**/eventos-estados.spec.ts'
 
@@ -109,9 +109,9 @@ export default defineConfig({
    * em modo dev nao ha minificacao nem otimizacao de imagem, e o numero que sai
    * nao descreve o que o visitante recebe.
    *
-   * Uma compilacao so, dois servidores. O Playwright sobe a lista NA ORDEM e
-   * espera cada um responder antes do proximo: o primeiro compila e inicia, e
-   * o segundo so inicia, com a compilacao do primeiro. O modo e lido quando o
+   * Uma compilacao so, o banco falso e quatro servidores do site. O Playwright sobe a lista NA
+   * ORDEM e espera cada um responder antes do proximo: o da 3000 compila e inicia, e os
+   * outros so iniciam, com a compilacao dele. O modo e lido quando o
    * servidor inicia, nao quando compila (design.md, D5).
    *
    * `false` explicito, e nao variavel ausente, na 3001: o `next start` le o

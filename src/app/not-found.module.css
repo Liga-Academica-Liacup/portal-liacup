@@ -95,8 +95,9 @@
   color: var(--color-neutral-800);
 }
 
-/* O botão do hero da inicial: o primário, com o preenchimento e a letra dele. */
-.botao {
+/* O botão do hero da inicial: o primário, com o preenchimento e a letra dele. Com
+   .conteudo na frente, para vencer o contrato do botão em qualquer ordem dos arquivos. */
+.conteudo .botao {
   padding: var(--space-3) var(--space-6);
   font-size: var(--font-size-body);
 }

@@ -83,3 +83,15 @@
   width: var(--largura-etiqueta-fantasma);
   height: var(--space-6);
 }
+
+/* O palco da variante "contorno" do botão, que só existe para fundo escuro: o da agenda da
+   inicial. */
+.fundoEscuro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-800);
+}

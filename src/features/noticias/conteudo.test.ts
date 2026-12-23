@@ -10,12 +10,16 @@ describe('os textos da página de Notícias', () => {
       titulo: 'O que a Liga tem feito',
       abertura:
         'Notícias da liga e do campo dos cuidados paliativos no geral. Os cards com o ícone de link abrem a publicação original em uma nova aba.',
+      blocoDaInicial: {
+        sobretitulo: 'Notícias',
+        titulo: 'O que anda acontecendo',
+        todas: 'Todas as notícias',
+      },
     })
   })
 
   it('rodada 5: os textos dos estados, as frases de apoio PROVISÓRIAS e os rótulos das ações', () => {
     expect(CONTEUDO_DAS_NOTICIAS.estadosDaLista).toEqual({
-      carregando: 'Carregando as notícias.',
       vazio: {
         titulo: 'Nenhuma notícia publicada ainda.',
         texto:
@@ -38,8 +42,7 @@ describe('os textos da página de Notícias', () => {
   })
 
   it('as frases da Q4 (a) estão sem mudança: a do indisponível, dividida no ponto, é a original', () => {
-    const { carregando, vazio, semResultado, indisponivel } = CONTEUDO_DAS_NOTICIAS.estadosDaLista
-    expect(carregando).toBe('Carregando as notícias.')
+    const { vazio, semResultado, indisponivel } = CONTEUDO_DAS_NOTICIAS.estadosDaLista
     expect(vazio.titulo).toBe('Nenhuma notícia publicada ainda.')
     expect(semResultado.titulo).toBe('Nenhuma notícia nesta categoria ainda.')
     expect(`${indisponivel.titulo} ${indisponivel.texto}`).toBe(

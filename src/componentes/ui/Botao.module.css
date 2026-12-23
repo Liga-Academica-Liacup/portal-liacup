@@ -148,3 +148,35 @@
 .claro:not(:disabled):active {
   background: var(--color-accent-300);
 }
+
+/* Variante "contorno": o secundário para fundo escuro, como "Ver agenda completa" na agenda
+   da inicial no protótipo (change inicio-com-agenda-e-noticias, D3). O hover e o pressionado
+   são os do secundário, com a cor clara no lugar da escura.
+
+   Contraste (RP-09) sobre a seção --color-accent-800 #4e3260: texto --color-bg #f5ead8 em
+   repouso, 9,05:1; no hover, sobre creme a 7%, 7,53:1; pressionado, sobre creme a 14%,
+   6,25:1. A borda, creme a 60%, contra a seção: 4,37:1, 4,63:1 e 4,90:1; contra o fundo do
+   próprio botão: 4,37:1, 3,85:1 e 3,38:1. Adaptação de acessibilidade: a do protótipo,
+   creme a 40%, mede 2,80:1 e não chega aos 3:1.
+
+   Ao contrário da "claro", o anel de foco é desta variante, porque ela só existe para fundo
+   escuro: --color-bg, 9,05:1, onde o --color-accent-700 do site some. */
+.contorno {
+  border-color: var(--color-borda-sobre-escuro);
+  color: var(--color-bg);
+}
+
+@media (hover: hover) {
+  .contorno:not(:disabled):hover {
+    background: var(--color-fundo-hover-sobre-escuro);
+    color: var(--color-bg);
+  }
+}
+
+.contorno:not(:disabled):active {
+  background: var(--color-fundo-pressionado-sobre-escuro);
+}
+
+.contorno:focus-visible {
+  outline-color: var(--color-bg);
+}

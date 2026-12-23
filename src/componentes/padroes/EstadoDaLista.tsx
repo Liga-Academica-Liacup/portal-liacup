@@ -15,20 +15,29 @@
  * inicial. Não conhece notícia, rota nem banco: quem usa passa os textos e as ações.
  *
  * QUANDO NÃO USAR
- * Como aviso geral da página, ou dentro de um cartão. O estado é um momento da página, e
- * não uma caixa: não tem borda nem fundo.
+ * Como aviso geral da página, ou dentro de um cartão.
+ *
+ * AS APRESENTAÇÕES (change inicio-com-agenda-e-noticias, D5b)
+ * `pagina`, a de sempre: o estado é um momento da página, e não uma caixa. `painel` e
+ * `painel-no-escuro`, dentro de um bloco com outros ao redor: a superfície do cartão do
+ * bloco, no tamanho dele, em linha no computador. As partes são as mesmas.
  *
  * A mensagem fica numa região `status` (educada) em todas as variantes, inclusive a
  * indisponível: num site de cuidados paliativos o aviso não interrompe quem usa leitor de
- * tela (D6). As ações ficam fora da região. A borboleta é decorativa (BorboletaDaLiga).
+ * tela (D6). As ações de `acoes` ficam fora da região; o link que vem dentro do apoio
+ * (FraseComInstagram) fica dentro dela, porque é parte da frase. A borboleta é decorativa
+ * (BorboletaDaLiga).
  *
  * O EstadoVazio, ao lado, continua para quem já o usa (a vitrine e a feature exemplo).
  */
 import type { ReactNode } from 'react'
 import { BorboletaDaLiga } from '@/componentes/ui/BorboletaDaLiga'
 import estilos from './EstadoDaLista.module.css'
+import painel from './PainelDoEstado.module.css'
 
 export type VarianteComMensagem = 'vazio' | 'sem-resultado' | 'indisponivel'
+
+type Apresentacao = 'pagina' | 'painel' | 'painel-no-escuro'
 
 type PropsDoCarregando = {
   variante: 'carregando'
@@ -40,10 +49,12 @@ type PropsDoCarregando = {
 
 type PropsDaMensagem = {
   variante: VarianteComMensagem
+  /** Padrão: `pagina`. */
+  apresentacao?: Apresentacao
   /** Título curto. */
   titulo: string
-  /** A frase de apoio. */
-  texto: string
+  /** A frase de apoio: o texto, ou ele com um link dentro (FraseComInstagram). */
+  texto: ReactNode
   /** Os links ou botões do estado, ou nada. */
   acoes?: ReactNode
   /** 2 numa página com h1 e cartões h2; 3 dentro de uma seção com h2. */
@@ -58,6 +69,17 @@ const CLASSE_DA_VARIANTE: Record<VarianteComMensagem, string | undefined> = {
   indisponivel: estilos.indisponivel,
 }
 
+function classeDaRaiz(variante: VarianteComMensagem, apresentacao: Apresentacao): string {
+  if (apresentacao === 'pagina') return `${estilos.estado} ${CLASSE_DA_VARIANTE[variante] ?? ''}`
+  return [
+    painel.painel,
+    apresentacao === 'painel-no-escuro' && painel.painelNoEscuro,
+    variante === 'indisponivel' && painel.indisponivel,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 export function EstadoDaLista(props: PropsDoEstadoDaLista) {
   if (props.variante === 'carregando') {
     return (
@@ -70,19 +92,20 @@ export function EstadoDaLista(props: PropsDoEstadoDaLista) {
     )
   }
 
-  const { variante, titulo, texto, acoes = null, nivelDoTitulo = 2 } = props
-  const Titulo = nivelDoTitulo === 3 ? 'h3' : 'h2'
+  const { variante, apresentacao = 'pagina', titulo, texto, acoes = null } = props
+  const Titulo = props.nivelDoTitulo === 3 ? 'h3' : 'h2'
+  const partes = apresentacao === 'pagina' ? estilos : painel
 
   return (
-    <div className={`${estilos.estado} ${CLASSE_DA_VARIANTE[variante] ?? ''}`}>
-      <span className={estilos.circulo} aria-hidden="true">
-        <BorboletaDaLiga className={estilos.borboleta} />
+    <div className={classeDaRaiz(variante, apresentacao)}>
+      <span className={partes.circulo} aria-hidden="true">
+        <BorboletaDaLiga className={partes.borboleta} />
       </span>
-      <div role="status" className={estilos.mensagem}>
-        <Titulo className={estilos.titulo}>{titulo}</Titulo>
-        <p className={estilos.texto}>{texto}</p>
+      <div role="status" className={partes.mensagem}>
+        <Titulo className={partes.titulo}>{titulo}</Titulo>
+        <p className={partes.texto}>{texto}</p>
       </div>
-      {acoes ? <div className={estilos.acoes}>{acoes}</div> : null}
+      {acoes ? <div className={partes.acoes}>{acoes}</div> : null}
     </div>
   )
 }

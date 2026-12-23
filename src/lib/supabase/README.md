@@ -1,7 +1,8 @@
 # Clientes do Supabase
 
 Nenhum componente chama o Supabase direto: quem fala com o banco é `features/<dominio>/dados.ts`, e
-só ele importa daqui (Princípio IX, zona Z1 do lint).
+só ele cria cliente (Princípio IX, zona Z1 do lint). As páginas e os componentes de servidor usam daqui
+só o tipo do resultado e as constantes da leitura.
 
 ## Os arquivos
 
@@ -26,5 +27,7 @@ só ele importa daqui (Princípio IX, zona Z1 do lint).
 
 As leituras públicas devolvem `ResultadoDeLeitura`: `disponivel`, com os itens (lista vazia quer
 dizer "nenhum item"), ou `indisponivel`, quando o banco não responde, responde com erro ou passa de 5
-segundos. A leitura nunca lança erro e nunca leva a mensagem do banco, nem ao resultado nem ao
+segundos. Cada leitura faz um pedido só, sem tentar de novo. Quem chama pode pedir uma `esperaMaxima`
+menor, como a página inicial (1,5 segundo): ela recebe `indisponivel` nesse tempo, e o pedido termina
+depois da resposta, para a visita seguinte já ter os dados. A leitura nunca lança erro e nunca leva a mensagem do banco, nem ao resultado nem ao
 registro do servidor. O que a tela mostra em cada caso é da página que usar a leitura.

@@ -1,7 +1,8 @@
 /*
  * Medidas comuns aos specs da R2 ligada: noticias.spec.ts e noticias-estados.spec.ts (change
  * pagina-noticias, tarefa 3.5), eventos.spec.ts e eventos-estados.spec.ts (change
- * pagina-eventos, tarefas 3.4 a 3.7).
+ * pagina-eventos, tarefas 3.4 a 3.7), e os da inicial, inicial-com-a-r2.spec.ts e
+ * inicial-estados.ts (change inicio-com-agenda-e-noticias, tarefas 3.1 a 3.3).
  *
  * Não é spec: o Playwright só roda arquivos `*.spec.ts`. O limiar e as etiquetas do axe
  * vêm de ./apoio.ts, num lugar só.
@@ -19,6 +20,24 @@ export type ModoDoBancoFalso =
   | 'sem-anteriores'
   | 'indisponivel'
   | 'lento'
+  | 'um-evento'
+  | 'dois-eventos'
+  | 'uma-noticia'
+  | 'tres-noticias'
+  | 'muitos'
+  | 'eventos-fora'
+  | 'noticias-fora'
+  | 'lento-curto'
+  | 'mudo'
+  | 'um-anterior'
+  | 'tres-anteriores'
+  | 'muitos-anteriores'
+  | 'anteriores-fora'
+  | 'anteriores-lentos'
+  | 'anteriores-mudos'
+  | 'dois-lados-lentos'
+
+type PorTabela = { noticias: number; eventos: number }
 
 export type EstadoDoBancoFalso = {
   modo: ModoDoBancoFalso
@@ -26,7 +45,12 @@ export type EstadoDoBancoFalso = {
   recusadas: number
   desconhecidas: number
   /** As consultas entendidas ou não, por tabela. */
-  porTabela: { noticias: number; eventos: number }
+  porTabela: PorTabela
+  /** As consultas de eventos entendidas, de cada lado de hoje. */
+  porLado: { proximos: number; anteriores: number }
+  /** As consultas que já acabaram: a resposta saiu inteira, ou quem pediu desistiu antes. */
+  terminadas: PorTabela
+  canceladas: PorTabela
 }
 
 export async function lerBancoFalso(): Promise<EstadoDoBancoFalso> {

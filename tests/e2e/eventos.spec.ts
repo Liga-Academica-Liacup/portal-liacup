@@ -4,6 +4,15 @@ import { ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { ALVO_MINIMO, contarPedidos, esperarAnimacoes } from './apoio'
 import { TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
 import {
+  ABRE_EM_NOVA_ABA,
+  ANTERIORES,
+  INSCRICAO,
+  LINK_DA_INSCRICAO,
+  PROXIMOS,
+  hojeEmBrasilia,
+  quandoEsperado,
+} from './eventos-de-exemplo'
+import {
   contorno,
   medirAlvos,
   nomeAcessivel,
@@ -30,105 +39,14 @@ import {
 
 const EVENTOS = '/eventos'
 const ABAS = 'Escolher entre próximos e anteriores'
-const ABRE_EM_NOVA_ABA = '(abre em nova aba)'
-const INSCRICAO = 'Inscrição prévia'
-const DESCRICAO = '[EXEMPLO] Descrição do evento.'
-const LOCAL = '[EXEMPLO] Local a definir'
-const LINK_DA_INSCRICAO = 'https://exemplo.invalid/inscricao-de-exemplo'
-const MESES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-]
-
-type EventoEsperado = {
-  titulo: string
-  /** Dias a partir de hoje em Brasília. */
-  dias: number
-  hora: string | null
-  descricao: string | null
-  local: string | null
-  link: string | null
-}
-
-const PROXIMOS: readonly EventoEsperado[] = [
-  {
-    titulo: '[EXEMPLO] Evento de hoje, sem horário informado',
-    dias: 0,
-    hora: null,
-    descricao: DESCRICAO,
-    local: LOCAL,
-    link: null,
-  },
-  {
-    titulo: '[EXEMPLO] Evento futuro, para a lista de próximos',
-    dias: 30,
-    hora: '19h00',
-    descricao: DESCRICAO,
-    local: LOCAL,
-    link: LINK_DA_INSCRICAO,
-  },
-  {
-    titulo: '[EXEMPLO] Evento de outro ano, sem descrição e sem local',
-    dias: 400,
-    hora: '09h00',
-    descricao: null,
-    local: null,
-    link: null,
-  },
-]
-
-const ANTERIORES: readonly EventoEsperado[] = [
-  {
-    titulo: '[EXEMPLO] Evento de ontem à noite, com inscrição gravada',
-    dias: -1,
-    hora: '22h00',
-    descricao: DESCRICAO,
-    local: LOCAL,
-    link: null,
-  },
-  {
-    titulo: '[EXEMPLO] Evento já realizado, para a lista de passados',
-    dias: -30,
-    hora: '19h00',
-    descricao: DESCRICAO,
-    local: LOCAL,
-    link: null,
-  },
-]
+/* Até esta largura, as abas dividem o controle por igual (inicio-com-agenda-e-noticias, D7). */
+const LARGURA_DAS_ABAS_IGUAIS = 480
 
 const LISTAS = [
   { endereco: EVENTOS, aba: 'Próximos', esperados: PROXIMOS },
   { endereco: `${EVENTOS}?lista=anteriores`, aba: 'Anteriores', esperados: ANTERIORES },
   { endereco: `${EVENTOS}?lista=nao-existe`, aba: 'Próximos', esperados: PROXIMOS },
 ] as const
-
-const hojeEmBrasilia = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
-
-/* O dia, o mês com o ano só quando não é o corrente, a data por extenso e a do <time>. */
-function quandoEsperado(hoje: string, dias: number) {
-  const data = new Date(Date.parse(`${hoje}T00:00:00Z`) + dias * 86_400_000)
-  const iso = data.toISOString().slice(0, 10)
-  const [ano, mes, dia] = iso.split('-') as [string, string, string]
-  const nome = MESES[Number(mes) - 1] as string
-  const abreviado = nome.slice(0, 3).toUpperCase()
-  return {
-    dia,
-    mes: ano === hoje.slice(0, 4) ? abreviado : `${abreviado} ${ano}`,
-    porExtenso: `${dia === '01' ? '1º' : Number(dia)} de ${nome} de ${ano}`,
-    iso,
-  }
-}
 
 /*
  * Abre a página e devolve o dia de Brasília em que ela foi montada. Status diferente de 200
@@ -155,8 +73,46 @@ type CartaoLido = {
   iso: string
   paragrafos: string[]
   vazios: number
-  imagens: number
+  icones: string
   interativos: number
+}
+
+/*
+ * As duas abas: até 480 px, metade do controle cada uma, sem vão à direita; acima, a largura
+ * é a do texto de cada uma, como antes da inicio-com-agenda-e-noticias.
+ */
+async function medirAbas(page: Page, largura: number) {
+  const { abas, controle, crescem } = await page
+    .getByRole('navigation', { name: ABAS })
+    .evaluate((navegacao) => {
+      const links = Array.from(navegacao.querySelectorAll('a'))
+      const lista = navegacao.querySelector('ul') as HTMLElement
+      return {
+        abas: links.map((link) => {
+          const { left, right, width, height } = link.getBoundingClientRect()
+          return { left, right, width, height }
+        }),
+        controle: { largura: lista.clientWidth, direita: lista.getBoundingClientRect().right },
+        crescem: links.map((link) => getComputedStyle(link.parentElement as Element).flexGrow),
+      }
+    })
+  const [a, b] = abas
+  if (!a || !b) return { texto: 'sem as duas abas', problemas: ['sem as duas abas para medir'] }
+  const diferenca = Math.abs(a.width - b.width)
+  const vao = controle.direita - b.right
+  const problemas = abas
+    .filter(({ width, height }) => width < ALVO_MINIMO || height < ALVO_MINIMO)
+    .map(({ width, height }) => `aba de ${width}x${height} px, abaixo de ${ALVO_MINIMO}`)
+  if (largura <= LARGURA_DAS_ABAS_IGUAIS) {
+    if (diferenca > 1) problemas.push(`abas de ${a.width} e ${b.width} px, e não iguais`)
+    if (vao > 2 || a.width + b.width < controle.largura - 2)
+      problemas.push(`as abas deixam ${vao} px à direita do controle`)
+  } else if (crescem.join() !== '0,0' || diferenca <= 1)
+    problemas.push(`acima de ${LARGURA_DAS_ABAS_IGUAIS} px, as abas mudaram de largura`)
+  return {
+    texto: `abas de ${a.width.toFixed(1)} e ${b.width.toFixed(1)} px`,
+    problemas,
+  }
 }
 
 async function lerCartoes(page: Page): Promise<CartaoLido[]> {
@@ -176,9 +132,23 @@ async function lerCartoes(page: Page): Promise<CartaoLido[]> {
         iso: data?.getAttribute('datetime') ?? '(ausente)',
         paragrafos: Array.from(artigo.querySelectorAll('p')).map(texto),
         vazios: Array.from(artigo.querySelectorAll('p, div, span, h2')).filter(
-          (elemento) => (elemento.textContent ?? '').trim() === ''
+          (elemento) => (elemento.textContent ?? '').trim() === '' && !elemento.querySelector('svg')
         ).length,
-        imagens: artigo.querySelectorAll('img, svg, picture').length,
+        /* O ícone de link externo: à vista, fora do leitor de tela e ao lado do título. */
+        icones: Array.from(artigo.querySelectorAll('img, svg, picture'))
+          .map((imagem) => {
+            const caixa = imagem.getBoundingClientRect()
+            const rotulo = imagem.closest('h2')?.querySelector('a > span')
+            const titulo = rotulo?.getBoundingClientRect()
+            if (caixa.width === 0 || !imagem.checkVisibility({ checkOpacity: true }))
+              return 'escondido'
+            if (!imagem.closest('[aria-hidden="true"]')) return 'lido pelo leitor de tela'
+            if (!titulo) return 'fora do título'
+            return caixa.left >= titulo.right && caixa.top < titulo.bottom
+              ? 'ao lado do título'
+              : 'longe do título'
+          })
+          .join(', '),
         interativos: artigo.querySelectorAll('a, button, input, [tabindex]').length,
       }
     })
@@ -269,7 +239,7 @@ test('/eventos: as duas abas com os eventos certos, na ordem, com data e hora de
           [lido.iso, quando.iso],
           [lido.paragrafos.join(' | '), paragrafos.join(' | ')],
           [`${lido.vazios} vazios`, '0 vazios'],
-          [`${lido.imagens} imagens`, '0 imagens'],
+          [`ícone ${lido.icones}`, `ícone ${esperado.link ? 'ao lado do título' : ''}`],
           [`${lido.interativos} interativos`, `${esperado.link ? 1 : 0} interativos`],
         ].filter(([agora, certo]) => agora !== certo)
         problemas.push(
@@ -278,6 +248,8 @@ test('/eventos: as duas abas com os eventos certos, na ordem, com data e hora de
         if (doCartao.length === 0) cartoesConferidos += 1
       }
     problemas.push(...(await problemasDeColunas(page, largura)))
+    const medidaDasAbas = await medirAbas(page, largura)
+    problemas.push(...medidaDasAbas.problemas)
     if ((await page.content()).includes(TEXTO_DO_BANCO))
       problemas.push('a página mostra texto interno do banco')
 
@@ -289,7 +261,7 @@ test('/eventos: as duas abas com os eventos certos, na ordem, com data e hora de
     problemas.push(...alvos.abaixo)
     if (problemas.length === 0) conferidas += 1
     linhas.push(
-      `${endereco}: ${cartoes.length} cartões · axe ${doAxe.length} · ${rolagem.texto} · ` +
+      `${endereco}: ${cartoes.length} cartões · ${medidaDasAbas.texto} · axe ${doAxe.length} · ${rolagem.texto} · ` +
         `alvos ${alvos.medidos}, ${alvos.abaixo.length} abaixo · pedidos ${pedidos.total}, ` +
         `${pedidos.externos.length} externos`
     )

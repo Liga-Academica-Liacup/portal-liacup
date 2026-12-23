@@ -71,7 +71,10 @@
   margin-top: calc(var(--space-4) + var(--space-3));
 }
 
-.botao {
+/* Com .botoes na frente: o contrato do botão também define o preenchimento e a letra, e o
+   hero precisa vencer sem depender da ordem dos arquivos no pacote, como o .cartao .botao
+   da faixa e o .linha .destaque do cabeçalho. */
+.botoes .botao {
   padding: var(--space-3) var(--space-6);
   font-size: var(--font-size-body);
 }
@@ -158,7 +161,8 @@
     opacity: var(--borboleta-1-opacidade-estreito);
   }
 
-  .borboletaPequena {
+  /* Com .hero na frente: a BorboletaDaLiga também define o display. */
+  .hero .borboletaPequena {
     display: none;
   }
 }

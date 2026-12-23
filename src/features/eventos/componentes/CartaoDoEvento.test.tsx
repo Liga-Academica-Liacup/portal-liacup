@@ -75,6 +75,8 @@ describe('CartaoDoEvento', () => {
     expect(cartao.querySelectorAll(INTERATIVOS)).toHaveLength(1)
     expect(cartao.className).toContain('comDestino')
     expect(screen.getByText('Inscrição prévia')).toBeInTheDocument()
+    /* O ícone de link externo, decorativo: o nome acessível, acima, não muda. */
+    expect(link.querySelector('svg[data-icone="externo"]')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it.each([
@@ -86,6 +88,7 @@ describe('CartaoDoEvento', () => {
     expect(cartao.querySelectorAll(INTERATIVOS)).toHaveLength(0)
     expect(cartao.className).not.toContain('comDestino')
     expect(screen.queryByText('Inscrição prévia')).toBeNull()
+    expect(cartao.querySelector('svg')).toBeNull()
   })
 })
 

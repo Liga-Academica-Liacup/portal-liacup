@@ -25,7 +25,8 @@ import {
  *
  * Com a R2 ligada, a lista tem 8 páginas: as 6 da R1, /noticias e /eventos (change
  * pagina-eventos). O número e a ordem no menu e no rodapé estão escritos aqui, e não lidos
- * da lista: o teste confere a lista. O que é só de /eventos está em eventos.spec.ts.
+ * da lista: o teste confere a lista. O que é só de /eventos está em eventos.spec.ts, e o que é
+ * só da inicial, em inicial-com-a-r2.spec.ts.
  *
  * Contadores (RP-12): só conta o que foi verificado ATÉ O FIM. Página que falha não conta.
  */

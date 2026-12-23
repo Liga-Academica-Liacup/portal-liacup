@@ -8,7 +8,8 @@
  *
  * O que está parado na tela: o Botao em quatro variantes, em repouso,
  * desabilitado e com largura total; o link em três variantes (a de ícone é só
- * do Botao), em repouso e como página atual, com o sublinhado. O link não tem
+ * do Botao), em repouso e como página atual, com o sublinhado. A variante de
+ * contorno, só para fundo escuro, tem amostra própria, sobre o roxo da agenda. O link não tem
  * desabilitado: link que não leva a lugar nenhum não é link.
  * O que só aparece com a mão: hover (passar o mouse, só onde há mouse),
  * pressionado (clicar ou tocar e segurar) e o anel de foco (Tab), nos dois.
@@ -18,12 +19,13 @@ import { Botao } from '@/componentes/ui/Botao'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import { Icone } from '@/componentes/ui/Icone'
 import { Amostra, Secao } from './Secao'
+import estilos from './page.module.css'
 
 export function BotaoDemo() {
   return (
     <Secao
       titulo="Botão"
-      descricao="O botão em quatro variantes e o link com aparência de botão em três, com as mesmas classes. A de ícone mede 44 × 44 e exige rótulo acessível pelo tipo, não por revisão. Hover, pressionado e foco aparecem com o mouse, o toque e o Tab."
+      descricao="O botão em quatro variantes e o link com aparência de botão em três, com as mesmas classes; e o contorno, só para fundo escuro, nos dois. A de ícone mede 44 × 44 e exige rótulo acessível pelo tipo, não por revisão. Hover, pressionado e foco aparecem com o mouse, o toque e o Tab."
     >
       <Amostra rotulo="Normal">
         <Botao>Primário</Botao>
@@ -82,6 +84,21 @@ export function BotaoDemo() {
         <Link href="/vitrine" aria-current="page" className={aparenciaDeBotao('fantasma')}>
           Fantasma
         </Link>
+      </Amostra>
+
+      <Amostra rotulo="Contorno, só para fundo escuro — o botão e o link, em repouso, desabilitado e como página atual, sobre --color-accent-800; o anel de foco é creme">
+        <div className={estilos.fundoEscuro}>
+          <Botao variante="contorno">Contorno</Botao>
+          <Botao variante="contorno" disabled>
+            Desabilitado
+          </Botao>
+          <Link href="/vitrine" className={aparenciaDeBotao('contorno')}>
+            Link
+          </Link>
+          <Link href="/vitrine" aria-current="page" className={aparenciaDeBotao('contorno')}>
+            Página atual
+          </Link>
+        </div>
       </Amostra>
     </Secao>
   )

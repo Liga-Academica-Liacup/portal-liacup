@@ -39,15 +39,13 @@ vi.mock('@/lib/supabase/servidor', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/supabase/servidor')>()
   const { createClient } = await import('@supabase/supabase-js')
   const { exigir } = await import('../politicas/ambiente')
+  /* As opções do cliente de verdade (servidor.ts): uma tentativa só. */
+  const opcoes = { auth: { persistSession: false }, db: { retry: false } }
   const anonimo = () =>
     troca.enderecoFora === null
-      ? createClient(exigir('SUPABASE_TESTE_URL'), exigir('SUPABASE_TESTE_ANON_KEY'), {
-          auth: { persistSession: false },
-        })
+      ? createClient(exigir('SUPABASE_TESTE_URL'), exigir('SUPABASE_TESTE_ANON_KEY'), opcoes)
       : // Nenhuma chave de verdade vai para o endereço fechado.
-        createClient(troca.enderecoFora, 'chave-que-nao-e-de-ninguem', {
-          auth: { persistSession: false },
-        })
+        createClient(troca.enderecoFora, 'chave-que-nao-e-de-ninguem', opcoes)
   return {
     ...original,
     criarClienteDeLeituraPublica: anonimo,

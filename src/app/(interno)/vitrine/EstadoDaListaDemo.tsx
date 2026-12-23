@@ -7,7 +7,7 @@ import estilos from './page.module.css'
 
 /*
  * O padrão dos estados de uma lista (change pagina-noticias, rodada 5), nas quatro
- * variantes. Os textos daqui são de demonstração, e não vão ao ar: cada página passa os
+ * variantes, e a apresentação em painel dos blocos da inicial. Os textos daqui são de demonstração, e não vão ao ar: cada página passa os
  * seus. Título de nível 3, porque cada seção da vitrine já tem o seu de nível 2.
  */
 export function EstadoDaListaDemo() {
@@ -50,6 +50,32 @@ export function EstadoDaListaDemo() {
           titulo="Não foi possível carregar."
           texto="Tente de novo em alguns minutos."
         />
+      </Amostra>
+      <Amostra rotulo="Em painel, dentro de um bloco — vazio, no fundo claro">
+        <EstadoDaLista
+          variante="vazio"
+          apresentacao="painel"
+          nivelDoTitulo={3}
+          titulo="Nada publicado ainda."
+          texto="Quando houver conteúdo, ele aparece aqui."
+          acoes={<LinkDoInstagram variante="secundario">Instagram</LinkDoInstagram>}
+        />
+      </Amostra>
+      <Amostra rotulo="Em painel, no fundo escuro — indisponível">
+        <div className={estilos.fundoEscuro}>
+          <EstadoDaLista
+            variante="indisponivel"
+            apresentacao="painel-no-escuro"
+            nivelDoTitulo={3}
+            titulo="Não foi possível carregar."
+            texto="Tente de novo em alguns minutos."
+            acoes={
+              <a href="/vitrine" className={aparenciaDeBotao('contorno')}>
+                Tentar de novo
+              </a>
+            }
+          />
+        </div>
       </Amostra>
     </Secao>
   )

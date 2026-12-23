@@ -1,0 +1,124 @@
+/* O bloco da agenda da inicial. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css, com a origem no protótipo (Início, a <section> roxa).
+
+   Contraste (RP-09), sobre --color-accent-800 #4e3260: sobretítulo --color-accent-300
+   #dcc5e8, 6,77:1; título --color-bg #f5ead8, 9,05:1; apoio --color-accent-200 #eee0f4,
+   8,52:1. O botão está em Botao.module.css, e a linha, em LinhaDoEvento.module.css. */
+
+/* 64 px 28 px no protótipo; 28 px no degrau --space-6 (26,4 px). */
+.secao {
+  padding: var(--espaco-topo-da-secao-alta) var(--space-6);
+  background: var(--color-accent-800);
+}
+
+/* A coluna do texto e o vão são os mesmos com eventos e com o painel de um estado, para um
+   ocupar o lugar do outro (Gabriel, 22/12/2026 16:03). No protótipo, 320 px de texto e 48 px
+   de vão: aqui o texto tem 16 px a mais, para o título caber em uma linha também no Linux, e o
+   vão, no degrau --space-8 (35,2 px), devolve essa largura aos cartões. */
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, var(--largura-do-texto-da-agenda)) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  max-width: var(--largura-maxima-conteudo);
+  margin: 0 auto;
+}
+
+/* 14 px abaixo no protótipo, no degrau --space-3 (13,2 px). */
+.sobretitulo {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sobretitulo);
+  letter-spacing: var(--letter-spacing-sobretitulo);
+  text-transform: uppercase;
+  color: var(--color-accent-300);
+}
+
+/* 16 px abaixo no protótipo, no degrau --space-4 (17,6 px). */
+.titulo {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-titulo-da-agenda-da-inicial);
+  line-height: var(--line-height-titulo-das-perguntas);
+  color: var(--color-bg);
+}
+
+/* 22 px abaixo no protótipo: --space-2 + --space-3. */
+.apoio {
+  margin: 0 0 calc(var(--space-2) + var(--space-3));
+  font-size: var(--font-size-body);
+  color: var(--color-accent-200);
+}
+
+/* Sem o botão, no bloco vazio, não sobra o vão dele. */
+.apoio:last-child {
+  margin-bottom: 0;
+}
+
+/* 14 px de vão no protótipo, no degrau --space-3 (13,2 px). */
+.eventos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Um ou dois eventos, ou um estado: no computador, o conjunto fica no meio da altura do
+   texto ao lado. Numa coluna só, não muda nada. */
+.centrada {
+  align-self: center;
+}
+
+/* Sem evento futuro: a frase e, abaixo, os últimos eventos, com um vão maior que o das
+   linhas, para a frase não parecer a primeira delas. */
+.semProximos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* Com o painel de um estado, as duas partes só ficam lado a lado se o painel tiver a largura
+   mínima dele; senão, uma embaixo da outra, com o vão da coluna única. Sem ponto de corte
+   novo: ao lado do texto, o botão espremeria o painel, que passaria da altura de uma linha de
+   evento. O painel cresce muito mais que o texto, que fica na largura da coluna de sempre.
+   O título do painel cabe em uma linha por pouco onde a letra é mais larga: ele mede 415 px
+   no Windows e 448 px no Linux. Se quebrar, são duas linhas equilibradas. */
+.grade.emEstado {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.emEstado > * {
+  flex: 1 1 var(--largura-do-texto-da-agenda);
+  min-width: 0;
+}
+
+.emEstado > .eventos {
+  flex: 999 1 var(--largura-minima-do-painel-ao-lado);
+}
+
+/* O corte do protótipo: [data-resp], em uma coluna, com 34 px de vão, o --space-8 de cima. */
+@media (max-width: 1024px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* [data-pad], no degrau --space-4, e .t-h2. */
+@media (max-width: 768px) {
+  .secao {
+    padding-inline: var(--space-4);
+  }
+
+  .titulo {
+    font-size: var(--font-size-titulo-de-secao-tablet);
+  }
+}
+
+@media (max-width: 480px) {
+  .titulo {
+    font-size: var(--font-size-titulo-de-secao-celular);
+  }
+}

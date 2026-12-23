@@ -68,6 +68,34 @@ describe('EstadoDaLista: os três estados com mensagem', () => {
   })
 })
 
+describe('EstadoDaLista: a apresentação em painel, dentro de um bloco', () => {
+  const abrir = (apresentacao?: 'pagina' | 'painel' | 'painel-no-escuro') => {
+    const { container, unmount } = render(
+      <EstadoDaLista
+        variante="indisponivel"
+        apresentacao={apresentacao}
+        titulo="T."
+        texto="A."
+        nivelDoTitulo={3}
+        acoes={<a href="/noticias">Ação</a>}
+      />
+    )
+    const html = container.innerHTML
+    unmount()
+    return html
+  }
+  const semClasses = (html: string) => html.replace(/ class="[^"]*"/g, '')
+
+  it('sem pedir, é a da página; o painel tem as mesmas partes, na mesma ordem', () => {
+    expect(abrir()).toBe(abrir('pagina'))
+    expect(abrir('painel')).not.toBe(abrir())
+    expect(semClasses(abrir('painel'))).toBe(semClasses(abrir()))
+    expect(semClasses(abrir('painel-no-escuro'))).toBe(semClasses(abrir()))
+    expect(abrir('painel')).not.toContain('painelNoEscuro')
+    expect(abrir('painel-no-escuro')).toContain('painelNoEscuro')
+  })
+})
+
 describe('EstadoDaLista: carregando', () => {
   it('o aviso numa região status só para leitor de tela, e os fantasmas escondidos dele', () => {
     render(

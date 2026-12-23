@@ -65,9 +65,11 @@ de todo navegador do iPhone, roda as páginas em 390 e 1280 px (`homologacao-r1`
 conferência roda antes de `npm run prints:site` e `npm run prints:prototipo`, que só usam o
 Chromium: eles também pedem o WebKit (cerca de 60 MiB, baixado uma vez).
 
-O teste de ponta a ponta compila o site uma vez e sobe dois servidores, um em cada modo do
-interruptor `SITE_PUBLICADO`: a porta 3000 publicada e a 3001 não publicada. Antes de rodar, as
-portas 3000 e 3001 precisam estar livres: feche o `npm run dev` e qualquer `npm start`. Se uma
+O teste de ponta a ponta compila o site uma vez e sobe cinco processos: o banco falso, na porta 3990,
+que responde no lugar do banco e só nesta máquina, e quatro servidores do site. Na 3000, o site
+publicado, e na 3001, não publicado, os dois com a R2 desligada; na 3003, publicado, e na 3004, não
+publicado, os dois com a R2 ligada. Antes de rodar, as cinco
+portas precisam estar livres: feche o `npm run dev` e qualquer `npm start`. Se uma
 delas estiver ocupada, o teste usa o servidor que já está aberto em vez de compilar o site de novo,
 e pode passar testando uma versão antiga do código.
 
@@ -1017,8 +1019,8 @@ a bloquear.
 
 ### `R2_PUBLICADA`: o interruptor das páginas da R2
 
-É o segundo interruptor, só das páginas da R2 (hoje, `/noticias` e `/eventos`). Ele existe para que
-as páginas de Notícias e de Eventos entrem na `main` antes do lançamento da R2 sem aparecer para o
+É o segundo interruptor, só do que é da R2 (hoje, `/noticias`, `/eventos` e os blocos "Próximos eventos" e
+"O que anda acontecendo" da página inicial). Ele existe para que eles entrem na `main` antes do lançamento da R2 sem aparecer para o
 público nem na homologação da R1 (change `pagina-noticias`, Q1 (a)). Não é segredo.
 
 **Só o texto exato `true` liga.** `TRUE`, `True`, `1`, `sim`, um espaço antes do `true`, vazio ou a
@@ -1028,14 +1030,16 @@ antes da hora. O site lê a variável a cada visita, como o `SITE_PUBLICADO`.
 **O `SITE_PUBLICADO` continua vencendo.** Com o site não publicado, `/noticias` e `/eventos` levam para
 a raiz como qualquer outro endereço, com a R2 ligada ou desligada.
 
-| Com o site publicado                                              | R2 desligada                                                    | R2 ligada (`true`)                                                         |
-| ----------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `/noticias`, `/eventos`, `/eventos/...`, `/noticias.html` e afins | Página não encontrada (404), igual a um endereço que não existe | `/noticias` e `/eventos` abrem; os endereços abaixo delas continuam em 404 |
-| O menu e a coluna "Portal" do rodapé                              | Sem "Notícias" nem "Eventos", como na R1                        | "Notícias" e "Eventos", nessa ordem, logo depois de "Sobre"                |
-| O `sitemap.xml`                                                   | As seis páginas da R1                                           | As seis, `/noticias` e `/eventos`                                          |
+| Com o site publicado                                              | R2 desligada                                                    | R2 ligada (`true`)                                                               |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `/noticias`, `/eventos`, `/eventos/...`, `/noticias.html` e afins | Página não encontrada (404), igual a um endereço que não existe | `/noticias` e `/eventos` abrem; os outros endereços desta linha continuam em 404 |
+| A página inicial                                                  | Igual à da R1, sem consultar o banco                            | Com os blocos da agenda e das notícias, depois dos números                       |
+| O menu e a coluna "Portal" do rodapé                              | Sem "Notícias" nem "Eventos", como na R1                        | "Notícias" e "Eventos", nessa ordem, logo depois de "Sobre"                      |
+| O `sitemap.xml`                                                   | As seis páginas da R1                                           | As seis, `/noticias` e `/eventos`                                                |
 
 Com a R2 desligada, as duas páginas nem rodam, então não consultam o banco. Quem decide isso é o
 `src/proxy.ts`, e, se ele falhar, cada página responde 404 por conta própria, antes de ler o banco.
+A página inicial continua no ar, e só monta cada bloco se a página dele estiver na lista das que estão no ar.
 Uma página entra na R2 pela marca `"release": "R2"` dela na lista única
 (`src/lib/utils/paginas-publicas.json`).
 
@@ -1043,16 +1047,16 @@ Uma página entra na R2 pela marca `"release": "R2"` dela na lista única
 
 - **Production:** **sem** `R2_PUBLICADA` até o lançamento da R2;
 - **Preview** geral (as prévias de cada alteração proposta): `R2_PUBLICADA` igual a `true`, para
-  revisar as páginas de Notícias e de Eventos;
+  revisar as páginas de Notícias e de Eventos e os dois blocos da inicial;
 - **Preview** só da branch `release/1.0.0` (a homologação da R1): `R2_PUBLICADA` igual a `false`,
-  para a liga revisar a R1 sem as páginas da R2.
+  para a liga revisar a R1 sem as páginas da R2 e sem os dois blocos da inicial.
 
-**As páginas de Notícias e de Eventos leem o banco.** Onde a R2 estiver ligada, o mesmo ambiente precisa também de
+**As páginas de Notícias e de Eventos e a página inicial leem o banco.** Onde a R2 estiver ligada, o mesmo ambiente precisa também de
 `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`, e elas precisam existir quando o site é
 montado, porque o endereço do banco entra no código nessa hora. Na **Preview** geral, as do projeto
 de **teste** (Q2 (a) da `pagina-noticias`); em **Production**, as do projeto de **produção**, só no
 lançamento da R2. Sem elas, as páginas abrem sempre com o aviso de que não conseguiram carregar
-as notícias ou os eventos. Aqui só entram essas duas: a chave secreta do banco nunca vai para a Vercel.
+as notícias ou os eventos, e a inicial, com o mesmo aviso nos dois blocos. Aqui só entram essas duas: a chave secreta do banco nunca vai para a Vercel.
 
 Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implantação**.
 
@@ -1061,8 +1065,8 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   valor `true` e pedir uma nova implantação.
 - **Voltar atrás:** em _Production_, apagar `R2_PUBLICADA` e pedir uma nova implantação. As duas do
   banco podem ficar: com a R2 desligada, as páginas não rodam e não leem o banco.
-- **Conferir depois:** abra `/noticias` e `/eventos` no endereço. Ligada, as páginas abrem;
-  desligada, aparece a página não encontrada.
+- **Conferir depois:** abra `/noticias` e `/eventos` no endereço. Ligada, as páginas abrem, e a inicial
+  mostra os dois blocos; desligada, aparece a página não encontrada, e a inicial fica sem eles.
 
 **Na sua máquina.** O `.env.example` não traz a variável, então a R2 fica desligada. Para ver as
 páginas de Notícias e de Eventos com o `npm run dev`, acrescente ao seu `.env` a linha `R2_PUBLICADA=true` (com o
@@ -1078,8 +1082,8 @@ seu `.env` não mudar o que eles conferem.
 É a chave que deixa um comando ler os cabeçalhos da prévia da Vercel, que tem proteção de acesso
 (o pedido P23 do `docs/SEGURANCA.md`, seção 5). **É segredo:** mora só no `.env` de quem roda o
 pedido, nunca no repositório, e o pedido a lê sem imprimi-la. O site não usa esta variável, e quem
-só desenvolve não precisa dela. Nenhum código a lê pelo nome; o `tests/politicas/ambiente.ts`
-carrega o `.env` inteiro no ambiente dos testes de política, e ela vai junto.
+só desenvolve não precisa dela. Nenhum código a lê pelo nome, e o `tests/politicas/ambiente.ts`, que
+prepara os testes de política, só carrega do `.env` os três nomes do projeto de teste.
 
 ## Dependencias
 

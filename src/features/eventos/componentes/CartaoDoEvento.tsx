@@ -6,8 +6,10 @@
  * Em "Próximos", com link de inscrição, o link é o do TÍTULO, estendido sobre o cartão
  * inteiro, como no CartaoDaNoticia: abre em outra aba com `rel="noopener noreferrer"`
  * (LB-19), é o único elemento interativo, e o cartão se destaca no mouse, no foco e
- * pressionado. A linha "Inscrição prévia" diz aonde ele leva (Q5 (a)). Em "Anteriores"
- * nunca há link, mesmo com endereço gravado (Q4 (a)).
+ * pressionado. A linha "Inscrição prévia" diz aonde ele leva (Q5 (a)), e o ícone de link
+ * externo, decorativo, fica ao lado do título, como no cartão de notícia (change
+ * inicio-com-agenda-e-noticias, D7). Em "Anteriores" nunca há link, mesmo com endereço
+ * gravado (Q4 (a)).
  *
  * POR QUE A CAMADA DO LINK E O DESTAQUE SE REPETEM AQUI, em vez de subir para
  * src/componentes/: os testes do cartão de notícia leem essas regras no texto do CSS dele, e
@@ -15,9 +17,10 @@
  * fundo do destaque são os mesmos tokens, num lugar só.
  */
 import { CONTEUDO_DOS_EVENTOS } from '../conteudo'
-import { quandoDoEvento } from '../regras'
+import { inscricaoNoLado, quandoDoEvento } from '../regras'
 import type { EventoPublico, LadoDaAgenda } from '../tipos'
 import estilos from './CartaoDoEvento.module.css'
+import { LinkDaInscricao } from './LinkDaInscricao'
 import { QuadroDaData } from './QuadroDaData'
 
 type PropsDoCartao = {
@@ -28,7 +31,7 @@ type PropsDoCartao = {
 
 export function CartaoDoEvento({ evento, lado }: PropsDoCartao) {
   const { titulo, descricao, local } = evento
-  const inscricaoUrl = lado === 'proximos' ? evento.inscricaoUrl : null
+  const inscricaoUrl = inscricaoNoLado(evento, lado)
   const quando = quandoDoEvento(evento.dataEvento)
   const hora = quando?.hora ?? null
 
@@ -38,21 +41,15 @@ export function CartaoDoEvento({ evento, lado }: PropsDoCartao) {
       <div className={estilos.texto}>
         <h2 className={estilos.titulo}>
           {inscricaoUrl ? (
-            <a
-              className={estilos.link}
-              href={inscricaoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>
-                {/* O espaço fica fora do trecho escondido: dentro dele, o cálculo do nome
-                    acessível o descarta, e o nome sairia colado. */}
-                {`${titulo} `}
-                <span className={estilos.soParaLeitorDeTela}>
-                  {CONTEUDO_DOS_EVENTOS.abreEmNovaAba}
-                </span>
-              </span>
-            </a>
+            <LinkDaInscricao
+              titulo={titulo}
+              endereco={inscricaoUrl}
+              classes={{
+                link: estilos.link,
+                icone: estilos.icone,
+                soParaLeitorDeTela: estilos.soParaLeitorDeTela,
+              }}
+            />
           ) : (
             titulo
           )}

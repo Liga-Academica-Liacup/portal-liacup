@@ -75,6 +75,11 @@ export const SEGUNDOS_DE_REVALIDACAO = 300
  * rota, de proposito: assim ela vale para toda pagina que consumir esta camada,
  * inclusive as que a F03 ainda vai escrever, sem ninguem precisar lembrar de
  * repetir a configuracao em cada arquivo.
+ *
+ * `retry: false`: a biblioteca repetiria sozinha o 503, o 520 e a falha de rede, com
+ * esperas de 1, 2 e 4 s, e a pagina ficaria em branco ate o tempo limite (change
+ * inicio-com-agenda-e-noticias, Q1 (c)). A falha nao fica no cache: a visita seguinte
+ * pergunta de novo.
  */
 export function criarClienteDeLeituraPublica(revalidarEm = SEGUNDOS_DE_REVALIDACAO) {
   const url = exigir('NEXT_PUBLIC_SUPABASE_URL', process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -84,6 +89,7 @@ export function criarClienteDeLeituraPublica(revalidarEm = SEGUNDOS_DE_REVALIDAC
   )
   return createClient<Database>(url, chavePublica, {
     auth: { persistSession: false },
+    db: { retry: false },
     global: {
       fetch: (entrada, init) =>
         fetch(entrada, { ...init, next: { revalidate: revalidarEm } } as RequestInit),

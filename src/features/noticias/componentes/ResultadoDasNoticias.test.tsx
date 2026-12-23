@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { NoticiaPublica } from '../tipos'
-import { CarregandoNoticias } from './CarregandoNoticias'
 import { ResultadoDasNoticias } from './ResultadoDasNoticias'
 
 /* Os estados da página (change pagina-noticias, D7), com o resultado da camada. */
@@ -105,36 +104,4 @@ describe('ResultadoDasNoticias', () => {
       expect(screen.queryByRole('article')).toBeNull()
     }
   )
-})
-
-describe('CarregandoNoticias', () => {
-  it('anuncia "Carregando as notícias." ao leitor de tela, e só isso', () => {
-    render(<CarregandoNoticias categoria={undefined} />)
-    expect(screen.getByRole('status')).toHaveTextContent(/^Carregando as notícias\.$/)
-    expect(screen.queryByRole('heading')).toBeNull()
-    expect(screen.queryByRole('article')).toBeNull()
-  })
-
-  it('o filtro fica na tela, com a categoria do endereço como a atual', () => {
-    render(<CarregandoNoticias categoria="liga" />)
-    const filtro = screen.getByRole('navigation', { name: 'Filtrar notícias por categoria' })
-    expect(within(filtro).getByRole('link', { name: 'Notícias da liga' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    )
-  })
-
-  it('três cartões fantasma na grade real, com a classe do cartão real, escondidos do leitor de tela', () => {
-    const { container } = render(<CarregandoNoticias categoria={undefined} />)
-    const fantasmas = container.querySelectorAll('[data-fantasma="noticia"]')
-    expect(fantasmas).toHaveLength(3)
-    for (const fantasma of Array.from(fantasmas)) {
-      expect(fantasma.className).toContain('cartao')
-      expect(fantasma.className).not.toContain('comDestino')
-      expect(fantasma.closest('[aria-hidden="true"]')).not.toBeNull()
-      expect(fantasma.textContent).toBe('')
-    }
-    const grade = fantasmas[0]?.parentElement?.parentElement
-    expect(grade?.className).toContain('grade')
-  })
 })

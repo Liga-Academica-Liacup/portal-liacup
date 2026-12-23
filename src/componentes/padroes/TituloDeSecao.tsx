@@ -19,8 +19,9 @@ export type TextoDoTituloDeSecao = {
   readonly titulo: string
 }
 
-/** 'padrao' é o .t-h2 de 32 px; 'grande', o de 34 px (FAQ do Processo seletivo e o Sobre). */
-type TamanhoDoTitulo = 'padrao' | 'grande'
+/** 'padrao' é o .t-h2 de 32 px; 'grande', o de 34 px (FAQ do Processo seletivo e o Sobre);
+    'maior', o de 38 px (as notícias da inicial). */
+type TamanhoDoTitulo = 'padrao' | 'grande' | 'maior'
 
 /**
  * O espaço abaixo do título, como no protótipo: 'padrao' antes de uma lista ou

@@ -1,6 +1,6 @@
 /*
  * O cartão de uma notícia (change pagina-noticias, D6): a etiqueta da categoria, o título
- * de nível 2, o resumo e "data · fonte". Sem a área de imagem do protótipo até a R3
+ * (de nível 2, ou 3 dentro de uma seção com título, como na inicial), o resumo e "data · fonte". Sem a área de imagem do protótipo até a R3
  * (Q6 (a)): `imagemUrl` chega, mas não é usada.
  *
  * Com link externo, o link é o do TÍTULO, estendido sobre o cartão inteiro por uma camada
@@ -23,10 +23,13 @@ import estilos from './CartaoDaNoticia.module.css'
 
 type PropsDoCartao = {
   noticia: NoticiaPublica
+  /** 2 numa página com h1; 3 dentro de uma seção com h2, como na inicial. */
+  nivelDoTitulo?: 2 | 3
 }
 
-export function CartaoDaNoticia({ noticia }: PropsDoCartao) {
+export function CartaoDaNoticia({ noticia, nivelDoTitulo = 2 }: PropsDoCartao) {
   const { titulo, resumo, linkExterno, dataNoticia, categoria, fonte } = noticia
+  const Titulo = nivelDoTitulo === 3 ? 'h3' : 'h2'
 
   return (
     <article className={linkExterno ? `${estilos.cartao} ${estilos.comDestino}` : estilos.cartao}>
@@ -35,7 +38,7 @@ export function CartaoDaNoticia({ noticia }: PropsDoCartao) {
           <Etiqueta variante="apoio">{ROTULO_DA_CATEGORIA[categoria]}</Etiqueta>
         </span>
       ) : null}
-      <h2 className={estilos.titulo}>
+      <Titulo className={estilos.titulo}>
         {linkExterno ? (
           <a className={estilos.link} href={linkExterno} target="_blank" rel="noopener noreferrer">
             <span>
@@ -53,7 +56,7 @@ export function CartaoDaNoticia({ noticia }: PropsDoCartao) {
         ) : (
           titulo
         )}
-      </h2>
+      </Titulo>
       {resumo ? <p className={estilos.resumo}>{resumo}</p> : null}
       <p className={estilos.data}>{linhaDaDataEFonte(dataNoticia, fonte)}</p>
     </article>

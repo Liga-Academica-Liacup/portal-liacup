@@ -1,4 +1,5 @@
 /** Tipos do domínio. Uma feature nunca importa os tipos de outra. */
+import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
 
 /**
  * O que um evento é para quem lê o site. NÃO é a linha do banco: a linha tem `publicado`,
@@ -22,3 +23,14 @@ export type EventoPublico = {
 export const LADOS_DA_AGENDA = ['proximos', 'anteriores'] as const
 
 export type LadoDaAgenda = (typeof LADOS_DA_AGENDA)[number]
+
+/**
+ * O que a agenda da inicial mostra, e de que lado são os itens. `anteriores` só com pelo
+ * menos um item; sem itens e indisponível são sempre `proximos` (change
+ * inicio-com-agenda-e-noticias, D3b).
+ */
+export type EventosDaInicial = ResultadoDeLeitura<EventoPublico> & {
+  lado: LadoDaAgenda
+  /** As duas leituras responderam, e não há evento nenhum: /eventos está vazia (D5b). */
+  nenhumEvento: boolean
+}

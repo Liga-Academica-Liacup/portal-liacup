@@ -17,7 +17,8 @@ import { CONTATO_DA_LIGA } from './contato-da-liga'
 import estilos from './LinkDoInstagram.module.css'
 
 type PropsDoLinkDoInstagram = {
-  variante: 'primario' | 'secundario'
+  /** `contorno` só sobre fundo escuro. */
+  variante: 'primario' | 'secundario' | 'contorno'
   /** O rótulo visível. */
   children: ReactNode
 }
