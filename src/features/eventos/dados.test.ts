@@ -1,18 +1,20 @@
 /*
- * A leitura pública dos eventos (change leitura-de-noticias-e-eventos, D1, D3 e D4), com o
- * banco falso: nenhum caso fala com a rede. Mesma forma do teste das notícias: o
- * construtor de consulta registra cada chamada e devolve `banco.resposta`; o cliente de
- * serviço falso conta a chamada e lança.
+ * A leitura pública dos eventos (change banco-sempre-acordado, D4), com o banco falso: nenhum
+ * caso fala com a rede. Mesma forma do teste das notícias: o construtor de consulta registra cada
+ * chamada e devolve `banco.resposta`, na ordem em que o caso a escreve; o cliente de serviço falso
+ * conta a chamada e lança.
+ *
+ * O `unstable_cache` é uma passagem direta, porque fora do Next ele lança. O pedido em curso e a
+ * pausa são do módulo da camada: cada caso importa tudo de novo.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { listarEventosAnteriores, listarEventosDaInicial, listarProximosEventos } from './dados'
+
+vi.mock('next/cache', () => ({ unstable_cache: <T>(funcao: T) => funcao }))
 
 type Resposta = { data: unknown; error: unknown; status: number }
 
 const banco = vi.hoisted(() => ({
   resposta: Promise.resolve({ data: [], error: null, status: 200 }) as Promise<Resposta>,
-  /* Uma resposta por consulta, na ordem; sem fila, vale `resposta`. */
-  fila: [] as Promise<Resposta>[],
   chamadas: [] as [string, ...unknown[]][],
   sinal: null as AbortSignal | null,
   semConfiguracao: false,
@@ -29,7 +31,7 @@ vi.mock('@/lib/supabase/servidor', () => {
     }
   }
   consulta.then = (cumprir: (r: Resposta) => unknown, recusar: (e: unknown) => unknown) =>
-    (banco.fila.shift() ?? banco.resposta).then(cumprir, recusar)
+    banco.resposta.then(cumprir, recusar)
   const cliente = () => {
     if (banco.semConfiguracao) throw new Error('Falta a variavel NEXT_PUBLIC_SUPABASE_URL')
     return consulta
@@ -63,12 +65,24 @@ const linha = (inscricao: string | null, extra: Record<string, unknown> = {}) =>
 const MENSAGEM_DO_BANCO = 'relation "eventos" detalhe-interno-do-banco'
 /** 22h de D em Brasília, que já é D+1 em UTC: a fronteira é a meia-noite de D. */
 const AS_22H_DE_D = new Date('2031-06-10T22:00:00-03:00')
-const MEIA_NOITE_DE_D = '2031-06-10T03:00:00.000Z'
 let registro: MockInstance<typeof console.error>
+let dados: typeof import('./dados')
 
-beforeEach(() => {
+const evento = (id: string, data_evento: string) => linha(null, { id, data_evento })
+const ids = (resultado: { situacao: string; itens?: { id: string }[] }) => {
+  expect(resultado.situacao).toBe('disponivel')
+  return resultado.itens?.map((item) => item.id)
+}
+/** As duas listas, lidas no mesmo instante. */
+const osDoisLados = async (agora: Date, limite = 50) => ({
+  proximos: ids(await dados.listarProximosEventos({ limite, agora })),
+  anteriores: ids(await dados.listarEventosAnteriores({ limite, agora })),
+})
+
+beforeEach(async () => {
+  vi.resetModules()
+  dados = await import('./dados')
   responder([])
-  banco.fila = []
   banco.chamadas = []
   banco.sinal = null
   banco.semConfiguracao = false
@@ -81,42 +95,96 @@ afterEach(() => {
   expect(banco.servicoCriado, 'a leitura criou o cliente de serviço').toBe(0)
 })
 
-describe('a fronteira e a ordem de cada lista', () => {
-  it('próximos: da meia-noite de hoje em Brasília em diante, do mais perto ao mais longe', async () => {
-    await listarProximosEventos({ limite: 5, agora: AS_22H_DE_D })
-    expect(chamadasDe('gte')).toEqual([['data_evento', MEIA_NOITE_DE_D]])
-    expect(chamadasDe('lt')).toEqual([])
-    expect(chamadasDe('order')).toEqual([
-      ['data_evento', { ascending: true }],
-      ['ordem', { ascending: true }],
-      ['id', { ascending: true }],
+describe('uma leitura só, dividida a cada visita', () => {
+  it('nenhuma data no pedido: do futuro para o passado, no máximo 100', async () => {
+    await dados.listarProximosEventos({ limite: 5, agora: AS_22H_DE_D })
+    await dados.listarEventosAnteriores({ limite: 5, agora: AS_22H_DE_D })
+    await dados.listarEventosDaInicial({ limite: 3, agora: AS_22H_DE_D })
+    const umaLeitura = banco.chamadas.slice(0, banco.chamadas.length / 3)
+    expect(umaLeitura.map(([metodo]) => metodo)).not.toContain('gte')
+    expect(umaLeitura.map(([metodo]) => metodo)).not.toContain('lt')
+    expect(JSON.stringify(banco.chamadas)).not.toContain('2031')
+    expect(umaLeitura.filter(([metodo]) => metodo === 'order')).toEqual([
+      ['order', 'data_evento', { ascending: false }],
+      ['order', 'ordem', { ascending: true }],
+      ['order', 'id', { ascending: true }],
     ])
+    expect(chamadasDe('limit')).toEqual([[100], [100], [100]])
   })
 
-  it('anteriores: antes da meia-noite de hoje em Brasília, do mais recente ao mais antigo', async () => {
-    await listarEventosAnteriores({ limite: 5, agora: AS_22H_DE_D })
-    expect(chamadasDe('lt')).toEqual([['data_evento', MEIA_NOITE_DE_D]])
-    expect(chamadasDe('gte')).toEqual([])
-    expect(chamadasDe('order')).toEqual([
-      ['data_evento', { ascending: false }],
-      ['ordem', { ascending: true }],
-      ['id', { ascending: true }],
+  it('as duas abas e a inicial, juntas, são 1 pedido', async () => {
+    responder([evento('futuro', '2031-07-01T12:00:00+00:00')])
+    await Promise.all([
+      dados.listarProximosEventos({ limite: 50 }),
+      dados.listarEventosAnteriores({ limite: 50 }),
+      dados.listarEventosDaInicial({ limite: 3, esperaMaxima: 1_500 }),
     ])
+    expect(chamadasDe('from')).toEqual([['eventos']])
   })
 
-  it('sem `agora`, vale o relógio', async () => {
+  it('a mesma resposta às 23h59 e às 00h01: o evento do dia muda de lista', async () => {
+    responder([
+      evento('amanha-0h30', '2031-06-11T03:30:00+00:00'),
+      evento('hoje-22h', '2031-06-11T01:00:00+00:00'),
+      evento('ontem-22h', '2031-06-10T01:00:00+00:00'),
+    ])
+    expect(await osDoisLados(new Date('2031-06-10T23:59:00-03:00'))).toEqual({
+      proximos: ['hoje-22h', 'amanha-0h30'],
+      anteriores: ['ontem-22h'],
+    })
+    expect(await osDoisLados(new Date('2031-06-11T00:01:00-03:00'))).toEqual({
+      proximos: ['amanha-0h30'],
+      anteriores: ['hoje-22h', 'ontem-22h'],
+    })
+  })
+
+  it('sem `agora`, vale o relógio de cada visita', async () => {
+    responder([evento('hoje-22h', '2031-06-11T01:00:00+00:00')])
     vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2031-06-10T23:59:00-03:00'))
+    expect(ids(await dados.listarProximosEventos({ limite: 5 }))).toEqual(['hoje-22h'])
     vi.setSystemTime(new Date('2031-06-11T00:01:00-03:00'))
-    await listarProximosEventos({ limite: 5 })
-    expect(chamadasDe('gte')).toEqual([['data_evento', '2031-06-11T03:00:00.000Z']])
+    expect(ids(await dados.listarProximosEventos({ limite: 5 }))).toEqual([])
+    expect(ids(await dados.listarEventosAnteriores({ limite: 5 }))).toEqual(['hoje-22h'])
+  })
+
+  it('na mesma data, a ordem do banco fica nas duas listas', async () => {
+    responder([
+      evento('longe', '2031-07-01T12:00:00+00:00'),
+      evento('perto-ordem-1', '2031-06-12T12:00:00+00:00'),
+      evento('perto-ordem-2', '2031-06-12T12:00:00+00:00'),
+      evento('passado-ordem-1', '2031-06-01T12:00:00+00:00'),
+      evento('passado-ordem-2', '2031-06-01T12:00:00+00:00'),
+    ])
+    expect(await osDoisLados(AS_22H_DE_D)).toEqual({
+      proximos: ['perto-ordem-1', 'perto-ordem-2', 'longe'],
+      anteriores: ['passado-ordem-1', 'passado-ordem-2'],
+    })
+  })
+
+  it('60 futuros e 40 passados: os 50 mais perto, e os 40', async () => {
+    const dia = (n: number) => new Date(AS_22H_DE_D.getTime() + n * 86_400_000).toISOString()
+    const futuros = Array.from({ length: 60 }, (_, n) => evento(`f${60 - n}`, dia(60 - n)))
+    const passados = Array.from({ length: 40 }, (_, n) => evento(`p${n + 1}`, dia(-n - 1)))
+    responder([...futuros, ...passados])
+    const { proximos, anteriores } = await osDoisLados(AS_22H_DE_D, 80)
+    expect(proximos).toEqual(Array.from({ length: 50 }, (_, n) => `f${n + 1}`))
+    expect(anteriores).toEqual(Array.from({ length: 40 }, (_, n) => `p${n + 1}`))
+    const { proximos: dois, anteriores: tres } = await osDoisLados(AS_22H_DE_D, 2)
+    expect([dois, tres]).toEqual([
+      ['f1', 'f2'],
+      ['p1', 'p2'],
+    ])
   })
 })
 
+/* A linha padrão é futura. Em anteriores, a visita é depois dela. */
 describe.each([
-  ['listarProximosEventos', listarProximosEventos],
-  ['listarEventosAnteriores', listarEventosAnteriores],
-])('%s', (_nome, listar) => {
-  const ler = (limite = 5) => listar({ limite, agora: AS_22H_DE_D })
+  ['listarProximosEventos', AS_22H_DE_D],
+  ['listarEventosAnteriores', new Date('2031-06-20T12:00:00-03:00')],
+] as const)('%s', (nome, agora) => {
+  const listar = (opcoes: Parameters<typeof dados.listarProximosEventos>[0]) => dados[nome](opcoes)
+  const ler = () => listar({ limite: 5, agora })
   const INDISPONIVEL = { situacao: 'indisponivel' }
 
   it('só as colunas públicas, só publicados e não arquivados', async () => {
@@ -131,16 +199,8 @@ describe.each([
     ])
   })
 
-  it.each([
-    [2, 2],
-    [80, 50],
-  ])('pedidos %i, o limite é %i', async (pedido, esperado) => {
-    await ler(pedido)
-    expect(chamadasDe('limit')).toEqual([[esperado]])
-  })
-
   it.each([0, 1.5])('limite %d é erro de programação, antes do pedido', (n) => {
-    expect(() => listar({ limite: n, agora: AS_22H_DE_D })).toThrow(/limite/)
+    expect(() => listar({ limite: n, agora })).toThrow(/limite/)
     expect(banco.chamadas).toEqual([])
   })
 
@@ -203,7 +263,7 @@ describe.each([
     vi.useFakeTimers()
     banco.resposta = new Promise(() => {})
     let resultado: unknown = 'ainda esperando'
-    void listar({ limite: 3, agora: AS_22H_DE_D, esperaMaxima: 1_500 }).then((r) => (resultado = r))
+    void listar({ limite: 3, agora, esperaMaxima: 1_500 }).then((r) => (resultado = r))
     await vi.advanceTimersByTimeAsync(1_499)
     expect(resultado).toBe('ainda esperando')
     await vi.advanceTimersByTimeAsync(1)
@@ -228,100 +288,65 @@ describe.each([
 
 /* A agenda da inicial (change inicio-com-agenda-e-noticias, D3b): sem futuro, os últimos. */
 describe('listarEventosDaInicial', () => {
-  const ESPERA = 1_500
-  const boa = (...ids: string[]): Resposta => ({
-    data: ids.map((id) => linha('https://example.com/i', { id })),
-    error: null,
-    status: 200,
-  })
-  const depoisDe = (milissegundos: number, resposta: Resposta) =>
-    new Promise<Resposta>((passar) => setTimeout(() => passar(resposta), milissegundos))
-  const ler = () => listarEventosDaInicial({ limite: 3, agora: AS_22H_DE_D, esperaMaxima: ESPERA })
-  const NENHUM = { situacao: 'disponivel', itens: [], lado: 'proximos', nenhumEvento: true }
-  /* Não há próximo, e não se sabe dos anteriores: não é "nenhum evento" (D5b). */
-  const SEM_SABER = { ...NENHUM, nenhumEvento: false }
+  const FUTURO = evento('futuro', '2031-06-12T12:00:00+00:00')
+  const PASSADOS = ['a', 'b', 'c', 'd'].map((id, n) =>
+    evento(id, `2031-06-0${5 - n}T12:00:00+00:00`)
+  )
+  const ler = () =>
+    dados.listarEventosDaInicial({ limite: 3, agora: AS_22H_DE_D, esperaMaxima: 1_500 })
+  const INDISPONIVEL = { situacao: 'indisponivel', lado: 'proximos', nenhumEvento: false }
 
-  it('com um futuro: só ele, e os anteriores não são lidos', async () => {
-    banco.fila = [Promise.resolve(boa('futuro'))]
-    expect(await ler()).toMatchObject({
-      lado: 'proximos',
-      itens: [{ id: 'futuro' }],
-      nenhumEvento: false,
-    })
-    expect(chamadasDe('from')).toHaveLength(1)
-    expect(chamadasDe('lt')).toEqual([])
-  })
-
-  it.each([1, 2, 3])('sem futuro e com %i anterior(es): eles, na ordem do banco', async (n) => {
-    const ids = ['a', 'b', 'c'].slice(0, n)
-    banco.fila = [Promise.resolve(boa()), Promise.resolve(boa(...ids))]
+  it('com um futuro: só ele, e nenhum anterior, com 1 pedido', async () => {
+    responder([FUTURO, ...PASSADOS])
     const resultado = await ler()
-    expect(resultado).toMatchObject({
-      situacao: 'disponivel',
-      lado: 'anteriores',
-      nenhumEvento: false,
-    })
-    expect(resultado).toMatchObject({ itens: ids.map((id) => ({ id })) })
-  })
-
-  it('as duas consultas levam a mesma fronteira e o limite pedido', async () => {
-    await ler()
-    expect(chamadasDe('gte')).toEqual([['data_evento', MEIA_NOITE_DE_D]])
-    expect(chamadasDe('lt')).toEqual([['data_evento', MEIA_NOITE_DE_D]])
-    expect(chamadasDe('limit')).toEqual([[3], [3]])
-  })
-
-  it('sem `agora`, a meia-noite entre as duas leituras não muda a fronteira', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2031-06-10T23:59:59.900-03:00'))
-    banco.fila = [depoisDe(500, boa())]
-    const lendo = listarEventosDaInicial({ limite: 3, esperaMaxima: ESPERA })
-    await vi.advanceTimersByTimeAsync(500)
-    await lendo
-    expect(chamadasDe('lt')).toEqual(chamadasDe('gte'))
-  })
-
-  it('nem futuro nem anterior: nenhum evento', async () => {
-    expect(await ler()).toEqual(NENHUM)
-  })
-
-  it('os próximos falham: indisponível, e os anteriores não são lidos', async () => {
-    banco.fila = [Promise.resolve({ data: null, error: {}, status: 503 })]
-    expect(await ler()).toMatchObject({ situacao: 'indisponivel', nenhumEvento: false })
+    expect(resultado).toMatchObject({ lado: 'proximos', nenhumEvento: false })
+    expect(ids(resultado)).toEqual(['futuro'])
     expect(chamadasDe('from')).toHaveLength(1)
-  })
-
-  it('os anteriores falham: nenhum item, sem dizer falha nem que não há evento', async () => {
-    banco.fila = [Promise.resolve(boa()), Promise.resolve({ data: null, error: {}, status: 503 })]
-    expect(await ler()).toEqual(SEM_SABER)
   })
 
   it.each([
-    ['cabe no que sobra', 499, 'anteriores', 1_499],
-    ['passa do que sobra', 501, 'proximos', 1_500],
-  ])('as duas dividem a espera: a segunda %s', async (_nome, segunda, lado, fim) => {
-    vi.useFakeTimers()
-    banco.fila = [depoisDe(1_000, boa())]
-    let resultado: unknown = 'ainda esperando'
-    void ler().then((r) => (resultado = r))
-    await vi.advanceTimersByTimeAsync(999)
-    banco.fila = [depoisDe(1 + segunda, boa('a'))]
-    await vi.advanceTimersByTimeAsync(fim - 1_000)
-    expect(resultado).toBe('ainda esperando')
-    await vi.advanceTimersByTimeAsync(1)
-    expect(resultado).toMatchObject({ situacao: 'disponivel', lado, nenhumEvento: false })
-    expect(banco.sinal?.aborted, 'o pedido segue depois da página').toBe(false)
+    [1, ['a']],
+    [2, ['a', 'b']],
+    [4, ['a', 'b', 'c']],
+  ])('sem futuro e com %i anterior(es): %j, com 1 pedido', async (n, esperados) => {
+    responder(PASSADOS.slice(0, n))
+    const resultado = await ler()
+    expect(resultado).toMatchObject({ lado: 'anteriores', nenhumEvento: false })
+    expect(ids(resultado)).toEqual(esperados)
+    expect(chamadasDe('from')).toHaveLength(1)
   })
 
-  it('sem sobra nenhuma, a segunda ainda começa, e segue até o tempo limite dela', async () => {
+  it('nem futuro nem anterior: nenhum evento', async () => {
+    expect(await ler()).toEqual({
+      situacao: 'disponivel',
+      itens: [],
+      lado: 'proximos',
+      nenhumEvento: true,
+    })
+  })
+
+  it('a leitura falha: indisponível, sem dizer que não há evento, com 1 pedido', async () => {
+    responder(null, { message: MENSAGEM_DO_BANCO }, 503)
+    expect(await ler()).toEqual(INDISPONIVEL)
+    expect(chamadasDe('from')).toHaveLength(1)
+  })
+
+  it('a leitura passa da espera: indisponível nela, e o pedido segue até os 5 segundos', async () => {
     vi.useFakeTimers()
-    banco.fila = [Promise.resolve(boa()), new Promise(() => {})]
-    const lendo = listarEventosDaInicial({ limite: 3, agora: AS_22H_DE_D, esperaMaxima: 0 })
+    banco.resposta = new Promise(() => {})
+    let resultado: unknown = 'ainda esperando'
+    void ler().then((r) => (resultado = r))
+    await vi.advanceTimersByTimeAsync(1_499)
+    expect(resultado).toBe('ainda esperando')
     await vi.advanceTimersByTimeAsync(1)
-    expect(await lendo).toEqual(SEM_SABER)
-    expect(chamadasDe('lt')).toHaveLength(1)
+    expect(resultado).toEqual(INDISPONIVEL)
     expect(banco.sinal?.aborted).toBe(false)
-    await vi.advanceTimersByTimeAsync(5_000)
+    await vi.advanceTimersByTimeAsync(3_500)
     expect(banco.sinal?.aborted).toBe(true)
+  })
+
+  it('limite inválido é erro de programação, antes do pedido', async () => {
+    await expect(dados.listarEventosDaInicial({ limite: 0 })).rejects.toThrow(/limite/)
+    expect(banco.chamadas).toEqual([])
   })
 })

@@ -50,38 +50,26 @@ export function criarClienteDeServidor() {
 }
 
 /**
- * SEGUNDOS ate o conteudo publico ser buscado de novo.
+ * Cliente de leitura publica, com a chave publicavel.
  *
- * Cinco minutos: para um site institucional, mostrar conteudo de alguns minutos
- * atras e indistinguivel de estar tudo em dia, e a diferenca entre isso e ler o
- * banco a cada acesso e o site continuar de pe quando o banco nao esta.
- */
-export const SEGUNDOS_DE_REVALIDACAO = 300
-
-/**
- * Cliente de leitura publica: ESTATICO COM REVALIDACAO, nunca dinamico a cada
- * acesso (T055, research.md D3).
+ * QUEM GUARDA A RESPOSTA NAO E ELE: e a camada da leitura, em `resposta-guardada.ts`
+ * (change banco-sempre-acordado, D2). O `fetch` daqui nao pede cache, para a resposta ter
+ * um guardador so.
  *
- * ISTO NAO RESOLVE A PAUSA DO PLANO GRATUITO — resolve que a pausa NAO DERRUBA O
- * SITE PUBLICO. Com o banco pausado, uma pagina dinamica da erro na tela; uma
- * pagina estatica com revalidacao serve a ultima versao boa e falha a
- * atualizacao em silencio. Quem visita nao percebe nada.
+ * A resposta guardada NAO RESOLVE A PAUSA DO PLANO GRATUITO: ela faz a pausa NAO DERRUBAR
+ * O SITE PUBLICO. Com o banco pausado, a pagina mostra a ultima resposta boa; sem
+ * nenhuma guardada, mostra o aviso de indisponivel.
  *
  * O que CONTINUA QUEBRADO com o banco pausado, e esta escrito assim no README: o
  * formulario de contato nao grava a mensagem, e o painel nao abre. Os dois
  * exigem o banco vivo, e os dois sao da F25.
  *
- * A revalidacao viaja no `fetch` do proprio cliente, e nao numa constante de
- * rota, de proposito: assim ela vale para toda pagina que consumir esta camada,
- * inclusive as que a F03 ainda vai escrever, sem ninguem precisar lembrar de
- * repetir a configuracao em cada arquivo.
- *
  * `retry: false`: a biblioteca repetiria sozinha o 503, o 520 e a falha de rede, com
  * esperas de 1, 2 e 4 s, e a pagina ficaria em branco ate o tempo limite (change
- * inicio-com-agenda-e-noticias, Q1 (c)). A falha nao fica no cache: a visita seguinte
- * pergunta de novo.
+ * inicio-com-agenda-e-noticias, Q1 (c)). Quem decide quando perguntar de novo e a pausa
+ * de 30 s, em `pedido-ao-banco.ts`.
  */
-export function criarClienteDeLeituraPublica(revalidarEm = SEGUNDOS_DE_REVALIDACAO) {
+export function criarClienteDeLeituraPublica() {
   const url = exigir('NEXT_PUBLIC_SUPABASE_URL', process.env.NEXT_PUBLIC_SUPABASE_URL)
   const chavePublica = exigir(
     'NEXT_PUBLIC_SUPABASE_ANON_KEY',
@@ -90,10 +78,6 @@ export function criarClienteDeLeituraPublica(revalidarEm = SEGUNDOS_DE_REVALIDAC
   return createClient<Database>(url, chavePublica, {
     auth: { persistSession: false },
     db: { retry: false },
-    global: {
-      fetch: (entrada, init) =>
-        fetch(entrada, { ...init, next: { revalidate: revalidarEm } } as RequestInit),
-    },
   })
 }
 

@@ -50,6 +50,13 @@ const SPEC_DOS_ESTADOS = '**/noticias-estados.spec.ts'
 const SPEC_DOS_EVENTOS_EM_SERIE = '**/eventos-estados.spec.ts'
 
 /*
+ * O banco lento, mudo ou fora (change banco-sempre-acordado, D7): as visitas juntas, a pausa depois
+ * de uma falha e, num site à parte com cópia do build, a resposta guardada. É o último de todos:
+ * no fim, o banco falso responde 200, que o site guarda, e nenhum outro teste pode estar lendo.
+ */
+const SPEC_DO_BANCO_COM_FALHA = '**/banco-com-falha.spec.ts'
+
+/*
  * O motor de todo navegador do iPhone e o WebKit, e nao o Chromium (Q1 (c) da
  * homologacao-r1, design.md, D4). Ele roda em duas larguras so, 390 e 1280, e
  * so no spec dele: os outros specs continuam medindo as sete LARGURAS no
@@ -72,13 +79,23 @@ export default defineConfig({
   projects: [
     ...LARGURAS.map((largura) => ({
       name: `largura-${largura}`,
-      testIgnore: [SPEC_DO_WEBKIT, SPEC_DOS_ESTADOS, SPEC_DOS_EVENTOS_EM_SERIE],
+      testIgnore: [
+        SPEC_DO_WEBKIT,
+        SPEC_DOS_ESTADOS,
+        SPEC_DOS_EVENTOS_EM_SERIE,
+        SPEC_DO_BANCO_COM_FALHA,
+      ],
       use: { ...devices['Desktop Chrome'], viewport: { width: largura, height: 900 } },
     })),
     {
       name: 'noticias-estados',
       testMatch: SPEC_DOS_ESTADOS,
-      dependencies: LARGURAS.map((largura) => `largura-${largura}`),
+      /* Os do WebKit também leem o banco falso, e só valem com ele no modo normal. */
+      dependencies: [
+        ...LARGURAS.map((largura) => `largura-${largura}`),
+        'webkit-390',
+        'webkit-1280',
+      ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
     },
     {
@@ -86,6 +103,12 @@ export default defineConfig({
       testMatch: SPEC_DOS_EVENTOS_EM_SERIE,
       dependencies: ['noticias-estados'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+    },
+    {
+      name: 'banco-com-falha',
+      testMatch: SPEC_DO_BANCO_COM_FALHA,
+      dependencies: ['eventos-estados'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 900 } },
     },
     /*
      * 390 px pelo dispositivo de iPhone do Playwright: viewport de celular, toque

@@ -4,8 +4,8 @@
 # O Supabase do plano gratuito pausa o projeto que fica sem uso. Este fluxo faz,
 # todo dia, 3 leituras pela chave publica: cada uma pede so o identificador de,
 # no maximo, uma linha publicada das perguntas frequentes. Nada e escrito, e a
-# saida nao mostra conteudo nem chave. Nao foi medido que a leitura evita a
-# pausa: se o projeto pausar mesmo assim, a execucao fica vermelha em ate um dia,
+# saida nao mostra conteudo nem chave. O Supabase diz que poucos pedidos por dia
+# costumam bastar; nao foi medido. Se pausar, a execucao fica vermelha em um dia,
 # e o README diz como retomar, em "Quando o site fica esquisito num domingo".
 #
 # SEPARADO DO CI, que nao muda. Aqui so ha dois gatilhos: a agenda e o botao de

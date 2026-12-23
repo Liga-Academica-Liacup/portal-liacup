@@ -9,7 +9,7 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
-import { ORIGEM_DO_BANCO_FALSO } from './banco-falso/constantes.mjs'
+import { ORIGEM_DO_BANCO_FALSO, PORTA_DO_RELOGIO } from './banco-falso/constantes.mjs'
 import { ALVO_MINIMO, FONTE_MINIMA_DE_CAMPO, TAGS_DO_AXE } from './apoio'
 
 export type ModoDoBancoFalso =
@@ -32,10 +32,10 @@ export type ModoDoBancoFalso =
   | 'um-anterior'
   | 'tres-anteriores'
   | 'muitos-anteriores'
-  | 'anteriores-fora'
-  | 'anteriores-lentos'
-  | 'anteriores-mudos'
-  | 'dois-lados-lentos'
+  | 'sem-proximos-fora'
+  | 'sem-proximos-lento'
+  | 'sem-proximos-mudo'
+  | 'guardavel'
 
 type PorTabela = { noticias: number; eventos: number }
 
@@ -46,11 +46,13 @@ export type EstadoDoBancoFalso = {
   desconhecidas: number
   /** As consultas entendidas ou não, por tabela. */
   porTabela: PorTabela
-  /** As consultas de eventos entendidas, de cada lado de hoje. */
-  porLado: { proximos: number; anteriores: number }
   /** As consultas que já acabaram: a resposta saiu inteira, ou quem pediu desistiu antes. */
   terminadas: PorTabela
   canceladas: PorTabela
+  /** As terminadas com sucesso, 200 ou 203. */
+  comItens: PorTabela
+  /** Quantos milissegundos durou a última consulta que acabou. */
+  ultimaDuracao: PorTabela
 }
 
 export async function lerBancoFalso(): Promise<EstadoDoBancoFalso> {
@@ -58,7 +60,54 @@ export async function lerBancoFalso(): Promise<EstadoDoBancoFalso> {
   return (await resposta.json()) as EstadoDoBancoFalso
 }
 
-export async function trocarModo(modo: ModoDoBancoFalso): Promise<EstadoDoBancoFalso> {
+/* A pausa da camada depois de uma falha é de 30 s (change banco-sempre-acordado, D1). */
+const PASSA_DA_PAUSA = 31_000
+
+async function acertarRelogio(porta: number, caminho: string): Promise<void> {
+  const resposta = await fetch(`http://127.0.0.1:${porta}/__${caminho}`, { method: 'POST' })
+  if (!resposta.ok) throw new Error(`o relógio de teste recusou ${caminho}: ${resposta.status}`)
+}
+
+/** Adianta o relógio da pausa e da validade de um site do e2e. A data dele não muda. */
+export const adiantarRelogio = (ms: number, porta: number = PORTA_DO_RELOGIO) =>
+  acertarRelogio(porta, `adiantar/${Math.round(ms)}`)
+
+/** Põe a data de um site do e2e a tantos milissegundos da de verdade. */
+export const mudarData = (ms: number, porta: number) =>
+  acertarRelogio(porta, `data/${Math.round(ms)}`)
+
+/** Depois de uma falha, a próxima visita à 3003 volta a perguntar ao banco. */
+export const passarDaPausa = () => adiantarRelogio(PASSA_DA_PAUSA)
+
+/** Espera acabar toda consulta que o banco falso ainda tem aberta. */
+export async function esperarConsultas(): Promise<EstadoDoBancoFalso> {
+  const limite = performance.now() + 8_000
+  for (;;) {
+    const estado = await lerBancoFalso()
+    const { porTabela, terminadas, canceladas } = estado
+    const abertas = (['noticias', 'eventos'] as const).reduce(
+      (soma, nome) => soma + porTabela[nome] - terminadas[nome] - canceladas[nome],
+      0
+    )
+    /* A folga é para o site receber o fim da consulta que o banco acabou de fechar. */
+    await new Promise((pronto) => setTimeout(pronto, 50))
+    if (abertas === 0) return estado
+    if (performance.now() > limite) throw new Error(`${abertas} consultas abertas há mais de 8 s`)
+  }
+}
+
+/**
+ * Troca o modo do banco falso e deixa o site da 3003 limpo: nenhuma consulta do modo anterior em
+ * curso, e nenhuma lista em pausa. Com `naPausa`, só troca o modo: quem estava em pausa continua.
+ */
+export async function trocarModo(
+  modo: ModoDoBancoFalso,
+  { naPausa = false } = {}
+): Promise<EstadoDoBancoFalso> {
+  if (!naPausa) {
+    await esperarConsultas()
+    await passarDaPausa()
+  }
   const resposta = await fetch(`${ORIGEM_DO_BANCO_FALSO}/__modo/${modo}`, { method: 'POST' })
   if (!resposta.ok) throw new Error(`o banco falso recusou o modo ${modo}: ${resposta.status}`)
   return (await resposta.json()) as EstadoDoBancoFalso

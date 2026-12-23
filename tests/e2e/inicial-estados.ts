@@ -5,13 +5,14 @@
  *
  * Não é spec: o eventos-estados.spec.ts chama `declararEstadosDaInicial` no fim, e estes
  * testes rodam no projeto dele, em série, sem mais ninguém lendo o banco falso. Por isso toda
- * contagem é exata: cada visita faz UMA consulta de próximos eventos e UMA de notícias, e UMA de
- * anteriores só quando não há próximo. Nenhuma se repete.
+ * contagem é exata: cada visita faz UMA consulta de eventos, com ou sem evento futuro (change
+ * banco-sempre-acordado, D4), e UMA de notícias. Nenhuma se repete. A troca de modo passa pela
+ * pausa de 30 s da camada (r2-ligada.ts); a pausa em si está no banco-com-falha.spec.ts.
  *
  * A página abre uma vez por estado, e a janela passa pelas sete larguras: o servidor manda o
  * mesmo HTML para todas. O tempo é o do documento inteiro, do pedido ao fim.
  *
- * O banco falso responde 203, que o Next não guarda. Então "a segunda visita já traz os
+ * O banco falso responde 203, que a camada não guarda. Então "a segunda visita já traz os
  * itens", depois de um banco em 3 s, não se mede aqui: aqui se mede que o pedido vai até o
  * fim. O resto é medição do líder técnico, no relatorio.md da change.
  */
@@ -35,7 +36,6 @@ import {
   NOTICIAS,
   SEM_EVENTOS_NO_AR,
   SEM_NOTICIAS_NO_AR,
-  SEM_SABER,
   TENTAR_DE_NOVO,
   TODAS_AS_NOTICIAS,
   TRES_ANTERIORES,
@@ -72,31 +72,19 @@ type Caso = {
   esperado: BlocosEsperados
   /** O tempo da resposta, em ms: de quanto a quanto. */
   tempo: readonly [number, number]
-  /** Consultas de eventos anteriores: só sem próximo. Padrão: 0. */
-  anteriores?: 1
   /** As consultas canceladas no tempo limite, eventos/notícias. As outras vão até o fim. */
   canceladas?: '1/0' | '1/1'
 }
 
 const SEM_ESPERAR = [0, ESPERA_DA_INICIAL - 1] as const
 const NO_LIMITE = [ESPERA_DA_INICIAL, TETO_DA_RESPOSTA] as const
-/* Menos que as duas leituras de 1 s somadas: a segunda só espera o que sobrou da primeira. */
-const DIVIDINDO_A_ESPERA = [ESPERA_DA_INICIAL, 2 * ATRASO_DO_MODO_LENTO_CURTO - 50] as const
 
-const comItens = (nome: string, modo: ModoDoBancoFalso, esperado: BlocosEsperados): Caso => ({
-  nome,
-  modo,
-  esperado,
-  tempo: SEM_ESPERAR,
-})
-
-/* Sem evento futuro (D3b): a segunda leitura, a dos anteriores, acontece. */
-const semFuturo = (
+const comItens = (
   nome: string,
   modo: ModoDoBancoFalso,
   esperado: BlocosEsperados,
   resto: Partial<Caso> = {}
-): Caso => ({ ...comItens(nome, modo, esperado), anteriores: 1, ...resto })
+): Caso => ({ nome, modo, esperado, tempo: SEM_ESPERAR, ...resto })
 
 const CASOS: readonly Caso[] = [
   comItens('um evento', 'um-evento', UM_EVENTO),
@@ -104,19 +92,19 @@ const CASOS: readonly Caso[] = [
   comItens('uma notícia', 'uma-noticia', UMA_NOTICIA),
   comItens('três notícias', 'tres-noticias', TRES_NOTICIAS),
   comItens('mais de três de cada', 'muitos', MUITOS),
-  semFuturo('os dois vazios', 'vazio', VAZIOS),
-  semFuturo('um anterior e nenhum futuro', 'um-anterior', UM_ANTERIOR),
-  semFuturo('dois anteriores e nenhum futuro', 'sem-proximos', DOIS_ANTERIORES),
-  semFuturo('três anteriores e nenhum futuro', 'tres-anteriores', TRES_ANTERIORES),
-  semFuturo('mais de três anteriores e nenhum futuro', 'muitos-anteriores', MUITOS_ANTERIORES),
-  semFuturo('os anteriores em 503', 'anteriores-fora', SEM_SABER),
-  semFuturo('os anteriores em 3 s', 'anteriores-lentos', SEM_SABER, { tempo: NO_LIMITE }),
-  semFuturo('os anteriores mudos', 'anteriores-mudos', SEM_SABER, {
+  comItens('os dois vazios', 'vazio', VAZIOS),
+  comItens('um anterior e nenhum futuro', 'um-anterior', UM_ANTERIOR),
+  comItens('dois anteriores e nenhum futuro', 'sem-proximos', DOIS_ANTERIORES),
+  comItens('três anteriores e nenhum futuro', 'tres-anteriores', TRES_ANTERIORES),
+  comItens('mais de três anteriores e nenhum futuro', 'muitos-anteriores', MUITOS_ANTERIORES),
+  /* Não se sabe se há futuro: o painel é o de indisponível, e não o de nenhum evento. */
+  comItens('nenhum futuro e os eventos em 503', 'sem-proximos-fora', SEM_EVENTOS_NO_AR),
+  comItens('nenhum futuro e os eventos em 3 s', 'sem-proximos-lento', SEM_EVENTOS_NO_AR, {
+    tempo: NO_LIMITE,
+  }),
+  comItens('nenhum futuro e os eventos mudos', 'sem-proximos-mudo', SEM_EVENTOS_NO_AR, {
     tempo: NO_LIMITE,
     canceladas: '1/0',
-  }),
-  semFuturo('próximos em 1 s e anteriores em 1 s', 'dois-lados-lentos', SEM_SABER, {
-    tempo: DIVIDINDO_A_ESPERA,
   }),
   comItens('só os eventos fora', 'eventos-fora', SEM_EVENTOS_NO_AR),
   comItens('só as notícias fora', 'noticias-fora', SEM_NOTICIAS_NO_AR),
@@ -132,18 +120,13 @@ const CASOS: readonly Caso[] = [
 ]
 
 /*
- * O que mudou no banco falso desde `antes`: as consultas, próximos + anteriores / notícias; e
- * como acabaram, eventos/notícias.
+ * O que mudou no banco falso desde `antes`, eventos/notícias: as consultas, e como acabaram.
  */
 function contagens(antes: EstadoDoBancoFalso, agora: EstadoDoBancoFalso) {
-  const mudou = (qual: 'terminadas' | 'canceladas') =>
+  const mudou = (qual: 'porTabela' | 'terminadas' | 'canceladas') =>
     `${agora[qual].eventos - antes[qual].eventos}/${agora[qual].noticias - antes[qual].noticias}`
-  const { porLado: a, porTabela } = antes
-  const { porLado: b } = agora
   return {
-    consultas:
-      `${b.proximos - a.proximos}+${b.anteriores - a.anteriores}/` +
-      `${agora.porTabela.noticias - porTabela.noticias}`,
+    consultas: mudou('porTabela'),
     terminadas: mudou('terminadas'),
     canceladas: mudou('canceladas'),
     desconhecidas: agora.desconhecidas - antes.desconhecidas,
@@ -151,11 +134,11 @@ function contagens(antes: EstadoDoBancoFalso, agora: EstadoDoBancoFalso) {
 }
 
 /* Espera as consultas de uma visita acabarem, até os 5 s da leitura e uma folga. */
-async function esperarOFim(antes: EstadoDoBancoFalso, { anteriores = 0, canceladas }: Caso) {
+async function esperarOFim(antes: EstadoDoBancoFalso, { canceladas }: Caso) {
   const [semFimDeEventos = 0, semFimDeNoticias = 0] = (canceladas ?? '0/0').split('/').map(Number)
   const certo = {
-    consultas: `1+${anteriores}/1`,
-    terminadas: `${1 + anteriores - semFimDeEventos}/${1 - semFimDeNoticias}`,
+    consultas: '1/1',
+    terminadas: `${1 - semFimDeEventos}/${1 - semFimDeNoticias}`,
     canceladas: canceladas ?? '0/0',
     desconhecidas: 0,
   }
@@ -233,7 +216,7 @@ export function declararEstadosDaInicial() {
       console.log(
         `[inicial, ${caso.nome}] larguras verificadas: ${larguras} de ${LARGURAS.length} · ` +
           `resposta em ${aberta.demora} ms · violações do axe: ${violacoes} · alvos medidos: ${alvos}\n` +
-          `  próximos+anteriores/notícias: consultas ${lidas.consultas} · eventos/notícias: até o fim ${lidas.terminadas}, ` +
+          `  eventos/notícias: consultas ${lidas.consultas} · até o fim ${lidas.terminadas}, ` +
           `canceladas ${lidas.canceladas} · pedidos externos: ${aberta.externos}`
       )
       expect(falhas, `inicial com ${caso.nome}:\n${falhas.join('\n')}`).toEqual([])
@@ -269,7 +252,7 @@ export function declararEstadosDaInicial() {
     const tempos: string[] = []
     let conferidos = 0
     const nomes = [
-      'os anteriores em 503',
+      'nenhum futuro e os eventos em 503',
       'banco em 503',
       'banco mudo',
       'os dois vazios',
@@ -455,7 +438,7 @@ export function declararEstadosDaInicial() {
       await secaoDe(page, titulo).getByRole('link', { name: TENTAR_DE_NOVO, exact: true }).click()
       await expect(page.locator('main article')).toHaveCount(5)
       expect(new URL(page.url()).pathname).toBe('/')
-      expect(contagens(antes, await lerBancoFalso()).consultas).toBe('1+0/1')
+      expect(contagens(antes, await lerBancoFalso()).consultas).toBe('1/1')
       recarregou += 1
 
       await trocarModo('vazio')
@@ -566,7 +549,7 @@ export function declararEstadosDaInicial() {
     }
     for (const [modo, titulos] of [
       ['vazio', [AGENDA, NOTICIAS]],
-      ['anteriores-fora', [AGENDA]],
+      ['sem-proximos-fora', [AGENDA]],
       ['indisponivel', [AGENDA, NOTICIAS]],
     ] as const) {
       await trocarModo(modo)

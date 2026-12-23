@@ -11,8 +11,9 @@
  * O QUE ELE ENTENDE
  *   GET /rest/v1/noticias?select=...&publicado=eq.true&arquivado=eq.false
  *       [&categoria=eq.<código>]&order=...&limit=<n>
- *   GET /rest/v1/eventos?select=...&publicado=eq.true&arquivado=eq.false
- *       &data_evento=<gte|lt>.<instante>&order=...&limit=<n>
+ *   GET /rest/v1/eventos?select=...&publicado=eq.true&arquivado=eq.false&order=...&limit=<n>
+ *     Sem data: a camada lê os eventos de uma vez e os divide pelo dia (change
+ *     banco-sempre-acordado, D4). Pedido com data é desconhecido.
  *     Filtra, ordena e corta as linhas abaixo, e devolve só as colunas pedidas.
  *   Qualquer outro caminho do banco: 404, contado como consulta desconhecida.
  *   Filtro, operador, coluna, ordem ou limite que ele não conhece: 400, contado como
@@ -44,23 +45,23 @@
  *   POST /__modo/um-anterior         só o de ontem, com inscrição gravada
  *   POST /__modo/tres-anteriores     os dois e um de outro ano
  *   POST /__modo/muitos-anteriores   quatro
- *   POST /__modo/anteriores-fora     503 só na consulta de anteriores
- *   POST /__modo/anteriores-lentos   os anteriores, depois de ATRASO_DO_MODO_LENTO
- *   POST /__modo/anteriores-mudos    a consulta de anteriores nunca responde
- *   POST /__modo/dois-lados-lentos   cada lado, depois de ATRASO_DO_MODO_LENTO_CURTO
+ *   POST /__modo/sem-proximos-fora   503 só na consulta de eventos
+ *   POST /__modo/sem-proximos-lento  os eventos, depois de ATRASO_DO_MODO_LENTO
+ *   POST /__modo/sem-proximos-mudo   a consulta de eventos nunca responde
+ *   O do site à parte (change banco-sempre-acordado, D7):
+ *   POST /__modo/guardavel        os exemplos, com 200: a ÚNICA resposta que o site guarda. Só o
+ *                                 banco-com-falha.spec.ts o usa, por último, e só com o site à
+ *                                 parte: na 3003, a resposta guardada mudaria os outros testes
  *   GET  /__estado                o modo e as contagens, no total e por tabela
- *
- * `porLado` conta as consultas de eventos de cada lado de hoje.
  *
  * AS CONTAGENS DO FIM: cada consulta entra, quando acaba, em `terminadas` (a resposta saiu
  * inteira) ou em `canceladas` (quem pediu desistiu antes). A que ainda espera não está em
- * nenhuma das duas.
+ * nenhuma das duas. `comItens` conta as terminadas com sucesso (200 ou 203). `ultimaDuracao` diz quantos milissegundos durou a última que acabou.
  *
- * POR QUE 203, E NÃO 200: o Next guarda no cache de dados, por 5 minutos e em disco
- * (.next/cache), toda resposta 200 de leitura com revalidação. Com 200, o modo trocado no
- * meio do teste não chegaria à página, e o resultado de uma execução chegaria à seguinte.
- * O 203 é sucesso para o cliente do Supabase (`res.ok`) e o Next não o guarda (só guarda
- * 200). É a única diferença declarada para o PostgREST.
+ * POR QUE 203, E NÃO 200: a camada de leitura guarda, por 5 minutos e em disco (.next/cache),
+ * toda resposta 200. Com 200, o modo trocado no meio do teste não chegaria à página, e o
+ * resultado de uma execução chegaria à seguinte. O 203 é sucesso para o cliente do Supabase
+ * (`res.ok`), e a camada o serve sem guardar. É a única diferença declarada para o PostgREST.
  */
 import { createServer } from 'node:http'
 import {
@@ -222,10 +223,10 @@ const MODOS = new Set([
   'um-anterior',
   'tres-anteriores',
   'muitos-anteriores',
-  'anteriores-fora',
-  'anteriores-lentos',
-  'anteriores-mudos',
-  'dois-lados-lentos',
+  'sem-proximos-fora',
+  'sem-proximos-lento',
+  'sem-proximos-mudo',
+  'guardavel',
 ])
 
 /* Os modos sem nenhum evento de hoje em diante. */
@@ -234,29 +235,27 @@ const SEM_PROXIMOS = new Set([
   'um-anterior',
   'tres-anteriores',
   'muitos-anteriores',
-  'anteriores-fora',
-  'anteriores-lentos',
-  'anteriores-mudos',
-  'dois-lados-lentos',
+  'sem-proximos-fora',
+  'sem-proximos-lento',
+  'sem-proximos-mudo',
 ])
 
-/* O que cada modo derruba com 503: uma tabela, as duas, ou um lado dos eventos. */
+/* O que cada modo derruba com 503. */
 const FORA = {
   indisponivel: ['noticias', 'eventos'],
   'eventos-fora': ['eventos'],
   'noticias-fora': ['noticias'],
-  'anteriores-fora': ['anteriores'],
+  'sem-proximos-fora': ['eventos'],
 }
 
 /* O que nunca responde, por modo. */
-const MUDOS = { mudo: ['noticias', 'eventos'], 'anteriores-mudos': ['anteriores'] }
+const MUDOS = { mudo: ['noticias', 'eventos'], 'sem-proximos-mudo': ['eventos'] }
 
-/* O atraso de cada tabela, ou de um lado dos eventos, por modo. */
+/* O atraso de cada tabela, por modo. */
 const ATRASOS = {
   lento: { noticias: ATRASO_DO_MODO_LENTO, eventos: ATRASO_DO_MODO_LENTO },
   'lento-curto': { noticias: ATRASO_DO_MODO_LENTO_CURTO, eventos: ATRASO_DO_MODO_LENTO_CURTO },
-  'anteriores-lentos': { anteriores: ATRASO_DO_MODO_LENTO },
-  'dois-lados-lentos': { eventos: ATRASO_DO_MODO_LENTO_CURTO },
+  'sem-proximos-lento': { eventos: ATRASO_DO_MODO_LENTO },
 }
 
 const estado = {
@@ -265,9 +264,10 @@ const estado = {
   recusadas: 0,
   desconhecidas: 0,
   porTabela: { noticias: 0, eventos: 0 },
-  porLado: { proximos: 0, anteriores: 0 },
   terminadas: { noticias: 0, eventos: 0 },
   canceladas: { noticias: 0, eventos: 0 },
+  comItens: { noticias: 0, eventos: 0 },
+  ultimaDuracao: { noticias: 0, eventos: 0 },
 }
 
 function responder(resposta, status, corpo) {
@@ -279,7 +279,6 @@ function responder(resposta, status, corpo) {
 const TABELAS = {
   noticias: {
     igual: ['publicado', 'arquivado', 'categoria'],
-    instante: [],
     linhas: () => {
       if (estado.modo === 'vazio') return []
       if (estado.modo === 'categoria-vazia')
@@ -292,7 +291,6 @@ const TABELAS = {
   },
   eventos: {
     igual: ['publicado', 'arquivado'],
-    instante: ['data_evento'],
     linhas: () => {
       if (estado.modo === 'vazio') return []
       const hoje = inicioDeHoje()
@@ -316,13 +314,6 @@ function filtroDe(tabela, coluna, parametro) {
   if (operador === 'eq' && tabela.igual.includes(coluna)) {
     const esperado = valor === 'true' ? true : valor === 'false' ? false : valor
     return (linha) => linha[coluna] === esperado
-  }
-  if ((operador === 'gte' || operador === 'lt') && tabela.instante.includes(coluna)) {
-    const fronteira = Date.parse(valor)
-    if (Number.isNaN(fronteira)) throw new PedidoDesconhecido(`${coluna}=${parametro}`)
-    return operador === 'gte'
-      ? (linha) => Date.parse(linha[coluna]) >= fronteira
-      : (linha) => Date.parse(linha[coluna]) < fronteira
   }
   throw new PedidoDesconhecido(`${coluna}=${parametro}`)
 }
@@ -413,8 +404,11 @@ const servidor = createServer((pedido, resposta) => {
 
   estado.consultas += 1
   estado.porTabela[nome] += 1
+  const comeco = performance.now()
   resposta.once('close', () => {
+    estado.ultimaDuracao[nome] = Math.round(performance.now() - comeco)
     estado[resposta.writableFinished ? 'terminadas' : 'canceladas'][nome] += 1
+    if (resposta.writableFinished && resposta.statusCode < 300) estado.comItens[nome] += 1
   })
   /* Antes do modo: pedido que ele não entende é acusado em todo modo, e não só no normal. */
   let linhas
@@ -426,22 +420,17 @@ const servidor = createServer((pedido, resposta) => {
     responder(resposta, 400, { message: `o banco falso não entende: ${erro.message}` })
     return
   }
-  /* De que lado de hoje é a consulta de eventos: a camada pede "desde hoje" ou "antes de hoje". */
-  const lado = url.searchParams.get('data_evento')?.startsWith('lt.') ? 'anteriores' : 'proximos'
-  if (nome === 'eventos') estado.porLado[lado] += 1
-  const vale = (lista) => lista?.includes(nome) || (nome === 'eventos' && lista?.includes(lado))
-  if (vale(MUDOS[estado.modo])) return
-  if (vale(FORA[estado.modo])) {
+  if (MUDOS[estado.modo]?.includes(nome)) return
+  if (FORA[estado.modo]?.includes(nome)) {
     responder(resposta, 503, { code: '42P01', message: TEXTO_DO_BANCO, details: TEXTO_DO_BANCO })
     return
   }
-  const atraso =
-    ATRASOS[estado.modo]?.[nome === 'eventos' ? lado : nome] ?? ATRASOS[estado.modo]?.[nome]
+  const atraso = ATRASOS[estado.modo]?.[nome]
   if (atraso !== undefined) {
     setTimeout(() => responder(resposta, 203, linhas), atraso)
     return
   }
-  responder(resposta, 203, linhas)
+  responder(resposta, estado.modo === 'guardavel' ? 200 : 203, linhas)
 })
 
 servidor.listen(PORTA_DO_BANCO_FALSO, '127.0.0.1', () => {

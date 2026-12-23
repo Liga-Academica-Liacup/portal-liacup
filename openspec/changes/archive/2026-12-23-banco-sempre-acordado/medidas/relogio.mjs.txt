@@ -1,0 +1,12 @@
+const mais = Number(process.env.DIAS_A_MAIS ?? 0) * 86_400_000
+const Original = Date
+const agora = Original.now
+function Relogio(...a) {
+  if (!new.target) return new Original(agora() + mais).toString()
+  return Reflect.construct(Original, a.length === 0 ? [agora() + mais] : a, new.target === Relogio ? Original : new.target)
+}
+for (const nome of Object.getOwnPropertyNames(Original))
+  if (!['length', 'name', 'prototype'].includes(nome)) Relogio[nome] = Original[nome]
+Relogio.now = () => agora() + mais
+Relogio.prototype = Original.prototype
+globalThis.Date = Relogio

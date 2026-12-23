@@ -31,6 +31,6 @@ export type LadoDaAgenda = (typeof LADOS_DA_AGENDA)[number]
  */
 export type EventosDaInicial = ResultadoDeLeitura<EventoPublico> & {
   lado: LadoDaAgenda
-  /** As duas leituras responderam, e não há evento nenhum: /eventos está vazia (D5b). */
+  /** A leitura respondeu, e não há evento de nenhum dos dois lados: /eventos está vazia (D5b). */
   nenhumEvento: boolean
 }

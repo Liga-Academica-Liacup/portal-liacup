@@ -2,19 +2,28 @@
  * Único lugar desta feature que fala com o banco (Princípio IX, zona Z1 do lint).
  * Nenhum componente chama o banco direto.
  *
- * A leitura pública dos eventos (change leitura-de-noticias-e-eventos, D3 e D4): duas
- * funções, uma consulta cada. A página de eventos lê uma por visita, a da aba aberta; a
- * inicial lê os próximos e, só se não houver nenhum, os anteriores. A forma do resultado, o
- * limite, a espera e o tempo limite são comuns às coleções, em `lib/supabase/leitura.ts`.
+ * A leitura pública dos eventos: UMA consulta, sem o dia de hoje no pedido. As duas abas de
+ * /eventos e a inicial usam a mesma resposta guardada, e a divisão entre próximos e anteriores é
+ * feita aqui, a cada visita (change banco-sempre-acordado, D4). Com o dia no pedido, a resposta
+ * guardada deixava de servir à meia-noite, e com o banco fora os eventos sumiam. A forma do
+ * resultado, o limite, a espera e as regras do pedido são comuns às coleções, em
+ * `lib/supabase/leitura.ts`.
  */
 import { lerDoBanco, limiteDaLeitura, type ResultadoDeLeitura } from '@/lib/supabase/leitura'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
-import { inicioDoDiaEmBrasilia } from './regras'
-import type { EventoPublico, EventosDaInicial } from './tipos'
+import { separarPeloDia } from './regras'
+import type { EventoPublico, EventosDaInicial, LadoDaAgenda } from './tipos'
 
 /* Só as colunas públicas (Seção 4 dos padrões). `autor_id` o público nem pode ler (0016). */
 const COLUNAS = 'id, titulo, descricao, data_evento, local, inscricao_url'
+
+/**
+ * Quantos eventos a leitura traz: os publicados de data mais recente, do futuro para o passado.
+ * Consequência: com mais de 100 eventos futuros publicados, os MAIS PRÓXIMOS somem do site; com
+ * mais de 50, "Anteriores" pode mostrar menos que o teto de cada lista (`TETO_DE_ITENS`).
+ */
+const EVENTOS_POR_LEITURA = 100
 
 type Opcoes = {
   limite: number
@@ -24,41 +33,25 @@ type Opcoes = {
   esperaMaxima?: number
 }
 
-function lerEventos(
-  lado: 'proximos' | 'anteriores',
-  { limite, agora = new Date(), esperaMaxima }: Opcoes
-): Promise<ResultadoDeLeitura<EventoPublico>> {
-  const quantos = limiteDaLeitura(limite)
-  /* Calculada a cada chamada, fora do cache: só a resposta do banco fica guardada, e por
-     isso o evento muda de lista no dia certo (D3). */
-  const fronteira = inicioDoDiaEmBrasilia(agora).toISOString()
-  const proximos = lado === 'proximos'
-
+function lerEventos(esperaMaxima?: number): Promise<ResultadoDeLeitura<EventoPublico>> {
   return lerDoBanco({
     dominio: 'eventos',
+    lista: 'eventos',
     esperaMaxima,
-    /* Chave publicável, com o cache de dados de 5 minutos (Q1 (a)). */
     criarCliente: criarClienteDeLeituraPublica,
-    consultar: (supabase, sinal) => {
-      const base = supabase
+    consultar: (supabase, sinal) =>
+      supabase
         .from('eventos')
         .select(COLUNAS)
         /* O filtro documenta a intenção; quem protege é a política (0009). */
         .eq('publicado', true)
         .eq('arquivado', false)
-      const doLado = proximos
-        ? base.gte('data_evento', fronteira)
-        : base.lt('data_evento', fronteira)
-      return (
-        doLado
-          .order('data_evento', { ascending: proximos })
-          .order('ordem', { ascending: true })
-          /* Só para a ordem ser sempre a mesma em empate total. */
-          .order('id', { ascending: true })
-          .limit(quantos)
-          .abortSignal(sinal)
-      )
-    },
+        .order('data_evento', { ascending: false })
+        .order('ordem', { ascending: true })
+        /* Só para a ordem ser sempre a mesma em empate total. */
+        .order('id', { ascending: true })
+        .limit(EVENTOS_POR_LEITURA)
+        .abortSignal(sinal),
     /* Campo a campo: coluna a mais que o banco mande não sai. */
     montar: (linha) => ({
       id: linha.id,
@@ -71,13 +64,23 @@ function lerEventos(
   })
 }
 
+async function listarLado(
+  lado: LadoDaAgenda,
+  quantos: number,
+  { agora = new Date(), esperaMaxima }: Opcoes
+): Promise<ResultadoDeLeitura<EventoPublico>> {
+  const resultado = await lerEventos(esperaMaxima)
+  if (resultado.situacao === 'indisponivel') return resultado
+  return { ...resultado, itens: separarPeloDia(resultado.itens, agora)[lado].slice(0, quantos) }
+}
+
 /**
  * Os eventos de hoje em diante, do mais perto ao mais longe. O evento do dia fica aqui até
  * a meia-noite de Brasília (Q2 (a)). Nunca lança por causa do banco; lança só com limite
  * inválido, antes de qualquer pedido.
  */
 export function listarProximosEventos(opcoes: Opcoes): Promise<ResultadoDeLeitura<EventoPublico>> {
-  return lerEventos('proximos', opcoes)
+  return listarLado('proximos', limiteDaLeitura(opcoes.limite), opcoes)
 }
 
 /**
@@ -87,38 +90,37 @@ export function listarProximosEventos(opcoes: Opcoes): Promise<ResultadoDeLeitur
 export function listarEventosAnteriores(
   opcoes: Opcoes
 ): Promise<ResultadoDeLeitura<EventoPublico>> {
-  return lerEventos('anteriores', opcoes)
+  return listarLado('anteriores', limiteDaLeitura(opcoes.limite), opcoes)
 }
 
 /**
- * Os eventos da inicial (change inicio-com-agenda-e-noticias, D3b): os próximos e, só se o
- * banco responder que não há nenhum, os anteriores, com o mesmo `agora`.
- *
- * As duas leituras dividem a `esperaMaxima`: a segunda espera o que sobrou da primeira. Sem
- * sobra, ela começa assim mesmo e termina depois da resposta (`lerDoBanco`), para a visita
- * seguinte achar os dados no cache. Se ela falhar ou não couber, o resultado é nenhum
- * item, que já se sabe verdadeiro para os próximos; `nenhumEvento` só é verdadeiro com as duas
- * respondidas e vazias.
+ * Os eventos da inicial (change inicio-com-agenda-e-noticias, D3b): os próximos e, só se não
+ * houver nenhum, os anteriores. Os dois lados vêm da mesma leitura: ou ela responde por
+ * inteiro, ou é `indisponivel`. `nenhumEvento` só é verdadeiro com ela respondida e vazia.
  */
-export async function listarEventosDaInicial(opcoes: Opcoes): Promise<EventosDaInicial> {
-  const { agora = new Date(), esperaMaxima } = opcoes
-  const comeco = performance.now()
-  const proximos = await listarProximosEventos({ ...opcoes, agora })
-  if (proximos.situacao === 'indisponivel' || proximos.itens.length > 0) {
-    return { ...proximos, lado: 'proximos', nenhumEvento: false }
+export async function listarEventosDaInicial({
+  limite,
+  agora = new Date(),
+  esperaMaxima,
+}: Opcoes): Promise<EventosDaInicial> {
+  const quantos = limiteDaLeitura(limite)
+  const resultado = await lerEventos(esperaMaxima)
+  if (resultado.situacao === 'indisponivel') {
+    return { ...resultado, lado: 'proximos', nenhumEvento: false }
   }
-
-  const sobra =
-    esperaMaxima === undefined
-      ? undefined
-      : Math.max(0, esperaMaxima - (performance.now() - comeco))
-  const anteriores = await listarEventosAnteriores({ ...opcoes, agora, esperaMaxima: sobra })
-  if (anteriores.situacao === 'indisponivel' || anteriores.itens.length === 0) {
+  const { proximos, anteriores } = separarPeloDia(resultado.itens, agora)
+  if (proximos.length === 0 && anteriores.length > 0) {
     return {
-      ...proximos,
-      lado: 'proximos',
-      nenhumEvento: anteriores.situacao === 'disponivel',
+      ...resultado,
+      itens: anteriores.slice(0, quantos),
+      lado: 'anteriores',
+      nenhumEvento: false,
     }
   }
-  return { ...anteriores, lado: 'anteriores', nenhumEvento: false }
+  return {
+    ...resultado,
+    itens: proximos.slice(0, quantos),
+    lado: 'proximos',
+    nenhumEvento: proximos.length === 0,
+  }
 }

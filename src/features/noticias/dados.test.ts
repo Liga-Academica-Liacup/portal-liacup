@@ -5,9 +5,13 @@
  * O banco falso troca o módulo dos clientes. O construtor de consulta registra cada
  * chamada e, quando é aguardado, devolve `banco.resposta`. O cliente de serviço falso
  * conta a chamada e lança: a leitura que o criar fica vermelha.
+ *
+ * O `unstable_cache` é uma passagem direta, porque fora do Next ele lança. O pedido em curso e a
+ * pausa são do módulo da camada: cada caso importa tudo de novo.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { listarNoticiasPublicadas } from './dados'
+
+vi.mock('next/cache', () => ({ unstable_cache: <T>(funcao: T) => funcao }))
 
 type Resposta = { data: unknown; error: unknown; status: number }
 
@@ -64,8 +68,11 @@ const linha = (endereco: string | null, extra: Record<string, unknown> = {}) => 
 
 const MENSAGEM_DO_BANCO = 'relation "noticias" detalhe-interno-do-banco'
 let registro: MockInstance<typeof console.error>
+let listarNoticiasPublicadas: (typeof import('./dados'))['listarNoticiasPublicadas']
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ listarNoticiasPublicadas } = await import('./dados'))
   responder([])
   banco.chamadas = []
   banco.sinal = null
@@ -105,13 +112,43 @@ describe('o pedido ao banco', () => {
     ])
   })
 
+  /* A resposta falsa traz 60, mais que o teto: quem corta é a camada, e não só o banco. */
   it.each([
     [2, 2],
     [50, 50],
     [80, 50],
-  ])('pedidas %i, o limite é %i', async (pedido, esperado) => {
-    await listarNoticiasPublicadas({ limite: pedido })
-    expect(chamadasDe('limit')).toEqual([[esperado]])
+  ])('pedidas %i, vêm %i, e o pedido ao banco é sempre de 50', async (pedido, esperado) => {
+    responder(Array.from({ length: 60 }, (_, n) => linha(null, { id: `n${n}` })))
+    const resultado = await listarNoticiasPublicadas({ limite: pedido })
+    expect(chamadasDe('limit')).toEqual([[50]])
+    expect(resultado).toMatchObject({
+      itens: Array.from({ length: esperado }, (_, n) => ({ id: `n${n}` })),
+    })
+  })
+
+  it('a leitura da inicial (3) e a da página (50), juntas, são 1 pedido', async () => {
+    responder(['a', 'b', 'c', 'd'].map((id) => linha(null, { id })))
+    const [daInicial, daPagina] = await Promise.all([
+      listarNoticiasPublicadas({ limite: 3, esperaMaxima: 1_500 }),
+      listarNoticiasPublicadas({ limite: 50 }),
+    ])
+    expect(chamadasDe('from')).toHaveLength(1)
+    expect(daInicial).toMatchObject({ itens: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })
+    expect(daPagina).toMatchObject({ itens: [{}, {}, {}, { id: 'd' }] })
+  })
+
+  it('todas e cada categoria, juntas, são um pedido cada', async () => {
+    await Promise.all([
+      listarNoticiasPublicadas({ limite: 50 }),
+      listarNoticiasPublicadas({ limite: 50, categoria: 'liga' }),
+      listarNoticiasPublicadas({ limite: 50, categoria: 'paliativos' }),
+      listarNoticiasPublicadas({ limite: 50, categoria: 'liga' }),
+    ])
+    expect(chamadasDe('from')).toHaveLength(3)
+    expect(chamadasDe('eq').filter(([coluna]) => coluna === 'categoria')).toEqual([
+      ['categoria', 'liga'],
+      ['categoria', 'paliativos'],
+    ])
   })
 
   it.each([0, -1, 1.5, Number.NaN])('limite %d é erro de programação, antes do pedido', (n) => {
@@ -226,8 +263,10 @@ describe('o banco indisponível', () => {
   it('o registro do servidor não leva a mensagem do banco nem valor de configuração', async () => {
     banco.semConfiguracao = true
     await listarNoticiasPublicadas({ limite: 5 })
+    banco.semConfiguracao = false
     responder(null, { message: MENSAGEM_DO_BANCO, code: 'PGRST002' }, 503)
-    await listarNoticiasPublicadas({ limite: 5 })
+    /* Outra lista: a primeira está na pausa. */
+    await listarNoticiasPublicadas({ limite: 5, categoria: 'liga' })
     const linhas = registro.mock.calls.map((argumentos) => argumentos.join(' '))
     expect(linhas).toHaveLength(2)
     for (const texto of linhas) {
@@ -243,7 +282,7 @@ describe('o banco indisponível', () => {
  */
 describe('a categoria e a fonte', () => {
   it.each(['liga', 'paliativos'] as const)(
-    'com a categoria %s, o filtro vai ao banco, com o mesmo limite e a mesma ordem',
+    'com a categoria %s, o filtro vai ao banco, com o mesmo teto e a mesma ordem',
     async (categoria) => {
       await listarNoticiasPublicadas({ limite: 2, categoria })
       expect(chamadasDe('eq')).toEqual([
@@ -251,7 +290,7 @@ describe('a categoria e a fonte', () => {
         ['arquivado', false],
         ['categoria', categoria],
       ])
-      expect(chamadasDe('limit')).toEqual([[2]])
+      expect(chamadasDe('limit')).toEqual([[50]])
       expect(chamadasDe('order')).toHaveLength(3)
     }
   )

@@ -415,7 +415,7 @@ perto ao mais distante, e o link "Ver agenda completa", que leva a `/eventos`.
 Com o site publicado, a R2 ligada e nenhum evento de hoje em diante, o bloco da agenda SHALL mostrar, se houver, no máximo três
 eventos que já aconteceram, do mais recente ao mais antigo, com o título de seção "Últimos eventos" e, acima deles, a frase do
 documento de conteúdo para quando não há evento futuro, inteira. Havendo pelo menos um evento futuro, os anteriores NÃO SHALL
-aparecer nem ser lidos.
+aparecer. Os futuros e os anteriores SHALL vir da mesma leitura.
 
 #### Scenario: Mais de três eventos anteriores
 
@@ -439,13 +439,14 @@ aparecer nem ser lidos.
 #### Scenario: Com um evento futuro só
 
 - **WHEN** há um evento futuro e vários anteriores
-- **THEN** o bloco se chama "Próximos eventos" e mostra só o futuro, e os anteriores não são consultados
+- **THEN** o bloco se chama "Próximos eventos" e mostra só o futuro
+- **AND** o banco recebe um pedido de eventos só
 
 #### Scenario: Os anteriores não chegam a tempo
 
-- **WHEN** a leitura dos próximos volta vazia, e a dos anteriores falha ou passa do tempo que resta
-- **THEN** o bloco mostra o painel de nenhum evento, sem dizer que houve falha
-- **AND** a página não espera mais de 1,5 s, contadas as duas leituras
+- **WHEN** não há evento futuro, não há resposta guardada, e a leitura dos eventos falha ou passa de 1,5 s
+- **THEN** o bloco mostra o painel de indisponível, e não o de nenhum evento, porque não se sabe se há
+- **AND** a página não espera mais de 1,5 s
 
 ### Requirement: Cada evento da inicial traz a data, o local e a hora, e leva à inscrição quando há
 
@@ -561,7 +562,7 @@ O estado de um bloco NÃO SHALL mudar o outro nem o resto da página, e nenhum t
 ### Requirement: A inicial não leva a uma página vazia
 
 Com um bloco confirmado vazio, o link dele para a página da coleção ("Ver agenda completa" ou "Todas as notícias") NÃO SHALL
-aparecer. Com itens, com o banco indisponível, ou sem se saber se há eventos anteriores, o link SHALL ficar.
+aparecer. Com itens ou com o banco indisponível, o link SHALL ficar.
 
 #### Scenario: Nenhuma notícia publicada
 
@@ -570,20 +571,19 @@ aparecer. Com itens, com o banco indisponível, ou sem se saber se há eventos a
 
 #### Scenario: Nenhum evento publicado
 
-- **WHEN** o banco responde às duas leituras de eventos, e não há nenhum
+- **WHEN** o banco responde à leitura dos eventos, e não há nenhum, nem futuro nem anterior
 - **THEN** "Ver agenda completa" não aparece
 
 #### Scenario: Não se sabe se há eventos anteriores
 
-- **WHEN** não há evento futuro, e a leitura dos anteriores falha ou não chega a tempo
-- **THEN** o painel é o de nenhum evento, e "Ver agenda completa" continua, para `/eventos`
+- **WHEN** não há resposta guardada, e a leitura dos eventos falha ou não chega a tempo
+- **THEN** o painel é o de indisponível, e "Ver agenda completa" continua, para `/eventos`
 
 ### Requirement: A inicial não espera o banco por mais de um segundo e meio
 
-A raiz SHALL esperar as leituras dos dois blocos ao mesmo tempo, por no máximo 1,5 s. Quando a leitura das
-notícias ou a dos próximos eventos não chegar nesse tempo, SHALL responder com o bloco dela indisponível; quando só a dos
-eventos anteriores não chegar, vale o requisito dos últimos eventos. A leitura que ficou para trás SHALL poder terminar depois da
-resposta, para que a visita seguinte já encontre os dados.
+A raiz SHALL esperar as leituras dos dois blocos ao mesmo tempo, uma de eventos e uma de notícias, por no máximo 1,5 s. Quando uma
+delas não chegar nesse tempo, SHALL responder com o bloco dela indisponível. A leitura que ficou para trás SHALL poder terminar
+depois da resposta, para que a visita seguinte já encontre os dados.
 
 #### Scenario: O banco não responde nunca
 
@@ -597,13 +597,20 @@ resposta, para que a visita seguinte já encontre os dados.
 
 #### Scenario: O banco demora mais que a espera
 
-- **WHEN** há evento de hoje em diante e notícia, o banco responde em 3 s, e alguém abre a raiz duas vezes, a segunda depois de a resposta chegar
+- **WHEN** há evento e notícia publicados, o banco responde em 3 s, e alguém abre a raiz duas vezes, a segunda depois de a resposta
+  chegar
 - **THEN** a primeira visita mostra os blocos indisponíveis em cerca de 1,5 s, e a segunda mostra os eventos e as notícias
+- **AND** vale o mesmo quando todos os eventos já aconteceram
 
 #### Scenario: O banco demora menos que a espera
 
 - **WHEN** há evento de hoje em diante e notícia, e o banco responde em 1 s
 - **THEN** a página chega depois disso, com os eventos e as notícias
+
+#### Scenario: Recarregar com o banco fora
+
+- **WHEN** alguém recarrega a raiz menos de 30 s depois de as duas leituras falharem, sem resposta guardada
+- **THEN** a página chega na hora, com os dois blocos indisponíveis, e o banco não recebe pedido
 
 ### Requirement: A inicial com os blocos da R2 chega pronta do servidor
 
