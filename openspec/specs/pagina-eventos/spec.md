@@ -136,7 +136,7 @@ mostrar carregando no lugar da lista.
 
 Os estados sem próximos, sem anteriores e indisponível SHALL trazer o título, a frase de apoio e as ações aprovados na Q3 do
 Portão 1, PROVISÓRIOS até a liga aprovar, com as abas na tela, e NÃO SHALL mostrar mensagem, código ou conteúdo vindo do
-banco.
+banco. "Tentar de novo" SHALL recarregar a página; nos 30 s depois de uma falha, SHALL repetir o aviso sem consultar o banco.
 
 #### Scenario: Nenhum próximo evento
 
@@ -159,8 +159,13 @@ banco.
 
 #### Scenario: Tentar de novo
 
-- **WHEN** alguém ativa "Tentar de novo" e o banco já voltou
+- **WHEN** alguém ativa "Tentar de novo" mais de 30 s depois da falha, e o banco já voltou
 - **THEN** a página é pedida outra vez, o banco é consultado de novo e a lista da mesma aba aparece
+
+#### Scenario: Tentar de novo logo depois da falha
+
+- **WHEN** alguém ativa "Tentar de novo" menos de 30 s depois da falha
+- **THEN** a página chega na hora, com o mesmo aviso, e o banco não recebe pedido
 
 ### Requirement: A página de Eventos declara título, descrição e endereço canônico próprios
 

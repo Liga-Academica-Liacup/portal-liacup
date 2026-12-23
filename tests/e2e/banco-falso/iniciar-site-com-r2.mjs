@@ -16,6 +16,7 @@
  * pausa de 30 s da camada de leitura sem esperar 30 s (change banco-sempre-acordado, D7).
  */
 import { spawn } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { PORTA_DO_RELOGIO, VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } from './constantes.mjs'
@@ -36,6 +37,13 @@ console.log(
   `Build lido: ${leitura.lidos} arquivo(s), 0 com projeto do Supabase, ` +
     `${leitura.comBancoFalso} com o banco falso. Iniciando com a R2 ligada, na porta ${porta}.`
 )
+
+/* A chave da resposta guardada não leva o endereço do banco: a de outro banco, guardada numa rodada
+   à mão, apareceria no lugar da do banco falso. */
+rmSync(new URL('../../../.next/cache/fetch-cache', import.meta.url), {
+  recursive: true,
+  force: true,
+})
 
 const executavelDoNext = createRequire(import.meta.url).resolve('next/dist/bin/next')
 const relogio = new URL('./relogio-de-teste.mjs', import.meta.url).href

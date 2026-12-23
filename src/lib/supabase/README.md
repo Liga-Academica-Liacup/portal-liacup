@@ -60,3 +60,7 @@ As regras ficam na memória do servidor. A Vercel pode ter mais de um, e cada um
 
 Lista nova precisa de nome próprio: duas consultas diferentes com o mesmo nome receberiam a resposta
 uma da outra.
+
+**Mudou coluna, filtro, ordem ou limite de uma consulta, muda o nome da lista** (`eventos` vira
+`eventos-2`, por exemplo). A resposta guardada continua valendo depois de uma implantação: com o nome
+antigo, o código novo receberia as linhas no formato velho.

@@ -65,7 +65,7 @@ vai ao gestor antes de rodar.
       `npm run test:banco`, `npm run test:banco:local`, `npm run banco:rls` e `npx --no-install openspec validate --all --strict` com
       código 0 e os contadores; axe 0; `npm run test:desempenho`, com a R2 desligada e com `R2_PUBLICADA=true`, sem nota abaixo da
       `main`.
-- [ ] 5.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito
+- [x] 5.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito
       de cada um no relatório, com a contagem por severidade; nenhum BLOQUEADO aberto; o achado da §3 da R2 dito resolvido ou não.
 - [ ] 5.3 **Líder técnico:** o PR; na prévia, com a R2 ligada, o P23 em `/`, `/noticias` e `/eventos`, com o tempo da primeira e da
       segunda visita; e a rotina do GitHub. Verificar: o CI do PR verde; as três páginas em 200 na prévia;

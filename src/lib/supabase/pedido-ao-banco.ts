@@ -61,7 +61,9 @@ export type Pedido<Cliente, Linha> = {
   dominio: string
   /**
    * O nome fixo da lista. Duas leituras com o mesmo nome recebem a mesma resposta, então a
-   * consulta delas tem de ser a mesma. Nunca leva nada de quem visita nem valor de variável.
+   * consulta delas tem de ser a mesma. Mudou coluna, filtro, ordem ou limite da consulta, muda o
+   * nome: a resposta guardada atravessa implantações, e a antiga viria no formato velho. Nunca
+   * leva nada de quem visita nem valor de variável.
    */
   lista: string
   criarCliente: () => Cliente

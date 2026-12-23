@@ -76,6 +76,7 @@ Tarefas 3.1 a 3.4 e o teste da 4.1, em duas passagens (22 e 23/12/2026).
 - **Passagem 2 (correções da revisão):** o site à parte não sobe com a 3005 ou a 3992 ocupada, e as respostas novas da virada do dia
   saem de um contador novo do banco falso (`comItens`) e são afirmadas: 0 e 0. `banco-com-falha` código 0, 8 de 8. Vistos vermelhos: um
   servidor alheio em cada porta, e o banco respondendo com itens na virada (6 e 2 respostas novas). A suíte inteira não foi repetida.
+- **Passagem 3 (Q5 (a)):** a 3003 apaga `.next/cache/fetch-cache` antes de subir; a notícia guardada de outro banco aparecia sem a limpeza e não aparece com ela; `eventos-estados` código 0, 37 de 37.
 
 ## Líder técnico
 
@@ -296,10 +297,53 @@ pela documentação, e não por medida.
 - Com a resposta vencida e o banco fora, o próprio Next escreve no registro a cada visita, mesmo na pausa (48 linhas no teste, sem nada
   do banco). A camada escreve uma por pedido.
 
+### Decisões do gestor antes da 3ª rodada do `revisor` (23/12/2026 11:35), literal
+
+As questões, literais, estão na entrega `historico/2026-12-23-1120-banco-sempre-acordado-antes-da-3a-rodada.md`, na ponte: Q5, corrigir agora
+quatro ressalvas, com a 3ª rodada do `revisor`; Q6, a medida de 5,60 a 5,69 s para o limite de 5,5 s; Q7, o desempenho 99 em 1 de 12.
+
+> ## Decisões
+>
+> - **Q5 (a).** Corrija as quatro ressalvas. Estão autorizadas a 3ª rodada do `revisor` e a 2ª do `guardiao-appsec`, cada uma numa invocação nova e só sobre o diff desta rodada. A trava nova da §3 (o líder técnico registra a evidência da separação entre o guardado de produção e o de prévia antes de ligar a `R2_PUBLICADA` em produção) entra também na nota do lançamento da R2 que eu mantenho. Achado de texto que não bloqueia, nessas passagens, vira desvio no relatório, sem 4ª rodada.
+> - **Q6 (a).** Aceito o 5,60 a 5,69 s das 20 visitas juntas com o banco mudo, registrado no relatório como critério não cumprido nesse caso, com a explicação: o pedido foi cancelado aos 5,01 s, e o resto é o servidor começando a atender as 20 visitas. O tempo limite continua em 5 s.
+> - **Q7 (a).** Aceito o 99 em 1 de 12 como variação da medida, com o 100 em 9 de 9 da repetição no relatório.
+> - **As pendências da sua seção 5** ficam anotadas por mim: o comentário de `LeituraDosEventos.tsx` e o estado sem uso de `AgendaDaInicial.tsx:63` para a próxima change que tocar os componentes; o limite de tamanho de `descricao` e `local` no servidor para a `seguranca-do-painel`. O primeiro e2e com 12 casos acima de 30 s, com a suíte inteira verde duas vezes depois, está aceito como desvio; o CI do PR confirma.
+>
+> ## O que fazer
+>
+> 1. Registre estas decisões no relatório, literais e com a data.
+> 2. As correções da Q5, o `revisor` e o `guardiao-appsec` no diff delas, o archive, o PR, a prévia com o P23 em `/`, `/noticias` e `/eventos` (primeira e segunda visita) e a rotina do GitHub, como na 5.3.
+> 3. O Portão 2 na ponte só com o CI do sha final já verde. Para.
+
+**As correções da Q5:** o aviso do nome da lista, no comentário de `pedido-ao-banco.ts` e no README da pasta; o rótulo do Next, a separação dos
+guardados e a trava, na §3 do `SEGURANCA.md`; as duas leituras de ambiente, na §5 (textos e comentário escritos pelo líder técnico); e a
+limpeza da resposta guardada antes da 3003, pelo `qa-acessibilidade`, passagem 3. Nenhum comportamento do site muda.
+
+**`revisor`, passagem 3 (23/12/2026, só o diff das correções): APROVADO COM RESSALVAS**, três, só de texto. As quatro correções conferem com o
+código, a limpeza apaga só `.next/cache/fetch-cache` e nenhum teste ficou mais frouxo.
+
+**`guardiao-appsec`, passagem 2 (23/12/2026, só o diff das correções): APROVADO COM RESSALVAS.** Bloqueante 0 · alta 0 · média 0 · baixa 1 ·
+informativa 1. O que está escrito é verdade contra o código, e as correções não abrem risco. Pedidos P1 a P8 (padrões de chave,
+token, link da Vercel e endereço de banco com senha neste relatório): código 1 e saída vazia nos oito.
+
+**Desvios registrados sem 4ª rodada, como o gestor decidiu** (só de texto ou informativos, nenhum bloqueia):
+
+- Guardião, achado 1 · AS-02 · baixa: a trava da §3 (evidência da separação dos guardados antes de ligar a `R2_PUBLICADA` em produção, e
+  limpar o guardado ao trocar o projeto do banco) não está no roteiro "Lançar a R2" do `README.md:1099-1101`. **A corrigir antes do
+  lançamento da R2.**
+- Guardião, achado 2 · AS-02 · informativa, hipótese: `medir-desempenho.mjs` e `prints-do-site.mjs` sobem o site com a R2 sem limpar a
+  resposta guardada, e a limpeza não roda se o Playwright reaproveitar um servidor já de pé na 3003.
+- `revisor`: no README da pasta, "limite de uma consulta" é o da consulta ao banco, e não o de quem chama; no inventário da §5 falta o
+  `process.env.CI` do `playwright.config.ts`, anterior à change.
+
+Leituras depois das três passagens: árvore só com os cinco arquivos das correções, índice vazio, HEAD `ddbbd4f` igual ao remoto, 219 linhas em
+`rev-list --all`, `main` remota `b4f1719`, sem PR, conjunto `21128245` igual, `conferir-ambiente-local` 0. Depois das correções:
+`npm test` 0 (3556 de 3556), `npm run verificar` 0 e a suíte de ponta a ponta inteira, código 0, 894 passaram e 28 pulados.
+
 ### Recusas da barreira nesta etapa
 
 No Portão 1, três, todas de leitura ou de cópia de medida, nenhuma escrita no Git: um `gh api` do repositório, com outra leitura na mesma
 linha (a do conjunto de regras foi refeita sozinha, na forma da lista); um `grep` de documentação cujo padrão citava o comando
 (refeito com a ferramenta de busca); e a cópia das medidas, porque a mesma linha calculava o sha256 da configuração local. A
-cópia foi refeita sem esse trecho, e o sha256 veio do `conferir-ambiente-local`. Na implementação, duas, por texto de documento que
-citava o comando: uma do `dev-dados` e uma minha, as duas refeitas com Edit.
+cópia foi refeita sem esse trecho, e o sha256 veio do `conferir-ambiente-local`. Na implementação, três, por texto de documento que
+citava o comando: uma do `dev-dados` e duas minhas, as três refeitas com Edit.

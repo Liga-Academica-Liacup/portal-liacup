@@ -258,7 +258,9 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   também na atualização que corre depois da resposta; e 30 s sem perguntar de novo depois de uma falha. Só a resposta 200
   fica guardada, por 5 minutos, só com as colunas públicas; a falha não é guardada nem substitui a última boa. A chave
   do que se guarda é o nome fixo da lista e o texto da função, sem nada de quem visita nem valor de variável (AS-01,
-  AS-02). O registro tem uma linha fixa por pedido que falha; quando a falha é na atualização por trás, o próprio Next
+  AS-02). À parte da chave e do que se guarda, o próprio Next monta um rótulo com o caminho e a busca do endereço da visita e
+  o entrega ao guardador da hospedagem, que já recebe esse endereço no pedido; o que a Vercel faz com ele, e com um
+  rótulo muito longo, não foi medido (AS-03, AS-06). O registro tem uma linha fixa por pedido que falha; quando a falha é na atualização por trás, o próprio Next
   acrescenta a chave, a categoria da falha e a pilha, com caminhos do servidor, sem texto do banco, endereço nem chave
   de acesso (AS-06). Os eventos são lidos de uma vez, no máximo 100, sem a data no pedido. E a agenda da Vercel
   (`vercel.json`), que abre `/`, `/noticias` e `/eventos` uma vez por dia cada, em produção: nenhuma rota, segredo,
@@ -292,7 +294,11 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   e a Vercel pode abrir mais de um, cada um com os seus pedidos; com o banco mudo, cada servidor ainda se ocupa por até
   5 s a cada 35 s, por lista; e não há limite de pedidos por visitante, então um robô que recarregue a página ainda gasta o servidor, sem
   chegar ao banco a cada vez, e, com a resposta vencida e o banco fora, faz o Next escrever no registro a cada visita, também
-  nos 30 s de pausa.
+  nos 30 s de pausa; e a resposta guardada de um banco servida por um site que lê outro, porque a chave não distingue o banco: a
+  prévia lê o projeto de teste, com os dados de exemplo (AS-02). A documentação da Vercel diz que produção e prévia têm
+  guardados separados (`/docs/data-cache` e `/docs/runtime-cache`, lidas em 23/12/2026), e isso não foi medido. **Trava: antes de
+  ligar a `R2_PUBLICADA` em produção, o líder técnico registra a evidência dessa separação.** Trocar o projeto do Supabase
+  de um ambiente pede também limpar o guardado dele, no painel da Vercel.
 
 ### R3 · login e painel
 
@@ -697,7 +703,9 @@ tabela.
     ambiente local (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
     (`scripts/buscar-segredo-antes-do-envio.mjs:59`), que leem `PATH` e `SYSTEMROOT` e só os
     repassam ao Git, com `GIT_CONFIG_NOSYSTEM`; e, desde a `banco-sempre-acordado`, o relógio de teste do e2e
-    (`tests/e2e/banco-falso/relogio-de-teste.mjs:34`), que lê só o número da porta em que atende, em `127.0.0.1`;
+    (`tests/e2e/banco-falso/relogio-de-teste.mjs:34`), que lê só o número da porta em que atende, em `127.0.0.1`; e duas
+    leituras de antes desta change, que faltavam aqui: `tests/e2e/regra-a-r1-identica.spec.ts:227`, o motivo de regravar o
+    retrato da R1 (`REGRAVAR_RETRATO_R1`), e `tests/e2e/banco-falso/subir.mjs:23`, que só pergunta se a `R2_PUBLICADA` é `true`;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:82`, ao OpenSpec, com as três variáveis que desligam a
     telemetria e a checagem de versão por cima, sem imprimi-lo; desde a `papeis-da-diretoria-no-banco-3`,
@@ -708,7 +716,7 @@ tabela.
     `iniciar-servidor.mjs`, com `env:` na `:134` (o ambiente com `R2_PUBLICADA` e, no modo da R2, o endereço do banco
     falso por cima), e `scripts/prints-do-site.mjs:171`, que sobe o `iniciar-servidor.mjs`, com `env:` na `:174` (até a
     `pagina-noticias` estavam, como `:82` e `:159`, entre os sem `env:` explícito); e
-    `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:43`, o `next start` da porta 3003, com `env:` na `:45` (o ambiente
+    `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:51`, o `next start` da porta 3003, com `env:` na `:53` (o ambiente
     com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO`, `R2_PUBLICADA` e, desde a `banco-sempre-acordado`,
     a porta do relógio de teste por cima; era `:38` e `:40`); desde a mesma change (23/12/2026), `tests/e2e/site-a-parte.ts:69`,
     o `next start` da porta 3005, numa cópia do build em `test-results/`, com `env:` na `:72` (o mesmo ambiente do anterior,
