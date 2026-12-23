@@ -15,6 +15,7 @@ import {
   conferirMensagem,
   lerBancoFalso,
   medirAlvos,
+  passarDaPausa,
   rolagemHorizontal,
   titulosDeNivelUm,
   trocarModo,
@@ -120,6 +121,8 @@ for (const estado of ESTADOS) {
       await page.setViewportSize({ width: largura, height: 900 })
       const problemas: string[] = []
       try {
+        /* No indisponível, a visita anterior deixou a lista em pausa. */
+        await passarDaPausa()
         let status: number | undefined
         const pedidos = await contarPedidos(page, async () => {
           const resposta = await page.goto(`${ORIGEM_R2_LIGADA}${estado.endereco}`, {

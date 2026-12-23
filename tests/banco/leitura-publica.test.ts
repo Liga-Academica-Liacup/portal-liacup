@@ -17,12 +17,17 @@
  * limpeza apaga por ele antes e depois, e uma execução interrompida não deixa resto que a
  * seguinte não apague.
  *
- * A CAMADA DE EVENTOS era carregada dentro de cada caso, por um caminho que a checagem de
- * tipos não seguia, enquanto o módulo não existia (tarefa 2.2). Desde a 3.3 ela vem por
- * import comum, e o contrato declarado abaixo confere a assinatura da camada de verdade.
+ * CADA CASO COMEÇA SEM PAUSA (change banco-sempre-acordado, D7): depois de uma falha, a camada fica
+ * 30 s sem perguntar, e esse estado é do módulo, que atravessa os casos. O relógio da pausa é
+ * adiantado antes de cada um; sem isso, o segundo caso com o banco fora passaria sem perguntar.
+ * Reimportar a camada (`vi.resetModules`) não serve aqui: com `isolate: false`, zeraria também o
+ * contador de células das políticas.
+ *
+ * O `unstable_cache` é uma passagem direta: fora do Next ele lança, e a leitura diria
+ * `indisponivel` em tudo. O que se guarda é medido no site compilado (tests/e2e).
  */
 import { createServer } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clienteDeServico, semTipos, type Cliente } from '../politicas/clientes'
 import { listarEventosAnteriores, listarProximosEventos } from '@/features/eventos/dados'
 import { listarNoticiasPublicadas } from '@/features/noticias/dados'
@@ -34,6 +39,8 @@ const troca = vi.hoisted(() => ({
   enderecoFora: null as string | null,
   servicoCriado: 0,
 }))
+
+vi.mock('next/cache', () => ({ unstable_cache: <T>(funcao: T) => funcao }))
 
 vi.mock('@/lib/supabase/servidor', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/supabase/servidor')>()
@@ -77,6 +84,18 @@ type CamadaDeEventos = { listarProximosEventos: LerEventos; listarEventosAnterio
 const camadaDeEventos = async (): Promise<CamadaDeEventos> => ({
   listarProximosEventos,
   listarEventosAnteriores,
+})
+
+/* ---------- a pausa de 30 s depois de uma falha ------------------------------------ */
+
+const agoraDeVerdade = performance.now.bind(performance)
+let adiante = 0
+const relogio = vi.spyOn(performance, 'now').mockImplementation(() => agoraDeVerdade() + adiante)
+beforeEach(() => {
+  adiante += 31_000
+})
+afterAll(() => {
+  relogio.mockRestore()
 })
 
 /* ---------- as linhas da suíte, em 2031 ------------------------------------------- */
@@ -374,23 +393,28 @@ describe('a leitura dos eventos, no banco, pelo dia de Brasília', () => {
 /* ---------- o banco fora ---------------------------------------------------------- */
 
 describe('o banco fora: um endereço da própria máquina numa porta fechada', () => {
-  const comBancoFora = async <T>(ler: () => Promise<T>): Promise<T> => {
+  /* A linha do registro prova que o caso perguntou: na pausa, a camada não escreve nada. */
+  const comBancoFora = async <T>(dominio: string, ler: () => Promise<T>): Promise<T> => {
     troca.enderecoFora = `http://127.0.0.1:${portaFechada}`
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
-      return await ler()
+      const resultado = await ler()
+      expect(registro.mock.calls).toEqual([[`[${dominio}] leitura indisponivel: rede`]])
+      return resultado
     } finally {
+      registro.mockRestore()
       troca.enderecoFora = null
     }
   }
 
   it('as notícias dizem indisponível, sem lançar e sem texto do banco', async () => {
-    const resultado = await comBancoFora(() => listarNoticiasPublicadas({ limite: 5 }))
+    const resultado = await comBancoFora('noticias', () => listarNoticiasPublicadas({ limite: 5 }))
     expect(resultado).toEqual({ situacao: 'indisponivel' })
   })
 
   it('os próximos eventos dizem indisponível', async () => {
     const { listarProximosEventos } = await camadaDeEventos()
-    const resultado = await comBancoFora(() =>
+    const resultado = await comBancoFora('eventos', () =>
       listarProximosEventos({ limite: 5, agora: AS_23H59_DE_D })
     )
     expect(resultado).toEqual({ situacao: 'indisponivel' })
@@ -398,7 +422,7 @@ describe('o banco fora: um endereço da própria máquina numa porta fechada', (
 
   it('os eventos anteriores dizem indisponível', async () => {
     const { listarEventosAnteriores } = await camadaDeEventos()
-    const resultado = await comBancoFora(() =>
+    const resultado = await comBancoFora('eventos', () =>
       listarEventosAnteriores({ limite: 5, agora: AS_23H59_DE_D })
     )
     expect(resultado).toEqual({ situacao: 'indisponivel' })

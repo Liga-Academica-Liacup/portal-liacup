@@ -1,0 +1,180 @@
+/* Mede o site compilado contra um banco de mentira local, com 200 (o Next guarda). Uso: node medir.mjs <raiz> */
+import { createServer } from 'node:http'
+import { spawn } from 'node:child_process'
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
+
+const origem = process.argv[2]
+const faixa = Number(process.argv[4] ?? 1)
+const PAGS = process.argv[5]?.split(',').map((p) => (p === 'inicio' ? '/' : '/' + p))
+const PORTA_BANCO = 3700 + faixa
+const so = process.argv[3]
+const aqui = dirname(fileURLToPath(import.meta.url))
+const { VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } = await import(
+  pathToFileURL(join(origem, 'tests/e2e/banco-falso/constantes.mjs')).href
+)
+const leitura = buildComProjetoReal(origem)
+if (leitura.comProjetoReal > 0 || leitura.comBancoFalso === 0) {
+  console.log('NAO MEDIDO: o build nao e o do banco falso', leitura)
+  process.exit(1)
+}
+console.log(`build: ${leitura.lidos} arquivos, 0 com projeto do Supabase, ${leitura.comBancoFalso} com o banco falso`)
+
+const PORTA = 3050 + faixa
+/* Uma copia do build por faixa, com o banco de mentira em outra porta, para medir em paralelo. */
+const raiz = join(aqui, `faixa-${faixa}`)
+rmSync(raiz, { recursive: true, force: true })
+cpSync(join(origem, '.next'), join(raiz, '.next'), { recursive: true, filter: (c) => !/[\\/]\.next[\\/](cache|dev|diagnostics|types)([\\/]|$)/.test(c) })
+cpSync(join(origem, 'public'), join(raiz, 'public'), { recursive: true })
+cpSync(join(origem, 'package.json'), join(raiz, 'package.json'))
+let trocados = 0
+const trocar = (p) => { for (const d of readdirSync(p, { withFileTypes: true })) { const c = join(p, d.name); if (d.isDirectory()) trocar(c); else if (/\.(js|json)$/.test(d.name)) { const t = readFileSync(c, 'utf8'); if (t.includes('127.0.0.1:3990')) { writeFileSync(c, t.replaceAll('127.0.0.1:3990', `127.0.0.1:${PORTA_BANCO}`)); trocados++ } } } }
+trocar(join(raiz, '.next/server'))
+if (trocados === 0) { console.log('NAO MEDIDO: endereco do banco nao trocado'); process.exit(1) }
+const CACHE = join(raiz, '.next/cache/fetch-cache')
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
+const banco = { modo: 'normal', pedidos: 0, abertos: 0, fechou: 0 }
+const DIA = 86_400_000
+const linhas = (tabela, lado) => {
+  if (tabela === 'noticias')
+    return [{ id: 'n1', titulo: 'NOTICIA-MEDIDA', resumo: 'r', imagem_url: null, link_externo: null, data_noticia: '2026-08-01', categoria: 'liga', fonte: null }]
+  const ev = (id, dias) => ({ id, titulo: 'EVENTO-MEDIDO', descricao: null, data_evento: new Date(Date.now() + dias * DIA).toISOString(), local: null, inscricao_url: null })
+  if (lado === 'lt') return [ev('e2', -30)]
+  return banco.modo.startsWith('semfuturo') ? [] : [ev('e1', 30)]
+}
+const servidor = createServer((req, res) => {
+  const url = new URL(req.url, 'http://x')
+  const tabela = url.pathname.split('/').pop()
+  const lado = (url.searchParams.get('data_evento') ?? '').split('.')[0]
+  banco.pedidos++
+  banco.abertos++
+  res.once('close', () => { banco.abertos--; banco.fechou = performance.now() })
+  const ok = () => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(linhas(tabela, lado))) }
+  const atraso = /(\d+)$/.exec(banco.modo)?.[1]
+  if (banco.modo === '503') { res.writeHead(503, { 'content-type': 'application/json' }); res.end('{"message":"x"}'); return }
+  if (banco.modo === 'mudo') return
+  if (atraso) setTimeout(ok, Number(atraso))
+  else ok()
+})
+const ligarBanco = () => new Promise((r) => servidor.listen(PORTA_BANCO, '127.0.0.1', r))
+const desligarBanco = () => new Promise((r) => { servidor.closeAllConnections(); servidor.close(r) })
+
+const nextBin = createRequire(join(origem, 'package.json')).resolve('next/dist/bin/next')
+let site
+process.on('uncaughtException', (e) => { site?.kill(); console.error(e); process.exit(1) })
+async function subir(r2 = 'true', dias = 0) {
+  site = spawn(process.execPath, [nextBin, 'start', '-p', String(PORTA)], {
+    cwd: raiz, stdio: ['ignore', 'ignore', process.env.VER_ERRO ? 'inherit' : 'ignore'],
+    env: { ...process.env, ...VARIAVEIS_DO_BANCO_FALSO, NODE_PATH: join(origem, 'node_modules'), SITE_PUBLICADO: 'true', R2_PUBLICADA: r2,
+      ...(dias ? { DIAS_A_MAIS: String(dias), NODE_OPTIONS: `--import=${pathToFileURL(join(aqui, 'relogio.mjs')).href}` } : {}) },
+  })
+  for (let i = 0; i < 100; i++) {
+    try { if ((await fetch(`http://localhost:${PORTA}/contato`)).ok) return } catch {}
+    await dormir(200)
+  }
+  throw new Error('o site nao subiu')
+}
+async function descer() { const fim = new Promise((r) => site.once('exit', r)); site.kill(); await fim }
+const limpar = () => rmSync(CACHE, { recursive: true, force: true })
+function envelhecer() {
+  if (!existsSync(CACHE)) return 0
+  const antes = new Date(Date.now() - 600_000)
+  const arquivos = readdirSync(CACHE)
+  for (const a of arquivos) utimesSync(join(CACHE, a), antes, antes)
+  return arquivos.length
+}
+async function visitar(caminho) {
+  const comeco = performance.now()
+  const res = await fetch(`http://localhost:${PORTA}${caminho}`)
+  const html = await res.text()
+  const resposta = performance.now() - comeco
+  const e = html.includes('EVENTO-MEDIDO') ? 'itens' : '-'
+  const n = html.includes('NOTICIA-MEDIDA') ? 'itens' : '-'
+  return { status: res.status, comeco, resposta, e, n }
+}
+async function assentar() { for (let q = 0; q < 6; ) { await dormir(100); q = banco.abertos === 0 ? q + 1 : 0; if (performance.now() - banco.fechou > 20_000 && banco.abertos === 0) break } }
+/* Visita; espera os pedidos do banco acabarem (ou 13 s); diz o tempo ocupado. */
+async function uma(caminho) {
+  const antes = banco.pedidos
+  const v = await visitar(caminho)
+  const limite = performance.now() + 13_000
+  await dormir(150)
+  while (banco.abertos > 0 && performance.now() < limite) await dormir(50)
+  const presos = banco.abertos
+  const ocupado = banco.pedidos > antes ? Math.max(v.resposta, banco.fechou - v.comeco) : v.resposta
+  return `${v.status} resposta ${Math.round(v.resposta)} ms · ocupado ${presos ? '>13000' : Math.round(ocupado)} ms · pedidos ${banco.pedidos - antes} · eventos ${v.e} · noticias ${v.n}`
+}
+
+const PAGINAS = PAGS ?? ['/', '/noticias', '/eventos']
+const MODOS = ['normal', 'lento1000', 'lento3000', 'lento10000', '503', 'mudo', 'fora']
+async function por(modo) {
+  banco.modo = modo
+  if (modo === 'fora') await desligarBanco()
+}
+const tirar = async (modo) => { if (modo === 'fora') await ligarBanco(); banco.modo = 'normal' }
+
+await ligarBanco()
+const roda = (nome) => !so || so.split(',').includes(nome)
+
+if (roda('frio')) {
+  console.log('\n## cache FRIO (1a e 2a visita)')
+  for (const pagina of PAGINAS) for (const modo of MODOS) {
+    limpar(); await subir(); await por(modo)
+    console.log(`${pagina.padEnd(10)} ${modo.padEnd(11)} 1a: ${await uma(pagina)}`)
+    console.log(`${''.padEnd(10)} ${''.padEnd(11)} 2a: ${await uma(pagina)}`)
+    await descer(); await tirar(modo)
+  }
+  if (PAGINAS.includes('/')) for (const modo of ['semfuturo1000', 'semfuturo3000']) {
+    limpar(); await subir(); await por(modo)
+    console.log(`/          ${modo} 1a: ${await uma('/')}`)
+    console.log(`           ${''.padEnd(modo.length)} 2a: ${await uma('/')}`)
+    await descer(); await tirar(modo)
+  }
+}
+if (roda('vencido')) {
+  console.log('\n## cache QUENTE e VENCIDO (resposta boa guardada, com 10 min)')
+  for (const pagina of PAGINAS) for (const modo of MODOS) {
+    limpar(); await subir(); await uma(pagina); await descer()
+    const n = envelhecer(); await subir(); await por(modo)
+    console.log(`${pagina.padEnd(10)} ${modo.padEnd(11)} (${n} guardadas) 1a: ${await uma(pagina)}`)
+    console.log(`${''.padEnd(10)} ${''.padEnd(11)}               2a: ${await uma(pagina)}`)
+    await descer(); await tirar(modo)
+  }
+}
+if (roda('rajada')) {
+  console.log('\n## RAJADA: 5 visitas a inicial em fila, e 20 juntas')
+  for (const estado of (process.argv[6] ?? 'frio,vencido').split(',')) for (const modo of ['lento3000', '503', 'mudo']) for (const forma of ['em fila', 'juntas']) {
+    limpar(); await subir()
+    if (estado === 'vencido') { await uma('/'); await descer(); envelhecer(); await subir() }
+    await por(modo)
+    const antes = banco.pedidos, t0 = performance.now(); let maior = 0
+    if (forma === 'juntas') { const r = await Promise.all(Array.from({ length: 20 }, () => visitar('/'))); maior = Math.max(...r.map((v) => v.resposta)) }
+    else for (let i = 0; i < 5; i++) maior = Math.max(maior, (await visitar('/')).resposta)
+    const respostas = performance.now() - t0
+    const limite = performance.now() + 13_000
+    await dormir(150)
+    while (banco.abertos > 0 && performance.now() < limite) await dormir(50)
+    console.log(`${estado.padEnd(8)} ${modo.padEnd(10)} ${forma.padEnd(8)} pedidos ${banco.pedidos - antes} · maior resposta ${Math.round(maior)} ms · todas em ${Math.round(respostas)} ms · ultimo pedido fechou em ${Math.round(banco.fechou - t0)} ms`)
+    await descer(); await tirar(modo)
+  }
+}
+if (roda('virada')) {
+  console.log('\n## VIRADA DO DIA: guardado hoje, servidor com o relogio 1 dia adiante, banco fora')
+  for (const pagina of PAGINAS) {
+    limpar(); await subir(); await uma(pagina); await descer()
+    await subir('true', 1); await por('fora')
+    console.log(`${pagina.padEnd(10)} ${await uma(pagina)}`)
+    await descer(); await tirar('fora')
+  }
+}
+if (roda('desligada')) {
+  console.log('\n## R2 DESLIGADA')
+  limpar(); await subir('false')
+  for (const pagina of PAGINAS) console.log(`${pagina.padEnd(10)} ${await uma(pagina)}`)
+  await descer()
+}
+limpar()
+await desligarBanco()
+process.exit(0)

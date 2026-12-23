@@ -1,6 +1,8 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.20 · 22 de dezembro de 2026** · change `inicio-com-agenda-e-noticias`: na §3, a inicial como terceira rota que
+**Versão 3.21 · 23 de dezembro de 2026** · change `banco-sempre-acordado`: na §3, o banco lento ou fora, que deixa de
+ocupar o servidor a cada visita, e a agenda da Vercel; na §5, as linhas do inventário que mudaram. A versão 3.20, de
+22/12, veio da change `inicio-com-agenda-e-noticias`: na §3, a inicial como terceira rota que
 lê o banco, a espera menor e a leitura que termina depois da resposta; na §5, as linhas do inventário que mudaram e o
 `.env` no banco falso, corrigido; na §7, os prints da change. A versão 3.19, de 21 e 22/12, veio da change `pagina-eventos`: na §3, a segunda rota que lê o banco e a segunda trava
 da R2, na própria página; na §5, as linhas do inventário que mudaram; na §7, os prints da change e a origem dos 16 prints de
@@ -251,6 +253,17 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   rotas. A inicial espera no máximo 1,5 s, contadas as duas leituras de eventos; a que passa disso termina depois da resposta, até
   os 5 s de sempre, para a visita seguinte achar os dados, e só registra a linha fixa da camada, sem mensagem do banco (AS-06). O link de
   inscrição segue a regra de `/eventos` (AS-04). A política de conteúdo não muda.
+  Desde a `banco-sempre-acordado` (23/12/2026), nas três rotas que leem o banco: por lista (os eventos, as notícias e as
+  notícias de cada categoria), um pedido de cada vez, que as visitas juntas dividem; no máximo 5 s, com cancelamento
+  também na atualização que corre depois da resposta; e 30 s sem perguntar de novo depois de uma falha. Só a resposta 200
+  fica guardada, por 5 minutos, só com as colunas públicas; a falha não é guardada nem substitui a última boa. A chave
+  do que se guarda é o nome fixo da lista e o texto da função, sem nada de quem visita nem valor de variável (AS-01,
+  AS-02). O registro tem uma linha fixa por pedido que falha; quando a falha é na atualização por trás, o próprio Next
+  acrescenta a chave, a categoria da falha e a pilha, com caminhos do servidor, sem texto do banco, endereço nem chave
+  de acesso (AS-06). Os eventos são lidos de uma vez, no máximo 100, sem a data no pedido. E a agenda da Vercel
+  (`vercel.json`), que abre `/`, `/noticias` e `/eventos` uma vez por dia cada, em produção: nenhuma rota, segredo,
+  variável nem escrita nova; é uma visita comum, e um teste de barreira recusa endereço fora das três e mais de uma
+  visita por dia (AS-10).
 - **Pode dar errado:** tabela sem RLS ou concessão larga (AS-10); chave de serviço no navegador
   (AS-01, AS-10); erro do banco mostrado ao visitante (AS-06); chave antiga religada no painel (AS-01);
   retirada de linhas no projeto errado (AS-10), contra a qual o comando pede o projeto e a quantidade exata,
@@ -274,9 +287,11 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   a exceção da `release/1.0.0` faltar ou não valer por cima da geral, o que mostraria `/noticias`, `/eventos` e, desde a
   `inicio-com-agenda-e-noticias`, os dois blocos da página inicial, com os dados de exemplo, na homologação
   (AS-02), e a segunda trava não cobre, porque lê a mesma variável; e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria as páginas e os dois blocos da inicial no ar com a chave
-  secreta de produção ainda no `.env` (§6); e, com o banco lento ou mudo e nada guardado, cada visita à inicial, a página mais
-  acessada, faz dois ou três pedidos e ocupa o servidor até cerca de 6,5 s, mesmo respondendo em 1,5 s, o que um robô que recarregue a página
-  multiplica (sem limite de pedidos hoje; decisão na `banco-sempre-acordado`, antes do lançamento da R2).
+  secreta de produção ainda no `.env` (§6); e, o banco lento ou mudo ocupando o servidor, resolvido
+  na `banco-sempre-acordado` para a visita repetida e para as visitas juntas. O que fica: as regras valem por servidor,
+  e a Vercel pode abrir mais de um, cada um com os seus pedidos; com o banco mudo, cada servidor ainda se ocupa por até
+  5 s a cada 35 s, por lista; e não há limite de pedidos por visitante, então um robô que recarregue a página ainda gasta o servidor, sem
+  chegar ao banco a cada vez.
 
 ### R3 · login e painel
 

@@ -2,22 +2,30 @@
 /*
  * A leitura pública contra o banco lento, mudo ou fora (change inicio-com-agenda-e-noticias,
  * D2): uma tentativa só, e a espera menor que o tempo limite. Relógio falso em tudo, e nenhum
- * caso fala com a rede: nos dois primeiros grupos o `fetch` é falso e o cliente é o de verdade.
+ * caso fala com a rede: no primeiro grupo o `fetch` é falso e o cliente é o de verdade.
+ *
+ * O `unstable_cache` é uma passagem direta, porque fora do Next ele lança; o que se guarda está
+ * em `resposta-guardada.test.ts`, e a pausa e o pedido único, em `pedido-ao-banco.test.ts`. O
+ * estado é do módulo: cada caso importa a camada de novo (change banco-sempre-acordado, D1).
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { ESPERA_MAXIMA_DA_INICIAL, lerDoBanco, MILISSEGUNDOS_DE_TEMPO_LIMITE } from './leitura'
+import { ESPERA_MAXIMA_DA_INICIAL } from './leitura'
 import { criarClienteDeLeituraPublica } from './servidor'
 
 const depois = vi.hoisted(() => ({ after: vi.fn<(tarefa: unknown) => void>() }))
 vi.mock('next/server', () => ({ after: depois.after }))
+vi.mock('next/cache', () => ({ unstable_cache: <T>(funcao: T) => funcao }))
 
 const INDISPONIVEL = { situacao: 'indisponivel' }
 const MENSAGEM_DO_BANCO = 'detalhe-interno-do-banco'
 const semTratamento: unknown[] = []
 const anotar = (motivo: unknown) => void semTratamento.push(motivo)
 let registro: MockInstance<typeof console.error>
+let lerDoBanco: (typeof import('./leitura'))['lerDoBanco']
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ lerDoBanco } = await import('./leitura'))
   vi.useFakeTimers()
   depois.after.mockReset()
   semTratamento.length = 0
@@ -49,6 +57,7 @@ describe('uma tentativa só, com o cliente de verdade', () => {
   const ler = () =>
     lerDoBanco({
       dominio: 'noticias',
+      lista: 'noticias',
       criarCliente: criarClienteDeLeituraPublica,
       consultar: (supabase, sinal) =>
         supabase.from('noticias').select('id').limit(1).abortSignal(sinal),
@@ -79,13 +88,14 @@ describe('uma tentativa só, com o cliente de verdade', () => {
     expect(linhasDoRegistro()).toEqual([`[noticias] leitura indisponivel: ${categoria}`])
   })
 
-  it('a falha não fica guardada: a leitura seguinte pergunta de novo', async () => {
+  it('a falha não fica guardada: passada a pausa, a leitura seguinte pergunta de novo', async () => {
     const pedidos = vi.fn(erro503)
     vi.stubGlobal('fetch', pedidos)
     const primeira = acompanhar(ler())
     await vi.advanceTimersByTimeAsync(10)
     expect(primeira.resultado).toEqual(INDISPONIVEL)
     pedidos.mockImplementation(async () => new Response('[{"id":"a"}]', { status: 200 }))
+    await vi.advanceTimersByTimeAsync(30_000)
     const segunda = acompanhar(ler())
     await vi.advanceTimersByTimeAsync(10)
     expect(segunda.resultado).toEqual({ situacao: 'disponivel', itens: ['a'] })
@@ -96,11 +106,12 @@ describe('a espera menor que o tempo limite', () => {
   type Resposta = { data: string[] | null; error: unknown; status: number }
 
   /** Um banco que responde `resposta` (ou lança) depois de `em` milissegundos, ou nunca. */
-  function banco(em: number | null, resposta: () => Resposta) {
+  function banco(em: number | null, resposta: () => Resposta, lista = 'eventos') {
     const visto: { sinal?: AbortSignal } = {}
     const ler = (esperaMaxima?: number) =>
       lerDoBanco({
         dominio: 'eventos',
+        lista,
         criarCliente: () => null,
         consultar: (_cliente, sinal) => {
           visto.sinal = sinal
@@ -124,8 +135,8 @@ describe('a espera menor que o tempo limite', () => {
   /** Roda o que foi entregue ao `after`, como o Next faz depois da resposta. */
   const rodarODepois = () => (depois.after.mock.calls[0]?.[0] as () => Promise<unknown>)()
 
-  it('a da inicial é de 1,5 s, e o tempo limite continua em 5 s', () => {
-    expect([ESPERA_MAXIMA_DA_INICIAL, MILISSEGUNDOS_DE_TEMPO_LIMITE]).toEqual([1_500, 5_000])
+  it('a da inicial é de 1,5 s', () => {
+    expect(ESPERA_MAXIMA_DA_INICIAL).toBe(1_500)
   })
 
   it('banco em 3 s: indisponível em 1,5 s, sem cancelar, e o resto termina no after', async () => {
@@ -203,7 +214,7 @@ describe('a espera menor que o tempo limite', () => {
   })
 
   it('sem espera pedida: os itens em 3 s, e o mudo só cai aos 5 s, sem after', async () => {
-    const lento = acompanhar(banco(3_000, itens).ler())
+    const lento = acompanhar(banco(3_000, itens, 'noticias').ler())
     const { ler, visto } = banco(null, itens)
     const mudo = acompanhar(ler())
     await vi.advanceTimersByTimeAsync(3_000)

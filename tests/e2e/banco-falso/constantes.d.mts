@@ -1,6 +1,7 @@
 /* Os tipos de constantes.mjs, para o playwright.config.ts passar no `tsc`. */
 export declare const PORTA_DO_BANCO_FALSO: number
 export declare const ORIGEM_DO_BANCO_FALSO: string
+export declare const PORTA_DO_RELOGIO: number
 export declare const CHAVE_DO_BANCO_FALSO: string
 export declare const TEXTO_DO_BANCO: string
 export declare const ATRASO_DO_MODO_LENTO: number

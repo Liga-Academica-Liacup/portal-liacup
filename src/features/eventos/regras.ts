@@ -58,6 +58,47 @@ export function inicioDoDiaEmBrasilia(agora: Date): Date {
   return new Date(candidatos.length > 0 ? Math.min(...candidatos) : primeiro)
 }
 
+/**
+ * O instante de um evento, para comparar e ordenar. O banco aceita `infinity` e `-infinity`,
+ * que não são datas para o JavaScript: valem o futuro e o passado sem fim, como lá. Outro valor
+ * que não seja um instante conta como futuro, para o evento não sumir; a data dele sai vazia
+ * (`quandoDoEvento`).
+ */
+function instanteDoEvento(dataEvento: string): number {
+  const instante = Date.parse(dataEvento)
+  if (!Number.isNaN(instante)) return instante
+  return dataEvento === '-infinity' ? -Infinity : Infinity
+}
+
+/**
+ * Separa os eventos pela meia-noite de hoje em Brasília. Recebe a lista como o banco a manda:
+ * do futuro para o passado e, na mesma data, pela ordem da diretoria.
+ *
+ * Os anteriores já vêm na ordem certa. Os próximos vão do mais perto ao mais longe por
+ * ORDENAÇÃO, e não invertendo a lista: inverter trocaria a ordem da diretoria entre eventos de
+ * mesma data, e a ordenação do JavaScript mantém o empate como veio.
+ */
+export function separarPeloDia(
+  eventos: readonly EventoPublico[],
+  agora: Date
+): Record<LadoDaAgenda, EventoPublico[]> {
+  const fronteira = inicioDoDiaEmBrasilia(agora).getTime()
+  const comInstante = eventos.map((evento) => ({
+    evento,
+    instante: instanteDoEvento(evento.dataEvento),
+  }))
+  return {
+    proximos: comInstante
+      .filter(({ instante }) => instante >= fronteira)
+      /* Infinito menos infinito é NaN: o `|| 0` faz dele um empate. */
+      .sort((a, b) => a.instante - b.instante || 0)
+      .map(({ evento }) => evento),
+    anteriores: comInstante
+      .filter(({ instante }) => instante < fronteira)
+      .map(({ evento }) => evento),
+  }
+}
+
 const ENDERECO_DA_PAGINA = '/eventos'
 
 /**

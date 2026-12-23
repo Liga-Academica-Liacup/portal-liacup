@@ -122,8 +122,6 @@ export type BlocosEsperados = {
   eventos: readonly EventoEsperado[] | 'fora'
   /** Os eventos são os últimos, porque não há futuro. */
   ultimos?: true
-  /** Não há futuro, e não se sabe dos anteriores: "Ver agenda completa" fica (D5b). */
-  semSaber?: true
   noticias: readonly NoticiaEsperada[] | 'fora'
 }
 
@@ -143,7 +141,6 @@ export const MUITOS: BlocosEsperados = {
 }
 export const SEM_EVENTOS_NO_AR: BlocosEsperados = { ...NORMAL, eventos: 'fora' }
 export const SEM_NOTICIAS_NO_AR: BlocosEsperados = { ...NORMAL, noticias: 'fora' }
-export const SEM_SABER: BlocosEsperados = { ...NORMAL, eventos: [], semSaber: true }
 export const UM_ANTERIOR: BlocosEsperados = { ...NORMAL, ultimos: true, eventos: [ONTEM] }
 export const DOIS_ANTERIORES: BlocosEsperados = { ...NORMAL, ultimos: true, eventos: ANTERIORES }
 export const TRES_ANTERIORES: BlocosEsperados = {
@@ -326,7 +323,7 @@ const comAviso = ({ titulo, link }: { titulo: string; link: unknown }) =>
 /** O conteúdo e o desenho dos dois blocos, e a ordem da página. Devolve os problemas. */
 export async function problemasDaInicial(
   page: Page,
-  { eventos, noticias, ultimos, semSaber }: BlocosEsperados,
+  { eventos, noticias, ultimos }: BlocosEsperados,
   hoje: string
 ): Promise<string[]> {
   const largura = page.viewportSize()?.width ?? 0
@@ -383,9 +380,7 @@ export async function problemasDaInicial(
   )
   /* Só com nenhum evento confirmado o link sai: levaria a uma página vazia (D5b). */
   conferir('links da agenda', agenda.links, [
-    ...(semEventos && !semSaber
-      ? []
-      : [`${VER_AGENDA} → /eventos${ultimos ? '?lista=anteriores' : ''}`]),
+    ...(semEventos ? [] : [`${VER_AGENDA} → /eventos${ultimos ? '?lista=anteriores' : ''}`]),
     ...(painelDaAgenda ? [painelDaAgenda.acao] : []),
     ...(ultimos
       ? [`${NOME_DO_INSTAGRAM} → ${REF.contato.destinoDoInstagram} → _blank noopener noreferrer`]

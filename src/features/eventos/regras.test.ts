@@ -1,5 +1,11 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
-import { enderecoDoLado, inicioDoDiaEmBrasilia, ladoDaBusca, quandoDoEvento } from './regras'
+import {
+  enderecoDoLado,
+  inicioDoDiaEmBrasilia,
+  ladoDaBusca,
+  quandoDoEvento,
+  separarPeloDia,
+} from './regras'
 
 /*
  * A fronteira entre próximos e anteriores (change leitura-de-noticias-e-eventos, D4,
@@ -66,6 +72,54 @@ describe('inicioDoDiaEmBrasilia', () => {
 
   afterAll(() => {
     process.stdout.write(`Instantes da fronteira de Brasília conferidos: ${casosConferidos}\n`)
+  })
+})
+
+/* A divisão da lista guardada, a cada visita (change banco-sempre-acordado, D4). */
+describe('separarPeloDia', () => {
+  const evento = (id: string, dataEvento: string) => ({
+    id,
+    titulo: id,
+    descricao: null,
+    dataEvento,
+    local: null,
+    inscricaoUrl: null,
+  })
+  const separar = (...datas: string[]) => {
+    const eventos = datas.map((data) => evento(data, data))
+    const lados = separarPeloDia(eventos, new Date('2031-06-10T22:00:00-03:00'))
+    return [lados.proximos.map(({ id }) => id), lados.anteriores.map(({ id }) => id)]
+  }
+
+  it('compara instantes, e não o texto da data', () => {
+    /* A meia-noite de Brasília em três fusos, e um milésimo antes dela em outros dois. */
+    const naHora = ['2031-06-10T03:00:00+00:00', '2031-06-10T00:00:00-03:00', '2031-06-10 05:00+02']
+    const antes = ['2031-06-10T02:59:59.999+00:00', '2031-06-10T11:59:59.999+09:00']
+    expect(separar(...naHora, ...antes)).toEqual([naHora, antes])
+  })
+
+  it('data que não é um instante não derruba nem desarruma as outras', () => {
+    const [proximos, anteriores] = separar(
+      'infinity',
+      'sem-data',
+      '2031-07-02T12:00:00+00:00',
+      '2031-07-01T12:00:00+00:00',
+      '2031-06-01T12:00:00+00:00',
+      '-infinity'
+    )
+    expect(proximos).toEqual([
+      '2031-07-01T12:00:00+00:00',
+      '2031-07-02T12:00:00+00:00',
+      'infinity',
+      'sem-data',
+    ])
+    expect(anteriores).toEqual(['2031-06-01T12:00:00+00:00', '-infinity'])
+  })
+
+  it('não altera a lista recebida, que é a mesma da visita seguinte', () => {
+    const lista = [evento('b', '2031-07-02T12:00:00Z'), evento('a', '2031-07-01T12:00:00Z')]
+    separarPeloDia(lista, new Date('2031-06-10T12:00:00Z'))
+    expect(lista.map(({ id }) => id)).toEqual(['b', 'a'])
   })
 })
 

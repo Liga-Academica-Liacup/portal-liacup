@@ -33,8 +33,8 @@ import { HeroDaInicial } from './_inicio/HeroDaInicial'
  * nenhuma consulta e nenhuma marca no HTML. As duas leituras correm juntas, por
  * no máximo ESPERA_MAXIMA_DA_INICIAL, e nunca lançam: a que falha só muda o
  * bloco dela. Sem <Suspense> e sem loading.tsx: a página chega pronta, com
- * JavaScript ou sem. Sem evento futuro, a agenda mostra os últimos (D3b), e as
- * duas leituras dela cabem na mesma espera.
+ * JavaScript ou sem. Sem evento futuro, a agenda mostra os últimos (D3b), que
+ * vêm da mesma leitura (change banco-sempre-acordado, D4).
  *
  * A faixa lê o mesmo CONTEUDO_DO_PROCESSO_SELETIVO da página
  * /processo-seletivo, e não uma cópia: as duas nunca se contradizem.
@@ -46,7 +46,7 @@ import { HeroDaInicial } from './_inicio/HeroDaInicial'
    única, por uma função só (PADROES-DE-CODIGO.md, seção 11). */
 export const metadata = montarMetadados('/')
 
-/* O que se pede de cada lista: os três primeiros, sem segurar a página. */
+/* O que se mostra de cada lista: os três primeiros, sem segurar a página. */
 const PEDIDO_DA_INICIAL = { limite: 3, esperaMaxima: ESPERA_MAXIMA_DA_INICIAL }
 
 export default async function PaginaInicial() {

@@ -1,0 +1,135 @@
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## VIRADA DO DIA: guardado hoje, servidor com o relogio 1 dia adiante, banco fora
+/          200 resposta 130 ms · ocupado 130 ms · pedidos 0 · eventos - · noticias itens
+/noticias  200 resposta 59 ms · ocupado 59 ms · pedidos 0 · eventos - · noticias itens
+/eventos   200 resposta 68 ms · ocupado 68 ms · pedidos 0 · eventos - · noticias -
+
+## R2 DESLIGADA
+/          200 resposta 78 ms · ocupado 78 ms · pedidos 0 · eventos - · noticias -
+/noticias  404 resposta 33 ms · ocupado 33 ms · pedidos 0 · eventos - · noticias -
+/eventos   404 resposta 23 ms · ocupado 23 ms · pedidos 0 · eventos - · noticias -
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## cache FRIO (1a e 2a visita)
+/          normal      1a: 200 resposta 132 ms · ocupado 132 ms · pedidos 2 · eventos itens · noticias itens
+                       2a: 200 resposta 30 ms · ocupado 30 ms · pedidos 0 · eventos itens · noticias itens
+/          lento1000   1a: 200 resposta 1157 ms · ocupado 1157 ms · pedidos 2 · eventos itens · noticias itens
+                       2a: 200 resposta 23 ms · ocupado 23 ms · pedidos 0 · eventos itens · noticias itens
+/          lento3000   1a: 200 resposta 1589 ms · ocupado 3107 ms · pedidos 2 · eventos - · noticias -
+                       2a: 200 resposta 52 ms · ocupado 52 ms · pedidos 0 · eventos itens · noticias itens
+/          lento10000  1a: 200 resposta 1599 ms · ocupado 5092 ms · pedidos 2 · eventos - · noticias -
+                       2a: 200 resposta 1538 ms · ocupado 5022 ms · pedidos 2 · eventos - · noticias -
+/          503         1a: 200 resposta 107 ms · ocupado 107 ms · pedidos 2 · eventos - · noticias -
+                       2a: 200 resposta 45 ms · ocupado 45 ms · pedidos 2 · eventos - · noticias -
+/          mudo        1a: 200 resposta 1574 ms · ocupado 5069 ms · pedidos 2 · eventos - · noticias -
+                       2a: 200 resposta 1530 ms · ocupado 5019 ms · pedidos 2 · eventos - · noticias -
+/          fora        1a: 200 resposta 141 ms · ocupado 141 ms · pedidos 0 · eventos - · noticias -
+                       2a: 200 resposta 45 ms · ocupado 45 ms · pedidos 0 · eventos - · noticias -
+/          semfuturo1000 1a: 200 resposta 1572 ms · ocupado 2105 ms · pedidos 3 · eventos - · noticias itens
+                         2a: 200 resposta 24 ms · ocupado 24 ms · pedidos 0 · eventos itens · noticias itens
+/          semfuturo3000 1a: 200 resposta 1553 ms · ocupado 3064 ms · pedidos 2 · eventos - · noticias -
+                         2a: 200 resposta 1532 ms · ocupado 3028 ms · pedidos 1 · eventos - · noticias itens
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## cache FRIO (1a e 2a visita)
+/noticias  normal      1a: 200 resposta 90 ms · ocupado 90 ms · pedidos 1 · eventos - · noticias itens
+                       2a: 200 resposta 44 ms · ocupado 44 ms · pedidos 0 · eventos - · noticias itens
+/noticias  lento1000   1a: 200 resposta 1096 ms · ocupado 1096 ms · pedidos 1 · eventos - · noticias itens
+                       2a: 200 resposta 26 ms · ocupado 26 ms · pedidos 0 · eventos - · noticias itens
+/noticias  lento3000   1a: 200 resposta 3093 ms · ocupado 3093 ms · pedidos 1 · eventos - · noticias itens
+                       2a: 200 resposta 43 ms · ocupado 43 ms · pedidos 0 · eventos - · noticias itens
+/noticias  lento10000  1a: 200 resposta 5074 ms · ocupado 5074 ms · pedidos 1 · eventos - · noticias -
+                       2a: 200 resposta 5036 ms · ocupado 5036 ms · pedidos 1 · eventos - · noticias -
+/noticias  503         1a: 200 resposta 93 ms · ocupado 93 ms · pedidos 1 · eventos - · noticias -
+                       2a: 200 resposta 31 ms · ocupado 31 ms · pedidos 1 · eventos - · noticias -
+/noticias  mudo        1a: 200 resposta 5049 ms · ocupado 5049 ms · pedidos 1 · eventos - · noticias -
+                       2a: 200 resposta 5032 ms · ocupado 5032 ms · pedidos 1 · eventos - · noticias -
+/noticias  fora        1a: 200 resposta 76 ms · ocupado 76 ms · pedidos 0 · eventos - · noticias -
+                       2a: 200 resposta 31 ms · ocupado 31 ms · pedidos 0 · eventos - · noticias -
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## cache FRIO (1a e 2a visita)
+/eventos   normal      1a: 200 resposta 135 ms · ocupado 135 ms · pedidos 1 · eventos itens · noticias -
+                       2a: 200 resposta 27 ms · ocupado 27 ms · pedidos 0 · eventos itens · noticias -
+/eventos   lento1000   1a: 200 resposta 1091 ms · ocupado 1091 ms · pedidos 1 · eventos itens · noticias -
+                       2a: 200 resposta 23 ms · ocupado 23 ms · pedidos 0 · eventos itens · noticias -
+/eventos   lento3000   1a: 200 resposta 3133 ms · ocupado 3133 ms · pedidos 1 · eventos itens · noticias -
+                       2a: 200 resposta 34 ms · ocupado 34 ms · pedidos 0 · eventos itens · noticias -
+/eventos   lento10000  1a: 200 resposta 5093 ms · ocupado 5093 ms · pedidos 1 · eventos - · noticias -
+                       2a: 200 resposta 5024 ms · ocupado 5024 ms · pedidos 1 · eventos - · noticias -
+/eventos   503         1a: 200 resposta 104 ms · ocupado 104 ms · pedidos 1 · eventos - · noticias -
+                       2a: 200 resposta 28 ms · ocupado 28 ms · pedidos 1 · eventos - · noticias -
+/eventos   mudo        1a: 200 resposta 5069 ms · ocupado 5069 ms · pedidos 1 · eventos - · noticias -
+                       2a: 200 resposta 5035 ms · ocupado 5035 ms · pedidos 1 · eventos - · noticias -
+/eventos   fora        1a: 200 resposta 97 ms · ocupado 97 ms · pedidos 0 · eventos - · noticias -
+                       2a: 200 resposta 29 ms · ocupado 29 ms · pedidos 0 · eventos - · noticias -
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## cache QUENTE e VENCIDO (resposta boa guardada, com 10 min)
+/          normal      (2 guardadas) 1a: 200 resposta 157 ms · ocupado 157 ms · pedidos 2 · eventos itens · noticias itens
+                                     2a: 200 resposta 45 ms · ocupado 45 ms · pedidos 0 · eventos itens · noticias itens
+/          lento1000   (2 guardadas) 1a: 200 resposta 91 ms · ocupado 1088 ms · pedidos 2 · eventos itens · noticias itens
+                                     2a: 200 resposta 27 ms · ocupado 27 ms · pedidos 0 · eventos itens · noticias itens
+/          lento3000   (2 guardadas) 1a: 200 resposta 94 ms · ocupado 3082 ms · pedidos 2 · eventos itens · noticias itens
+                                     2a: 200 resposta 35 ms · ocupado 35 ms · pedidos 0 · eventos itens · noticias itens
+/          lento10000  (2 guardadas) 1a: 200 resposta 142 ms · ocupado 10129 ms · pedidos 2 · eventos itens · noticias itens
+                                     2a: 200 resposta 24 ms · ocupado 24 ms · pedidos 0 · eventos itens · noticias itens
+/          503         (2 guardadas) 1a: 200 resposta 79 ms · ocupado 79 ms · pedidos 2 · eventos itens · noticias itens
+                                     2a: 200 resposta 26 ms · ocupado 26 ms · pedidos 2 · eventos itens · noticias itens
+/          mudo        (2 guardadas) 1a: 200 resposta 120 ms · ocupado >13000 ms · pedidos 2 · eventos itens · noticias itens
+                                     2a: 200 resposta 34 ms · ocupado >13000 ms · pedidos 2 · eventos itens · noticias itens
+/          fora        (2 guardadas) 1a: 200 resposta 67 ms · ocupado 67 ms · pedidos 0 · eventos itens · noticias itens
+                                     2a: 200 resposta 29 ms · ocupado 29 ms · pedidos 0 · eventos itens · noticias itens
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## cache QUENTE e VENCIDO (resposta boa guardada, com 10 min)
+/noticias  normal      (1 guardadas) 1a: 200 resposta 99 ms · ocupado 99 ms · pedidos 1 · eventos - · noticias itens
+                                     2a: 200 resposta 19 ms · ocupado 19 ms · pedidos 0 · eventos - · noticias itens
+/noticias  lento1000   (1 guardadas) 1a: 200 resposta 81 ms · ocupado 1085 ms · pedidos 1 · eventos - · noticias itens
+                                     2a: 200 resposta 24 ms · ocupado 24 ms · pedidos 0 · eventos - · noticias itens
+/noticias  lento3000   (1 guardadas) 1a: 200 resposta 86 ms · ocupado 3091 ms · pedidos 1 · eventos - · noticias itens
+                                     2a: 200 resposta 30 ms · ocupado 30 ms · pedidos 0 · eventos - · noticias itens
+/noticias  lento10000  (1 guardadas) 1a: 200 resposta 85 ms · ocupado 10082 ms · pedidos 1 · eventos - · noticias itens
+                                     2a: 200 resposta 31 ms · ocupado 31 ms · pedidos 0 · eventos - · noticias itens
+/noticias  503         (1 guardadas) 1a: 200 resposta 73 ms · ocupado 73 ms · pedidos 1 · eventos - · noticias itens
+                                     2a: 200 resposta 25 ms · ocupado 25 ms · pedidos 1 · eventos - · noticias itens
+/noticias  mudo        (1 guardadas) 1a: 200 resposta 103 ms · ocupado >13000 ms · pedidos 1 · eventos - · noticias itens
+                                     2a: 200 resposta 25 ms · ocupado >13000 ms · pedidos 1 · eventos - · noticias itens
+/noticias  fora        (1 guardadas) 1a: 200 resposta 48 ms · ocupado 48 ms · pedidos 0 · eventos - · noticias itens
+                                     2a: 200 resposta 18 ms · ocupado 18 ms · pedidos 0 · eventos - · noticias itens
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## cache QUENTE e VENCIDO (resposta boa guardada, com 10 min)
+/eventos   normal      (1 guardadas) 1a: 200 resposta 112 ms · ocupado 112 ms · pedidos 1 · eventos itens · noticias -
+                                     2a: 200 resposta 19 ms · ocupado 19 ms · pedidos 0 · eventos itens · noticias -
+/eventos   lento1000   (1 guardadas) 1a: 200 resposta 101 ms · ocupado 1108 ms · pedidos 1 · eventos itens · noticias -
+                                     2a: 200 resposta 25 ms · ocupado 25 ms · pedidos 0 · eventos itens · noticias -
+/eventos   lento3000   (1 guardadas) 1a: 200 resposta 111 ms · ocupado 3109 ms · pedidos 1 · eventos itens · noticias -
+                                     2a: 200 resposta 31 ms · ocupado 31 ms · pedidos 0 · eventos itens · noticias -
+/eventos   lento10000  (1 guardadas) 1a: 200 resposta 101 ms · ocupado 10105 ms · pedidos 1 · eventos itens · noticias -
+                                     2a: 200 resposta 32 ms · ocupado 32 ms · pedidos 0 · eventos itens · noticias -
+/eventos   503         (1 guardadas) 1a: 200 resposta 90 ms · ocupado 90 ms · pedidos 1 · eventos itens · noticias -
+                                     2a: 200 resposta 26 ms · ocupado 26 ms · pedidos 1 · eventos itens · noticias -
+/eventos   mudo        (1 guardadas) 1a: 200 resposta 141 ms · ocupado >13000 ms · pedidos 1 · eventos itens · noticias -
+                                     2a: 200 resposta 19 ms · ocupado >13000 ms · pedidos 1 · eventos itens · noticias -
+/eventos   fora        (1 guardadas) 1a: 200 resposta 63 ms · ocupado 63 ms · pedidos 0 · eventos itens · noticias -
+                                     2a: 200 resposta 19 ms · ocupado 19 ms · pedidos 0 · eventos itens · noticias -
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## RAJADA: 5 visitas a inicial em fila, e 20 juntas
+frio     lento3000  em fila  pedidos 4 · maior resposta 1602 ms · todas em 3226 ms · ultimo pedido fechou em 4641 ms
+frio     lento3000  juntas   pedidos 40 · maior resposta 1778 ms · todas em 1779 ms · ultimo pedido fechou em 3317 ms
+frio     503        em fila  pedidos 10 · maior resposta 109 ms · todas em 266 ms · ultimo pedido fechou em 254 ms
+frio     503        juntas   pedidos 40 · maior resposta 546 ms · todas em 547 ms · ultimo pedido fechou em 376 ms
+frio     mudo       em fila  pedidos 10 · maior resposta 1587 ms · todas em 7694 ms · ultimo pedido fechou em 11183 ms
+frio     mudo       juntas   pedidos 40 · maior resposta 1815 ms · todas em 1816 ms · ultimo pedido fechou em 5310 ms
+build: 231 arquivos, 0 com projeto do Supabase, 1 com o banco falso
+
+## RAJADA: 5 visitas a inicial em fila, e 20 juntas
+vencido  lento3000  em fila  pedidos 10 · maior resposta 130 ms · todas em 298 ms · ultimo pedido fechou em 3301 ms
+vencido  lento3000  juntas   pedidos 40 · maior resposta 630 ms · todas em 632 ms · ultimo pedido fechou em 3527 ms
+vencido  503        em fila  pedidos 10 · maior resposta 138 ms · todas em 306 ms · ultimo pedido fechou em 287 ms
+vencido  503        juntas   pedidos 40 · maior resposta 393 ms · todas em 395 ms · ultimo pedido fechou em 295 ms
+vencido  mudo       em fila  pedidos 10 · maior resposta 112 ms · todas em 257 ms · ultimo pedido fechou em -1316 ms
+vencido  mudo       juntas   pedidos 40 · maior resposta 364 ms · todas em 365 ms · ultimo pedido fechou em -1351 ms

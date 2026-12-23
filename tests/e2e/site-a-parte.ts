@@ -1,0 +1,90 @@
+/*
+ * O SITE À PARTE (change banco-sempre-acordado, D7): o site compilado, numa cópia do build, com
+ * cache próprio e com o relógio de teste. Existe porque a resposta guardada só se mede com o
+ * banco respondendo 200, e no servidor da 3003 ela ficaria guardada para os outros testes. Não é
+ * spec: quem o sobe, por último e em série, é o banco-com-falha.spec.ts.
+ *
+ * A cópia fica em test-results/, fora do versionamento, e `parar` a apaga. Dentro da pasta do
+ * projeto, ela usa as dependências dele.
+ */
+import { spawn } from 'node:child_process'
+import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } from './banco-falso/constantes.mjs'
+
+const RAIZ = process.cwd()
+const PASTA = join(RAIZ, 'test-results', 'site-a-parte')
+const PORTA = 3005
+export const ORIGEM_A_PARTE = `http://localhost:${PORTA}`
+export const PORTA_DO_RELOGIO_A_PARTE = 3992
+
+const apagarACopia = () =>
+  rmSync(PASTA, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+
+export type SiteAParte = {
+  /** Tudo o que o site escreveu até agora, nas duas saídas. */
+  saida: () => string
+  /** Encerra o site, apaga a cópia e diz se ela sumiu. */
+  parar: () => Promise<boolean>
+}
+
+export async function subirSiteAParte(): Promise<SiteAParte> {
+  const build = buildComProjetoReal(RAIZ)
+  if (build.comProjetoReal > 0 || build.comBancoFalso === 0)
+    throw new Error('o build não é o do banco falso: o site à parte não sobe')
+  apagarACopia()
+  const doBuild = join(RAIZ, '.next')
+  const deFora = ['cache', 'dev', 'diagnostics', 'types'].map((nome) => join(doBuild, nome))
+  cpSync(doBuild, join(PASTA, '.next'), {
+    recursive: true,
+    filter: (caminho) => !deFora.includes(caminho),
+  })
+  cpSync(join(RAIZ, 'public'), join(PASTA, 'public'), { recursive: true })
+  cpSync(join(RAIZ, 'package.json'), join(PASTA, 'package.json'))
+  /* Sem uma dele, o Next procura a configuração nas pastas de cima. O que ela decide, os
+     cabeçalhos, já está no build. */
+  writeFileSync(join(PASTA, 'next.config.mjs'), 'export default {}\n')
+
+  const relogio = pathToFileURL(join(RAIZ, 'tests/e2e/banco-falso/relogio-de-teste.mjs')).href
+  const next = createRequire(join(RAIZ, 'package.json')).resolve('next/dist/bin/next')
+  const site = spawn(process.execPath, ['--import', relogio, next, 'start', '-p', String(PORTA)], {
+    cwd: PASTA,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      ...VARIAVEIS_DO_BANCO_FALSO,
+      SITE_PUBLICADO: 'true',
+      R2_PUBLICADA: 'true',
+      PORTA_DO_RELOGIO_DE_TESTE: String(PORTA_DO_RELOGIO_A_PARTE),
+    },
+  })
+  const pedacos: string[] = []
+  for (const fluxo of [site.stdout, site.stderr])
+    fluxo.setEncoding('utf8').on('data', (pedaco: string) => void pedacos.push(pedaco))
+  const saida = () => pedacos.join('')
+  const parar = async () => {
+    if (site.exitCode === null && site.signalCode === null) {
+      const fim = new Promise((pronto) => site.once('exit', pronto))
+      site.kill()
+      await fim
+    }
+    apagarACopia()
+    return !existsSync(PASTA)
+  }
+
+  /* Uma página da R1, que não lê o banco: a primeira leitura é a do teste. */
+  const limite = performance.now() + 60_000
+  while (performance.now() < limite && site.exitCode === null) {
+    const pronta = await fetch(`${ORIGEM_A_PARTE}/contato`).then(
+      (resposta) => resposta.ok,
+      () => false
+    )
+    if (pronta) return { saida, parar }
+    await new Promise((pronto) => setTimeout(pronto, 200))
+  }
+  const escrito = saida()
+  await parar()
+  throw new Error(`o site à parte não subiu:\n${escrito}`)
+}

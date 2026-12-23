@@ -26,6 +26,9 @@ export const PORTA_DO_BANCO_FALSO = 3990
 
 export const ORIGEM_DO_BANCO_FALSO = `http://127.0.0.1:${PORTA_DO_BANCO_FALSO}`
 
+/* O relógio de teste do site da 3003 (./relogio-de-teste.mjs). */
+export const PORTA_DO_RELOGIO = 3991
+
 /* Não é segredo: é o texto que o banco falso espera no cabeçalho `apikey`. */
 export const CHAVE_DO_BANCO_FALSO = 'chave-do-banco-falso-do-e2e-nao-e-segredo'
 

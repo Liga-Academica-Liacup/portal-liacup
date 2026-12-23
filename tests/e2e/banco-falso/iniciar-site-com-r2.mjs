@@ -11,11 +11,14 @@
  * produção nem o projeto de teste a partir do e2e.
  *
  * As variáveis vão explícitas, e o valor do processo vence o do `.env`.
+ *
+ * Carrega antes do site o relógio de teste (./relogio-de-teste.mjs), para um teste passar pela
+ * pausa de 30 s da camada de leitura sem esperar 30 s (change banco-sempre-acordado, D7).
  */
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } from './constantes.mjs'
+import { PORTA_DO_RELOGIO, VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } from './constantes.mjs'
 
 const raiz = fileURLToPath(new URL('../../..', import.meta.url))
 const [porta = '3003'] = process.argv.slice(2)
@@ -35,13 +38,16 @@ console.log(
 )
 
 const executavelDoNext = createRequire(import.meta.url).resolve('next/dist/bin/next')
-const servidor = spawn(process.execPath, [executavelDoNext, 'start', '-p', porta], {
+const relogio = new URL('./relogio-de-teste.mjs', import.meta.url).href
+const argumentos = ['--import', relogio, executavelDoNext, 'start', '-p', porta]
+const servidor = spawn(process.execPath, argumentos, {
   stdio: 'inherit',
   env: {
     ...process.env,
     ...VARIAVEIS_DO_BANCO_FALSO,
     SITE_PUBLICADO: 'true',
     R2_PUBLICADA: 'true',
+    PORTA_DO_RELOGIO_DE_TESTE: String(PORTA_DO_RELOGIO),
   },
 })
 

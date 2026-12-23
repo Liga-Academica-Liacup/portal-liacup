@@ -697,13 +697,18 @@ momento.
 | **Formulário de contato**    | **A mensagem não é gravada.** Quem escreveu perde o texto   |
 | **Painel administrativo**    | **Não abre**                                                |
 
-As páginas públicas sobrevivem porque o conteúdo é lido de forma **estática com revalidação**, nunca
-consultando o banco a cada acesso. **Isso não resolve a pausa — resolve que a pausa não derruba o
+As páginas públicas sobrevivem porque o site **guarda a última resposta boa do banco** e a mostra
+enquanto ele não responde, em vez de consultar o banco a cada acesso. **Isso não resolve a pausa — resolve que a pausa não derruba o
 site.** Para quem visita, conteúdo de alguns minutos atrás é indistinguível de estar tudo em dia.
 
 **O que continua quebrado, e está escrito assim de propósito:** o formulário e o painel exigem o
-banco vivo. Não há como contornar isso do lado do site. O aviso de indisponibilidade na tela é da
-`banco-sempre-acordado`, na R2.
+banco vivo. Não há como contornar isso do lado do site.
+
+**Quando não há resposta guardada,** as notícias e os eventos mostram no lugar da lista um aviso de que
+não foi possível carregar, e o resto da página continua normal. Depois de cada falha, o servidor do site
+fica **30 segundos** sem perguntar de novo ao banco por aquela lista, para não se ocupar com um banco que
+não responde. Por isso, quando o banco volta, o aviso pode continuar por até 30 segundos, e "Tentar de
+novo" nesse intervalo o repete.
 
 **O que fazer agora, se acontecer:** entre no painel do Supabase com a conta da liga e reative o
 projeto. Ele volta em alguns minutos, e nada foi perdido além das mensagens que alguém tentou enviar
@@ -717,11 +722,12 @@ no banco de produção pela chave pública. Cada leitura pede só o identificado
 linha publicada das perguntas frequentes. Nada é escrito, nenhum dado pessoal é lido, e a saída não
 mostra nem o conteúdo nem a chave.
 
-> **O que não foi medido.** Pela documentação do Supabase, o projeto pausa quando o banco fica uma
-> semana com pouca atividade, e **entrar no painel do projeto conta como atividade**. Não foi medido
-> que a leitura da rotina evita a pausa: a documentação não diz se ela conta, e em 14/12/2026 ela
-> devolveu zero linhas (a chave pública não viu nenhuma pergunta publicada). Se o projeto pausar
-> mesmo assim, a rotina fica vermelha em até um dia, e o caminho é o de baixo.
+> **O que a documentação diz e o que não foi medido.** Pela documentação do Supabase, lida em
+> 22/12/2026, o projeto pausa quando o banco passa uma semana com pouca atividade, e alguns pedidos ao
+> banco por dia costumam bastar ("typically"). É o que a rotina faz, mas não é garantia: não foi medido
+> que ela, sozinha, evita a pausa. Entrar no painel do projeto também conta. Se o projeto pausar mesmo
+> assim, a rotina fica vermelha em até um dia, e o caminho é o de baixo. O projeto pausado pode ser
+> reativado por até 1 ano, com os dados.
 
 **Para a rotina funcionar, uma vez:** o ambiente `chave-publica-da-main` existe no GitHub, com a
 chave pública do projeto de produção e a regra só `main` (passo 5 da
@@ -771,13 +777,42 @@ arquivo do fluxo (o minuto, por exemplo), por uma alteração proposta, como qua
 passa a ir para quem fez a mudança.
 
 **O limite dos 60 dias.** Em repositório público, o GitHub desativa sozinho o fluxo agendado depois
-de 60 dias sem atividade no repositório. Se acontecer, o fluxo para sem ficar vermelho e sem avisar:
-aba _Actions_ › _Banco acordado_ › _Enable workflow_. Num semestre parado, confira.
+de 60 dias sem atividade no repositório. Se acontecer, o fluxo para sem ficar vermelho, e a
+documentação do GitHub não fala em aviso: aba _Actions_ › _Banco acordado_ › _Enable workflow_. Num
+semestre parado, confira. A agenda da Vercel, abaixo, não tem esse limite e continua.
 
 **Para desligar a rotina:** aba _Actions_ › _Banco acordado_ › botão das opções do fluxo (os três
 pontos) › _Disable workflow_. O ambiente pode ficar: sem uso, não faz nada.
 
-A forma definitiva da rotina e o aviso na tela são da `banco-sempre-acordado`, na R2.
+### A segunda rotina: a agenda da Vercel
+
+Desde a change `banco-sempre-acordado` (dezembro de 2026), a própria Vercel abre três páginas do site,
+uma vez por dia cada, como uma visita comum: a inicial (depois das 8h de Brasília), `/noticias` (depois
+das 14h) e `/eventos` (depois das 20h). A página aberta lê o banco, e isso conta como atividade. Não há
+chave, nada é escrito, e a lista fica no arquivo `vercel.json`.
+
+- **Ela só lê o banco com a R2 ligada em produção.** Até o lançamento da R2, as visitas acontecem e não
+  chegam ao banco: quem o mantém acordado é só a rotina do GitHub.
+- **Ela não avisa quando falha,** e a Vercel não tenta de novo. Quem avisa é a rotina do GitHub; por isso
+  as duas ficam.
+- **Onde ver:** no painel da Vercel, no projeto do portal, _Settings_ › _Cron Jobs_. Ali também se desliga.
+- **Só vale no site de produção,** e muda quando uma alteração do `vercel.json` entra na `main`.
+- **A Vercel chama os crons de legado** e indica no lugar deles o `schedules`, que em 22/12/2026 estava
+  em teste. Os crons continuam valendo. Quando a Vercel pedir a troca, ela é só de configuração, no
+  `vercel.json`; o código do site não muda.
+
+### Quem recebe cada aviso
+
+| Aviso                                           | Quem manda | Para quem                                     |
+| ----------------------------------------------- | ---------- | --------------------------------------------- |
+| A rotina do GitHub falhou                       | GitHub     | A conta que criou, mudou a agenda ou reativou |
+| O projeto vai pausar, cerca de uma semana antes | Supabase   | O e-mail de quem é dono do projeto            |
+| O projeto pausou                                | Supabase   | O e-mail de quem é dono do projeto            |
+| A rotina do GitHub foi desligada pelos 60 dias  | Ninguém    | Só se vê conferindo a aba _Actions_           |
+| A visita da Vercel falhou                       | Ninguém    | Só se vê no painel da Vercel                  |
+
+**Na R5, na passagem de bastão,** os avisos do GitHub e o e-mail do Supabase têm de chegar a uma conta da
+liga, e não a uma pessoa: sem isso, a diretoria seguinte não fica sabendo que o banco vai pausar.
 
 **Qual chave é qual.** Desde 19/12/2026, a chave pública é a **publicável** do Supabase, que começa com
 `sb_publishable_`, e a de serviço é a **secreta**, que começa com `sb_secret_`. As variáveis guardam os
