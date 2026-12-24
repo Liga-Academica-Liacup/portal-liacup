@@ -1,5 +1,5 @@
 /*
- * Os onze estados do Campo. É o componente com mais superfície de
+ * Os doze estados do Campo. É o componente com mais superfície de
  * acessibilidade do conjunto, e os casos de borda da spec vivem aqui: erro
  * combinado com desabilitado, rótulo escondido, e dois campos com o mesmo
  * rótulo — se não aparecem, ninguém nunca os vê.
@@ -39,6 +39,14 @@ export function CampoDemo() {
       <Amostra rotulo="Dois campos com o mesmo rótulo — identificadores distintos">
         <Campo rotulo="Telefone" />
         <Campo rotulo="Telefone" />
+      </Amostra>
+
+      <Amostra rotulo="Senha — o botão mostra e esconde o que se digita">
+        <Campo
+          rotulo="Sua senha"
+          tipo="senha"
+          rotulosDaSenha={{ mostrar: 'Mostrar', ocultar: 'Ocultar' }}
+        />
       </Amostra>
     </Secao>
   )

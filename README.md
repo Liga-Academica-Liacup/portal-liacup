@@ -187,7 +187,7 @@ ar.**
 O fluxo de trabalho, da F01 em diante:
 
 1. crie um branch **a partir da `main`**: `git checkout -b feat/F02-camada-de-dados`;
-2. abra uma alteracao proposta (pull request);
+2. abra uma alteracao proposta (pull request), uma por grupo de ate tres changes;
 3. o CI roda todas as verificacoes automaticamente;
 4. revise pelo endereco de pre-visualizacao;
 5. o Gabriel aprova no GitHub, e so entao se incorpora. **Com o CI vermelho ou sem a aprovacao, o botao de
@@ -415,6 +415,8 @@ comandos e **dois portões**, e os portões são as únicas paradas obrigatória
 | 4     | `openspec archive` | **Antes do PR**: as specs da change entram em `openspec/specs/` e a change vai para `openspec/changes/archive/` |
 | —     | **Portão 2**       | O PR é conferido contra a definição de pronto, e a prévia da Vercel é olhada antes do merge                     |
 
+Até três changes seguidas vão num PR só: cada uma tem um Portão 2 local, sem PR, e o do grupo é no PR.
+
 O arquivamento vem **antes** do PR porque a `main` é protegida: arquivar depois do merge exigiria
 um segundo PR só para isso. Se o Portão 2 pedir ajuste, a change volta do arquivo antes do merge.
 
@@ -628,8 +630,9 @@ alteração proposta.
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
-aberta. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, a migração `0018` precisa estar em produção, e o
-gestor pergunta ao Gabriel se a chave de produção continua no `.env` com conta lá, com a resposta registrada
+aberta. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` e `0019` precisam estar em produção; o
+GitHub, já ter pedido a revisão do dono do código num PR (a prova do `CODEOWNERS`); e o Gabriel, ter respondido por
+escrito à pergunta do gestor sobre a chave de produção continuar no `.env` com conta lá. Sem a resposta, não se cria
 (`docs/SEGURANCA.md`, seção 6).
 
 **Quem sai da diretoria perde o papel.** Banir ou apagar a conta no painel do Supabase também fecha o banco na
@@ -654,7 +657,8 @@ técnico registra a saída. A chave de produção só é aceita do terminal, com
 
 Ela abre o banco inteiro, sem regra nenhuma. Fica na linha `SUPABASE_SERVICE_ROLE_KEY` do `.env` do Gabriel, **como
 risco aceito por ele em 23/12/2026** (`docs/SEGURANCA.md`, seção 6), até a entrega final, quando é excluída no
-painel. A cada entrega em produção, o gestor pergunta se ela continua.
+painel. A cada entrega em produção, o gestor pergunta se ela continua. Antes de excluí-la, crie outra para o job "Chave
+fora do pacote", a purga e a contagem, que param sem ela.
 
 Os três comandos que a usam (`scripts/nomes-no-banco.mjs`, `scripts/conferir-chaves-do-banco.mjs` e a purga)
 **ignoram a linha do `.env`** e só aceitam a chave do terminal, para ninguém falar com produção por engano. Com
@@ -1080,7 +1084,9 @@ implantação: _Deployments_, na versão mais recente do ambiente que você mudo
 _Redeploy_. Uma alteração nova incorporada na `main` também gera uma nova implantação.
 
 - **Antes de lançar:** a [contagem do banco](#contar-o-que-há-no-banco), pelo Gabriel, com a chave no terminal, e a
-  pergunta do gestor sobre [a chave de produção](#a-chave-secreta-de-produção). Vale para a R1, a R2 e as seguintes.
+  pergunta do gestor sobre [a chave de produção](#a-chave-secreta-de-produção), que diz se já há conta, dado pessoal ou
+  página no ar lendo o banco de produção. A resposta do Gabriel fica registrada, palavra por palavra; sem ela, não se
+  lança. E a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa) vazia. Vale para a R1, a R2 e as seguintes.
 - **Lançar a R1:** em _Production_, criar `SITE_PUBLICADO` com o valor `true` e pedir uma nova
   implantação.
 - **Voltar atrás:** em _Production_, apagar a variável e pedir uma nova implantação.
@@ -1138,9 +1144,10 @@ as notícias ou os eventos, e a inicial, com o mesmo aviso nos dois blocos. Aqui
 
 Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implantação**.
 
-- **Antes de lançar:** o mesmo da R1, a contagem do banco e a pergunta sobre a chave de produção. Na R2, a
-  pergunta diz ao Gabriel que as páginas passam a ler o banco de produção com a chave ainda no `.env`, e a resposta dele fica
-  registrada (`docs/SEGURANCA.md`, seção 6).
+- **Antes de lançar:** o mesmo da R1: a contagem, a pergunta sobre a chave e a lista de dispensa. Na R2, a
+  pergunta diz ao Gabriel que as páginas passam a ler o banco de produção com a chave ainda no `.env`, e, sem a resposta
+  registrada, não se lança (`docs/SEGURANCA.md`, seção 6). E o líder técnico registra a evidência de que produção e
+  prévia têm guardados separados (a trava da seção 3 do mesmo documento), para produção não mostrar os exemplos.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.

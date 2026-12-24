@@ -15,6 +15,11 @@ só o tipo do resultado e as constantes da leitura.
 | `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos. É o único que usa o `unstable_cache` do Next        |
 | `ciclo-de-vida.ts`       | Arquivar, restaurar e a edição concorrente, comuns a todas as coleções                          |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                             |
+| `guarda-do-painel.ts`    | As duas guardas do painel, abaixo                                                               |
+| `sessao.ts`              | A sessão do painel: perguntar quem pede, criar e encerrar                                       |
+| `cookie-da-sessao.ts`    | O cookie da sessão e o cliente do serviço de contas. É o único que usa o `@supabase/ssr`        |
+| `renovar-sessao.ts`      | O que o `src/proxy.ts` faz com a sessão, só nos endereços do painel                             |
+| `papel-da-diretoria.ts`  | A regra de quem abre o painel: papel, banimento e exclusão                                      |
 | `tipos.ts`               | Os tipos gerados do esquema. Não se edita à mão: muda só com migração, e o CI confere           |
 
 ## Qual cliente usar
@@ -25,6 +30,19 @@ só o tipo do resultado e as constantes da leitura.
   políticas de acesso.
 - **`criarClienteDeServico`**: ignora as políticas. Só para purga de dado pessoal e para preparar e
   limpar os testes de política. Nunca numa leitura do site.
+
+## O painel
+
+Toda página, ação e rota do painel começa por `await exigirPapelDaDiretoria()`, que pergunta ao serviço
+de contas a cada pedido e devolve a conta. Só a página e a ação de entrar começam por
+`await exigirPainelNoAr()`. As duas conferem os interruptores, e nunca ficam dentro de um `try`: quem
+recusa é um erro que elas lançam.
+
+- **O cookie** vale 12 horas desde a última visita, só nos endereços do painel, e nenhum script o lê.
+- **Página não grava nem apaga cookie.** Quem renova a sessão é o `src/proxy.ts`; quem apaga a recusada
+  é ele também, ao abrir `/painel/entrar`. Por isso, dentro do painel, um `<Link>` para a entrada
+  precisa de `prefetch={false}`.
+- **Nenhum componente de navegador** importa estes arquivos. Um teste confere, e a compilação recusa.
 
 ## O resultado da leitura
 

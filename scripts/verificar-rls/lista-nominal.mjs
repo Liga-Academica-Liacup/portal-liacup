@@ -91,11 +91,22 @@ export const SEM_EXIGIR_PAPEL_POR_DECISAO = new Map()
  * dono que eles executam. A chave é o objeto, como o catálogo o escreve. Constar na lista
  * nominal não basta.
  *
- * Nasce vazio. A função graphql_public.graphql(...) da plataforma não entra: nos dois
+ * A primeira é a contagem de tentativas (entrar-no-painel, D5; Q4 (a)): o site a chama com a
+ * chave pública, e a tabela que ela usa não tem política nenhuma.
+ *
+ * A função graphql_public.graphql(...) da plataforma não entra: nos dois
  * bancos medidos (local e teste, M2 da -3) ela roda com os direitos de quem chama, então a
  * Q6 do Portão 1 caiu.
  */
-export const ABERTOS_A_API_POR_DECISAO = new Map()
+const CONTAR_TENTATIVA =
+  'public.contar_tentativa(tipo text, email_resumido text, endereco_resumido text)'
+export const ABERTOS_A_API_POR_DECISAO = new Map([
+  [
+    CONTAR_TENTATIVA,
+    'o site conta as tentativas de entrar com a chave publica; so recebe resumos com sal, so ' +
+      'responde se pode, e sem o sal ninguem tranca outra pessoa (Q4 (a), migracao 0019)',
+  ],
+])
 
 const fato = (tipo, objeto, papel, detalhe) => ({ tipo, objeto, papel, detalhe })
 const privilegios = (objeto, papel, nomes) =>
@@ -139,6 +150,7 @@ const FUNCOES_DE_GATILHO = [
 const CORPO = {
   'public.tocar_alterado_em()': 'c8105891d95007743618cfd335f62262',
   'public.descer_arquivamento_para_as_fotos()': 'da29858727d54a98dea3511d347aa77c',
+  [CONTAR_TENTATIVA]: 'dd3080c0922699cfb5c92c9c495d5bab',
   'privado.abre_o_banco()': '83f6736bad7798108b1ba0b97f8f067a',
 }
 const funcao = (nome, poder) =>
@@ -162,6 +174,7 @@ export const LISTA_NOMINAL = [
 
   ...FUNCOES_DE_GATILHO.map((nome) => funcao(nome, 'security invoker')),
   funcao('privado.abre_o_banco()', 'security definer'),
+  funcao(CONTAR_TENTATIVA, 'security definer'),
   fato(
     'funcao',
     FUNCAO_DO_GRAPHQL,
@@ -199,6 +212,8 @@ export const LISTA_NOMINAL = [
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),
   ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),
+  // Só a chave pública, sem sessão: nem a diretoria nem a chave de serviço a chamam.
+  ...privilegios(CONTAR_TENTATIVA, 'anon', ['EXECUTE']),
   // A da plataforma: executável pela API, e inofensiva enquanto o GraphQL está desligado.
   ...['anon', 'authenticated', 'service_role'].flatMap((papel) =>
     privilegios(FUNCAO_DO_GRAPHQL, papel, ['EXECUTE'])

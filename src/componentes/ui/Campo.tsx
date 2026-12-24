@@ -5,7 +5,7 @@
  * acessibilidade do conjunto.
  *
  * QUANDO USAR
- * Qualquer entrada de texto — nome, e-mail, mensagem.
+ * Qualquer entrada de texto — nome, e-mail, senha, mensagem.
  *
  * QUANDO NÃO USAR
  * Seleção, opção única e caixa de marcação. Entram quando houver tela que as
@@ -24,16 +24,13 @@
  */
 'use client'
 
-import { useId } from 'react'
+import { useId, type HTMLInputAutoCompleteAttribute } from 'react'
 import estilos from './Campo.module.css'
+import { ControleDeSenha, type RotulosDaSenha } from './ControleDeSenha'
 
-type TipoDoCampo = 'texto' | 'email' | 'textarea'
-
-type PropsDoCampo = {
+type PropsComuns = {
   /** Obrigatório: não existe campo sem rótulo. */
   rotulo: string
-  /** União fechada. `textarea` desenha várias linhas. */
-  tipo?: TipoDoCampo
   /** Texto de apoio, anunciado junto com o rótulo. */
   ajuda?: string
   /** A presença desta mensagem é o estado de erro. */
@@ -42,23 +39,23 @@ type PropsDoCampo = {
   rotuloEscondido?: boolean
   desabilitado?: boolean
   valor?: string
+  /** O valor de partida, para o campo que o navegador guarda sozinho. Não se usa com `valor`. */
+  valorInicial?: string
   aoMudar?: (valor: string) => void
   placeholder?: string
   nome?: string
+  /** O que o gerenciador de senhas do navegador preenche aqui, como `username`. */
+  preenchimento?: HTMLInputAutoCompleteAttribute
 }
 
-export function Campo({
-  rotulo,
-  tipo = 'texto',
-  ajuda,
-  erro,
-  rotuloEscondido = false,
-  desabilitado = false,
-  valor,
-  aoMudar,
-  placeholder,
-  nome,
-}: PropsDoCampo) {
+/** `textarea` desenha várias linhas. `senha` traz o botão de mostrar, e exige os textos dele. */
+type PropsDoCampo = PropsComuns &
+  ({ tipo?: 'texto' | 'email' | 'textarea' } | { tipo: 'senha'; rotulosDaSenha: RotulosDaSenha })
+
+export function Campo(props: PropsDoCampo) {
+  const { rotulo, tipo = 'texto', ajuda, erro, valor, valorInicial, aoMudar } = props
+  const { rotuloEscondido = false, desabilitado = false, placeholder, nome, preenchimento } = props
+
   /*
    * Identificador gerado, e não derivado do texto do rótulo: dois campos com o
    * mesmo rótulo na mesma página colidiriam, e a associação apontaria em
@@ -66,6 +63,7 @@ export function Campo({
    * automática, porque o HTML continua válido.
    */
   const idBase = useId()
+  const idRotulo = `${idBase}-rotulo`
   const idControle = `${idBase}-controle`
   const idAjuda = `${idBase}-ajuda`
   const idErro = `${idBase}-erro`
@@ -87,6 +85,8 @@ export function Campo({
     disabled: desabilitado,
     placeholder,
     value: valor,
+    defaultValue: valorInicial,
+    autoComplete: preenchimento,
     onChange: (evento: { target: { value: string } }) => aoMudar?.(evento.target.value),
     'aria-invalid': erro ? (true as const) : undefined,
     'aria-describedby': descritoPor || undefined,
@@ -95,13 +95,20 @@ export function Campo({
   return (
     <div className={estilos.campo}>
       <label
+        id={idRotulo}
         htmlFor={idControle}
         className={rotuloEscondido ? estilos.rotuloEscondido : estilos.rotulo}
       >
         {rotulo}
       </label>
 
-      {tipo === 'textarea' ? (
+      {props.tipo === 'senha' ? (
+        <ControleDeSenha
+          {...atributosComuns}
+          idDoRotulo={idRotulo}
+          rotulos={props.rotulosDaSenha}
+        />
+      ) : tipo === 'textarea' ? (
         <textarea {...atributosComuns} />
       ) : (
         <input type={tipo === 'email' ? 'email' : 'text'} {...atributosComuns} />

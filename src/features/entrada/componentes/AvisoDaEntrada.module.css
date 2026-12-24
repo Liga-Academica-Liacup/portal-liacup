@@ -1,0 +1,19 @@
+/* A linha de erro da entrada. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css.
+
+   Texto --color-accent-700 #683f74 sobre --color-bg #f5ead8: 6,91:1 (RP-09). O vermelho do
+   protótipo não está na paleta: a cor do erro é a do Campo (ADR-0003, 4.2). */
+
+/* A altura é a de uma linha, também quando vazia. */
+.aviso {
+  display: flex;
+  gap: var(--space-1);
+  min-height: calc(1em * var(--line-height-body));
+  margin: 0;
+  font-size: var(--font-size-aviso-do-painel);
+  color: var(--color-accent-700);
+}
+
+.icone {
+  flex: none;
+  font-weight: 700;
+}

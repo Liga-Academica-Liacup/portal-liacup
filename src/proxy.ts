@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { enderecoForaDoAr } from '@/lib/utils/paginas-publicas'
+import { enderecoDoPainel, painelNoAr } from '@/lib/utils/painel-publicado'
 import { gerarNonce, montarPoliticaDeConteudo } from '@/lib/utils/politica-de-conteudo'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 
@@ -29,6 +30,9 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *   /eventos, e o     temporario) para /                normal de nao encontrada;
  *   que vem abaixo                                      R2 ligada: passa
  *   ou com extensao
+ *   /painel, o que    307 (redirecionamento             painel desligado: 404, a
+ *   vem abaixo ou     temporario) para /                pagina normal de nao
+ *   com extensao                                        encontrada; ligado: passa
  *   qualquer outro    307 (redirecionamento             passa
  *                     temporario) para /
  *
@@ -40,6 +44,13 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  * 404 antes de ler (a segunda trava, change pagina-eventos, D7). Com o site nao publicado, o 307 de
  * sempre ja cobre, e a R2 ligada nao mostra nada. O passo a passo esta no README, secao
  * "R2_PUBLICADA".
+ *
+ * A linha de /painel e o interruptor do painel (change entrar-no-painel, D1): a variavel
+ * PAINEL_PUBLICADO, com a mesma regra (src/lib/utils/painel-publicado.ts). Com o painel no ar, e so
+ * nos enderecos dele, este arquivo faz mais duas coisas: renova a sessao de quem entrou
+ * (src/lib/supabase/renovar-sessao.ts) e poe na resposta a proibicao de guardar e de indexar.
+ * Desligado, a resposta e igual a de um endereco que nao existe, sem nada que o denuncie. Quem
+ * decide se a pessoa pode ver a pagina e a guarda, em cada pagina e acao, e nao este arquivo.
  *
  * As duas linhas de /robots.txt e /sitemap.xml sao as duas excecoes por
  * endereco EXATO da preparar-lancamento (Q3 (a) do gestor; design.md, D5):
@@ -74,14 +85,36 @@ const ENDERECOS_DOS_BUSCADORES: readonly string[] = ['/robots.txt', '/sitemap.xm
  */
 const CAMINHO_SEM_PAGINA = '/_sem-pagina'
 
-export function proxy(request: NextRequest) {
+/* As respostas do painel sao so de quem pediu: ninguem guarda nem indexa. */
+const CABECALHOS_DO_PAINEL = {
+  'Cache-Control': 'private, no-store',
+  'X-Robots-Tag': 'noindex',
+}
+
+export async function proxy(request: NextRequest) {
+  const doPainel = enderecoDoPainel(request.nextUrl.pathname) && painelNoAr()
+  /* Antes de copiar os cabecalhos: a renovacao troca o cookie do proprio pedido. */
+  const gravarSessao = doPainel ? await cuidarDaSessaoDo(request) : undefined
+
   const politica = montarPoliticaDeConteudo(gerarNonce(), process.env.NODE_ENV)
   const cabecalhosDoPedido = new Headers(request.headers)
   cabecalhosDoPedido.set('Content-Security-Policy', politica)
 
   const resposta = decidir(request, { request: { headers: cabecalhosDoPedido } })
   resposta.headers.set('Content-Security-Policy', politica)
+  if (doPainel) {
+    for (const [nome, valor] of Object.entries(CABECALHOS_DO_PAINEL)) {
+      resposta.headers.set(nome, valor)
+    }
+  }
+  gravarSessao?.(resposta)
   return resposta
+}
+
+/** So o painel carrega a biblioteca de contas: as paginas publicas nao pagam por ela. */
+async function cuidarDaSessaoDo(request: NextRequest) {
+  const { cuidarDaSessao } = await import('@/lib/supabase/renovar-sessao')
+  return cuidarDaSessao(request)
 }
 
 /** O interruptor em si: o que cada endereco recebe, em cada modo. */
@@ -92,7 +125,11 @@ function decidir(
   const { pathname } = request.nextUrl
 
   if (sitePublicado(process.env.SITE_PUBLICADO)) {
-    if (pathname === PAGINA_EM_CONSTRUCAO || enderecoForaDoAr(pathname, process.env.R2_PUBLICADA)) {
+    if (
+      pathname === PAGINA_EM_CONSTRUCAO ||
+      enderecoForaDoAr(pathname, process.env.R2_PUBLICADA) ||
+      (enderecoDoPainel(pathname) && !painelNoAr())
+    ) {
       return NextResponse.rewrite(new URL(CAMINHO_SEM_PAGINA, request.url), comPolitica)
     }
     return NextResponse.next(comPolitica)

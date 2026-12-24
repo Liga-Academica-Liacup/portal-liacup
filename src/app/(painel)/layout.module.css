@@ -1,0 +1,18 @@
+/* A moldura do painel. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css.
+
+   Protótipo, tela de entrada: a altura da janela, o conteúdo no centro e 40 px por 20 px em volta;
+   aqui, 39,6 px e 22 px, nos degraus. A altura fixa (vh) é o recuo de navegador sem dvh. */
+.moldura {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: var(--altura-da-janela);
+  padding: calc(var(--space-1) + var(--space-8)) calc(var(--space-1) + var(--space-4));
+  background: var(--color-accent-800);
+}
+
+@supports (min-height: 1dvh) {
+  .moldura {
+    min-height: var(--altura-da-janela-dinamica);
+  }
+}

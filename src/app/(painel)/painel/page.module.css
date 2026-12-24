@@ -1,0 +1,13 @@
+/* A página mínima do painel. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css.
+   Texto --color-text #201e1d sobre --color-bg #f5ead8: 13,95:1 (RP-09). */
+
+/* E-mail comprido quebra em qualquer ponto, sem alargar o quadro. */
+.conta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Estica o botão na largura do quadro, como na tela de entrada. */
+.sair {
+  display: grid;
+}

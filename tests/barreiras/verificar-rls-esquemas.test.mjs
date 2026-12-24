@@ -92,7 +92,7 @@ describe('D4: todo esquema que a API expõe', () => {
   it('o verde cita cada esquema lido, com a contagem, e diz de onde veio a lista', () => {
     const { codigo, saida } = conferir(CATALOGO)
     expect(codigo).toBe(0)
-    expect(saida).toMatch(/public \(exposto\): tabelas 13 · visoes 0 · funcoes 2 ·/)
+    expect(saida).toMatch(/public \(exposto\): tabelas 13 · visoes 0 · funcoes 3 ·/)
     expect(saida).toMatch(/graphql_public \(exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toMatch(/privado \(nao exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toContain('a lista da hospedagem nao fica no banco e nao foi lida')
@@ -108,6 +108,8 @@ describe('D4: todo esquema que a API expõe', () => {
 
 describe('D5: a regra do papel em visão, visão materializada e função', () => {
   const alcance = (objeto, papel) => fato('alcance', objeto, papel, 'alcancavel')
+  /* Sem a única exceção de hoje, que tem o próprio teste, para contar só o que se planta. */
+  const SEM_A_CONTAGEM = CATALOGO.filter((f) => !f.objeto.includes('contar_tentativa'))
   const VISAO = 'public.plantada_visao'
   const MATERIALIZADA = 'public.plantada_materializada'
   const FUNCAO = 'public.plantada_funcao()'
@@ -134,12 +136,12 @@ describe('D5: a regra do papel em visão, visão materializada e função', () =
   for (const [caso, plantados, objeto] of DEFEITOS) {
     it(`${caso}: falha, mesmo com o objeto na lista nominal`, () => {
       // regrasQuebradas não olha a lista nominal: é como se o objeto estivesse nela.
-      const quebras = verificador.regrasQuebradas([...CATALOGO, ...plantados])
+      const quebras = verificador.regrasQuebradas([...SEM_A_CONTAGEM, ...plantados])
       expect(quebras.filter((q) => q.startsWith(`${objeto}:`))).toHaveLength(1)
     })
     it(`${caso}: a exceção nomeada não falha, e aparece com o motivo`, () => {
       const mapa = new Map([[objeto, 'motivo de mentira']])
-      const r = verificador.regrasDoPapelNaApi?.([...CATALOGO, ...plantados], mapa)
+      const r = verificador.regrasDoPapelNaApi?.([...SEM_A_CONTAGEM, ...plantados], mapa)
       expect(r).toEqual({ quebras: [], excecoes: [{ objeto, motivo: 'motivo de mentira' }] })
     })
   }
@@ -148,7 +150,9 @@ describe('D5: a regra do papel em visão, visão materializada e função', () =
       fato('visao', VISAO, '', 'comum, direitos do dono'),
       fato('privilegio', VISAO, 'PUBLIC', 'SELECT'),
     ]
-    expect(verificador.regrasDoPapelNaApi?.([...CATALOGO, ...plantados]).quebras).toHaveLength(1)
+    expect(
+      verificador.regrasDoPapelNaApi?.([...SEM_A_CONTAGEM, ...plantados]).quebras
+    ).toHaveLength(1)
   })
   it('visão e função que respeitam as políticas não falham', () => {
     const plantados = [
@@ -157,17 +161,25 @@ describe('D5: a regra do papel em visão, visão materializada e função', () =
       fato('funcao', FUNCAO, '', 'security invoker, corpo md5 x'),
       fato('privilegio', FUNCAO, 'anon', 'EXECUTE'),
     ]
-    expect(verificador.regrasDoPapelNaApi?.([...CATALOGO, ...plantados])).toEqual({
+    expect(verificador.regrasDoPapelNaApi?.([...SEM_A_CONTAGEM, ...plantados])).toEqual({
       quebras: [],
       excecoes: [],
     })
   })
   it('a função com o poder do dono no esquema privado fica fora: não é exposto', () => {
-    expect(verificador.regrasDoPapelNaApi?.(CATALOGO)).toEqual({ quebras: [], excecoes: [] })
+    const { quebras, excecoes } = verificador.regrasDoPapelNaApi(CATALOGO)
+    expect(quebras).toEqual([])
+    expect(excecoes.map(({ objeto }) => objeto)).not.toContain('privado.abre_o_banco()')
   })
-  it('o mapa de exceções nasce vazio: a função do GraphQL não roda com o poder do dono (Q6)', () => {
-    expect(nominal.ABERTOS_A_API_POR_DECISAO).toBeInstanceOf(Map)
-    expect(nominal.ABERTOS_A_API_POR_DECISAO.size).toBe(0)
+  it('a única exceção é a contagem de tentativas, só para anon, e sem ela o verificador falha', () => {
+    /* A função do GraphQL não entra: não roda com o poder do dono (Q6). */
+    const nomes = [...nominal.ABERTOS_A_API_POR_DECISAO.keys()]
+    expect(nomes).toEqual([
+      'public.contar_tentativa(tipo text, email_resumido text, endereco_resumido text)',
+    ])
+    expect(verificador.regrasDoPapelNaApi?.(CATALOGO, new Map()).quebras).toEqual([
+      expect.stringContaining(`${nomes[0]}: funcao com o poder do dono, executavel por anon.`),
+    ])
   })
   it('a consulta diz se a visão roda com os direitos de quem consulta, e quem a alcança', () => {
     expect(CONSULTA).toContain('security_invoker')

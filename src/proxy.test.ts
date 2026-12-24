@@ -3,7 +3,7 @@
  * A TABELA DO INTERRUPTOR, com a R2 (change pagina-noticias, D1; spec publicacao-do-site).
  *
  * Chama o `proxy` de verdade com um pedido montado aqui, nos quatro estados de
- * SITE_PUBLICADO e R2_PUBLICADA, e lê o que ele decidiu: passar, mostrar outro caminho
+ * SITE_PUBLICADO e R2_PUBLICADA, e nos do PAINEL_PUBLICADO (change entrar-no-painel, D1), e lê o que ele decidiu: passar, mostrar outro caminho
  * (reescrita, com o caminho no cabeçalho `x-middleware-rewrite`) ou redirecionar (307).
  * Nenhum servidor sobe. O contador sai impresso no fim (RP-12).
  */
@@ -13,8 +13,11 @@ import { proxy } from './proxy'
 
 type Decisao = 'passa' | '307 para /' | 'mostra /em-construcao' | 'sem página (404)'
 
-function decisaoPara(endereco: string): Decisao {
-  const resposta = proxy(new NextRequest(new URL(endereco, 'http://localhost:3000')))
+const pedir = (endereco: string) =>
+  proxy(new NextRequest(new URL(endereco, 'http://localhost:3000')))
+
+async function decisaoPara(endereco: string): Promise<Decisao> {
+  const resposta = await pedir(endereco)
   if (resposta.status === 307) {
     expect(resposta.headers.get('location')).toBe('http://localhost:3000/')
     return '307 para /'
@@ -102,12 +105,12 @@ afterEach(() => {
 describe('o interruptor, com a R2', () => {
   it.each(TABELA)(
     'SITE_PUBLICADO=$site, R2_PUBLICADA=$r2, $endereco: $esperado',
-    ({ site, r2, endereco, esperado }) => {
+    async ({ site, r2, endereco, esperado }) => {
       if (site === undefined) vi.stubEnv('SITE_PUBLICADO', undefined)
       else vi.stubEnv('SITE_PUBLICADO', site)
       if (r2 === undefined) vi.stubEnv('R2_PUBLICADA', undefined)
       else vi.stubEnv('R2_PUBLICADA', r2)
-      expect(decisaoPara(endereco)).toBe(esperado)
+      expect(await decisaoPara(endereco)).toBe(esperado)
       linhasConferidas += 1
     }
   )
@@ -115,6 +118,92 @@ describe('o interruptor, com a R2', () => {
   afterAll(() => {
     process.stdout.write(
       `Linhas da tabela do interruptor conferidas: ${linhasConferidas} de ${TABELA.length}\n`
+    )
+  })
+})
+
+/* O painel: cada endereço nas formas do cenário "O endereço direto", e os parecidos, que não são dele. */
+const ENDERECOS_DO_PAINEL = [
+  '/painel',
+  '/painel/',
+  '/painel?x=1',
+  '/painel/entrar',
+  '/painel/entrar/x',
+  '/painel/noticias/1',
+  '/painel.html',
+  '/painel.rsc',
+  '/painel.segments/_tree.segment.rsc',
+  '/painel/entrar.rsc',
+  '/p%61inel',
+  '/%70%61%69%6E%65%6C',
+  '/%70%61%69%6e%65%6c/entrar',
+  '/painel%2Fentrar',
+  '/painel%2ehtml',
+  '/p%61inel/%zz',
+]
+const PARECIDOS = ['/', '/sobre', '/painel-antigo', '/painelx', '/noticias/painel', '/PAINEL']
+const VALORES_QUE_NAO_LIGAM = [undefined, '', 'TRUE', 'True', '1', 'sim', 'false', ' true']
+
+describe('o interruptor do painel', () => {
+  let conferidos = 0
+  const proibicoes = (resposta: Awaited<ReturnType<typeof proxy>>) => [
+    resposta.headers.get('cache-control'),
+    resposta.headers.get('x-robots-tag'),
+  ]
+
+  it.each(VALORES_QUE_NAO_LIGAM)('publicado, com PAINEL_PUBLICADO=%j: 404', async (valor) => {
+    vi.stubEnv('SITE_PUBLICADO', 'true')
+    vi.stubEnv('PAINEL_PUBLICADO', valor)
+    for (const endereco of ENDERECOS_DO_PAINEL) {
+      expect(await decisaoPara(endereco), endereco).toBe('sem página (404)')
+      /* Nada na resposta denuncia que o endereço existe. */
+      expect(proibicoes(await pedir(endereco)), endereco).toEqual([null, null])
+      conferidos += 1
+    }
+  })
+
+  it('publicado e ligado: passa, sem poder ser guardado nem indexado', async () => {
+    vi.stubEnv('SITE_PUBLICADO', 'true')
+    vi.stubEnv('PAINEL_PUBLICADO', 'true')
+    for (const endereco of ENDERECOS_DO_PAINEL) {
+      expect(await decisaoPara(endereco), endereco).toBe('passa')
+      expect(proibicoes(await pedir(endereco)), endereco).toEqual(['private, no-store', 'noindex'])
+      conferidos += 1
+    }
+  })
+
+  it.each([undefined, 'false', 'TRUE'])(
+    'site não publicado (%j): 307 para /, com o painel ligado ou não',
+    async (site) => {
+      vi.stubEnv('SITE_PUBLICADO', site)
+      for (const painel of ['true', undefined]) {
+        vi.stubEnv('PAINEL_PUBLICADO', painel)
+        for (const endereco of ENDERECOS_DO_PAINEL) {
+          expect(await decisaoPara(endereco), endereco).toBe('307 para /')
+          expect(proibicoes(await pedir(endereco)), endereco).toEqual([null, null])
+          conferidos += 1
+        }
+      }
+    }
+  )
+
+  it('endereço parecido não é do painel, com ele ligado ou não', async () => {
+    vi.stubEnv('SITE_PUBLICADO', 'true')
+    vi.stubEnv('R2_PUBLICADA', 'true')
+    for (const painel of ['true', undefined]) {
+      vi.stubEnv('PAINEL_PUBLICADO', painel)
+      for (const endereco of PARECIDOS) {
+        expect(await decisaoPara(endereco), endereco).toBe('passa')
+        expect(proibicoes(await pedir(endereco)), endereco).toEqual([null, null])
+        conferidos += 1
+      }
+    }
+  })
+
+  afterAll(() => {
+    process.stdout.write(
+      `Interruptor do painel: ${ENDERECOS_DO_PAINEL.length} endereços, ` +
+        `${VALORES_QUE_NAO_LIGAM.length + 1} valores, ${conferidos} decisões conferidas\n`
     )
   })
 })

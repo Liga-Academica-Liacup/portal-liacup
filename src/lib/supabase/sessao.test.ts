@@ -1,0 +1,420 @@
+// @vitest-environment node
+/*
+ * A SESSÃO, O COOKIE E AS DUAS GUARDAS (change entrar-no-painel, D2 e D3; spec entrada-no-painel),
+ * com a biblioteca de verdade e um serviço de contas falso no lugar da rede. O `cookies()` do Next
+ * é imitado, inclusive a recusa de gravar dentro de uma página.
+ */
+import { NextRequest } from 'next/server'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { proxy } from '@/proxy'
+import {
+  cookiesPara,
+  ENDERECO_FALSO,
+  MARCA_DO_SERVICO,
+  servicoDeContasFalso,
+} from '../../../tests/servico-de-contas-falso'
+import { exigirPainelNoAr, exigirPapelDaDiretoria } from './guarda-do-painel'
+import { MILISSEGUNDOS_DE_TEMPO_LIMITE } from './pedido-ao-banco'
+import { criarSessao, encerrarSessoesDaConta } from './sessao'
+
+type Gravado = { valor: string; opcoes: Record<string, unknown> }
+const navegador = { cookies: new Map<string, string>(), gravados: new Map<string, Gravado>() }
+let numaPagina = false
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    getAll: () => [...navegador.cookies].map(([name, value]) => ({ name, value })),
+    set: (nome: string, valor: string, opcoes: Record<string, unknown>) => {
+      if (numaPagina) throw new Error('Cookies can only be modified in a Server Action')
+      navegador.gravados.set(nome, { valor, opcoes })
+      if (opcoes.maxAge === 0) navegador.cookies.delete(nome)
+      else navegador.cookies.set(nome, valor)
+    },
+  }),
+}))
+vi.mock('next/server', async (original) => ({
+  ...(await original<typeof import('next/server')>()),
+  connection: async () => {},
+}))
+
+const pessoa = (nome: string, papel?: string, resto: object = {}) => ({
+  id: `id-${nome}`,
+  email: `${nome}@example.com`,
+  senha: `senha-de-${nome}`,
+  app_metadata: papel ? { papel } : {},
+  ...resto,
+})
+
+let contas: ReturnType<typeof pessoa>[]
+let servico: ReturnType<typeof servicoDeContasFalso>
+let registro: string[]
+let cookiesConferidos = 0
+let recusasDaGuarda = 0
+
+beforeEach(() => {
+  contas = [
+    pessoa('ana', 'administrador'),
+    pessoa('edu', 'editor'),
+    pessoa('sem'),
+    pessoa('ban', 'editor', { banned_until: '2099-01-01T00:00:00Z' }),
+    pessoa('apa', 'editor', { deleted_at: '2026-01-01T00:00:00Z' }),
+  ]
+  servico = servicoDeContasFalso(contas)
+  registro = []
+  navegador.cookies.clear()
+  navegador.gravados.clear()
+  numaPagina = false
+  vi.stubGlobal('fetch', servico.buscar)
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', ENDERECO_FALSO)
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'chave-de-mentira')
+  vi.stubEnv('SITE_PUBLICADO', 'true')
+  vi.stubEnv('PAINEL_PUBLICADO', 'true')
+  for (const nivel of ['error', 'warn', 'log'] as const)
+    vi.spyOn(console, nivel).mockImplementation((...partes) => {
+      registro.push(partes.map(String).join(' '))
+    })
+})
+
+afterEach(() => {
+  /* Em nenhum caso a mensagem do serviço, um e-mail, uma senha ou um token chega ao registro. */
+  expect(registro.join('\n')).not.toMatch(
+    new RegExp(`${MARCA_DO_SERVICO}|@example|senha-de|acesso-|renovacao-`)
+  )
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+const conta = (nome: string) => contas.find((c) => c.id === `id-${nome}`)!
+
+/** Põe no navegador a sessão da conta, com a validade do token em segundos. */
+function comSessaoDe(nome: string, validade?: number) {
+  const sessao = servico.abrir(conta(nome), validade)
+  for (const { name, value } of cookiesPara(sessao)) navegador.cookies.set(name, value)
+  return sessao
+}
+
+/** Para onde a guarda manda: '404', o endereço do redirecionamento, ou a conta. */
+async function guarda(qual: () => Promise<unknown> = exigirPapelDaDiretoria) {
+  try {
+    return await qual()
+  } catch (erro) {
+    const digest = String((erro as { digest?: string }).digest)
+    if (digest.startsWith('NEXT_HTTP_ERROR_FALLBACK;404')) return '404'
+    if (digest.startsWith('NEXT_REDIRECT')) return digest.split(';')[2]
+    throw erro
+  }
+}
+
+function conferirOpcoes(gravados: Iterable<Gravado>) {
+  let vistos = 0
+  for (const { opcoes } of gravados) {
+    expect(opcoes).toEqual({
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/painel',
+      maxAge: 43_200,
+    })
+    vistos += 1
+  }
+  expect(vistos).toBeGreaterThan(0)
+  cookiesConferidos += vistos
+}
+
+describe('criar a sessão', () => {
+  it.each(['ana', 'edu'])('%s entra, e o cookie tem as cinco proteções', async (nome) => {
+    const resultado = await criarSessao(`${nome}@example.com`, `senha-de-${nome}`)
+    expect(resultado).toMatchObject({ situacao: 'entrou', conta: { id: `id-${nome}` } })
+    conferirOpcoes(navegador.gravados.values())
+    expect(await guarda()).toMatchObject({
+      id: `id-${nome}`,
+      papel: conta(nome).app_metadata.papel,
+    })
+  })
+
+  it('sessão grande vira pedaços, e os pedaços que sobram da antiga são apagados', async () => {
+    Object.assign(conta('ana'), { user_metadata: { nota: 'x'.repeat(4000) } })
+    await criarSessao('ana@example.com', 'senha-de-ana')
+    expect(navegador.cookies.size).toBeGreaterThan(1)
+    expect(await guarda()).toMatchObject({ id: 'id-ana' })
+    await criarSessao('edu@example.com', 'senha-de-edu')
+    expect([...navegador.cookies.keys()]).toEqual(['liacup-painel'])
+    expect(await guarda()).toMatchObject({ id: 'id-edu' })
+  })
+
+  it.each([
+    ['senha errada', 'ana@example.com', 'outra', 'recusada'],
+    ['e-mail sem conta', 'ninguem@example.com', 'outra', 'recusada'],
+    ['conta banida', 'ban@example.com', 'senha-de-ban', 'recusada'],
+    ['conta apagada', 'apa@example.com', 'senha-de-apa', 'recusada'],
+    ['conta sem papel', 'sem@example.com', 'senha-de-sem', 'sem-acesso'],
+  ])(
+    '%s: nada gravado e nenhuma sessão aberta no serviço',
+    async (_caso, email, senha, situacao) => {
+      expect(await criarSessao(email, senha)).toEqual({ situacao })
+      expect(navegador.gravados.size).toBe(0)
+      expect(servico.sessoesAbertas()).toBe(0)
+      expect(registro).toEqual([])
+    }
+  )
+
+  it.each([
+    ['fora do ar', async () => new Response('x', { status: 503 }), 'rede'],
+    ['sem rede', async () => Promise.reject(new Error('ECONNREFUSED')), 'rede'],
+    [
+      'chave errada',
+      async () => Response.json({ msg: MARCA_DO_SERVICO }, { status: 401 }),
+      '(401)',
+    ],
+    ['com excesso', async () => Response.json({ msg: MARCA_DO_SERVICO }, { status: 429 }), '(429)'],
+  ])('serviço %s: indisponível, com uma linha fixa no registro', async (_caso, defeito, motivo) => {
+    servico.quebrar(defeito)
+    expect(await criarSessao('ana@example.com', 'senha-de-ana')).toEqual({
+      situacao: 'indisponivel',
+    })
+    expect(registro).toHaveLength(1)
+    expect(registro[0]).toContain(motivo)
+    expect(navegador.gravados.size).toBe(0)
+  })
+
+  it('serviço que não responde: para em 5 segundos', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    servico.quebrar(() => new Promise(() => {}))
+    const resposta = criarSessao('ana@example.com', 'senha-de-ana')
+    await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
+    expect(await resposta).toEqual({ situacao: 'indisponivel' })
+    expect(registro[0]).toContain('tempo esgotado')
+  })
+
+  it('sem a configuração: indisponível, e nenhum pedido', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
+    expect(await criarSessao('ana@example.com', 'x')).toEqual({ situacao: 'indisponivel' })
+    expect(servico.pedidos).toEqual([])
+  })
+})
+
+describe('as guardas', () => {
+  it.each([
+    [undefined, 'true'],
+    ['TRUE', 'true'],
+    ['true', undefined],
+    ['true', 'TRUE'],
+    [undefined, undefined],
+  ])('SITE_PUBLICADO=%j e PAINEL_PUBLICADO=%j: 404 nas duas, sem pedido', async (site, painel) => {
+    comSessaoDe('ana')
+    vi.stubEnv('SITE_PUBLICADO', site)
+    vi.stubEnv('PAINEL_PUBLICADO', painel)
+    expect(await guarda(exigirPainelNoAr)).toBe('404')
+    expect(await guarda()).toBe('404')
+    expect(servico.pedidos).toEqual([])
+    expect(navegador.gravados.size).toBe(0)
+    recusasDaGuarda += 2
+  })
+
+  it('no ar: a da entrada passa sem sessão, e a do papel leva à entrada, sem pedido', async () => {
+    expect(await guarda(exigirPainelNoAr)).toBeUndefined()
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(servico.pedidos).toEqual([])
+    expect(navegador.gravados.size).toBe(0)
+    recusasDaGuarda += 1
+  })
+
+  it('pergunta ao serviço a cada pedido, uma vez', async () => {
+    comSessaoDe('ana')
+    await guarda()
+    await guarda()
+    expect(servico.pedidos).toEqual(['user', 'user'])
+  })
+
+  it('RP-12: o cookie diz administrador, e o serviço diz que não: recusa', async () => {
+    const sessao = servico.abrir(conta('sem'))
+    sessao.user.app_metadata = { papel: 'administrador' }
+    for (const { name, value } of cookiesPara(sessao)) navegador.cookies.set(name, value)
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(servico.pedidos).toEqual(['user'])
+    recusasDaGuarda += 1
+  })
+
+  it.each([
+    ['perde o papel', { app_metadata: {} }],
+    ['vira colaborador', { app_metadata: { papel: 'colaborador' } }],
+    ['é banida', { banned_until: '2099-01-01T00:00:00Z' }],
+    ['é apagada, com o papel devolvido', { deleted_at: '2026-01-01T00:00:00Z' }],
+  ])('a conta que %s com a sessão aberta é recusada no pedido seguinte', async (_c, mudanca) => {
+    comSessaoDe('ana')
+    expect(await guarda()).toMatchObject({ id: 'id-ana' })
+    Object.assign(conta('ana'), mudanca)
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(navegador.cookies.size).toBe(0)
+    recusasDaGuarda += 1
+  })
+
+  it.each([
+    ['texto solto', 'qualquer'],
+    ['base64 quebrado', 'base64-%%%'],
+    ['objeto sem token', `base64-${Buffer.from('{"a":1}').toString('base64url')}`],
+  ])('sessão inventada (%s): recusa, sem pedido, e apaga', async (_caso, valor) => {
+    navegador.cookies.set('liacup-painel', valor)
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(servico.pedidos).toEqual([])
+    expect(navegador.cookies.size).toBe(0)
+    recusasDaGuarda += 1
+  })
+
+  it('token inventado: o serviço recusa', async () => {
+    const sessao = { ...servico.abrir(conta('ana')), access_token: 'inventado' }
+    for (const { name, value } of cookiesPara(sessao)) navegador.cookies.set(name, value)
+    expect(await guarda()).toBe('/painel/entrar')
+    recusasDaGuarda += 1
+  })
+
+  it('serviço fora do ar: recusa, e o registro diz só a categoria', async () => {
+    comSessaoDe('ana')
+    servico.quebrar(async () => new Response('x', { status: 503 }))
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(registro).toEqual(['[painel] leitura indisponivel: rede'])
+    recusasDaGuarda += 1
+  })
+
+  it('numa página, recusa do mesmo jeito, sem conseguir apagar o cookie', async () => {
+    comSessaoDe('sem')
+    numaPagina = true
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(navegador.cookies.size).toBe(1)
+    recusasDaGuarda += 1
+  })
+
+  it('a guarda nunca renova: token no fim passa, vencido é recusado', async () => {
+    comSessaoDe('ana', 60)
+    expect(await guarda()).toMatchObject({ id: 'id-ana' })
+    comSessaoDe('ana', -10)
+    expect(await guarda()).toBe('/painel/entrar')
+    expect(servico.pedidos).toEqual(['user'])
+    recusasDaGuarda += 1
+  })
+})
+
+describe('sair', () => {
+  it('encerra todos os aparelhos e apaga o cookie', async () => {
+    servico.abrir(conta('ana'))
+    comSessaoDe('ana')
+    expect(await encerrarSessoesDaConta()).toBe(true)
+    expect(servico.sessoesAbertas()).toBe(0)
+    expect(navegador.cookies.size).toBe(0)
+    expect([...navegador.gravados.values()][0]).toMatchObject({
+      valor: '',
+      opcoes: { maxAge: 0, path: '/painel' },
+    })
+  })
+
+  it('com o serviço fora do ar, apaga o cookie do mesmo jeito', async () => {
+    comSessaoDe('ana')
+    servico.quebrar(async () => new Response('x', { status: 503 }))
+    expect(await encerrarSessoesDaConta()).toBe(false)
+    expect(navegador.cookies.size).toBe(0)
+  })
+})
+
+describe('a sessão no src/proxy.ts', () => {
+  const pedir = (endereco: string, method = 'GET') => {
+    const cookie = [...navegador.cookies].map(([n, v]) => `${n}=${v}`).join('; ')
+    return proxy(
+      new NextRequest(new URL(endereco, 'http://localhost:3000'), {
+        method,
+        headers: cookie ? { cookie } : {},
+      })
+    )
+  }
+  const doisLados = (resposta: Awaited<ReturnType<typeof proxy>>) =>
+    resposta.cookies.getAll().map(({ name, value, ...opcoes }) => ({ name, value, opcoes }))
+
+  it('com o token válido, estende as 12 horas sem falar com o serviço', async () => {
+    comSessaoDe('ana')
+    const gravados = doisLados(await pedir('/painel'))
+    expect(gravados.map(({ name, value }) => [name, value])).toEqual([...navegador.cookies])
+    conferirOpcoes(
+      gravados.map(({ value, opcoes }) => ({
+        valor: value,
+        opcoes: { ...opcoes, expires: undefined },
+      }))
+    )
+    expect(servico.pedidos).toEqual([])
+  })
+
+  it.each(['GET', 'POST'])(
+    'com o token vencido, renova uma vez (%s) e acerta o pedido',
+    async (metodo) => {
+      comSessaoDe('ana', -10)
+      const antigo = navegador.cookies.get('liacup-painel')
+      const resposta = await pedir('/painel', metodo)
+      const [gravado] = doisLados(resposta)
+      expect(gravado?.value).not.toBe(antigo)
+      expect(servico.pedidos).toEqual(['token refresh_token'])
+      /* A página lê o cookie do pedido, que já é o novo. */
+      expect(resposta.headers.get('x-middleware-request-cookie')).toContain(gravado?.value)
+      navegador.cookies.set('liacup-painel', gravado!.value)
+      expect(await guarda()).toMatchObject({ id: 'id-ana' })
+    }
+  )
+
+  it('no POST com o token válido não grava nada, para não disputar com a ação', async () => {
+    comSessaoDe('ana')
+    expect(doisLados(await pedir('/painel', 'POST'))).toEqual([])
+    expect(doisLados(await pedir('/painel/entrar', 'POST'))).toEqual([])
+  })
+
+  it('renovação recusada apaga o cookie, sem a mensagem do serviço no registro', async () => {
+    comSessaoDe('ana', -10)
+    Object.assign(conta('ana'), { banned_until: '2099-01-01T00:00:00Z' })
+    const [gravado] = doisLados(await pedir('/painel'))
+    expect(gravado).toMatchObject({ value: '', opcoes: { maxAge: 0, path: '/painel' } })
+    expect(registro).toEqual([])
+  })
+
+  it('serviço fora do ar: o pedido segue, e o cookie fica como estava', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    comSessaoDe('ana', -10)
+    servico.quebrar(async () => new Response('x', { status: 503 }))
+    const resposta = pedir('/painel')
+    await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
+    expect(doisLados(await resposta)).toEqual([])
+    expect(registro).toEqual(['[painel] leitura indisponivel: tempo esgotado'])
+  })
+
+  it('ao abrir a entrada, apaga nos dois lados, sem falar com o serviço', async () => {
+    comSessaoDe('ana')
+    for (const endereco of ['/painel/entrar', '/painel/%65ntrar']) {
+      const resposta = await pedir(endereco)
+      expect(doisLados(resposta)).toMatchObject([
+        { value: '', opcoes: { maxAge: 0, path: '/painel' } },
+      ])
+      expect(resposta.headers.get('x-middleware-request-cookie') ?? '').not.toContain(
+        'liacup-painel'
+      )
+    }
+    expect(servico.pedidos).toEqual([])
+  })
+
+  it('fora do painel, ou com ele desligado, não toca na sessão', async () => {
+    comSessaoDe('ana', -10)
+    for (const endereco of ['/', '/sobre', '/painelx'])
+      expect(doisLados(await pedir(endereco))).toEqual([])
+    vi.stubEnv('PAINEL_PUBLICADO', 'false')
+    for (const endereco of ['/painel', '/painel/entrar'])
+      expect(doisLados(await pedir(endereco))).toEqual([])
+    expect(servico.pedidos).toEqual([])
+  })
+
+  it('sem sessão, não grava nada', async () => {
+    expect(doisLados(await pedir('/painel'))).toEqual([])
+    expect(doisLados(await pedir('/painel/entrar'))).toEqual([])
+  })
+})
+
+afterAll(() => {
+  process.stdout.write(
+    `Sessão do painel: ${cookiesConferidos} cookies conferidos, ${recusasDaGuarda} recusas das guardas\n`
+  )
+})

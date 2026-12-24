@@ -170,6 +170,22 @@ describe('a 0018, a conta banida ou apagada', () => {
   })
 })
 
+describe('a 0019, a contagem de tentativas', () => {
+  const contagem = ler('0019_contagem_de_tentativas.sql')
+
+  it('roda com o poder do dono, com search_path fixo, e só o anônimo a executa', () => {
+    expect(contagem).toMatch(/security definer\s+set search_path = ''/)
+    expect(contagem).toMatch(
+      /revoke all on function public\.contar_tentativa\(text, text, text\)\s+from public, anon, authenticated, service_role;/
+    )
+    const concessoes = [...contagem.matchAll(/^grant .* to ([^;]+);$/gm)].map(([, quem]) => quem)
+    expect(concessoes).toEqual(['anon'])
+  })
+  it('não cria tabela nem política', () => {
+    expect(contagem).not.toMatch(/create (table|policy)/)
+  })
+})
+
 describe('o corpo das funções', () => {
   // Sem tirar os comentários: os de dentro do corpo também vão para o banco.
   const inteiras = readdirSync(PASTA)
@@ -194,8 +210,8 @@ describe('o corpo das funções', () => {
     ).map(({ objeto, detalhe }) => [objeto, /, corpo md5 ([0-9a-f]{32})$/.exec(detalhe)?.[1]])
   )
 
-  it('são 3 funções, e o resumo de cada uma na lista é o da migração', () => {
-    expect(Object.keys(corpos)).toHaveLength(3)
+  it('são 4 funções, e o resumo de cada uma na lista é o da migração', () => {
+    expect(Object.keys(corpos)).toHaveLength(4)
     expect(daLista).toEqual(corpos)
   })
 })

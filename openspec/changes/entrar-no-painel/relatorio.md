@@ -1,0 +1,301 @@
+# Relatório — entrar-no-painel
+
+## especificador
+
+- **Artefatos:** `proposal.md`, `design.md`, `tasks.md` e `specs/` (`entrada-no-painel`, nova; `publicacao-do-site`, `camada-de-dados`,
+  `fundacao-e-ci`, `equipe-de-agentes`) · 16 requisitos (13 novos, 3 modificados) · 14 tarefas
+- **Questões em aberto:** do gestor, Q1 (divisão), Q2 (interruptor), Q3 (exceção à guarda), Q4 (limite de tentativas), Q5 (sessão), Q6
+  (dependência) e Q7 (CI); Q8 (momento do Resend), do gestor, com a conta nova do Gabriel. Recomendo (c) na Q1 e (a) nas outras sete
+- **A divisão:** tudo junto daria 19 tarefas. Os artefatos supõem a Q1 (c): a recuperação de senha e o fechamento do grupo vão para a
+  `recuperar-a-senha`. Se for (a) ou (b), faltam a spec e as tarefas da recuperação; as decisões dela estão no design D9
+- **Apontado, e não decidido:**
+  - a função do limite é aberta ao público com o poder do dono, o que a `camada-de-dados` só aceita como exceção nomeada (design D5);
+  - o sal impede trancar alguém pela função, mas não pela tela: 30 erros de propósito trancam um e-mail por 15 minutos;
+  - com a `0019`, o job "Tipos do banco" fica vermelho na `main` até a migração em produção, contra a regra 8 do `CLAUDE.md`;
+  - o briefing pede os prints ao gestor, e o RP-14 dá ao Gabriel os de tela com gabarito, como a de entrada;
+  - o `PADROES-DE-CODIGO.md` §4 pede Zod, e a proposta segue sem ele até a `painel-de-noticias`
+- **Escolhido por mim, a conferir:** os números do limite, o "Sair" em todos os aparelhos, o cookie só em `/painel`, o e-mail de quem entrou
+  na página mínima e os textos provisórios do design D8
+- **Incompleto:** a medida do ponta a ponta, que o líder técnico preencheu depois. `openspec validate --strict` e
+  `formatar:check` não foram rodados, porque este agente não roda comando. Os fatos do Supabase, do Playwright e do GitHub vieram do líder
+  técnico, e não os conferi na fonte. Não abri o protótipo
+
+## dev-frontend
+
+### Tarefa 3.1
+
+- **Arquivos:** `src/app/(painel)/` (`layout.tsx`, a moldura; `painel/page.tsx`; `painel/entrar/page.tsx` e `error.tsx`; o README da pasta);
+  `src/features/entrada/componentes/` (`FormularioDeEntrada`, `QuadroDoPainel`, `AvisoDaEntrada`); `src/componentes/ui/Campo.tsx`, com o tipo
+  `senha`, e `ControleDeSenha.tsx`; a vitrine, com uma amostra a mais. Testes: `Campo.test.tsx`, `FormularioDeEntrada.test.tsx` e
+  `paginas-do-painel.test.tsx`. O maior componente tem 138 linhas.
+- **Tokens novos, 3, com origem no protótipo:** `--largura-do-quadro-do-painel`, `--font-size-subtitulo-do-painel` e
+  `--font-size-aviso-do-painel`. Nenhum existente alterado, nenhuma cor nova.
+- **Comandos:** `npm test` 0, 4008 testes (antes, 3982) · `npm run build` 0 e `npm run verificar` 0, os dois com o valor de prova do CI no lugar
+  da chave · `npx playwright test` 0, 929 passados e 28 pulados, os mesmos números de antes · `git diff 282fa75 --stat` sem nada de
+  `src/app/(site)/` nem de `src/componentes/layout/` · textos: 17 no quadro do D8, 17 no código, iguais.
+- **RP-12, 11 vermelhos vistos e desfeitos:** mostrar que envia o formulário; botão de mostrar sem JavaScript; botão que não diz o estado; aviso
+  que não some no envio; foco que não vai ao campo; segundo envio passando; e-mail perdido; botão desabilitado no envio; cada página sem a
+  guarda; moldura que deixa indexar.
+- **Visto no navegador**, com o site compilado e um serviço de contas falso na máquina: a entrada em repouso em 8 larguras (320 a
+  1280), com rolagem 0, 5 alvos, nenhum abaixo de 44 px, e axe 0; em 390 e 1280, axe 0 também com erro, enviando, sem internet e no `/painel`. Sem JavaScript, entrar, errar e sair funcionam. Três
+  envios seguidos geram um pedido só. Desligado, os dois endereços dão 404.
+- **Decisões minhas:**
+  - O botão de mostrar muda de nome ("Mostrar Senha", "Ocultar Senha") e não leva o `aria-pressed` do protótipo: juntos, diriam "Ocultar,
+    pressionado". Ele só existe depois que o JavaScript carrega.
+  - Erro de campo leva o foco ao campo. O aviso geral é anunciado, e o foco fica onde estava. Por isso "Entrando" não desabilita o botão.
+  - `error.tsx`, que não estava na tarefa: sem ele, um envio sem internet mostraria a tela de erro do Next, em inglês. Só usa textos do D8.
+  - O título da aba da entrada é "Entrar no painel · LIACUP"; o do painel, "Painel LIACUP".
+- **Diferenças em relação ao protótipo:**
+  - adaptação aprovada: campos e botões com 44 px também em 1280 (lá, 36 a 43); borda dos campos mais escura; roxo do botão e do link mais
+    fechado; rótulos em `--color-neutral-700`; letra de 16 px nos campos;
+  - erro em `--color-accent-700`, com "!", como no `Campo`: o vermelho do protótipo não está na paleta (ADR-0003, 4.2);
+  - em 390, o quadro tem 346 px (lá, 350), pela regra do degrau, e o rótulo dos campos, 12 px (lá, 13), que é o do `Campo`;
+  - sem a caixa da credencial, como pedido, e sem os textos de exemplo dentro dos campos, que não estão no D8.
+- **Melhorias de UI ou UX propostas:** nenhuma.
+- **Incompleto ou não medido:**
+  - "Sair" sem internet mostra a tela de erro do Next, em inglês: o D8 não tem texto para isso.
+  - Sem JavaScript, depois de um erro o foco volta ao começo da página.
+  - Nenhum leitor de tela de verdade foi usado. No motor do iPhone, só a tela e a recusa.
+  - Nenhum teste cobra `prefetch={false}`: hoje não há `<Link>` do painel para a entrada.
+  - Zoom de 200% e a suíte com contas de verdade são da 4.1 e da 4.2.
+
+## dev-dados
+
+### Tarefas 2.1 e 2.2
+
+- **Arquivos:** `src/proxy.ts`; em `src/lib/utils/`, `painel-publicado.ts`; em `src/lib/supabase/`, `guarda-do-painel.ts`, `sessao.ts`,
+  `cookie-da-sessao.ts`, `renovar-sessao.ts`, `papel-da-diretoria.ts` e o README; `package.json` e o lock (entram `@supabase/ssr` e o `cookie`
+  dele). Testes: três novos e o do proxy em `src/`, `tests/barreiras/sessao-fora-do-navegador.test.mjs`, `tests/banco/sessao-do-painel.test.ts` e o
+  serviço falso `tests/servico-de-contas-falso.ts`. Nenhuma migração.
+- **Decisões minhas:**
+  - A biblioteca força 400 dias no cookie, mesmo pedindo outro prazo, e só o regrava quando o token muda. As opções dela são ignoradas.
+  - Abrir `/painel/entrar` apaga sempre o cookie, sem perguntar ao serviço. No POST, o proxy só grava token que mudou, para não disputar com a ação.
+  - A guarda nunca renova o token: numa página ele se perderia, e a sessão cairia.
+  - Desligado ou não publicado, a resposta não leva cabeçalho próprio, para ser igual à de um endereço que não existe.
+  - Serviço de contas fora ou acima de 5 s: a guarda recusa e leva à entrada. O registro leva só a categoria.
+- **Comandos:** `npm test` 0, 3913 testes (antes, 3826) · `npm run test:banco` 0, 617 testes, 630 células (510 de recusa), 13 contas criadas e 0
+  sobraram · `npm run verificar` 0, depois de `npm run build` 0, os dois com o valor de prova do CI no lugar da chave · `npm ls --depth=0` 0, uma
+  dependência direta a mais · `npm audit --omit=dev` **1**, com saída idêntica à de antes da troca (`source-map-js`, alta, já existia).
+- **Contadores:** interruptor, 9 valores, 16 endereços e 252 decisões; guardas, 23 recusas; papel, 9 recusas; 159 arquivos lidos, 4 do navegador,
+  0 com a sessão.
+- **RP-12, 15 vermelhos vistos e desfeitos** (código 1 em cada um; sha256 dos arquivos igual depois). 2.1: `TRUE` ligando (5 testes); `/painel.rsc`
+  passando (9); forma codificada passando (9); guarda aceitando com o site não publicado (13); sem `no-store` (1). 2.2: sem `httpOnly` (3); fora
+  de `/painel` (6); sem `Secure` (3); guarda que confia no cookie (9); conta sem papel aceita (7); guarda que renova (1); entrada que não apaga
+  (1); 12 h que não se estendem (1); mensagem do serviço no registro (1); sair só deste aparelho (1).
+- **Visto no serviço de contas do projeto de teste:** conta apagada não entra, e a recusa se mantém com o papel devolvido (D3). Banir, apagar ou
+  tirar o papel vale no pedido seguinte. Sair derruba o outro aparelho.
+- **Visto no Next compilado, numa cópia fora do repositório, com páginas provisórias e o serviço falso:** a forma codificada dá 404 e 307; entrar,
+  sair e recusar sem laço; a compilação recusa um componente de navegador que importe a sessão.
+- **Incompleto ou não medido:**
+  - Os testes de ponta a ponta não rodaram nesta passagem.
+  - `/painel/<algo>.png`, como as outras 8 extensões de imagem e fonte, não passa pelo proxy: hoje é 404 mesmo com o site não publicado, onde a
+    spec pede 307. Vale para todo o site. Página futura com esse endereço continua protegida pela guarda, mas sem o `noindex`.
+  - Um link de outro site para `/painel/entrar` desconecta quem estava dentro, neste aparelho. Uma falha passageira do serviço, também.
+  - Um `<Link>` do painel para a entrada precisa de `prefetch={false}`. Nenhum teste cobra.
+  - O teste da AS-11 ainda não olha páginas nem conhece `exigirPainelNoAr`: é da 4.2, e a ação de entrar (2.4) o deixa vermelho até lá.
+
+### Tarefas 2.3 e 2.4
+
+- **Arquivos:** `supabase/migrations/0019_contagem_de_tentativas.sql` (a função `contar_tentativa` e um índice pelo momento; nenhuma tabela),
+  aplicada no banco local e no projeto de teste, nunca em produção; `tipos.ts`, só com a função, escrito à mão; `src/features/entrada/`
+  (`acoes.ts`, `dados.ts`, `regras.ts`, `conteudo.ts`, `tipos.ts`); `src/lib/utils/endereco-de-quem-visita.ts`; a lista nominal do verificador.
+  Testes novos: três em `src/` e `tests/politicas/contagem-de-tentativas.test.ts`. Mudaram sete de `tests/`: o serviço falso, a exceção da ação de entrar
+  (AS-11), as contagens do verificador e das migrações, e a sessão fora do navegador, que agora para em arquivo com `'use server'` no topo.
+- **A função:** `security definer`, `search_path` vazio, EXECUTE só de `anon` (a diretoria e a chave de serviço são recusadas). Só aceita resumo
+  de 43 caracteres. Tentativa recusada não é registrada, para quem insiste não adiar a própria liberação.
+- **Teto: 30.000 linhas**, cerca de 10.000 tentativas em 24 h (três linhas cada), muito acima do uso da diretoria e pequeno para o banco. Cheia,
+  saem as mais antigas: visto por teste, com as recentes ainda valendo.
+- **O sal** é `SAL_DO_RESUMO_DE_ORIGEM`, o nome que já existia. Sem ele, ninguém entra. Falta existir na Vercel antes de ligar o painel.
+- **O endereço** vem de `x-vercel-forwarded-for`. A documentação da Vercel diz que ela sobrescreve o `X-Forwarded-For` contra falsificação e que
+  este é idêntico a ele; não medi numa prévia. Os outros cabeçalhos não são lidos. Sem ele (local e CI), todos contam como um visitante só: 20
+  tentativas em 15 minutos no total. O limite aperta, nunca afrouxa.
+- **Decisões minhas:** e-mail só com caracteres sem acento, porque o serviço de contas troca algumas letras e cada grafia contaria à parte;
+  senha acima de 72 bytes recebe "E-mail ou senha incorretos." no campo, sem contar nem consultar.
+- **Comandos:** `npm test` 0, 3982 testes · `npm run test:banco:local` 0, 627 testes, 837 células (251 de permissão, 586 de recusa), 465 fatos ·
+  `npm run test:banco` 0, com os mesmos números, 13 contas criadas e 0 sobraram · `npm run banco:rls` 0, 465 fatos, 0 sobram, 0 faltam, a exceção com o motivo · `npm run build` 0 e
+  `npm run verificar` 0, os dois com o valor de prova do CI no lugar da chave.
+- **Contadores:** 4 recusas iguais; 18 chamadas com campo inválido, limite, contagem fora ou painel desligado, com 0 pedidos ao serviço de
+  contas; 2 ações, 1 rota e 2 exceções na AS-11.
+- **RP-12, 20 vermelhos vistos e desfeitos** (código 1; arquivos restaurados). 2.3, no banco local: sexta aceita; sem a trava, dez ao mesmo tempo
+  passam; 24 h sobrando; tabela lida pelo público; teto que apaga as recentes; `authenticated` executando. No projeto de teste: verificador sem a
+  exceção. 2.4: mensagem do serviço na resposta (duas formas); frase da banida diferente; conta sem papel com sessão; frase trocada da conta sem
+  papel; e-mail no registro; entrada sem o sal; limite ignorado; campo inválido seguindo; senha devolvida; destino vindo do pedido; entrar sem os
+  interruptores; cabeçalho que o visitante escreve.
+- **O teste das dez simultâneas não provava nada na primeira versão:** passou sem a trava, com a tabela vazia. Agora roda 10 rodadas com a tabela
+  cheia, e ficou vermelho sem ela.
+- **Limites e não medido:**
+  - Quem usa muitos endereços pode gastar as 30 tentativas de um e-mail conhecido e segurar aquela pessoa por 15 minutos. É do D5.
+  - A linha com mais de 24 h sai na tentativa seguinte de qualquer pessoa, ou na purga. Sem nenhuma das duas, ela fica.
+  - `/painel/<algo>.png` com o site não publicado dá 404, e não 307: o matcher não mudou, por decisão do líder técnico.
+  - As ações só rodaram em teste, com o serviço falso: não há tela ainda. A igualdade do tempo de resposta é da 4.x. Playwright não rodou.
+  - O `DADOS-PESSOAIS.md` ainda não descreve o resumo do e-mail: é da 6.1.
+
+## guardiao-visual
+
+- **Comparado:** <n> páginas × <larguras> · lado a lado em `openspec/changes/<change>/prints/`
+- **Diferenças:** <n> — <n> adaptação aprovada · <n> correção obrigatória · <n> melhoria a
+  aprovar · <n> defeito
+- **Cada diferença, uma linha:** <onde · o que mudou · caso>
+- **Não comparado:** <qual página e por quê, ou "nada">
+
+## qa-acessibilidade
+
+- **Cobertura:** <páginas> × <larguras>
+- **Medições:** axe <n> violações · rolagem horizontal <n> larguras com defeito · alvos <n>
+  medidos / <n> abaixo de 44 px · foco <n> / <n> sem foco visível
+- **Verificação nova demonstrada falhando:** <qual, ou "nenhuma verificação nova">
+- **Defeitos:** <arquivo · largura · o que> · **sem cobertura:** <o que, ou "nada">
+
+## revisor
+
+- **Veredito:** <aprovado | aprovado com ressalva | reprovado>
+- **Conferiu:** <n> arquivos · <n> critérios de aceite · <n> regras
+- **Achados:** <arquivo · o que está errado · regra violada, ou "nenhum">
+- **Não conseguiu conferir:** <o que, ou "nada">
+
+## guardiao-appsec
+
+O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
+de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
+
+- **Veredito:** <BLOQUEADO | APROVADO COM RESSALVAS | APROVADO> · bloqueante <n> · alta <n> ·
+  média <n> · baixa <n> · informativa <n> · conferência <completa | curta (AS-01 e AS-09)>
+- **Achados:** <código · severidade · confiança · arquivo:linha · cenário · critério, ou "nenhum">
+- **Pedidos de comando:** <Pn · AS-xx · comando · saída literal, mascarada · código de saída; ou
+  Pn · AS-xx · recusado · motivo; ou "nenhum">
+- **Riscos aceitos pelo Gabriel:** <código · achado · aceite literal do Gabriel · motivo · prazo ·
+  change que resolve · data, ou "nenhum">
+
+## Líder técnico — conferência de escopo
+
+Escopo de escrita é instrução, não trava: depois de cada passagem, o `git status` só pode mostrar
+arquivos do escopo daquele agente. Escopos esperados — `especificador` `openspec/` ·
+`dev-frontend` `src/` · `dev-dados` `src/` e `supabase/` · `guardiao-visual` prints da change ·
+`qa-acessibilidade` `tests/` · `revisor` nenhum · `guardiao-appsec` nenhum.
+
+- **Arquivos fora do escopo, por agente:** `especificador` · nenhum
+- **Leituras antes e depois do `especificador`, iguais:** HEAD `282fa75`; índice vazio; 225 commits; `main` remota `03a0b61`; branch remota
+  igual ao HEAD; sem PR; conjunto `21128245` ativo, sem dispensa. Conferência do ambiente com código 0
+- **Escrito pelo líder técnico depois da passagem:** a medida do ponta a ponta (proposta Q7 e design D7), o ponto a confirmar da Q7, o lugar
+  no grupo e, no design, quem apaga o cookie quando a guarda recusa numa página
+
+## Questões do Portão 1, como foram ao gestor
+
+**Q1. A divisão.** Tudo junto seriam 19 tarefas: 14 do login, 2 da recuperação de senha e 3 do fechamento do grupo.
+
+- (a) Tudo aqui, em até 15 · custo: 19 trabalhos em 15 linhas, em mais de uma sessão.
+- (b) O grupo fecha antes, só com a `seguranca-do-painel` · custo: esta fica com 16, e há um PR a mais.
+- (c) A recuperação vira a `recuperar-a-senha`, a terceira e última do grupo, com o PR único nela (cerca de 11 tarefas) · custo: mais um Portão 1 e um Portão 2 local, e a `0018` espera um pouco mais.
+- Recomendo (c), porque as duas cabem com folga e continua um PR só. Os artefatos supõem a (c).
+
+**Q2. O que segura o painel fora do ar.**
+
+- (a) Interruptor próprio, `PAINEL_PUBLICADO` · custo: uma variável a mais na Vercel.
+- (b) O interruptor da R2 · custo: lançar a R2 abriria o login.
+- Recomendo (a), porque os dois podem ir ao ar em dias diferentes.
+
+**Q3. A exceção à guarda (AS-11).** A página e a ação de entrar são públicas por natureza.
+
+- (a) As duas viram exceção com nome, que começa pelo interruptor, e o teste passa a cobrar também as páginas do painel · custo: a recuperação pedirá mais quatro exceções.
+- (b) Só a exceção · custo: página nova sem guarda passa verde.
+- Recomendo (a), porque a conferência na moldura não protege a página.
+
+**Q4. O limite de tentativas.**
+
+- (a) No banco, pela migração `0019`: em 15 minutos, 5 por e-mail e endereço juntos, 20 por endereço e 30 por e-mail · custo: um sal na Vercel; o job "Tipos do banco" vermelho na `main` do merge até a `0019` em produção; uma função aberta ao público, como exceção com nome; e 30 erros de propósito trancam um e-mail por 15 minutos.
+- (b) Na memória do servidor · custo: protege pouco.
+- (c) Só o limite do Supabase · custo: um robô esgota a entrada de todos.
+- Recomendo (a), porque é a única que cumpre o pedido.
+
+**Q5. Quanto dura a sessão.**
+
+- (a) 12 horas sem uso, e "Sair" encerra em todos os aparelhos · custo: computador esquecido aberto fica exposto até 12 horas.
+- (b) 2 horas · custo: quem demora num texto pode perder o que não salvou.
+- (c) O padrão da biblioteca, mais de um ano · custo: computador compartilhado fica aberto.
+- Recomendo (a), porque cobre um dia de trabalho.
+
+**Q6. Dependência nova.**
+
+- (a) `@supabase/ssr` 0.12.7, oficial, com o `supabase-js` de 2.112.3 para 2.121.0 · custo: uma dependência a mais, e a atualização alcança a leitura pública.
+- (b) Escrever a sessão por nossa conta · custo: código de autenticação próprio para manter.
+- Recomendo (a), porque é a implementação consagrada.
+
+**Q7. O tempo do CI.** Hoje são 25min44s (15min30s do ponta a ponta, 5min46s do Lighthouse).
+
+- (a) Aqui: os mesmos testes em jobs paralelos, com o `Verificacoes` exigindo todos. Estimativa, não medida: 8 a 10 minutos · custo: cada job repete a instalação.
+- (b) Change própria · custo: o PR do grupo ainda roda o CI lento.
+- (c) Não mexer · custo: 25 minutos por PR e por merge.
+- Recomendo (a), porque o ganho já vale no PR do grupo. **Confirme um ponto:** o `CLAUDE.md` reserva ao Gabriel qualquer mudança em verificação do CI. Leio a divisão como fora disso, porque nenhum teste, limiar ou passo sai. Se você ler diferente, a (a) vira pergunta a ele.
+
+**Q8. Quando o Resend fica pronto** (a conta nova é do Gabriel).
+
+- (a) Antes da `aceite-da-r3`, com o roteiro escrito na `recuperar-a-senha` · custo: a entrega numa caixa de verdade só se vê mais tarde.
+- (b) Já · custo: conta, domínio e DNS com o Gabriel agora, sem ninguém para usar.
+- Recomendo (a), porque nada manda e-mail em produção antes da primeira conta.
+
+## Tarefa 1.1 · o registro, antes da primeira linha de código, 24/12/2026
+
+`git diff 282fa75 --stat -- src tests scripts supabase .github` sem saída.
+
+**Portão 2 local da `seguranca-do-painel`, aprovado.** Fonte: ponte, 24/12/2026 00:05, literal
+(`historico/2026-12-24-0005-entrar-no-painel-briefing.md`):
+
+> **Aprovado pelo gestor no sha `282fa75f75f86fc3d179b9dd2eef3b66ccdd767c`.** Conferi no disco e no GitHub: branch `claude/project-thread-phawzu` com HEAD `282fa75` igual ao remoto, árvore limpa, commits `7da125a`, `085eb3f` e `282fa75` de Gabriel Andrade Almeida, sem coautoria nem assinatura; nada em `src`, `tests`, `scripts`, `supabase` nem `.github` depois do `7da125a`; `main` remota em `03a0b61`; nenhum PR aberto.
+>
+> - **Q15 (a).** A §6 passa a dizer que as duas condições antigas da chave de produção estão **suspensas, e não retiradas**: conta, dado pessoal ou página que lê o banco só entram em produção depois da resposta literal do Gabriel a uma pergunta do gestor que nomeie o fato; sem a resposta, volta a bloquear. É a mesma pergunta de cada entrega que ele pediu. O parágrafo entra na primeira tarefa de documento da `entrar-no-painel`.
+> - **As ressalvas de texto** do `revisor` e do `guardiao-appsec` (as quatro principais da sua seção 5 e as demais do relatório) entram na mesma tarefa de documento.
+> - **O requisito da `equipe-de-agentes` dividido depois da última rodada** está aceito; o `revisor` lê esse trecho na primeira rodada da `entrar-no-painel`.
+> - **Para a entrega final**, anotado por mim: quando a chave secreta de produção for excluída, o job "Chave fora do pacote", a purga e a contagem precisam de outra.
+
+**Portão 1 desta change, com as decisões do gestor e a resposta do Gabriel.** Fonte: ponte, 24/12/2026 00:20, literal
+(`historico/2026-12-24-0020-entrar-no-painel-portao-1-aprovado.md`):
+
+> **Portão 1 aprovado pelo gestor**, com a proposta de 14 tarefas na branch `claude/project-thread-phawzu`, a partir do `282fa75` (a branch do briefing, e não a `claude/project-thread-486w7l` da configuração da sessão). Conferi a pasta da change no disco e o lado do GitHub (`main` remota em `03a0b61`, branch remota em `282fa75`, sem PR).
+>
+> ## Decisões do gestor
+>
+> - **Q1 (c).** A recuperação vira a `recuperar-a-senha`, a terceira e última change do primeiro grupo, com o PR único nela. A tela de entrada nasce sem "Esqueci minha senha".
+> - **Q2 (a).** Interruptor próprio, `PAINEL_PUBLICADO`, desligado em produção; sem a variável, desligado. Ele e o da R2 vão ao ar em dias diferentes, se for o caso.
+> - **Q3 (a).** A página e a ação de entrar como exceções com nome, começando pelo interruptor, e o teste passando a cobrar também as páginas do painel.
+> - **Q4 (a), com um ajuste na ordem.** O limite no banco pela `0019`, com o sal na Vercel. Para a `main` não ficar vermelha: a `0018` e a `0019` vão a produção **depois do Portão 2 do grupo e antes do merge**, como foi com a `0017` (passo do Gabriel, com contagem antes e depois e o verificador). Assim o "Tipos do banco" já encontra produção migrada no push do merge. O sal entra na mensagem única do Gabriel; em produção, só é preciso quando o painel for ao ar.
+> - **Q5 (a).** 12 horas sem uso, e "Sair" encerra a sessão em todos os aparelhos.
+> - **Q6 (a).** `@supabase/ssr` 0.12.7 e o `supabase-js` de 2.112.3 para 2.121.0, com o lockfile, a origem conferida pelo `guardiao-appsec` (AS-08) e a leitura pública provada sem mudança pelos testes que já existem.
+> - **Q8 (a).** O Resend fica pronto antes da `aceite-da-r3`, com o roteiro escrito na `recuperar-a-senha`.
+> - **Prints da tela de entrada:** primeiro a mim, depois ao Gabriel (RP-14). Textos novos provisórios; eu os levo ao documento de insumos.
+>
+> ## Decisão do Gabriel (Q7)
+>
+> Pergunta do gestor, 24/12/2026 00:17: "Você autoriza o Claude Code a dividir o CI em partes paralelas, sem tirar nenhum teste, para cada PR cair de uns 25 para uns 10 minutos?"
+>
+> Resposta do Gabriel, 24/12/2026 00:18, literal: "autorizo"
+>
+> Vale então a **Q7 (a)**, nesta change, com estas condições:
+>
+> - Nenhum teste, limiar ou passo sai; o `Verificacoes` continua sendo o único check que a regra da `main` exige e só fica verde com todos os jobs verdes.
+> - O `Verificacoes` confere que a soma dos casos de ponta a ponta das partes é igual à da suíte inteira (hoje 929 passados e 28 pulados, ou o número novo da change), e fica vermelho se faltar algum.
+> - Visto vermelho com uma parte faltando, antes de valer.
+> - O tempo medido no CI de verdade entra no relatório e no Portão 2 do grupo.
+>
+> ## O que fazer
+>
+> 1. A 1.1 com estas decisões e a resposta do Gabriel, literais e com a data.
+> 2. As tarefas na ordem do `tasks.md`. No máximo 2 rodadas por agente; a 3ª vem a mim antes de rodar.
+> 3. No fim, o Portão 2 local na ponte, com o sha e a suíte inteira na máquina. Para. O briefing da `recuperar-a-senha` vem por mim.
+
+## Tarefa 1.2 · os documentos, 24/12/2026
+
+| Ressalva da `seguranca-do-painel` | Onde ficou resolvida |
+| --- | --- |
+| `revisor` A1 e guardião A3 · a prova do dono do código entre as condições da primeira conta | PLANO:161 e README:633 |
+| `revisor` A2 · a saída do risco do token atribuída ao gestor | SEGURANCA:1270 |
+| `revisor` A3 · a nota da Q13 | aqui: naquele relatório, onde se lê que o README e o PLANO trazem a leitura do gestor, leia-se que só a §6 a traz, e os dois apontam para ela. O arquivo arquivado não muda |
+| `revisor` A4 e guardião A4 · os passos de lançar a R1 e a R2 | README:1086 (os três fatos, a resposta registrada, a lista de dispensa) e README:1147 (a separação dos guardados) |
+| `revisor` A5 e guardião A2 · a volta da LB-32 e da LB-33 | SEGURANCA:1307 e 1308 |
+| `revisor` A6 · a agenda da Vercel | PLANO:159 |
+| guardião A1 · Q15 (a), as condições suspensas e não retiradas | SEGURANCA:1271 |
+| guardião I1 · o que substitui a chave na entrega final | SEGURANCA:1271 e README:660 |
+| guardião I2 · os cuidados da `0018` | PLANO:158 |
+| guardião I3 · a data no lugar de "hoje" na LB-12 | SEGURANCA:1306 |
+
+**Um PR por grupo:** `CLAUDE.md` (o ciclo e as regras 2, 6 e 8), `EQUIPE-DE-AGENTES.md` (§4 e §6), PLANO (§7 e §9) e README. A ordem da
+migração em produção, antes do merge, segue o ajuste do gestor na Q4. `npm run formatar:check` com código 0.

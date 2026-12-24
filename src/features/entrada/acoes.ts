@@ -1,0 +1,52 @@
+'use server'
+
+/*
+ * ENTRAR E SAIR DO PAINEL (change entrar-no-painel, D4). Qualquer pessoa pode chamar estas ações,
+ * por qualquer endereço do site, sem passar pela tela: por isso cada uma começa pela própria
+ * guarda. Entrar é a exceção nomeada da AS-11, porque quem entra ainda não tem sessão.
+ *
+ * O destino é fixo e nunca vem do pedido. A senha nunca volta à tela nem vai ao registro.
+ */
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { exigirPainelNoAr, exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
+import { criarSessao, encerrarSessoesDaConta } from '@/lib/supabase/sessao'
+import { enderecoDeQuemVisita } from '@/lib/utils/endereco-de-quem-visita'
+import { ENDERECO_DA_ENTRADA, ENDERECO_DO_PAINEL } from '@/lib/utils/painel-publicado'
+import { MENSAGENS_DA_ENTRADA } from './conteudo'
+import { contarTentativa } from './dados'
+import { conferirCampos, ENTRADA_VAZIA } from './regras'
+import type { EstadoDaEntrada } from './tipos'
+
+const FRASES = {
+  limite: MENSAGENS_DA_ENTRADA.limite,
+  recusada: MENSAGENS_DA_ENTRADA.recusada,
+  'sem-acesso': MENSAGENS_DA_ENTRADA.semAcesso,
+  indisponivel: MENSAGENS_DA_ENTRADA.indisponivel,
+} as const
+
+/**
+ * Entra e leva ao painel, ou devolve o que a tela mostra. Para `useActionState`; o estado anterior
+ * vem do navegador e não é usado. Campos do formulário: `email` e `senha`.
+ */
+export async function entrar(
+  _anterior: EstadoDaEntrada,
+  formulario: FormData
+): Promise<EstadoDaEntrada> {
+  await exigirPainelNoAr()
+  const campos = conferirCampos(formulario.get('email'), formulario.get('senha'))
+  if (!campos.valido) return campos.estado
+
+  const { email, digitado, senha } = campos
+  const contagem = await contarTentativa('entrar', email, enderecoDeQuemVisita(await headers()))
+  const situacao = contagem === 'pode' ? (await criarSessao(email, senha)).situacao : contagem
+  if (situacao === 'entrou') redirect(ENDERECO_DO_PAINEL)
+  return { ...ENTRADA_VAZIA, email: digitado, aviso: FRASES[situacao] }
+}
+
+/** Encerra as sessões da conta em todos os aparelhos e leva à tela de entrada. */
+export async function sair(): Promise<void> {
+  await exigirPapelDaDiretoria()
+  await encerrarSessoesDaConta()
+  redirect(ENDERECO_DA_ENTRADA)
+}

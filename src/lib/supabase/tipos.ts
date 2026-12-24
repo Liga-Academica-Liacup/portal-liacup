@@ -584,7 +584,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      contar_tentativa: {
+        Args: {
+          email_resumido: string
+          endereco_resumido: string
+          tipo: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       eixo_de_projeto: "ensino" | "extensao" | "pesquisa" | "secretaria"
