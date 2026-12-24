@@ -68,7 +68,7 @@ rodadas por agente; a 3ª vai ao gestor antes de rodar.
 
 ## 6. Documentos
 
-- [ ] 6.1 **Líder técnico:** `SEGURANCA.md` (§3 da R2 e da R3, §5 e §6, com versão nova), PLANO com a divisão da R3 e o edital, README
+- [x] 6.1 **Líder técnico:** `SEGURANCA.md` (§3 da R2 e da R3, §5 e §6, com versão nova), PLANO com a divisão da R3 e o edital, README
       (a chave de produção e o "Lançar", a contagem, a purga, o token), `DADOS-PESSOAIS.md` (a `fonte`), regra 11 do `CLAUDE.md`, o comentário do
       `ci.yml` e o `.env.example`, este com o `git add .env.example` do **Gabriel**. Verificar: `npm run formatar:check` com código 0;
       `grep -c -E '^chave secreta do .\.env' README.md` dá 0 (hoje, 1); as linhas do inventário da §5 conferidas com `grep -n`;
@@ -79,7 +79,7 @@ rodadas por agente; a 3ª vai ao gestor antes de rodar.
 - [x] 7.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
       `npm run test:banco`, `npm run test:banco:local`, `npm run banco:rls` e `npx --no-install openspec validate --all --strict` com
       código 0 e os contadores.
-- [ ] 7.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de
+- [x] 7.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de
       cada um, com a contagem por severidade; nenhum BLOQUEADO aberto; cada linha da §6 e cada LB desta change dita saída, ou com o
       aceite literal do Gabriel (LB-22 e LB-34, pela Q4 (a)).
 - [ ] 7.3 **No fim do grupo, e não desta change** (gestor, 23/12/2026 23:25). **Líder técnico:** o PR, pela conta nova, e o P23 da prévia, com o `Access-Control-Allow-Origin`. Verificar: o CI do PR verde;

@@ -207,6 +207,20 @@
   `guardiao-appsec` o lê na segunda passagem dele, e vai dito no Portão 2 local.
 - **R5, a cumprir no envio:** o `.env.example` tem de entrar no commit do Portão 2 local, senão o `npm test` reprova nesse sha.
 
+### Terceira rodada, 23/12/2026 · só o diff de textos, autorizada pela Q12 (a)
+
+- **Veredito:** APROVADO COM RESSALVA; nada bloqueia, e nada pede correção fora de texto. Pela Q12 (a), os seis achados ficam como desvio, sem
+  correção e sem quarta rodada:
+  - A1 · PLANO:147 e README:631-633: falta, entre as condições da primeira conta em produção, a prova do `CODEOWNERS` da linha do token.
+  - A2 · SEGURANCA:1270: a saída nova do risco do token não está atribuída ao gestor (23:25); o aceite do Gabriel dizia "A saída fica na
+    seguranca-do-painel".
+  - A3 · este relatório, na nota da Q13: afirma que o README e o PLANO trazem a leitura do gestor; só a §6 a traz, e os dois apontam para ela.
+  - A4 · README:1082-1083 e 1141-1143: o passo da R1 não diz os três fatos da pergunta sobre a chave nem pede o registro; o da R2 cita só
+    as páginas.
+  - A5 · SEGURANCA:1307-1308: a LB-32 e a LB-33 não têm a volta à lista se o grupo não for incorporado.
+  - A6 · o `tasks.md` tem uma quinta obrigação para depois do merge, a execução da agenda da Vercel, que o PLANO não herdou.
+- **Não conferiu:** o diff linha a linha, execução de teste, painéis e GitHub.
+
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
@@ -271,6 +285,43 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   commit; na árvore, só `.env.example`, `README.md`, `docs/` e a pasta da change: passa.
 - **O código é o da passagem 1:** depois dela só mudaram `docs/`, `README.md`, `.env.example` e a pasta da change (leituras do `git status`).
 - **Não verificado:** a execução dos testes; o resto igual à passagem 1.
+
+### Passagem 3, 23/12/2026 · modo diff, só os textos depois do `7da125a`, autorizada pela Q12 (a)
+
+- **Veredito:** APROVADO COM RESSALVAS · bloqueante 0 · alta 0 · média 1 · baixa 3 · informativa 3. As sete pedem só mudança de texto; nenhuma
+  é explorável hoje. Pela Q12 (a), ficam como desvio, sem correção e sem quarta rodada. O guardião ressalva: "isso não dispensa o critério
+  da A1 no momento indicado". Por isso a A1 vai ao gestor no Portão 2 local (Q15).
+- **LB-12, LB-32 e LB-33:** podem sair da lista de riscos em aberto; conferido no código.
+- **Achados, todos:**
+  - **A1 · AS-01 com AS-10 · média · confirmado** · SEGURANCA:1271; reflexos em :294-295, README:631-633, :1082-1083 e :1141-1143. As duas
+    condições da chave de produção passaram ao histórico por leitura do gestor e só voltam "se ele discordar": o silêncio do Gabriel vale
+    como aceite, e agente nenhum aceita risco. Cenário: a primeira conta nasce, ou a R2 liga, sem resposta dele, e a chave que ignora as
+    regras do banco fica ao alcance dos agentes com dado real. Critério: a §6 diz que (a) as condições ficam suspensas por leitura do
+    gestor, e não retiradas; (b) conta, dado pessoal ou página que lê o banco só entra em produção depois da resposta literal do Gabriel a
+    uma pergunta que nomeie o fato, transcrita com data; (c) sem resposta, volta a bloquear; (d) os momentos são cada lançamento, a primeira
+    conta e o primeiro dado pessoal. Prazo: antes do primeiro desses fatos. Uma resposta do Gabriel que cite as duas condições também resolve.
+  - **A2 · AS-03 e AS-06 · baixa · confirmado** · SEGURANCA:1307-1308. Cenário: o grupo é abandonado, a função antiga continua na `main`, e a
+    lista não avisa. Critério: a LB-32 e a LB-33 voltam aos riscos em aberto se o grupo não for incorporado.
+  - **A3 · AS-17 com AS-09 · baixa · confirmado** · PLANO:147 e README:631-633. Cenário: a primeira conta nasce sem a prova do `CODEOWNERS`.
+    Critério: os dois textos põem essa prova entre as condições da primeira conta.
+  - **A4 · AS-02 · baixa · confirmado** · README:1141-1146. O "Antes de lançar" da R2 não cita a trava da §3, a evidência de que produção e
+    prévia têm guardados separados, nem a lista de dispensa vazia. Cenário: produção mostra os exemplos do projeto de teste. Critério: o
+    passo cita a trava, com o responsável, e aponta para a conferência da lista.
+  - **I1 · AS-01, AS-10 e AS-16 · informativa · provável** · SEGURANCA:1271 e README:655-657. Produção tem uma chave secreta só: excluída na
+    entrega final, o job "Chave fora do pacote" procura um valor morto, e a purga e a contagem ficam sem chave. Critério: a regra da
+    entrega final diz o que a substitui.
+  - **I2 · AS-10 · informativa · confirmado** · PLANO:147. A obrigação da `0018` não traz os cuidados do `tasks.md`. Critério: trazer, ou
+    apontar para o caminho arquivado.
+  - **I3 · AS-10 · informativa · confirmado** · SEGURANCA:1306. "Hoje não há conta nem mensagem" vem da contagem de 21/12/2026. Critério: a
+    data no lugar de "hoje".
+- **Pedido de comando:** P1 · AS-09 · o que mudou entre `7da125a` e `085eb3f`, código 0: `README.md`, `docs/PLANO-DE-DESENVOLVIMENTO.md`,
+  `docs/SEGURANCA.md`, `relatorio.md` e `tasks.md`; na árvore, só os quatro primeiros e o `.env.example`: passa.
+- **Não verificado:** a prévia; os contadores dos testes; a contagem de produção de 21/12, o conjunto e a ausência da chave `ci`, recebidos
+  como relato.
+- **Leituras depois da terceira rodada dos dois, que rodaram ao mesmo tempo:** `git status` e índice iguais aos de antes, `HEAD` `085eb3f`,
+  224 commits, `main` remota `03a0b61`, conjunto `21128245` sem mudança, conferência do ambiente com 0.
+- **Depois desta passagem, só mudança mecânica do archive:** os caminhos desta change na `SEGURANCA.md` e o propósito da spec nova.
+- **Destino proposto dos achados de texto dos dois:** a primeira tarefa de documento da `entrar-no-painel` (Q14 (a)).
 
 ## Líder técnico — conferência de escopo
 
@@ -464,3 +515,39 @@ O acréscimo das 23:25, literal:
 > - Depois disso, o commit, o push da branch e o **Portão 2 local** na ponte, com o sha e a evidência da suíte inteira na máquina. Para e espera a minha aprovação antes de começar a `entrar-no-painel` na mesma branch.
 
 Por isso, a tarefa 1.2, a 7.3 e a linha do token na §6 ficam abertas para o grupo.
+
+## Líder técnico — Q12 a Q14 e a chave `ci`, 23/12/2026
+
+Fonte: ponte, `para-o-dev.md`, etapa das 23:40 com o acréscimo das 23:50; cópias em
+`historico/2026-12-23-2340-seguranca-do-painel-q12-a-q14-decididas.md` e `historico/2026-12-23-2350-seguranca-do-painel-acrescimo-chave-ci.md`.
+As perguntas, com as opções, estão em `historico/2026-12-23-2328-seguranca-do-painel-q12-a-q14.md`. Decisões do gestor, literais:
+
+> - **Q12 (a).** Está autorizada a 3ª rodada do `revisor` e a 3ª passagem do `guardiao-appsec`, cada uma numa invocação nova, só no diff `7da125a..085eb3f` mais o `.env.example`. Achado de texto que não bloqueia vira desvio no relatório, sem 4ª rodada.
+> - **Q13: sem nova pergunta ao Gabriel agora.** Leio a frase dele das 21:15 ("vamos até o final com elas. no final a gnt exclui. eu aceito essa vulnerabilidade", com a pergunta em cada entrega) como substituindo as duas condições antigas: o ponto em que elas bloqueavam vira o ponto em que eu pergunto. Registre assim na §6, como leitura do gestor, com a frase dele literal ao lado. Em cada entrega em produção, a minha pergunta a ele diz explicitamente se já há conta, dado pessoal ou página no ar lendo o banco de produção. Vou contar isso a ele em uma linha; se ele discordar, volta a você.
+> - **Q14 (a).** A forma nova (um PR por grupo) entra no `CLAUDE.md`, no `EQUIPE-DE-AGENTES.md` e no PLANO na `entrar-no-painel`, como a primeira tarefa de documento. Até lá, vale o que está nas pontes.
+> - **Desvios aceitos:** o contrato de escrita sem o Zod, com destino na `painel-de-noticias`; o `CLAUDE.md` e o `EQUIPE-DE-AGENTES.md` já dizendo que a `main` exige a aprovação do Gabriel, que passa a ser verdade antes do PR do grupo; o teste do `.env.example` exigindo o valor de prova.
+> - **Sobre a `0018` e os limites novos:** a última contagem de produção, de 21/12, deu 0 em tudo, eventos incluídos. Se algo mudar até a migração, a contagem do Gabriel antes dela mostra.
+
+O acréscimo, literal:
+
+> O Gabriel pediu ao gestor, 23/12/2026 23:29, literal: "faça essa parte por mim". Conferi no Chrome dele, numa aba nova, sem revelar valor nenhum:
+>
+> - **Supabase, produção** (`yrmingntgzsojwnqfhmn`, _API Keys_): uma chave secreta só, `default`. **Não existe chave `ci`.** No projeto de teste, também só a `default`.
+> - **GitHub, ambiente `chave-de-servico-da-main`:** o segredo `SUPABASE_SERVICE_ROLE_KEY` com a última atualização em 19/12/2026 00:32, sem mudança.
+> - Logo, os passos 2 e 3 da parte 1 não foram feitos, e não há nada para apagar. Registre assim, como resposta à sua pergunta 1.
+>
+> **`.env.example`:** conferi no disco, sem mostrar valores, que a única linha de variável que muda é `SUPABASE_SERVICE_ROLE_KEY`, com exatamente o valor de prova, mais comentários; as duas menções a `sb_publishable_` e `sb_secret_` são só os prefixos, em comentário. O `git add` continua com o Gabriel: o terminal não aceita digitação por controle remoto, e um `git add` rodado do meu lado pode deixar trava no `.git` dele.
+
+- **Q13 na §6, no README e no PLANO:** o texto diz que é leitura do gestor, com a frase do Gabriel ao lado, e que as duas condições voltam se
+  ele discordar. As exigências de confirmação escrita viraram a pergunta do gestor, com a resposta registrada.
+- **Chave `ci`:** não existe. Quem conferiu foi o gestor, no painel; o líder técnico não viu o painel.
+- **`.env.example`:** adicionado ao índice, visto às 23:33. O líder técnico não o adicionou.
+
+## Líder técnico — archive, 23/12/2026
+
+- `openspec archive` com código 0: 13 requisitos acrescentados e 3 alterados, em cinco specs; propósito da `escrita-de-conteudo` escrito.
+- A validação das specs juntas falhou depois dele: o requisito da incorporação, na `equipe-de-agentes`, passou de 500 caracteres. Ele foi
+  dividido em dois, antes e depois da incorporação, com as mesmas frases e os mesmos cenários; só o nome de um cenário mudou. O pedaço
+  arquivado da change fica como estava. Nenhum agente releu essa divisão. Depois dela, a validação dá 19 de 19.
+- Os caminhos desta change na `SEGURANCA.md` apontam para a pasta arquivada.
+- Ficam abertas, para o fim do grupo com a `entrar-no-painel`: as tarefas 1.2 e 7.3.
