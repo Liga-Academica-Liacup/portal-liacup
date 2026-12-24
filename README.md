@@ -628,7 +628,8 @@ alteração proposta.
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
-aberta. Não há conta em produção até a R3, quando o painel entra.
+aberta. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, a migração `0018` precisa estar em produção, e o
+Gabriel confirma por escrito que a chave de produção pode continuar no `.env` com conta lá (`docs/SEGURANCA.md`, seção 6).
 
 **Quem sai da diretoria perde o papel.** Banir ou apagar a conta no painel do Supabase também fecha o banco na
 consulta seguinte, mesmo com a sessão aberta (migração `0018`), mas o papel sai do mesmo jeito: um banimento com prazo
@@ -1136,7 +1137,9 @@ as notícias ou os eventos, e a inicial, com o mesmo aviso nos dois blocos. Aqui
 
 Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implantação**.
 
-- **Antes de lançar:** o mesmo da R1, a contagem do banco e a pergunta sobre a chave de produção.
+- **Antes de lançar:** o mesmo da R1, a contagem do banco e a pergunta sobre a chave de produção. **E mais uma, só da R2:** o
+  Gabriel confirma por escrito que a condição de 20/12/2026, de tirar a chave do `.env` antes da primeira página que lê o
+  banco em produção, deixou de valer; sem isso, a chave sai do `.env` antes (`docs/SEGURANCA.md`, seção 6).
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.

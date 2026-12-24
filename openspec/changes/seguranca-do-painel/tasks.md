@@ -13,7 +13,8 @@ rodadas por agente; a 3ª vai ao gestor antes de rodar.
       `banco-sempre-acordado` (merge `03a0b61`, sha aprovado `ddd0055`, CI `51438237512` nos 4 jobs, a aprovação do gestor); a primeira
       execução da agenda da Vercel, ou "não verificada"; e as decisões da Q1 à Q8. Verificar: as três partes no relatório, com a data;
       `git diff main --stat -- src tests scripts supabase` sem saída nessa hora.
-- [ ] 1.2 **Gabriel, com a mensagem do líder técnico:** a conta, o token e a regra da `main`, antes de abrir o PR. A chave
+- [ ] 1.2 **Gabriel, com a mensagem do líder técnico:** a conta, o token e a regra da `main`, antes de abrir o PR **do grupo** (com a
+      `entrar-no-painel`; gestor, 23/12/2026 23:25). A chave
       fica (Q2 revista). Verificar: a confirmação dele,
       literal; a resposta sobre a chave `ci`; `npm run verificar:chave` com código 0;
       `gh auth status` com a conta nova; o conjunto `21128245` lido, com a saída no relatório e seis valores: ativo, 1 aprovação, revisão do
@@ -75,26 +76,37 @@ rodadas por agente; a 3ª vai ao gestor antes de rodar.
 
 ## 7. Conferência e prévia
 
-- [ ] 7.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
+- [x] 7.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
       `npm run test:banco`, `npm run test:banco:local`, `npm run banco:rls` e `npx --no-install openspec validate --all --strict` com
       código 0 e os contadores.
 - [ ] 7.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de
       cada um, com a contagem por severidade; nenhum BLOQUEADO aberto; cada linha da §6 e cada LB desta change dita saída, ou com o
       aceite literal do Gabriel (LB-22 e LB-34, pela Q4 (a)).
-- [ ] 7.3 **Líder técnico:** o PR, pela conta nova, e o P23 da prévia, com o `Access-Control-Allow-Origin`. Verificar: o CI do PR verde;
+- [ ] 7.3 **No fim do grupo, e não desta change** (gestor, 23/12/2026 23:25). **Líder técnico:** o PR, pela conta nova, e o P23 da prévia, com o `Access-Control-Allow-Origin`. Verificar: o CI do PR verde;
       0 ocorrências do cabeçalho em páginas, redirecionamentos e rotas; o que os arquivos estáticos trazem, registrado; o PR lido como
       bloqueado enquanto não há aprovação.
 
 ## Workflow follow-up
 
-- `npx --no-install openspec archive seguranca-do-painel` na branch do PR; o propósito da spec nova escrito; `openspec validate --all
-  --strict` com código 0; as três conferências de antes do commit; commit; push; CI do PR verde no topo novo.
-- Portão 2; para. Com a aprovação do gestor, o Gabriel aprova o PR no GitHub (Q3 (a)), e vem o merge preso ao sha aprovado, a releitura
-  do PR e o CI da `main` nos 4 jobs.
-- **A `0018` em produção, pelo Gabriel, no mesmo dia:** antes, ver se produção tem evento fora dos limites, que faria a `0018` não se aplicar;
-  sessões fechadas; token do dia; contagem; `npm run banco:migrar --
-  --projeto producao`; `npm run banco:rls:producao`; `npm run banco:tipos:check`; contagem de novo, igual à primeira; token do dia
-  apagado. O líder técnico registra as saídas. Sem isso no mesmo dia, as linhas da §6 que dependem de produção voltam aos riscos em
-  aberto.
-- **Na change seguinte:** registrar que o GitHub reconhece o `CODEOWNERS`, que só vale depois do merge: o primeiro PR tem de pedir a
-  revisão do Gabriel como dono do código (guardião, achado 1). E registrar a execução da agenda da Vercel, se ficou "não verificada".
+**Mudou em 23/12/2026** (direção do Gabriel, aplicada pelo gestor): esta change fecha sem PR. O PR é do grupo, com a `entrar-no-painel`.
+
+**No fim desta change:**
+
+- `npx --no-install openspec archive seguranca-do-painel` na branch; o propósito da spec nova escrito; `openspec validate --all --strict`
+  com código 0; as três conferências de antes do commit; commit, com o `.env.example` que o Gabriel adicionou; push.
+- **Portão 2 local**, na ponte, com o sha e a suíte inteira na máquina; para. A `entrar-no-painel` só começa com a aprovação do gestor.
+
+**No fim do grupo:**
+
+- As tarefas 1.2 e 7.3; o CI do PR verde no topo; o Portão 2 do grupo; para. Com a aprovação do gestor, o Gabriel aprova o PR no GitHub
+  (Q3 (a)), e vem o merge preso ao sha aprovado, a releitura do PR e o CI da `main` nos 4 jobs.
+- **A `0018` em produção, pelo Gabriel, no mesmo dia do merge:** antes, ver se produção tem evento fora dos limites, que faria a `0018` não
+  se aplicar; sessões fechadas; token do dia; contagem; `npm run banco:migrar -- --projeto producao`; `npm run banco:rls:producao`;
+  `npm run banco:tipos:check`; contagem de novo, igual à primeira; token do dia apagado. O líder técnico registra as saídas. Sem isso no
+  mesmo dia, as linhas da §6 que dependem de produção voltam aos riscos em aberto.
+
+**Depois do merge do grupo:**
+
+- No primeiro PR seguinte, registrar que o GitHub reconhece o `CODEOWNERS`, que só vale depois do merge: o PR tem de pedir a revisão do
+  Gabriel como dono do código (guardião, achado 1).
+- Registrar a execução da agenda da Vercel, se ficou "não verificada".

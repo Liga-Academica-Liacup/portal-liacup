@@ -197,6 +197,16 @@
   conjunto `21128245` se lê antes do PR e antes do merge; A7, o `CLAUDE.md` e o `EQUIPE-DE-AGENTES.md` além da regra 11.
 - **Não conseguiu conferir:** execução de teste, contadores e vermelhos; md5 e sha256; o diff linha a linha; GitHub, Supabase e Vercel.
 
+### Segunda rodada, 23/12/2026 · só o diff das correções, por decisão do gestor
+
+- **Veredito:** aprovado com ressalva; nada pede correção agora. Leu os 4 arquivos corrigidos contra o código e as decisões.
+- **Ressalvas acertadas pelo líder técnico, só texto, depois desta rodada:** R1, o follow-up do `tasks.md` misturava o que é da change com o
+  que é do grupo; R2, a prova do `CODEOWNERS` é do primeiro PR depois do merge do grupo; R3, a §6 atribuía ao Gabriel o fim das duas
+  condições da chave de produção, e a frase dele não as cita: o texto passa a dizer que é decisão do gestor e que falta a confirmação
+  dele; R4, arquivar a change não encerra o risco do token. **O `revisor` não leu esse último texto:** seria a terceira rodada. O
+  `guardiao-appsec` o lê na segunda passagem dele, e vai dito no Portão 2 local.
+- **R5, a cumprir no envio:** o `.env.example` tem de entrar no commit do Portão 2 local, senão o `npm test` reprova nesse sha.
+
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
@@ -235,6 +245,32 @@ de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
   seções do líder técnico, abaixo.
 - **Leituras depois da passagem:** `git status` igual, índice vazio, `HEAD` `03a0b61`, 222 commits, `main` remota e conjunto iguais, conferência
   do ambiente com 0.
+
+### Passagem 2, 23/12/2026 · modo diff, só as correções de texto, por decisão do gestor
+
+- **Veredito:** APROVADO COM RESSALVAS · bloqueante 0 · alta 0 · média 0 · baixa 4 · informativa 2.
+- **Achados, todos:**
+  1. AS-17 com AS-09 · baixa · provável · `docs/SEGURANCA.md:1269`. A linha do token se encerraria nas leituras de antes do PR, quando o
+     `CODEOWNERS` ainda não está na `main`. Cenário: nessa janela, a conta dos agentes aprova e incorpora o PR aberto por outra conta, com o
+     risco dado como encerrado. Critério: a linha só sai com o `CODEOWNERS` na `main` e reconhecido, ou declara a janela; a coluna aponta quem resolve.
+  2. AS-09 com AS-17 · baixa · provável · `tasks.md:16-22`, `:85-87`, `:99-112`; PLANO `:146-147`. As obrigações do grupo ficariam num
+     `tasks.md` arquivado. Cenário: ninguém confere o `CODEOWNERS` depois do merge, e um erro nele deixa a revisão do dono sem efeito.
+     Critério: as quatro obrigações num documento vivo que a `entrar-no-painel` lê, com momento e responsável; o PLANO diz que a regra vem com o grupo.
+  3. AS-01 com AS-10 · baixa · confirmado · `README.md:1080` e `:1139-1142`; `docs/SEGURANCA.md:294-295`. O lançamento da R2 pedia só a
+     pergunta sobre a chave. Cenário: a página lê produção com a chave ao alcance dos agentes, contra uma condição que o Gabriel escreveu e não
+     retirou. Critério: o lançamento da R2 e a primeira conta exigem a confirmação literal, ou a chave fora do `.env`.
+  4. AS-10 · baixa · provável · `docs/SEGURANCA.md:1305`. A LB-12 só voltava se a `0018` não fosse no dia do merge. Cenário: uma conta com papel
+     criada em produção antes do merge altera mensagens. Critério: a linha diz que a falha continua lá até a `0018`, e volta também nesse caso, ou
+     se o grupo não for incorporado.
+  5. AS-17 · informativa · confirmado. Os caminhos desta change na §6 mudam no archive. Critério: depois dele, todos existem no disco.
+  6. AS-03 com AS-06 · informativa · confirmado. A §3 e as linhas da LB-32 e da LB-33 não diziam que o código só entra na `main` com o PR do grupo.
+- **Todos acertados pelo líder técnico, só em texto, depois desta passagem.** Por isso, os dois agentes rodam de novo antes do Portão 2 local,
+  e a terceira rodada vai antes ao gestor.
+- **Pedidos de comando:** P1 · AS-09 · o conjunto `21128245`, código 0: `"bypass_actors":[]`, `"enforcement":"active"`,
+  `"dismiss_stale_reviews_on_push":true`, `"required_approving_review_count":0`: passa. P2 · AS-01 · o que mudou depois do `7da125a`: nenhum
+  commit; na árvore, só `.env.example`, `README.md`, `docs/` e a pasta da change: passa.
+- **O código é o da passagem 1:** depois dela só mudaram `docs/`, `README.md`, `.env.example` e a pasta da change (leituras do `git status`).
+- **Não verificado:** a execução dos testes; o resto igual à passagem 1.
 
 ## Líder técnico — conferência de escopo
 
@@ -331,7 +367,7 @@ pessoa é só colaboradora externa. O gestor pediu para ver esse caso antes de o
 
 ## Líder técnico — Q9 e Q10 decididas pelo gestor, 23/12/2026 21:25
 
-Fonte: ponte, `para-o-dev.md`, com cópia em `historico/2026-12-23-2125-seguranca-do-painel-q9-e-q10-decididas.md`. Literal:
+Fonte: ponte, `para-o-dev.md`, com cópia em `historico/2026-12-23-2116-seguranca-do-painel-q9-e-q10-decididas.md`. Literal:
 
 > - **Q9 (a).** A conta dos agentes entra como membro comum da organização, com escrita só no portal, e a `main` passa a exigir também a revisão do dono do código, com o Gabriel como dono de tudo no `.github/CODEOWNERS` novo, inclusive do próprio `CODEOWNERS`. O `guardiao-appsec` confere na 5.x que nenhuma aprovação da conta dos agentes basta para incorporar.
 > - **Q10 (a).** O roteiro vai em duas vezes: a parte 1 (a chave) agora; as partes 2 e 3 (conta, token e regra da `main`) antes de abrir o PR. Até a parte 1 estar feita e confirmada, nenhum agente é chamado, como a spec manda; nada de exceção na conferência.
@@ -393,3 +429,38 @@ As decisões do gestor, literais:
 - **A LB-12, a LB-32, a LB-33 e a linha do token ficam nos riscos em aberto** até a conferência do guardião nesta change.
 - **Para a `entrar-no-painel`:** a guarda `exigirPapelDaDiretoria` precisa ser a primeira instrução de cada ação e rota, com `await`, fora
   de `try`, importada com o próprio nome; outra forma reprova.
+
+## Líder técnico — conferência final na máquina, 23/12/2026 (tarefa 7.1)
+
+Todos com código 0: `npm run verificar` · `npm test` (81 arquivos, 3.826 testes) · `npm run test:banco:local` (606 testes, 630 células, 463
+fatos) · `npm run test:banco` (606 testes, 630 células: 120 de permissão e 510 de recusa) · `npm run banco:rls` (projeto de teste, 463 fatos) ·
+`npx playwright test --trace off` (929 passaram, 28 pulados por condição dos testes antigos) · `openspec validate --all --strict` (19 de 19).
+Commit parcial `7da125a`, enviado à branch, sem o `.env.example`, que é do Gabriel.
+
+## Líder técnico — menos PRs para a `main`, 23/12/2026
+
+Fonte: ponte, `para-o-dev.md`, com cópias em `historico/2026-12-23-2125-seguranca-do-painel-acrescimo-menos-prs.md` e
+`historico/2026-12-23-2325-seguranca-do-painel-acrescimo-itens-do-gabriel.md`. A das 21:25 só foi lida às 23:20. Por isso o líder técnico
+pediu ao Gabriel, às 23:17, os passos do PR; às 23:20, disse a ele que a conta e a regra da `main` ficam para depois.
+
+Mensagem do Gabriel ao gestor, 23/12/2026 21:19, literal:
+
+> "O pr pra main é muito demorado tbm. vamos diminuir esses prs pra main pq cada um demora 20 minutos.. e isso é tempo de desenvolvimento gasto. entao vamos aumentar as entregas, acumular mais antes de mandar pra main"
+
+Como o gestor a aplica, literal:
+
+> - **Um PR para a `main` a cada grupo de changes**, e não a cada change. A change continua sendo a unidade de proposta e revisão: Portão 1, dieta de 15 tarefas, `revisor` e `guardiao-appsec` por change, como hoje.
+> - **Fim de cada change, sem PR:** a suíte inteira na máquina (`npm run verificar`, `npm test`, `npx playwright test`, os de banco e o `openspec validate`), o archive, o commit e o push da branch, e um **Portão 2 local** na ponte, com o sha e essa evidência. Eu aprovo esse sha, e a change seguinte começa na mesma branch, a partir dele.
+> - **Fim do grupo:** aí o PR, o CI uma vez só, a prévia com o P23, as partes do Gabriel que forem "antes do PR", e o **Portão 2 do grupo** no sha final com o CI já verde. Merge preso a esse sha, como hoje.
+> - **O grupo fecha** quando houver passo em produção que não pode esperar, quando um portão pedir o CI ou a prévia para decidir algo, ou depois de três changes, o que vier primeiro. No Portão 1 de cada change, diga se ela entra no grupo aberto ou o fecha.
+> - **Primeiro grupo:** a `seguranca-do-painel` e a `entrar-no-painel` juntas, porque são a segurança e o login. A migração `0018` vai a produção depois do merge do grupo, como passo do Gabriel; nada depende dela antes de existir conta.
+> - **Junto, uma Qn no Portão 1 da `entrar-no-painel`:** o que dá para cortar no tempo do CI sem afrouxar nada, por exemplo dividir os testes de ponta a ponta em jobs paralelos (o repositório é público, sem custo de minutos), com o job `Verificacoes` continuando a ser o único que a regra da `main` exige, para não pedir passo no painel. Traga o ganho medido e o custo.
+
+O acréscimo das 23:25, literal:
+
+> - **Agora, do Gabriel, só os itens 1 e 2:** a resposta sobre a chave `ci` e o `git add .env.example`. Ele responde direto a você.
+> - **Os itens 3 e 4** (a conta dos agentes, o token e a regra da `main`) ficam para o fim do grupo, antes do PR, quando você já vai estar parado. Mande de novo nessa hora, iguais, a não ser que algo mude; se mudar, vem a mim antes. A parte 4 continua podendo ser feita por mim no Chrome dele.
+> - **A 2ª rodada do `revisor` e do `guardiao-appsec`** sobre as ressalvas desta change não precisa esperar a regra da `main`: rode agora, só no diff das correções. A conferência da regra e da conta nova entra no Portão 2 do grupo.
+> - Depois disso, o commit, o push da branch e o **Portão 2 local** na ponte, com o sha e a evidência da suíte inteira na máquina. Para e espera a minha aprovação antes de começar a `entrar-no-painel` na mesma branch.
+
+Por isso, a tarefa 1.2, a 7.3 e a linha do token na §6 ficam abertas para o grupo.
