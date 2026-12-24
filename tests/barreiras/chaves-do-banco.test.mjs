@@ -29,6 +29,7 @@ import {
   PROJETOS,
   valoresDaLinha,
 } from '../../scripts/projetos-do-banco/funcoes.mjs'
+import { lerValorDeProva } from '../valor-de-prova.mjs'
 
 const junto = (...pedacos) => pedacos.join('')
 const emBase64 = (objeto) => Buffer.from(JSON.stringify(objeto)).toString('base64url')
@@ -51,20 +52,29 @@ const chavesDe = (nome) => ({
 const CHAVES = { teste: chavesDe('teste'), producao: chavesDe('producao') }
 const TODAS_AS_CHAVES = Object.values(CHAVES).flatMap((chaves) => Object.values(chaves))
 
-// Os valores do `.env` falso, por nome de variável. `mudar` troca ou tira (undefined) um.
+/*
+ * Os valores do `.env` falso, por nome de variável. `mudar` troca ou tira (undefined) um.
+ * As duas secretas de produção vêm só do terminal (seguranca-do-painel, D1): TERMINAL.
+ */
 function montarEnv(mudar = {}) {
   const valores = {}
   for (const [nome, projeto] of Object.entries(PROJETOS)) {
     valores[projeto.endereco] = `https://${IDENTIFICADORES[nome]}.supabase.co`
     valores[projeto.publica] = CHAVES[nome].publica
-    valores[projeto.servico] = CHAVES[nome].servico
     valores[`${projeto.publica}_ANTIGA`] = CHAVES[nome].publicaAntiga
+    if (nome === 'producao') continue
+    valores[projeto.servico] = CHAVES[nome].servico
     valores[`${projeto.servico}_ANTIGA`] = CHAVES[nome].servicoAntiga
   }
   return Object.entries({ ...valores, ...mudar })
     .filter(([, valor]) => valor !== undefined)
     .map(([nome, valor]) => `${nome}=${valor}`)
     .join('\n')
+}
+
+const TERMINAL = {
+  [PROJETOS.producao.servico]: CHAVES.producao.servico,
+  [`${PROJETOS.producao.servico}_ANTIGA`]: CHAVES.producao.servicoAntiga,
 }
 
 /*
@@ -129,6 +139,7 @@ async function rodar({ argumentos, env = montarEnv(), antigasValem = true, troca
   const codigo = await executar({
     argumentos,
     lerEnv: () => env,
+    ambiente: TERMINAL,
     ler,
     imprimir: (linha) => linhas.push(linha),
     tempoLimiteMs: limite,
@@ -338,11 +349,11 @@ describe('não executada: código 2, nenhum pedido, e só o nome da variável', 
       expect(r.saida).toContain('Uso: node scripts/conferir-chaves-do-banco.mjs')
     }
   })
-  it('cada uma das 10 variáveis, ausente, vazia ou repetida', async () => {
+  it('cada uma das 8 variáveis do .env, ausente, vazia ou repetida', async () => {
     const nomes = montarEnv()
       .split('\n')
       .map((linha) => linha.split('=')[0])
-    expect(nomes).toHaveLength(10)
+    expect(nomes).toHaveLength(8)
     for (const nome of nomes) {
       const ausente = await semPedido({ argumentos: ANTES, env: montarEnv({ [nome]: undefined }) })
       expect(ausente.saida).toContain(`${nome} não está no .env`)
@@ -409,8 +420,9 @@ describe('não executada: código 2, nenhum pedido, e só o nome da variável', 
     ]) {
       mudar[destino.endereco] = `https://${IDENTIFICADORES[origem]}.supabase.co`
       mudar[destino.publica] = CHAVES[origem].publica
-      mudar[destino.servico] = CHAVES[origem].servico
       mudar[`${destino.publica}_ANTIGA`] = CHAVES[origem].publicaAntiga
+      if (destino === producao) continue
+      mudar[destino.servico] = CHAVES[origem].servico
       mudar[`${destino.servico}_ANTIGA`] = CHAVES[origem].servicoAntiga
     }
     for (const argumentos of [ANTES, DEPOIS, [...ANTES, '--projeto', 'teste']]) {
@@ -425,7 +437,14 @@ describe('o que é comum aos dois comandos', () => {
     const exemplo = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8')
     const nomes = Object.values(PROJETOS).flatMap((p) => [p.endereco, p.publica, p.servico])
     expect(new Set(nomes).size).toBe(6)
-    for (const nome of nomes) expect(valoresDaLinha(exemplo, nome)).toEqual([''])
+    /* Todos vazios, menos a chave de produção, que traz o valor de prova (seguranca-do-painel, D7).
+       A falha diz o nome, e nunca o valor achado. */
+    const fora = nomes.filter((nome) => {
+      const esperado = nome === PROJETOS.producao.servico ? lerValorDeProva() : ''
+      const lidos = valoresDaLinha(exemplo, nome)
+      return lidos.length !== 1 || lidos[0] !== esperado
+    })
+    expect(fora).toEqual([])
     expect(PROJETOS.teste.endereco).toContain('TESTE')
     expect(PROJETOS.producao.endereco).not.toContain('TESTE')
   })
@@ -435,6 +454,7 @@ describe('o que é comum aos dois comandos', () => {
     expect(lerProjetos({ ...deMentira, textoDoEnv: montarEnv() })).toEqual({
       projetos: [{ rotulo: 'TESTE', identificador: IDENTIFICADORES.teste, chaves: {} }],
       faltas: [],
+      avisos: [],
       segredos: [],
     })
     expect(IDENTIFICADOR_DE_PRODUCAO).toMatch(/^[a-z]{20}$/)
@@ -508,7 +528,7 @@ describe('o script de verdade, como processo, com um .env falso', () => {
         join(pasta, 'scripts', 'conferir-chaves-do-banco.mjs'),
         ...argumentos,
       ],
-      { env: { RESPOSTA: resposta }, encoding: 'utf8', timeout: 30_000 }
+      { env: { ...TERMINAL, RESPOSTA: resposta }, encoding: 'utf8', timeout: 30_000 }
     )
     conferirSaida([r.stdout, r.stderr])
     return r

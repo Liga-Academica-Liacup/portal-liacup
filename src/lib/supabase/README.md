@@ -6,15 +6,16 @@ só o tipo do resultado e as constantes da leitura.
 
 ## Os arquivos
 
-| Arquivo                | O que é                                                                                         |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `servidor.ts`          | Os três clientes de servidor, abaixo. É o único arquivo do projeto que pode ler a chave secreta |
-| `navegador.ts`         | O cliente do navegador, com a chave publicável                                                  |
-| `leitura.ts`           | A leitura pública: o `ResultadoDeLeitura`, o teto de 50 itens e a espera de quem chama          |
-| `pedido-ao-banco.ts`   | As três regras do pedido, abaixo, e a linha que a falha deixa no registro                       |
-| `resposta-guardada.ts` | O que se guarda da resposta, por 5 minutos. É o único que usa o `unstable_cache` do Next        |
-| `ciclo-de-vida.ts`     | Arquivar, restaurar e a edição concorrente, comuns a todas as coleções                          |
-| `tipos.ts`             | Os tipos gerados do esquema. Não se edita à mão: muda só com migração, e o CI confere           |
+| Arquivo                  | O que é                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `servidor.ts`            | Os três clientes de servidor, abaixo. É o único arquivo do projeto que pode ler a chave secreta |
+| `navegador.ts`           | O cliente do navegador, com a chave publicável                                                  |
+| `leitura.ts`             | A leitura pública: o `ResultadoDeLeitura`, o teto de 50 itens e a espera de quem chama          |
+| `pedido-ao-banco.ts`     | As três regras do pedido, abaixo, e a linha que a falha deixa no registro                       |
+| `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos. É o único que usa o `unstable_cache` do Next        |
+| `ciclo-de-vida.ts`       | Arquivar, restaurar e a edição concorrente, comuns a todas as coleções                          |
+| `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                             |
+| `tipos.ts`               | Os tipos gerados do esquema. Não se edita à mão: muda só com migração, e o CI confere           |
 
 ## Qual cliente usar
 
@@ -35,6 +36,24 @@ a tela mostra em cada caso é da página que usar a leitura.
 Quem chama pode pedir uma `esperaMaxima` menor que o tempo limite, como a página inicial (1,5 segundo),
 contada da própria chegada. Ela recebe `indisponivel` nesse tempo, e o pedido termina depois da
 resposta, para a visita seguinte já ter os dados.
+
+## A escrita
+
+`alterarComVersao` só grava os campos do contrato, hoje de notícias e de eventos. Campo fora dele, valor
+fora do tipo ou do tamanho e alteração vazia recusam tudo, sem pedido ao banco. `arquivar` e `restaurar`
+valem nas onze coleções e só escrevem `arquivado`.
+
+A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
+
+- **`conflito`**: outra pessoa salvou antes. Volta também o que se tentou salvar. A conta sem papel recebe
+  este motivo, porque o banco esconde a linha dela sem dar erro.
+- **`recusada`**: o banco negou a permissão, ou a sessão não vale mais.
+- **`invalida`**: fora do contrato, com o nome do campo, ou uma restrição do banco.
+- **`indisponivel`**: o resto, como rede, erro do serviço e mais de 5 segundos sem resposta. Nesse último
+  caso o banco pode ter gravado.
+
+Campo novo entra no contrato, na concessão por coluna (migração) e no tamanho do banco. Um teste compara
+os três. A data de um evento sai de `dataDoEventoParaGravar`, em `features/eventos/regras.ts`.
 
 ## As três regras do pedido
 

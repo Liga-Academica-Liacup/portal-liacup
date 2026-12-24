@@ -378,14 +378,15 @@ function conferirOpcoes(argumentos) {
 }
 
 /*
- * O comando inteiro. Recebe os argumentos, a função que devolve o texto do `.env`, a de
- * leitura e a que imprime. Devolve o código de saída. `identificadorDeProducao` só é
- * passado pelos testes.
+ * O comando inteiro. Recebe os argumentos, a função que devolve o texto do `.env`, o
+ * ambiente do processo (de onde vem a chave de produção), a função de leitura e a que
+ * imprime. Devolve o código de saída. `identificadorDeProducao` só é passado pelos testes.
  */
 export async function executar({
   argumentos,
   lerEnv,
   lerOutrosArquivos = () => [],
+  ambiente = {},
   ler,
   imprimir,
   tempoLimiteMs,
@@ -402,14 +403,16 @@ export async function executar({
   const { retirada, erros } = conferirOpcoes(argumentos)
   if (erros.length > 0) return naoExecutada([...erros, ...USO.map((uso) => `Uso: ${uso}`)])
 
-  const { projetos, faltas, segredos } = lerProjetos({
+  const { projetos, faltas, avisos, segredos } = lerProjetos({
     textoDoEnv: lerEnv(),
     outrosArquivos: lerOutrosArquivos(),
+    ambiente,
     nomes: retirada === null ? NOMES_DOS_PROJETOS : [retirada.projeto],
     chaves: ['servico'],
     identificadorDeProducao,
   })
   dizer = criarImpressora(imprimir, segredos)
+  avisos.forEach((aviso) => dizer(aviso))
   if (faltas.length > 0) return naoExecutada(faltas)
 
   const acessos = projetos.map(({ rotulo, identificador, chaves }) => ({

@@ -3,6 +3,7 @@ import {
   ORIGEM_DO_BANCO_FALSO,
   VARIAVEIS_DO_BANCO_FALSO,
 } from './tests/e2e/banco-falso/constantes.mjs'
+import { NOME as NOME_DA_CHAVE_DE_SERVICO, lerValorDeProva } from './tests/valor-de-prova.mjs'
 
 /*
  * As sete larguras vem do item C1 do docs/checklist-validacao.md e do FR-015.
@@ -65,6 +66,19 @@ const SPEC_DO_BANCO_COM_FALHA = '**/banco-com-falha.spec.ts'
  * ignoram este spec.
  */
 const SPEC_DO_WEBKIT = '**/navegadores.spec.ts'
+
+/*
+ * O que os quatro servidores do site recebem a mais (change seguranca-do-painel, D7): no lugar da
+ * chave de serviço, o valor de prova do ci.yml, que não é segredo, e o arquivo que responde se
+ * ele chegou ao processo. O valor do processo vence o do `.env`: nenhum destes servidores recebe
+ * a chave de quem roda. Quem procura o valor é o chave-e-origem-nas-respostas.spec.ts.
+ */
+const COM_O_VALOR_DE_PROVA = {
+  [NOME_DA_CHAVE_DE_SERVICO]: lerValorDeProva(),
+  NODE_OPTIONS: [process.env.NODE_OPTIONS, '--import ./tests/e2e/valor-no-servidor.mjs']
+    .filter(Boolean)
+    .join(' '),
+}
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -167,7 +181,12 @@ export default defineConfig({
       name: 'publicado-3000',
       command: 'npm run build && npm run start',
       url: ORIGEM_PUBLICADO,
-      env: { ...VARIAVEIS_DO_BANCO_FALSO, SITE_PUBLICADO: 'true', R2_PUBLICADA: 'false' },
+      env: {
+        ...VARIAVEIS_DO_BANCO_FALSO,
+        ...COM_O_VALOR_DE_PROVA,
+        SITE_PUBLICADO: 'true',
+        R2_PUBLICADA: 'false',
+      },
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
@@ -176,7 +195,12 @@ export default defineConfig({
       name: 'nao-publicado-3001',
       command: 'npm run start -- -p 3001',
       url: ORIGEM_NAO_PUBLICADO,
-      env: { ...VARIAVEIS_DO_BANCO_FALSO, SITE_PUBLICADO: 'false', R2_PUBLICADA: 'false' },
+      env: {
+        ...VARIAVEIS_DO_BANCO_FALSO,
+        ...COM_O_VALOR_DE_PROVA,
+        SITE_PUBLICADO: 'false',
+        R2_PUBLICADA: 'false',
+      },
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
@@ -186,6 +210,8 @@ export default defineConfig({
       name: 'r2-ligada-3003',
       command: 'node tests/e2e/banco-falso/iniciar-site-com-r2.mjs 3003',
       url: ORIGEM_R2_LIGADA,
+      /* As outras variáveis, o próprio script as põe. */
+      env: COM_O_VALOR_DE_PROVA,
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
@@ -194,7 +220,12 @@ export default defineConfig({
       name: 'nao-publicado-r2-ligada-3004',
       command: 'npm run start -- -p 3004',
       url: ORIGEM_NAO_PUBLICADO_R2_LIGADA,
-      env: { ...VARIAVEIS_DO_BANCO_FALSO, SITE_PUBLICADO: 'false', R2_PUBLICADA: 'true' },
+      env: {
+        ...VARIAVEIS_DO_BANCO_FALSO,
+        ...COM_O_VALOR_DE_PROVA,
+        SITE_PUBLICADO: 'false',
+        R2_PUBLICADA: 'true',
+      },
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

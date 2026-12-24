@@ -9,8 +9,10 @@
  * NUNCA IMPRIME VALOR: do `.git/config` sai só a seção e a chave, com a subseção
  * trocada por `<subseção>` (um `[url "https://<token>@github.com/"]` levaria a
  * credencial); do `.git/info/attributes`, só o número da linha; das configurações do
- * Claude Code, só se os ganchos estão desligados.
+ * Claude Code, só se os ganchos estão desligados; da chave secreta num arquivo de
+ * variáveis, só o nome e o arquivo.
  */
+import { CHAVE_ACEITA, separarAceita } from '../arquivo-de-variaveis/funcoes.mjs'
 
 // A lista de chaves do .git/config (Q10 (a), lista do Gabriel de 21/11/2026).
 export const URL_DO_ORIGIN = 'https://github.com/Liga-Academica-Liacup/portal-liacup.git'
@@ -71,10 +73,14 @@ const NOMES_VIGIADOS = new Set([
  * agentes. Diferença sem registro para; com registro, é aceita e cita a decisão.
  * Limite (D7): uma edição que apaga esta comparação passa nela; contra isso valem o
  * `git status` depois de cada passagem e o checklist inteiro do guardião.
+ *
+ * O terceiro é o módulo que a conferência passou a rodar para achar a chave secreta num
+ * arquivo de variáveis (change seguranca-do-painel, D1): o que ela roda, ela compara.
  */
 export const ARQUIVOS_DA_CONFERENCIA = [
   'scripts/conferir-ambiente-local.mjs',
   'scripts/conferir-ambiente-local/funcoes.mjs',
+  'scripts/arquivo-de-variaveis/funcoes.mjs',
 ]
 
 export function ehVigiado(caminho) {
@@ -347,8 +353,11 @@ export function acharRegistro(change, { ativoExiste, pastasDoArchive }) {
 
 /*
  * Lê o registro de diferenças decididas. Toda linha cita a decisão depois de `#`.
- * Só `arquivo` e `exclude`: o attributes para antes do Git, e o registro não o aceita.
+ * Só `arquivo`, `exclude` e `chave`: o attributes para antes do Git, e o registro não o
+ * aceita. `chave` só vale para o nome e o arquivo da CHAVE_ACEITA (seguranca-do-painel, D1).
  */
+const LINHA_DA_CHAVE = `chave ${CHAVE_ACEITA.nome} ${CHAVE_ACEITA.arquivo}`
+
 export function lerRegistro(texto) {
   const entradas = []
   const problemas = []
@@ -363,8 +372,11 @@ export function lerRegistro(texto) {
       const decisao = corte === -1 ? '' : linha.slice(corte + 2).trim()
       const arquivo = /^arquivo (\S+) ([0-9a-f]{64}|ausente)$/.exec(corpo)
       const regra = /^exclude (.+)$/.exec(corpo)
-      if (decisao === '' || (!arquivo && !regra)) {
+      const chave = corpo === LINHA_DA_CHAVE
+      if (decisao === '' || (!arquivo && !regra && !chave)) {
         problemas.push(`linha ${i + 1} do registro fora do formato, ou sem a decisão citada`)
+      } else if (chave) {
+        entradas.push({ tipo: 'chave', ...CHAVE_ACEITA, linha })
       } else if (arquivo) {
         entradas.push({ tipo: 'arquivo', caminho: arquivo[1], sha256: arquivo[2], linha })
       } else {
@@ -398,7 +410,22 @@ export function aplicarRegistro(diferencas, entradas, sha256DoDisco) {
   return { aceitas, naoAceitas, semUso: entradas.filter((e) => !usadas.has(e)) }
 }
 
+/*
+ * Aplica o registro às chaves secretas achadas fora do lugar: só a do aceite, uma vez só, e
+ * só com a linha dela. Mesma forma de resposta de aplicarRegistro().
+ */
+export function aplicarRegistroDasChaves(achadas, entradas) {
+  const daChave = entradas.filter((e) => e.tipo === 'chave')
+  const { aceita, fora } = separarAceita(achadas)
+  if (aceita === null || daChave.length === 0) {
+    return { aceitas: [], naoAceitas: achadas, semUso: daChave }
+  }
+  const [{ linha }, ...semUso] = daChave
+  return { aceitas: [{ tipo: 'chave', ...aceita, linha }], naoAceitas: fora, semUso }
+}
+
 export function descrever(d) {
+  if (d.tipo === 'chave') return `chave secreta: ${d.nome}, no ${d.arquivo}`
   return d.tipo === 'arquivo'
     ? `arquivo ${d.situacao}: ${d.caminho}`
     : `regra ativa no .git/info/${d.tipo}: ${d.regra}`
@@ -410,6 +437,7 @@ export function montarResumo(m) {
     `diferentes: ${m.diferentes} (aceitos por decisão: ${m.aceitos}) · ` +
     `regras de exclusão: ${m.regras} · ganchos do Git ativos: ${m.ganchosDoGit} · ` +
     `chaves do .git/config: ${m.chaves} (fora da lista: ${m.foraDaLista}) · ` +
-    `ganchos do Claude Code: ${m.claudeDesligado ? 'desligados' : 'ligados'}`
+    `ganchos do Claude Code: ${m.claudeDesligado ? 'desligados' : 'ligados'} · ` +
+    `chaves secretas aceitas por decisão: ${m.chavesAceitas}`
   )
 }

@@ -1,0 +1,8 @@
+# Quem precisa aprovar cada arquivo antes de ele entrar na main.
+#
+# O Gabriel e dono de tudo, inclusive deste arquivo. A regra da main exige a aprovacao do
+# dono do codigo: a conta dos agentes escreve no repositorio, mas a aprovacao dela nao
+# basta para incorporar nada (change seguranca-do-painel, Q3 (a) e Q9 (a)).
+#
+# Mudar de dono pede uma alteracao proposta, aprovada por quem e dono hoje.
+* @g-andradd

@@ -11,7 +11,10 @@
  *     exatamente <n>, e conta de novo. NÃO TEM VOLTA: nome de pessoa é dado pessoal, e a
  *     retirada é definitiva (docs/DADOS-PESSOAIS.md).
  *
- * Usa a chave secreta de cada projeto, lida só do `.env` da raiz. A saída traz
+ * Usa a chave secreta de cada projeto. A de teste vem do `.env` da raiz. A de PRODUÇÃO vem
+ * só do terminal, na variável SUPABASE_SERVICE_ROLE_KEY, e a linha com esse nome no `.env` é
+ * ignorada, com um aviso. Se faltar no terminal, ou se houver chave secreta em outro nome, em
+ * outro arquivo ou repetida, nenhum pedido é feito (seguranca-do-painel, D1). A saída traz
  * quantidades: nunca nome, e-mail, conteúdo nem valor de chave.
  *
  * TRÊS CÓDIGOS DE SAÍDA (RP-12): 0, executada; 1, quantidade diferente da esperada; 2,
@@ -35,6 +38,7 @@ try {
     argumentos: process.argv.slice(2),
     lerEnv: () => arquivos().textoDoEnv,
     lerOutrosArquivos: () => arquivos().outros,
+    ambiente: process.env,
     ler: (endereco, opcoes) => fetch(endereco, opcoes),
     imprimir: (linha) => console.log(linha),
   })

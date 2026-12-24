@@ -139,13 +139,22 @@ Ficam para depois, na página inicial: próximos eventos e notícias (R2) e cont
 
 ### R3 · Painel mínimo
 
-Começa pela `seguranca-do-painel` (4 achados da auditoria, e o que sobrou do token dos agentes: ele ainda incorpora um PR sem a aprovação de outra pessoa, `SEGURANCA.md` §6). Da auditoria da `papeis-da-diretoria-no-banco-2` vêm mais três: a chave secreta de produção fora do alcance dos agentes (§6); conta banida ou marcada como apagada recusada na consulta seguinte, mesmo com o papel e a sessão aberta, **antes da primeira conta em produção** (A2); e conta com papel que não grava a autoria de outra pessoa nem altera autoria, criação ou identificador de linha existente (A4), as duas com célula de recusa no banco. Login com recuperação de senha (Supabase Auth com Resend), painel com listar, criar, editar e excluir notícias e eventos, exclusão com confirmação. **Teste de aceite da release:** uma pessoa da liga publica uma notícia sozinha.
+Login com recuperação de senha (Supabase Auth com Resend), painel com listar, criar, editar e excluir notícias e eventos, exclusão com confirmação. **Teste de aceite da release:** uma pessoa da liga publica uma notícia sozinha. Dividida em seis changes pelo gestor (Q1 (a) da `seguranca-do-painel`, 23/12/2026), nesta ordem:
 
-- **Edital como arquivo** (Gabriel, 21/11/2026, Portão 2 da `pagina-processo-seletivo`): upload do PDF do edital pelo painel, com "Baixar o edital" baixando esse arquivo; só PDF conferido pelo conteúdo, limite de tamanho, escrita só para a diretoria, download como anexo com nome gerado pelo sistema. Entra no escopo da `seguranca-do-painel`.
+| Change | O que entrega |
+|---|---|
+| `seguranca-do-painel` | O que precisa estar fechado antes de existir login, sem tela: 4 achados da auditoria (LB-22, LB-32, LB-33 e LB-34) e o LB-12; a `main` exigindo a aprovação do Gabriel; conta banida ou apagada recusada na consulta seguinte (A2) e autoria, criação e identificador fora do alcance de quem escreve (A4), na migração `0018`; a escrita por lista fechada de campos; e as barreiras da AS-01, AS-03, AS-11 e AS-12. A chave secreta de produção **continua** no `.env`, com aceite novo do Gabriel (`SEGURANCA.md` §6) |
+| `entrar-no-painel` | Login, recuperação de senha com o Resend, a guarda única da sessão e do papel (`exigirPapelDaDiretoria`), e os testes de ponta a ponta do LB-22 e do LB-34 |
+| `painel-de-noticias` | Criar, editar, publicar e arquivar notícias, com a decisão da imagem e do `corpo`, que ainda não estão na lista de campos. Decide também o Zod do `PADROES-DE-CODIGO.md` §4: o contrato de escrita da `seguranca-do-painel` confere sem ele, porque seria dependência nova (revisor, A5). O campo `fonte` avisa que é setor ou veículo, e nunca nome de pessoa |
+| `painel-de-eventos` | O mesmo para eventos, com o tipo, a hora de fim e a observação, que pedem migração (Q1 (a) da `pagina-eventos`); com a migração, o `contrato-de-escrita.test.ts` passa a somar todas as concessões de escrita, porque hoje lê só a primeira de cada tabela (revisor, A3). Quem digitar 00h00 como hora vê "sem hora informada" |
+| `edital-como-arquivo` | (Gabriel, 21/11/2026, Portão 2 da `pagina-processo-seletivo`; Q8 (a) da `seguranca-do-painel`) Upload do PDF do edital pelo painel, com "Baixar o edital" baixando esse arquivo; só PDF conferido pelo conteúdo, limite de tamanho, escrita só para a diretoria, download como anexo com nome gerado pelo sistema |
+| `aceite-da-r3` | Auditoria de base, a primeira conta em produção e o teste de aceite. **Vai para o fim, junto com os lançamentos** |
+
+**O ritmo, desde 23/12/2026** (direção do Gabriel, aplicada pelo gestor): as changes de código seguem uma atrás da outra, na ordem deste plano, com tudo escondido por interruptor. Os lançamentos da R1 e da R2 e a `aceite-da-r3` ficam para o fim, juntos, quando a liga responder. O que depende da liga continua com texto provisório e o pedido no documento de insumos. Os portões e os passos do Gabriel em produção não mudam.
 
 ### R4 · Fale com a Liga
 
-Começa pela `seguranca-do-formulario` (4 achados da auditoria). Formulário de contato, caixa de mensagens no painel, aviso por e-mail, aviso de privacidade no formulário, retenção e purga.
+Começa pela `seguranca-do-formulario` (4 achados da auditoria). Formulário de contato, caixa de mensagens no painel, aviso por e-mail, aviso de privacidade no formulário, retenção e purga. A `seguranca-do-formulario` corrige também a saída da purga quando a segunda tabela falha, que diz "registros apagados: 0" mesmo com a primeira já apagada, e a faz conferir que o destino é o projeto de produção antes do primeiro pedido (guardião da `seguranca-do-painel`, achado 5).
 
 ### R5 · Acervo e acabamento
 

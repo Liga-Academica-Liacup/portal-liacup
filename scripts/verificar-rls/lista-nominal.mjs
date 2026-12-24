@@ -53,6 +53,19 @@ export const COLUNAS_DO_PUBLICO = {
 export const COLECOES = Object.keys(COLUNAS_DO_PUBLICO)
 
 /*
+ * As colunas que a diretoria grava em cada coleção, ao criar e ao alterar: as que o público
+ * lê, menos as que o banco preenche (seguranca-do-painel, D3, 0018). `autor_id`, a quarta
+ * coluna do banco, já não está na lista do público.
+ */
+const DO_BANCO = ['id', 'criado_em', 'alterado_em']
+export const COLUNAS_DA_DIRETORIA = Object.fromEntries(
+  COLECOES.map((tabela) => [
+    tabela,
+    COLUNAS_DO_PUBLICO[tabela].filter((coluna) => !DO_BANCO.includes(coluna)),
+  ])
+)
+
+/*
  * Tabela sem política precisa estar aqui, com o motivo. Sem esta lista, o verificador
  * teria de aceitar qualquer tabela sem política.
  */
@@ -126,7 +139,7 @@ const FUNCOES_DE_GATILHO = [
 const CORPO = {
   'public.tocar_alterado_em()': 'c8105891d95007743618cfd335f62262',
   'public.descer_arquivamento_para_as_fotos()': 'da29858727d54a98dea3511d347aa77c',
-  'privado.abre_o_banco()': 'ad593d0d763bbb456b80c19adde8f337',
+  'privado.abre_o_banco()': '83f6736bad7798108b1ba0b97f8f067a',
 }
 const funcao = (nome, poder) =>
   fato('funcao', nome, '', `${poder}, search_path="", corpo md5 ${CORPO[nome]}`)
@@ -173,8 +186,15 @@ export const LISTA_NOMINAL = [
   ),
   ...privilegios('public.mensagens', 'anon', ['INSERT']),
   ...[...COLECOES, 'mensagens'].flatMap((tabela) =>
-    privilegios(`public.${tabela}`, 'authenticated', ['SELECT', 'INSERT', 'UPDATE'])
+    privilegios(`public.${tabela}`, 'authenticated', ['SELECT'])
   ),
+  ...COLECOES.flatMap((tabela) =>
+    COLUNAS_DA_DIRETORIA[tabela].flatMap((coluna) =>
+      privilegios(`public.${tabela}.${coluna}`, 'authenticated', ['INSERT', 'UPDATE'])
+    )
+  ),
+  // Da mensagem recebida, só a situação muda.
+  ...privilegios('public.mensagens.situacao', 'authenticated', ['UPDATE']),
   ...TABELAS.flatMap((tabela) => privilegios(`public.${tabela}`, 'service_role', TUDO)),
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),

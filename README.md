@@ -190,7 +190,8 @@ O fluxo de trabalho, da F01 em diante:
 2. abra uma alteracao proposta (pull request);
 3. o CI roda todas as verificacoes automaticamente;
 4. revise pelo endereco de pre-visualizacao;
-5. incorpore. **Com o CI vermelho, o botao de incorporar fica bloqueado.**
+5. o Gabriel aprova no GitHub, e so entao se incorpora. **Com o CI vermelho ou sem a aprovacao, o botao de
+   incorporar fica bloqueado**, e um envio novo derruba a aprovacao dada antes dele.
 6. apague a branch depois de incorporada.
 
 **Se o portal quebrar em produção**: branch `fix/` a partir da `main`, a menor correção possível,
@@ -277,7 +278,8 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 2. **Deixar o primeiro CI rodar.** Abra qualquer alteracao proposta e espere terminar.
 3. **Proteger o ramo principal.** No GitHub, _Settings › Rules › Rulesets › New branch ruleset_
    para `main`, exigindo alteracao proposta antes de incorporar e exigindo que as verificacoes
-   passem — selecionando, pelo nome, a verificacao `Verificacoes` que apareceu no passo 2.
+   passem — selecionando, pelo nome, a verificacao `Verificacoes` que apareceu no passo 2. Exija tambem
+   **1 aprovacao**, do dono do codigo (`.github/CODEOWNERS`) e dada depois do ultimo envio.
 4. **Deixar a lista de dispensa VAZIA.** No ruleset ela se chama _Bypass list_; nas protecoes
    classicas, o equivalente e marcar _Include administrators_. **Este e o passo que decide se a
    protecao vale para quem incorpora**, e e o unico da lista que nao da nenhum sinal quando fica
@@ -365,8 +367,12 @@ Se der para incorporar com o CI vermelho, a protecao nao esta valendo — e todo
 
 Os agentes usam o GitHub com um token que alcança só o `portal-liacup` e não administra nada: não muda
 regra, ambiente nem segredo. Ele serve ao `gh` e ao `git push`, e vence em 180 dias. Vencido, os dois
-param com erro de autenticação. O de hoje vence em 19/06/2027. Quem renova é o Gabriel, com a conta
-`g-andradd`, que precisa ser membro da organização, e não só colaboradora do repositório:
+param com erro de autenticação.
+
+**O token é da conta dos agentes, e não da `g-andradd`** (change `seguranca-do-painel`, 23/12/2026). Assim quem abre
+a alteração não é quem a aprova: a `main` só aceita o que o Gabriel aprovou no GitHub, como dono do código
+(`.github/CODEOWNERS`), depois do último envio. A conta dos agentes é membro comum da organização, e não só
+colaboradora do repositório, com papel _Write_ só no portal, e nunca dona. Quem renova é o Gabriel, entrando com ela:
 
 1. Em _Settings › Developer settings › Personal access tokens › Fine-grained tokens_, abra o token e use
    _Regenerate_, com 180 dias. Se criar outro: dona, a organização `Liga-Academica-Liacup`; só o
@@ -624,18 +630,48 @@ Só conta com papel **administrador** ou **editor**. Conta sem papel não lê ne
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
 aberta. Não há conta em produção até a R3, quando o painel entra.
 
-**Quem sai da diretoria perde primeiro o papel.** Só banir a conta no painel do Supabase não fecha na hora uma
-sessão que já esteja aberta.
+**Quem sai da diretoria perde o papel.** Banir ou apagar a conta no painel do Supabase também fecha o banco na
+consulta seguinte, mesmo com a sessão aberta (migração `0018`), mas o papel sai do mesmo jeito: um banimento com prazo
+termina sozinho.
+
+O banco preenche sozinho quem criou, quando e o identificador de cada linha, e recusa quem tentar gravá-los. **Coluna
+nova só é gravada pela diretoria depois de uma concessão na migração**, e o verificador confere a lista.
 
 ### Contar o que há no banco
 
 `node scripts/nomes-no-banco.mjs` diz, nos dois projetos, quantas linhas cada tabela tem e quantas
-contas, baldes e arquivos existem. Só mostra quantidades, não altera nada e não precisa da CLI: usa a
-chave secreta do `.env`. **`ligantes` e `docentes` têm de dar 0**, porque o banco não guarda nome de
-pessoa da liga. O que sair como `NAO MEDIDO` não é zero: não se sabe quanto é.
+contas, baldes e arquivos existem. Só mostra quantidades, não altera nada e não precisa da CLI. **`ligantes` e
+`docentes` têm de dar 0**, porque o banco não guarda nome de pessoa da liga. O que sair como `NAO MEDIDO` não é
+zero: não se sabe quanto é.
 
-O líder técnico roda a contagem **antes de incorporar toda mudança que crie conta ou grave dado pessoal em
-produção, e antes de cada release**, junto com a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa).
+Quem conta é o Gabriel, **antes de incorporar toda mudança que crie conta ou grave dado pessoal em produção, e
+antes de cada release**, junto com a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa). O líder
+técnico registra a saída. A chave de produção só é aceita do terminal, como na seção seguinte.
+
+### A chave secreta de produção
+
+Ela abre o banco inteiro, sem regra nenhuma. Fica na linha `SUPABASE_SERVICE_ROLE_KEY` do `.env` do Gabriel, **como
+risco aceito por ele em 23/12/2026** (`docs/SEGURANCA.md`, seção 6), até a entrega final, quando é excluída no
+painel. A cada entrega em produção, o gestor pergunta se ela continua.
+
+Os três comandos que a usam (`scripts/nomes-no-banco.mjs`, `scripts/conferir-chaves-do-banco.mjs` e a purga)
+**ignoram a linha do `.env`** e só aceitam a chave do terminal, para ninguém falar com produção por engano. Com
+as sessões de agente fechadas, no Git Bash, passe a chave para a janela, rode o comando e limpe:
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY="$(sed -n 's/^SUPABASE_SERVICE_ROLE_KEY=//p' .env | grep -oE 'sb_secret_[A-Za-z0-9_-]+')"
+```
+
+```bash
+node scripts/nomes-no-banco.mjs
+```
+
+```bash
+unset SUPABASE_SERVICE_ROLE_KEY
+```
+
+O primeiro e o último não mostram nada. Sem a chave no terminal, o comando termina como não executado. Chave
+secreta em qualquer outra linha, ou em outro arquivo, também o faz parar, e reprova a conferência do ambiente local.
 
 ### Quando `banco:tipos:check` (ou o job `Tipos do banco`) fica vermelho
 
@@ -827,7 +863,9 @@ contato: **as mensagens**, por **24 meses**, e um **resumo do endereço de quem 
 permite voltar ao endereço —, por **24 horas**. Passado o prazo, esse dado precisa sair do banco. É uma obrigação, não uma faxina.
 
 **Enquanto isso não é automático, depende de alguém rodar um comando.** A automação é da F25.
-Rode isto **uma vez por mês** — anote no calendário da diretoria, junto das outras tarefas fixas:
+Rode isto **uma vez por mês** — anote no calendário da diretoria, junto das outras tarefas fixas. Antes, passe a
+chave para o terminal, e no fim limpe a janela, como em
+[A chave secreta de produção](#a-chave-secreta-de-produção):
 
 ```bash
 npm run purgar:dado-pessoal
@@ -888,7 +926,7 @@ Na mesma change, mudam também:
 **Quem pede a retirada do próprio nome.** O nome de quem é da diretoria mora nos dois lugares acima e
 nos arquivos da lista anterior. O das docentes mora na seção 4.1 do mesmo documento, no campo `docentes` do
 `src/features/equipe/conteudo.ts` e nas specs `pagina-equipe` e `pagina-sobre`. Para achar todos, rode
-`git grep -n "<sobrenome>"`. O banco não guarda nome de pessoa da liga: rode `node scripts/nomes-no-banco.mjs` e confira
+`git grep -n "<sobrenome>"`. O banco não guarda nome de pessoa da liga: [conte o que há no banco](#contar-o-que-há-no-banco) e confira
 `ligantes: 0` e `docentes: 0` nos dois projetos. Se houver linha, pare e avise o líder técnico: o mesmo
 comando apaga as duas tabelas inteiras, sem volta, e só com a quantidade conferida. O
 `npm run banco:semear` **não serve para isso**: ele só mexe nas próprias linhas de exemplo. Se o nome sair também da
@@ -1039,6 +1077,8 @@ cada versão do site, e a versão que já está no ar continua com o valor antig
 implantação: _Deployments_, na versão mais recente do ambiente que você mudou, menu `⋯` ›
 _Redeploy_. Uma alteração nova incorporada na `main` também gera uma nova implantação.
 
+- **Antes de lançar:** a [contagem do banco](#contar-o-que-há-no-banco), pelo Gabriel, com a chave no terminal, e a
+  pergunta do gestor sobre [a chave de produção](#a-chave-secreta-de-produção). Vale para a R1, a R2 e as seguintes.
 - **Lançar a R1:** em _Production_, criar `SITE_PUBLICADO` com o valor `true` e pedir uma nova
   implantação.
 - **Voltar atrás:** em _Production_, apagar a variável e pedir uma nova implantação.
@@ -1096,6 +1136,7 @@ as notícias ou os eventos, e a inicial, com o mesmo aviso nos dois blocos. Aqui
 
 Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implantação**.
 
+- **Antes de lançar:** o mesmo da R1, a contagem do banco e a pergunta sobre a chave de produção.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.

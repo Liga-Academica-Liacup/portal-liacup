@@ -31,7 +31,13 @@ liga não fica no banco: ver a seção 6.3.
 **Não há campo de endereço de IP na tabela de mensagens** — nem em claro, nem resumido. Isso mantém
 verdadeira, ao pé da letra, a frase do ADR-0001 §3.
 
-### 1.2 O controle de origem
+### 1.2 A fonte da notícia não é dado pessoal, e tem de continuar assim
+
+O campo `fonte` de uma notícia é público. Ele diz o **setor ou o veículo** que publicou ("Comunicação da UnB"),
+e **nunca o nome de uma pessoa**. O banco não consegue conferir se um texto é nome de gente: quem barra é o
+aviso no campo do painel e quem publica. Nome que entrar ali por engano se troca no painel, na hora.
+
+### 1.3 O controle de origem
 
 Guarda um **resumo irreversível** do endereço de quem enviou, e o momento. Serve para uma coisa só:
 responder "esta mensagem veio da mesma origem da anterior?", que é o que permite conter alguém
@@ -84,7 +90,7 @@ Vale notar o contraste com o resto do portal. Para o conteúdo — notícias, ev
 **apagar arquiva**, e a remoção definitiva é recusada até para a diretoria, por duas camadas
 independentes no banco. Só **duas** operações removem de verdade, e as duas são de dado pessoal: a purga
 desta seção e a retirada dos nomes do banco (seção 6.3). Elas rodam com a credencial de serviço, fora do
-alcance de qualquer tela. O `npm run banco:semear` também apaga, mas só as próprias linhas de exemplo, pelos
+alcance de qualquer tela, e a de produção só no terminal do Gabriel, na hora de usar. O `npm run banco:semear` também apaga, mas só as próprias linhas de exemplo, pelos
 identificadores fixos delas, e é recusado em produção: não é caminho para remover dado pessoal.
 
 ---
@@ -162,7 +168,7 @@ pessoa é dado pessoal, e por isso saiu em definitivo, em vez de ser arquivado.
 a política e a concessão de leitura (`supabase/migrations/0009_politicas_conteudo.sql`, linhas 35 a 37, e
 `0012_concessoes_de_tabela.sql`, linha 43): uma linha publicada ali seria lida por quem tem a chave pública,
 mesmo sem página. Um teste fica vermelho se o `supabase/dados-de-exemplo.sql` (o `seed.sql` até a `leitura-de-noticias-e-eventos`) voltar a preenchê-las, e
-`node scripts/nomes-no-banco.mjs` conta as linhas dos dois projetos, sem mostrar nome nenhum.
+`node scripts/nomes-no-banco.mjs`, que o Gabriel roda com a chave de produção no terminal dele, conta as linhas dos dois projetos, sem mostrar nome nenhum.
 
 **Quem pede a retirada do próprio nome** precisa dela nos lugares do passo "Trocar a diretoria" do
 [README](../README.md), que traz também a conferência do banco. Se a contagem não der 0, a retirada é pelo

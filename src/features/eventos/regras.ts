@@ -33,6 +33,9 @@ function paredeEmBrasilia(instante: number): number {
   return Date.UTC(year, month - 1, day, hour, minute, second)
 }
 
+/** Quanto o relógio de Brasília está adiante de UTC no instante dado (negativo: atrás). */
+const deslocamento = (instante: number) => paredeEmBrasilia(instante) - instante
+
 const DIA_EM_MILISSEGUNDOS = 86_400_000
 const diaDaParede = (parede: number) => Math.floor(parede / DIA_EM_MILISSEGUNDOS)
 
@@ -46,7 +49,6 @@ const diaDaParede = (parede: number) => Math.floor(parede / DIA_EM_MILISSEGUNDOS
 export function inicioDoDiaEmBrasilia(agora: Date): Date {
   const hoje = diaDaParede(paredeEmBrasilia(agora.getTime()))
   const meiaNoiteNaParede = hoje * DIA_EM_MILISSEGUNDOS
-  const deslocamento = (instante: number) => paredeEmBrasilia(instante) - instante
 
   /* Dois palpites, com o deslocamento de antes e o de depois da meia-noite; vale o
      menor que já cai em hoje. */
@@ -186,6 +188,30 @@ export function quandoDoEvento(
     porExtenso: `${dia === 1 ? '1º' : dia} de ${nomeDoMes} de ${ano}`,
     dataIso: `${ano}-${doisDigitos(parede.getUTCMonth() + 1)}-${doisDigitos(dia)}`,
   }
+}
+
+/**
+ * O instante a gravar em `data_evento`, a partir do dia ("2027-08-22") e da hora ("19:00") de
+ * Brasília; nulo se um dos dois não existe (change seguranca-do-painel, D7). É o par de
+ * `quandoDoEvento`, que lê de volta o mesmo dia e a mesma hora, em qualquer fuso do servidor.
+ *
+ * Sem hora, 00h00, que o site mostra sem hora. A hora que o relógio pula no começo do horário de
+ * verão não existe, e é recusada; se for a meia-noite, o dia sem hora também é. A hora que se
+ * repete no fim dele vale a primeira vez.
+ */
+export function dataDoEventoParaGravar(dia: string, hora: string | null): string | null {
+  const pedido = `${dia}T${hora ?? '00:00'}:00.000Z`
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(pedido)) return null
+  /* A parede de Brasília lida como UTC. Dia que não existe vira outro, ou nada: daí a volta. */
+  const parede = Date.parse(pedido)
+  if (Number.isNaN(parede) || new Date(parede).toISOString() !== pedido) return null
+
+  /* Dois palpites, com o deslocamento da véspera e o do dia seguinte: a mudança do relógio, se
+     houver, está entre os dois. Vale o menor que mostra a hora pedida. */
+  const candidatos = [-DIA_EM_MILISSEGUNDOS, DIA_EM_MILISSEGUNDOS]
+    .map((distancia) => parede - deslocamento(parede + distancia))
+    .filter((instante) => paredeEmBrasilia(instante) === parede)
+  return candidatos.length > 0 ? new Date(Math.min(...candidatos)).toISOString() : null
 }
 
 /** "Auditório · 19h00", ou só a parte que o evento tem. Nenhuma das duas: nulo. */

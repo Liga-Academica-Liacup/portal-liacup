@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { conferirAlteracao } from '@/lib/supabase/contrato-de-escrita'
 import {
   ROTULO_DA_CATEGORIA,
   categoriaDaBusca,
@@ -85,4 +86,13 @@ describe('o endereço da categoria', () => {
   ] as const)('%j leva a %s', (categoria, endereco) => {
     expect(enderecoDaCategoria(categoria)).toBe(endereco)
   })
+})
+
+/* O contrato da escrita repete os códigos, porque `lib` não importa de `features`. */
+it('o contrato da escrita aceita as categorias da página, e nenhuma outra', () => {
+  const codigos = Object.keys(ROTULO_DA_CATEGORIA)
+  expect(codigos).toHaveLength(2)
+  expect(
+    [...codigos, 'outra'].filter((categoria) => conferirAlteracao('noticias', { categoria }).aceito)
+  ).toEqual(codigos)
 })

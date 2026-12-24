@@ -95,7 +95,8 @@ const resumo = (feitas, total, diferentes) =>
 
 /*
  * A conferência inteira. Recebe os argumentos da linha de comando, a função que devolve o
- * texto do `.env`, a de leitura e a que imprime. Devolve o código de saída.
+ * texto do `.env`, o ambiente do processo (de onde vêm as secretas de produção), a função
+ * de leitura e a que imprime. Devolve o código de saída.
  *
  * Com uma medida diferente do esperado E outra não medida, o código é o 1: a diferença já
  * está provada, e a saída diz as duas coisas. `identificadorDeProducao` só é passado pelos
@@ -105,6 +106,7 @@ export async function executar({
   argumentos,
   lerEnv,
   lerOutrosArquivos = () => [],
+  ambiente = {},
   ler,
   imprimir,
   tempoLimiteMs,
@@ -128,14 +130,16 @@ export async function executar({
   }
   if (erros.length > 0) return naoExecutada([...erros, `Uso: ${USO}`])
 
-  const { projetos, faltas, segredos } = lerProjetos({
+  const { projetos, faltas, avisos, segredos } = lerProjetos({
     textoDoEnv: lerEnv(),
     outrosArquivos: lerOutrosArquivos(),
+    ambiente,
     nomes: pedido === undefined ? NOMES_DOS_PROJETOS : [pedido],
     chaves: ['publica', 'servico', 'publicaAntiga', 'servicoAntiga'],
     identificadorDeProducao,
   })
   dizer = criarImpressora(imprimir, segredos)
+  avisos.forEach((aviso) => dizer(aviso))
   if (faltas.length > 0) return naoExecutada(faltas)
 
   dizer(`Chaves do banco, fase ${fase}: ${MEDIDAS.length} medidas por projeto, só HEAD`)

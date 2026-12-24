@@ -42,12 +42,15 @@ const montarEnv = (mudar = {}) => {
   const valores = {}
   for (const [nome, projeto] of Object.entries(PROJETOS)) {
     valores[projeto.endereco] = `https://${IDENTIFICADORES[nome]}.supabase.co`
-    valores[projeto.servico] = CHAVES[nome]
+    // A de produção vem só do terminal (seguranca-do-painel, D1): ver TERMINAL.
+    if (nome === 'teste') valores[projeto.servico] = CHAVES[nome]
   }
   return Object.entries({ ...valores, ...mudar })
     .map(([nome, valor]) => `${nome}=${valor}`)
     .join('\n')
 }
+
+const TERMINAL = { [PROJETOS.producao.servico]: CHAVES.producao }
 
 const projetoFalso = (mudar = {}) => ({
   linhas: { ligantes: 5, docentes: 2, faq: 8, projetos: 4, ...mudar.linhas },
@@ -149,6 +152,7 @@ async function rodar({ argumentos = [], env = montarEnv(), projetos, antesDe } =
   const codigo = await executar({
     argumentos,
     lerEnv: () => env,
+    ambiente: TERMINAL,
     ler,
     imprimir: (linha) => linhas.push(linha),
     identificadorDeProducao: IDENTIFICADORES.producao,
@@ -498,7 +502,6 @@ describe('a retirada não executada ou não confirmada: código 2', () => {
       [teste.endereco]: `https://${IDENTIFICADORES.producao}.supabase.co`,
       [teste.servico]: CHAVES.producao,
       [producao.endereco]: `https://${IDENTIFICADORES.teste}.supabase.co`,
-      [producao.servico]: CHAVES.teste,
     })
     for (const argumentos of [[], retirar('teste', 7), retirar('producao', 7)]) {
       const r = await rodar({ argumentos, env })
@@ -569,7 +572,7 @@ describe('o script de verdade, como processo, com um .env falso', () => {
         join(pasta, 'scripts', 'nomes-no-banco.mjs'),
         ...argumentos,
       ],
-      { env: {}, encoding: 'utf8', timeout: 30_000 }
+      { env: TERMINAL, encoding: 'utf8', timeout: 30_000 }
     )
     conferirSaida([r.stdout, r.stderr])
     expect(r.stderr).toBe('')

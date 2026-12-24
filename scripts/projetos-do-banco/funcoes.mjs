@@ -12,8 +12,21 @@
  * resposta e mensagem de erro. A mensagem do erro do `fetch` e a do JSON.parse podem
  * citar a chave ou um trecho do corpo: por isso de uma falha sai só a causa, escrita
  * aqui. E toda linha impressa ainda passa por criarImpressora(), que mascara.
+ *
+ * A CHAVE SECRETA DE PRODUÇÃO SÓ VEM DO TERMINAL (change seguranca-do-painel, D1), e a de
+ * serviço antiga também: lerChavesDeProducao(), que a purga usa direto. A que o Gabriel
+ * aceitou manter no `.env` é ignorada, com um aviso. Os endereços, as públicas e as chaves
+ * do projeto de teste continuam no `.env`.
  */
-import { valorDoArquivo, valoresDe } from '../arquivo-de-variaveis/funcoes.mjs'
+import {
+  ARQUIVO,
+  chavesForaDoLugar,
+  descreverForaDoLugar,
+  mioloDoJwt,
+  separarAceita,
+  valorDoArquivo,
+  valoresDe,
+} from '../arquivo-de-variaveis/funcoes.mjs'
 import { mascarar } from '../manter-banco-acordado/funcoes.mjs'
 
 export const TEMPO_LIMITE_MS = 20_000
@@ -53,7 +66,6 @@ export const CAUSA = {
 const FORMATO_DO_ENDERECO = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/
 const FORMATO_DA_PUBLICA = /^sb_publishable_[A-Za-z0-9_-]{10,}$/
 const FORMATO_DA_SECRETA = /^sb_secret_[A-Za-z0-9_-]{10,}$/
-const FORMATO_DE_JWT = /^eyJ[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/
 
 /*
  * Toda linha impressa passa por aqui: as chaves lidas, letra por letra, e todo trecho com
@@ -102,18 +114,6 @@ export function lerOpcoes(argumentos, { comValor = [], semValor = [] }) {
  */
 export const valoresDaLinha = (textoDoEnv, nome) => valoresDe(textoDoEnv, nome)
 
-// O miolo de um JWT (papel e projeto), ou null. Serve só para comparar; nunca é impresso.
-function mioloDoJwt(chave) {
-  const miolo = FORMATO_DE_JWT.exec(chave)?.[1]
-  if (miolo === undefined) return null
-  try {
-    const lido = JSON.parse(Buffer.from(miolo, 'base64url').toString('utf8'))
-    return typeof lido === 'object' ? lido : null
-  } catch {
-    return null
-  }
-}
-
 /*
  * A chave antiga tem de ser a do papel e a do projeto certos. Sem isso, uma chave trocada
  * seria recusada pelo banco, e a recusa pareceria a prova de que a antiga foi desligada.
@@ -150,9 +150,51 @@ const CHAVES = {
   },
 }
 
+// As chaves de produção que só o ambiente do processo pode dar.
+const SO_DO_TERMINAL = ['servico', 'servicoAntiga']
+
 /*
- * Lê do texto do `.env` os projetos pedidos, com as chaves pedidas. Devolve
- * { projetos, faltas, segredos }. Com qualquer falta, quem chama não faz pedido nenhum.
+ * As chaves secretas de produção, só do ambiente do processo. A do aceite, no `.env`, é
+ * ignorada com um aviso, e nunca usada; qualquer outra num arquivo, ou ela repetida, é
+ * falta, mesmo com a certa no terminal. O que está no arquivo sem forma de chave, como o
+ * valor de prova do CI, é ignorado. Devolve { lidas, faltas, avisos, segredos }. Sem
+ * `identificador`, o projeto da antiga não é conferido.
+ */
+export function lerChavesDeProducao({
+  textoDoEnv,
+  outrosArquivos = [],
+  ambiente,
+  quais = ['servico'],
+  identificador,
+}) {
+  const arquivos = [{ arquivo: ARQUIVO, texto: textoDoEnv }, ...outrosArquivos]
+  const { aceita, fora } = separarAceita(chavesForaDoLugar(arquivos))
+  const faltas = fora.map(descreverForaDoLugar)
+  const avisos =
+    aceita === null
+      ? []
+      : [`AVISO: ${aceita.nome} do ${aceita.arquivo} ignorada. A de PRODUCAO só vem do terminal.`]
+  const segredos = []
+  const lidas = {}
+  for (const qual of quais) {
+    const variavel = CHAVES[qual].variavel(PROJETOS.producao)
+    const chave = ambiente[variavel] ?? ''
+    if (chave === '') {
+      faltas.push(`${variavel} não está no terminal. A chave de PRODUCAO só é aceita dele.`)
+      continue
+    }
+    segredos.push(chave)
+    const falta = CHAVES[qual].falta(chave, identificador)
+    if (falta !== null) faltas.push(`${variavel} ${falta}.`)
+    lidas[qual] = chave
+  }
+  return { lidas, faltas, avisos, segredos }
+}
+
+/*
+ * Lê os projetos pedidos, com as chaves pedidas: do texto do `.env`, menos as secretas de
+ * produção, que vêm de `ambiente`, o do processo. Devolve { projetos, faltas, avisos,
+ * segredos }. Com qualquer falta, quem chama não faz pedido nenhum; aviso não impede.
  *
  * Os DOIS endereços são sempre exigidos, mesmo quando se pede um projeto só: é o único
  * jeito de saber que o de teste não é, por engano, o de produção. O de produção tem de ser
@@ -165,11 +207,13 @@ const CHAVES = {
 export function lerProjetos({
   textoDoEnv,
   outrosArquivos = [],
+  ambiente = {},
   nomes,
   chaves,
   identificadorDeProducao = IDENTIFICADOR_DE_PRODUCAO,
 }) {
   const faltas = []
+  const avisos = []
   const segredos = []
   const ler = (variavel) => {
     const { valor, falta } = valorDoArquivo({
@@ -216,7 +260,22 @@ export function lerProjetos({
 
   const projetos = nomes.map((nome) => {
     const lidas = {}
+    const doTerminal = nome === 'producao' ? chaves.filter((c) => SO_DO_TERMINAL.includes(c)) : []
+    if (doTerminal.length > 0) {
+      const deProducao = lerChavesDeProducao({
+        textoDoEnv,
+        outrosArquivos,
+        ambiente,
+        quais: doTerminal,
+        identificador: identificadores[nome],
+      })
+      Object.assign(lidas, deProducao.lidas)
+      faltas.push(...deProducao.faltas)
+      avisos.push(...deProducao.avisos)
+      segredos.push(...deProducao.segredos)
+    }
     for (const qual of chaves) {
+      if (doTerminal.includes(qual)) continue
       const variavel = CHAVES[qual].variavel(PROJETOS[nome])
       const chave = ler(variavel)
       if (chave === null) continue
@@ -231,7 +290,7 @@ export function lerProjetos({
       chaves: lidas,
     }
   })
-  return { projetos, faltas, segredos }
+  return { projetos, faltas, avisos, segredos }
 }
 
 // O `fetch` do Node diz o tempo esgotado pelo nome do erro ou pelo código da causa.

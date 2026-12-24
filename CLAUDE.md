@@ -60,7 +60,7 @@ Líder técnico   /opsx:apply    ->  dev-frontend / dev-dados implementam
                                ->  guardiao-appsec audita (BLOQUEADO volta para o dev)
 Líder técnico   /opsx:archive  (antes do PR: a main é protegida)
 Líder técnico   conferência, busca de segredo, commit, push, PR  ->  Vercel gera a prévia
-PORTÃO 2        o gestor confere o PR e a prévia e aprova na ponte
+PORTÃO 2        o gestor confere o PR e a prévia e aprova na ponte; o Gabriel aprova o PR no GitHub
 Líder técnico   headRefOid = sha aprovado e base main, merge, PR lido de novo e comparado com o
                 sha aprovado, CI da main, branch apagada, entrega final na ponte
 ```
@@ -186,7 +186,8 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
    nenhum valor de chave e gravada antes da busca de segredo, que lê essa pasta (ignorada pelo
    `.gitignore`); o corpo do PR vai na mesma pasta. Comando entregue ao Gabriel vem em sintaxe de
    bash: o terminal dele é o Git Bash (MINGW64).
-8. **Merge só com** o CI do PR verde, o Portão 2 aprovado pelo gestor na ponte e, em change de
+8. **Merge só com** o CI do PR verde, o Portão 2 aprovado pelo gestor na ponte, **a aprovação do
+   Gabriel no GitHub**, que a `main` exige e que cai a cada commit novo, e, em change de
    tela, o P23 registrado e commitado antes. Logo antes do merge, `gh pr view` com o `headRefOid`
    igual, letra por letra, ao sha aprovado no Portão 2, e a base `main`; diferente, não há merge.
    O merge leva esse sha: `gh pr merge --merge --delete-branch --match-head-commit <sha>`. O
@@ -209,9 +210,10 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
     leitura seguinte.
     Se a resposta do conjunto vier sem a lista de dispensa, ela se registra como **não lida**, e nunca
     como 0; nesse caso, o Gabriel confere no painel que ela está vazia antes de cada release.
-11. **A contagem do banco tem dono e momento:** o líder técnico roda `node scripts/nomes-no-banco.mjs` antes do
-    merge de toda change que crie conta ou grave dado pessoal em produção, e antes de cada release, e registra a
-    saída (`docs/SEGURANCA.md` §5).
+11. **A contagem do banco tem dono e momento:** o Gabriel roda `node scripts/nomes-no-banco.mjs`, com a chave de
+    produção só no terminal dele, antes do merge de toda change que crie conta ou grave dado pessoal em produção,
+    e antes de cada release; o líder técnico registra a saída (`docs/SEGURANCA.md` §5). **Nenhum agente passa a
+    chave do `.env` para o terminal.**
 
 ## Modelo de entrega, obrigatório em todo portão
 

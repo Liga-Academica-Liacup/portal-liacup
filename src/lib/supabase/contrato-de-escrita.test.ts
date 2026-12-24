@@ -1,0 +1,108 @@
+// @vitest-environment node
+/*
+ * O contrato da escrita diz o mesmo que o banco (change seguranca-do-painel, D5). Só lê as
+ * migrações: quem mudar um limite, uma coluna ou uma concessão num dos dois lados fica vermelho
+ * aqui. O que o contrato recusa está em `ciclo-de-vida.test.ts`.
+ */
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import { COLECOES_DE_CONTEUDO, conferirAlteracao, CONTRATOS } from './contrato-de-escrita'
+
+const PASTA = join(process.cwd(), 'supabase', 'migrations')
+const SQL = readdirSync(PASTA)
+  .filter((nome) => nome.endsWith('.sql'))
+  .sort()
+  .map((nome) => readFileSync(join(PASTA, nome), 'utf8').replace(/\r/g, '').replace(/--.*$/gm, ''))
+  .join('\n')
+
+const CRIADAS = new Map(
+  [...SQL.matchAll(/create table public\.(\w+) \(\n([\s\S]*?)\n\);/g)].map(([, tabela, corpo]) => [
+    tabela,
+    corpo ?? '',
+  ])
+)
+const TABELAS = Object.keys(CONTRATOS)
+/** Tudo o que as migrações dizem de uma tabela: o `create table` e cada `alter table`. */
+const ditoDe = (tabela: string) =>
+  [
+    CRIADAS.get(tabela),
+    ...[...SQL.matchAll(new RegExp(`alter table public\\.${tabela}\\b([^;]*);`, 'g'))].map(
+      ([, resto]) => resto
+    ),
+  ].join('\n')
+
+const aceita = (tabela: string, campo: string, valor: unknown) =>
+  conferirAlteracao(tabela, { [campo]: valor }).aceito
+const conferidos = { limites: 0, campos: 0 }
+
+afterAll(() => {
+  process.stdout.write(
+    `Contrato contra as migrações: ${conferidos.campos} campos e ${conferidos.limites} limites\n`
+  )
+})
+
+it('as onze coleções são as tabelas com autoria', () => {
+  const comAutoria = [...CRIADAS].filter(([, corpo]) => corpo.includes('autor_id'))
+  expect(comAutoria.map(([tabela]) => tabela).sort()).toEqual([...COLECOES_DE_CONTEUDO].sort())
+})
+
+describe.each(TABELAS)('%s', (tabela) => {
+  const dito = ditoDe(tabela)
+  const contrato = CONTRATOS[tabela] ?? {}
+
+  it('os campos são os que a diretoria pode gravar, menos os que esperam o painel', () => {
+    const concessao = new RegExp(
+      `update\\s*\\(([^)]+)\\)\\s*on public\\.${tabela} to authenticated`
+    )
+    const concedidas = (concessao.exec(SQL)?.[1] ?? '').split(',').map((nome) => nome.trim())
+    const fora = tabela === 'noticias' ? ['arquivado', 'corpo', 'imagem_url'] : ['arquivado']
+    expect(concedidas.filter((nome) => !Object.hasOwn(contrato, nome)).sort()).toEqual(fora)
+    expect(Object.keys(contrato).filter((nome) => !concedidas.includes(nome))).toEqual([])
+  })
+
+  it('os limites de tamanho são os do banco', () => {
+    const limites = [...dito.matchAll(/length\((\w+)\) (?:between (\d+) and|<=) (\d+)/g)].map(
+      ([, campo = '', minimo = '0', maximo]) => [campo, Number(minimo), Number(maximo)] as const
+    )
+    expect(limites.length).toBe(3)
+    for (const [campo, minimo, maximo] of limites) {
+      const tamanhos = [minimo - 1, minimo, maximo, maximo + 1].filter((tamanho) => tamanho >= 0)
+      expect(
+        tamanhos.filter((tamanho) => aceita(tabela, campo, 'x'.repeat(tamanho))),
+        `${tabela}.${campo}`
+      ).toEqual([minimo, maximo])
+      conferidos.limites += 1
+    }
+  })
+
+  it('nulo, e obrigatório ao criar, como na tabela', () => {
+    for (const [campo, regra] of Object.entries(contrato)) {
+      const linha = new RegExp(
+        `^\\s*(?:add column )?${campo}\\s+(?:text|date|timestamptz|integer|boolean).*$`,
+        'm'
+      )
+      const coluna = linha.exec(dito)?.[0] ?? ''
+      expect(coluna, `${tabela}.${campo} não foi achado nas migrações`).not.toBe('')
+      const semPadrao = !coluna.includes('default') || dito.includes(`${campo} drop default`)
+      expect(regra.opcional, `${campo}: nulo`).toBe(!coluna.includes('not null'))
+      expect(regra.obrigatorioAoCriar, `${campo}: ao criar`).toBe(!regra.opcional && semPadrao)
+      expect(aceita(tabela, campo, null), `${campo} = null`).toBe(regra.opcional)
+      conferidos.campos += 1
+    }
+  })
+
+  it('todo endereço com a regra de https do banco tem a mesma regra aqui', () => {
+    const enderecos = [...dito.matchAll(/check \((\w+) ~ '\^https:\/\/'\)/g)]
+      .map(([, campo = '']) => campo)
+      .filter((campo) => Object.hasOwn(contrato, campo))
+    expect(enderecos).toHaveLength(1)
+    for (const campo of enderecos) {
+      const valores = ['https://a', 'https://', 'HTTPS://a', ' https://a', 'http://a', '']
+      expect(valores.filter((valor) => aceita(tabela, campo, valor))).toEqual([
+        'https://a',
+        'https://',
+      ])
+    }
+  })
+})

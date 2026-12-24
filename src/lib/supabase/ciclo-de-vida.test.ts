@@ -1,0 +1,311 @@
+// @vitest-environment node
+/*
+ * A escrita com contrato e o motivo da falha (change seguranca-do-painel, D5 e D6; LB-32,
+ * LB-33). O cliente é o do Supabase de verdade, com a rede trocada por uma falsa, que conta os
+ * pedidos e responde o que o caso mandar: "0 pedidos" aqui é zero chamada à rede.
+ *
+ * O que o banco de verdade responde está em `tests/banco/ciclo-de-vida.test.ts`.
+ */
+import { createClient } from '@supabase/supabase-js'
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest'
+import { alterarComVersao, arquivar, restaurar } from './ciclo-de-vida'
+
+const ONZE = [
+  'noticias',
+  'eventos',
+  'conteudos_educativos',
+  'projetos',
+  'materiais',
+  'leituras',
+  'faq',
+  'ligantes',
+  'docentes',
+  'galeria_albuns',
+  'galeria_fotos',
+]
+const ID = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+const VERSAO = '2031-06-10T12:00:00+00:00'
+const VERSAO_NOVA = '2031-06-10T12:05:00+00:00'
+const MENSAGEM_DO_BANCO = 'detalhe-interno-do-banco'
+const TEXTO = 'texto-que-a-pessoa-escreveu'
+
+const rede = {
+  pedidos: [] as { metodo: string; tabela: string; corpo: unknown }[],
+  responder: (() => Promise.reject(new Error('sem resposta'))) as () => Promise<Response>,
+}
+const cliente = createClient('http://banco.invalid', 'chave-de-mentira', {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: {
+    fetch: (endereco, opcoes) => {
+      rede.pedidos.push({
+        metodo: String(opcoes?.method),
+        tabela: new URL(String(endereco)).pathname.split('/').at(-1) ?? '',
+        corpo: JSON.parse(String(opcoes?.body)),
+      })
+      return rede.responder()
+    },
+  },
+})
+
+const responder = (corpo: unknown, status = 200) => {
+  rede.responder = () => Promise.resolve(Response.json(corpo, { status }))
+}
+const erroDoBanco = (code: string, status: number) =>
+  responder({ code, message: MENSAGEM_DO_BANCO, details: TEXTO, hint: null }, status)
+
+let registro: MockInstance<typeof console.error>
+const linhasDoRegistro = () => registro.mock.calls.map((argumentos) => argumentos.join(' '))
+let recusasSemPedido = 0
+
+const alterar = (colecao: string, conteudo: unknown) =>
+  alterarComVersao(cliente, colecao, ID, VERSAO, conteudo as Record<string, unknown>)
+
+async function recusaSemPedido(colecao: string, conteudo: unknown, campo: string | null) {
+  const resultado = await alterar(colecao, conteudo)
+  expect(rede.pedidos, 'o banco recebeu pedido').toHaveLength(0)
+  expect(resultado).toEqual({ ok: false, motivo: 'invalida', campo })
+  expect(registro).toHaveBeenCalledTimes(1)
+  recusasSemPedido += 1
+}
+
+beforeEach(() => {
+  rede.pedidos = []
+  responder([{ alterado_em: VERSAO_NOVA }])
+  registro = vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+  vi.useRealTimers()
+  registro.mockRestore()
+})
+afterAll(() => {
+  process.stdout.write(`Recusas por contrato, com 0 pedidos ao banco: ${recusasSemPedido}\n`)
+})
+
+describe('o que o contrato aceita', () => {
+  it.each([
+    [
+      'noticias',
+      {
+        titulo: 'T',
+        resumo: null,
+        link_externo: 'https://exemplo.org/',
+        data_noticia: '2028-02-29',
+        categoria: 'paliativos',
+        fonte: 'Diretoria de Comunicação',
+        ordem: -1,
+        publicado: true,
+      },
+    ],
+    [
+      'eventos',
+      {
+        titulo: 'T',
+        descricao: null,
+        data_evento: '2027-08-22T22:00:00.000Z',
+        local: 'Auditório',
+        inscricao_url: null,
+        ordem: 0,
+        publicado: false,
+      },
+    ],
+  ])('%s: todos os campos, num pedido só e sem mudar valor', async (colecao, conteudo) => {
+    expect(await alterar(colecao, conteudo)).toEqual({ ok: true, alteradoEm: VERSAO_NOVA })
+    expect(rede.pedidos).toEqual([{ metodo: 'PATCH', tabela: colecao, corpo: conteudo }])
+    expect(registro).not.toHaveBeenCalled()
+  })
+
+  /* O emoji conta um no banco e dois no JavaScript. */
+  it.each([
+    ['noticias', 'titulo', 200],
+    ['noticias', 'resumo', 500],
+    ['noticias', 'fonte', 120],
+    ['eventos', 'titulo', 200],
+    ['eventos', 'descricao', 2_000],
+    ['eventos', 'local', 200],
+  ])('%s.%s: %i caracteres, também em emoji; um a mais não', async (colecao, campo, limite) => {
+    for (const letra of ['x', '\u{1F98B}']) {
+      expect((await alterar(colecao, { [campo]: letra.repeat(limite) })).ok).toBe(true)
+      rede.pedidos = []
+      registro.mockClear()
+      await recusaSemPedido(colecao, { [campo]: letra.repeat(limite + 1) }, campo)
+    }
+  })
+
+  it.each([
+    ['noticias', 'link_externo'],
+    ['eventos', 'inscricao_url'],
+  ])('%s.%s: endereço de 2.000 caracteres; um a mais não', async (colecao, campo) => {
+    const endereco = 'https://'.padEnd(2_000, 'x')
+    expect((await alterar(colecao, { [campo]: endereco })).ok).toBe(true)
+    rede.pedidos = []
+    await recusaSemPedido(colecao, { [campo]: `${endereco}x` }, campo)
+  })
+})
+
+describe('o que o contrato recusa, sem pedido ao banco', () => {
+  it.each([
+    'autor_id',
+    'id',
+    'criado_em',
+    'alterado_em',
+    'arquivado',
+    'corpo',
+    'imagem_url',
+    'inventado',
+    'constructor',
+    'toJSON',
+  ])('noticias: o campo %s, junto com um permitido', async (campo) => {
+    await recusaSemPedido('noticias', { titulo: 'T', [campo]: 'x' }, campo)
+  })
+
+  it('a chave __proto__, como o JSON.parse a cria', async () => {
+    await recusaSemPedido('noticias', JSON.parse('{"titulo":"T","__proto__":{}}'), '__proto__')
+  })
+
+  it.each([
+    ['noticias', 'titulo', ''],
+    ['noticias', 'titulo', null],
+    ['noticias', 'titulo', undefined],
+    ['noticias', 'titulo', 7],
+    ['noticias', 'titulo', ['T']],
+    ['noticias', 'titulo', 'com \u0000 nulo'],
+    ['noticias', 'titulo', 'meio emoji \ud83e'],
+    ['noticias', 'fonte', ''],
+    ['noticias', 'link_externo', 'http://exemplo.org'],
+    ['noticias', 'link_externo', 'javascript:alert(1)'],
+    ['noticias', 'link_externo', ''],
+    ['noticias', 'data_noticia', '2027-02-30'],
+    ['noticias', 'data_noticia', '30/01/2027'],
+    ['noticias', 'data_noticia', '0000-01-01'],
+    ['noticias', 'data_noticia', null],
+    ['noticias', 'categoria', 'Liga'],
+    ['noticias', 'categoria', null],
+    ['noticias', 'ordem', 1.5],
+    ['noticias', 'ordem', '1'],
+    ['noticias', 'ordem', 2_147_483_648],
+    ['noticias', 'ordem', Number.NaN],
+    ['noticias', 'publicado', 'true'],
+    ['noticias', 'publicado', null],
+    ['eventos', 'descricao', ''],
+    ['eventos', 'local', ''],
+    ['eventos', 'inscricao_url', 'http://exemplo.org'],
+    /* Sem fuso, o banco leria no fuso dele; fora da forma única, não veio da regra da data. */
+    ['eventos', 'data_evento', '2027-08-22T19:00:00'],
+    ['eventos', 'data_evento', '2027-08-22'],
+    ['eventos', 'data_evento', '2027-02-30T03:00:00.000Z'],
+    ['eventos', 'data_evento', 'infinity'],
+    ['eventos', 'data_evento', null],
+  ])('%s.%s = %j', async (colecao, campo, valor) => {
+    await recusaSemPedido(colecao, { [campo]: valor }, campo)
+  })
+
+  it.each([[{}], [[]], [null], ['texto']])('conteúdo sem campo nenhum: %j', async (conteudo) => {
+    await recusaSemPedido('noticias', conteudo, null)
+  })
+
+  it.each([...ONZE.slice(2), 'mensagens', 'constructor'])(
+    'a coleção sem contrato: %s',
+    async (colecao) => {
+      await recusaSemPedido(colecao, { titulo: 'T' }, null)
+    }
+  )
+})
+
+describe('arquivar e restaurar nas onze coleções', () => {
+  it.each(ONZE)('%s: o pedido só leva `arquivado`', async (colecao) => {
+    expect((await arquivar(cliente, colecao, ID, VERSAO)).ok).toBe(true)
+    expect((await restaurar(cliente, colecao, ID, VERSAO)).ok).toBe(true)
+    expect(rede.pedidos).toEqual([
+      { metodo: 'PATCH', tabela: colecao, corpo: { arquivado: true } },
+      { metodo: 'PATCH', tabela: colecao, corpo: { arquivado: false } },
+    ])
+  })
+
+  it.each(['mensagens', 'constructor', 'inventada'])('%s não é uma das onze', async (colecao) => {
+    for (const mudar of [arquivar, restaurar]) {
+      expect(await mudar(cliente, colecao, ID, VERSAO)).toEqual({
+        ok: false,
+        motivo: 'invalida',
+        campo: null,
+      })
+    }
+    expect(rede.pedidos).toHaveLength(0)
+  })
+})
+
+describe('o motivo da falha', () => {
+  const FALHAS: [string, () => void, string][] = [
+    ['nenhuma linha com aquela versão', () => responder([]), 'conflito'],
+    ['permissão negada', () => erroDoBanco('42501', 403), 'recusada'],
+    ['sessão vencida', () => erroDoBanco('PGRST303', 401), 'recusada'],
+    ['sessão que não vale', () => erroDoBanco('PGRST301', 401), 'recusada'],
+    ['restrição da tabela', () => erroDoBanco('23514', 400), 'invalida'],
+    ['valor obrigatório em falta', () => erroDoBanco('23502', 400), 'invalida'],
+    ['erro de outro tipo', () => erroDoBanco('57014', 500), 'indisponivel'],
+    [
+      'chave do servidor errada',
+      () => responder({ message: MENSAGEM_DO_BANCO }, 401),
+      'indisponivel',
+    ],
+    ['serviço fora', () => responder({ message: MENSAGEM_DO_BANCO }, 503), 'indisponivel'],
+    [
+      'rede',
+      () => {
+        rede.responder = () => Promise.reject(new TypeError(MENSAGEM_DO_BANCO))
+      },
+      'indisponivel',
+    ],
+  ]
+
+  it.each(FALHAS)('%s', async (_nome, preparar, motivo) => {
+    preparar()
+    const resultado = await alterar('noticias', { titulo: TEXTO })
+    expect(resultado).toMatchObject({ ok: false, motivo })
+    expect(JSON.stringify(resultado), 'a mensagem do banco saiu').not.toContain(MENSAGEM_DO_BANCO)
+    /* A linha inteira, fixa: nem a mensagem, nem o conteúdo, nem o identificador cabem nela. */
+    expect(linhasDoRegistro()).toEqual([`[noticias] escrita nao feita: ${motivo}`])
+  })
+
+  it('o conflito devolve o que a pessoa tentou salvar', async () => {
+    responder([])
+    expect(await alterar('noticias', { titulo: TEXTO })).toEqual({
+      ok: false,
+      motivo: 'conflito',
+      conteudoTentado: { titulo: TEXTO },
+    })
+  })
+
+  it('o banco que não responde: em 5 segundos, indisponível', async () => {
+    vi.useFakeTimers()
+    rede.responder = () => new Promise(() => {})
+    const visto: { resultado: unknown } = { resultado: 'esperando' }
+    void alterar('noticias', { titulo: TEXTO }).then((r) => (visto.resultado = r))
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(visto.resultado).toBe('esperando')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(visto.resultado).toEqual({ ok: false, motivo: 'indisponivel' })
+  })
+
+  it('o nome de coleção que não existe não vai para o registro', async () => {
+    await alterar(TEXTO, { titulo: 'T' })
+    await arquivar(cliente, TEXTO, ID, VERSAO)
+    expect(linhasDoRegistro()).toEqual([
+      '[colecao desconhecida] escrita nao feita: invalida',
+      '[colecao desconhecida] escrita nao feita: invalida',
+    ])
+  })
+
+  it('o nome do campo recusado sai no resultado, e não no registro', async () => {
+    await alterar('noticias', { [TEXTO]: 'x' })
+    expect(linhasDoRegistro()).toEqual(['[noticias] escrita nao feita: invalida'])
+  })
+})

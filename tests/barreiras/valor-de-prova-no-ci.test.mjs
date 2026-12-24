@@ -10,52 +10,29 @@
  * VERIFICADO sem ter verificado. Este teste lê o `.github/workflows/ci.yml` do repositório e
  * exige o mesmo literal nos dois passos, sem forma de chave e sem nenhum `secrets.` no job.
  *
- * A leitura do arquivo é por linha, sem biblioteca de YAML: nenhuma dependência nova. Os
- * casos de `conferir` com texto montado aqui são o RP-12: os valores diferentes dão vermelho.
+ * O `.env.example` traz o mesmo texto (change seguranca-do-painel, D7): é o que o `.env` de quem
+ * começa recebe, e as barreiras que rodam na máquina o procuram. Se o valor de lá for outro, a
+ * falha diz só que são diferentes: um valor diferente pode ser uma chave de verdade.
+ *
+ * A leitura do ci.yml está em tests/valor-de-prova.mjs, que o e2e também usa. Os casos de `conferir` com texto montado aqui são o RP-12: os valores diferentes dão vermelho.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import {
+  CI,
+  JOB,
+  NOME,
+  PASSO_DO_BUILD,
+  lerValorDeProva,
+  linhasDoJob,
+  passos,
+  valorNoPasso,
+} from '../valor-de-prova.mjs'
 
-const CI = fileURLToPath(new URL('../../.github/workflows/ci.yml', import.meta.url))
-const JOB = 'verificar'
-const PASSO_DO_BUILD = 'Build'
+const EXEMPLO_DO_AMBIENTE = fileURLToPath(new URL('../../.env.example', import.meta.url))
 const PASSO_DA_BARREIRA = 'Valor de prova fora do pacote compilado'
-// eslint-disable-next-line no-restricted-syntax -- o teste precisa do nome para procurá-lo; não lê a variável
-const NOME = 'SUPABASE_SERVICE_ROLE_KEY'
 const FORMAS_DE_CHAVE = ['sb_secret_', 'sb_publishable_', 'eyJ', 'sbp_']
-
-// As linhas de um job: da linha `  <job>:` até o próximo job, no mesmo recuo.
-function linhasDoJob(texto, job) {
-  const linhas = texto.replace(/\r\n?/g, '\n').split('\n')
-  const inicio = linhas.findIndex((linha) => linha === `  ${job}:`)
-  if (inicio === -1) return []
-  const fim = linhas.findIndex((linha, i) => i > inicio && /^ {2}[\w-]+:\s*$/.test(linha))
-  return linhas.slice(inicio, fim === -1 ? undefined : fim)
-}
-
-// Os passos de um job, como { nome, linhas }: cada um começa em `      - name: <nome>`.
-function passos(linhasDeUmJob) {
-  const lista = []
-  for (const linha of linhasDeUmJob) {
-    const inicio = linha.match(/^ {6}- name: (.+?)\s*$/)
-    if (inicio) lista.push({ nome: inicio[1], linhas: [] })
-    else if (/^ {6}- /.test(linha)) lista.push({ nome: null, linhas: [] })
-    else if (lista.length > 0) lista.at(-1).linhas.push(linha)
-  }
-  return lista
-}
-
-// O literal da chave no `env:` de um passo, sem aspas; null quando não há.
-function valorNoPasso(passo) {
-  const linha = passo.linhas.find((l) => l.trim().startsWith(`${NOME}:`))
-  if (linha === undefined) return null
-  return linha
-    .trim()
-    .slice(NOME.length + 1)
-    .trim()
-    .replace(/^(['"])(.*)\1$/, '$2')
-}
 
 /*
  * Os problemas do texto do ci.yml, em frases; lista vazia quando está certo. Função pura, de
@@ -94,6 +71,25 @@ function conferir(texto) {
     }
   }
   return problemas
+}
+
+/*
+ * Os problemas da linha da chave no .env.example, comparada com o valor de prova. Nenhuma frase
+ * traz o valor achado.
+ */
+function conferirExemplo(texto, prova) {
+  const valores = texto
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((linha) => linha.match(/^\s*(?:export\s+)?([A-Z_]+)\s*=(.*)$/))
+    .filter((achado) => achado?.[1] === NOME)
+    .map((achado) => achado[2].trim().replace(/^(['"])(.*)\1$/, '$2'))
+  if (valores.length !== 1)
+    return [`o .env.example traz ${NOME} em ${valores.length} linhas, e não 1`]
+  if (valores[0] === '') return [`o .env.example traz ${NOME} sem valor`]
+  return valores[0] === prova
+    ? []
+    : ['o .env.example traz um valor diferente do de prova do ci.yml']
 }
 
 // Um ci.yml mínimo com os dois passos e os valores dados.
@@ -158,5 +154,34 @@ describe('a conferência, com texto montado (RP-12)', () => {
 
   it('o secrets. de outro job não conta', () => {
     expect(conferir(montar(PROVA, PROVA))).not.toContain(`o job ${JOB} cita secrets.`)
+  })
+})
+
+describe('o .env.example traz o valor de prova do ci.yml', () => {
+  it('o do repositório: o mesmo texto, numa linha só', () => {
+    expect(conferirExemplo(readFileSync(EXEMPLO_DO_AMBIENTE, 'utf8'), lerValorDeProva())).toEqual(
+      []
+    )
+  })
+
+  it('RP-12: valor diferente, vermelho, sem mostrar o valor', () => {
+    const problemas = conferirExemplo(`A=1\n${NOME}=${PROVA}-outro\n`, PROVA)
+    expect(problemas).toEqual(['o .env.example traz um valor diferente do de prova do ci.yml'])
+    expect(problemas.join()).not.toContain(PROVA)
+  })
+
+  it('RP-12: sem valor, sem a linha e com a linha repetida, vermelho', () => {
+    expect(conferirExemplo(`${NOME}=\n`, PROVA)).toEqual([`o .env.example traz ${NOME} sem valor`])
+    expect(conferirExemplo(`# ${NOME}=${PROVA}\n`, PROVA)).toEqual([
+      `o .env.example traz ${NOME} em 0 linhas, e não 1`,
+    ])
+    expect(conferirExemplo(`${NOME}=${PROVA}\n${NOME}=x\n`, PROVA)).toEqual([
+      `o .env.example traz ${NOME} em 2 linhas, e não 1`,
+    ])
+  })
+
+  it('o mesmo valor, com aspas ou sem, verde', () => {
+    expect(conferirExemplo(`${NOME}=${PROVA}\n`, PROVA)).toEqual([])
+    expect(conferirExemplo(`${NOME}="${PROVA}"\r\n`, PROVA)).toEqual([])
   })
 })

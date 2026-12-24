@@ -137,9 +137,10 @@ jobs:
       # em todo arquivo do build. Uma pagina que passe a chave por prop leva o
       # texto para o pacote, e a barreira fica vermelha em todo PR. O literal e o
       # mesmo nos dois passos, e o teste tests/barreiras/valor-de-prova-no-ci.test.mjs
-      # exige isso, e que nenhum segredo seja citado neste job. So os dois passos recebem
-      # o valor: o servidor do e2e e dos prints roda sem ele.
-      # Limite: pagina feita a cada pedido nao passa pelo build, e fica fora.
+      # exige isso, e que nenhum segredo seja citado neste job. No e2e, os servidores do
+      # site recebem o mesmo texto pelo playwright.config.ts; o dos prints roda sem ele.
+      # Pagina feita a cada pedido nao passa pelo build: quem a confere e o e2e, que
+      # procura o texto nas respostas do site (seguranca-do-painel, D7).
       - name: Build
         env:
           SUPABASE_SERVICE_ROLE_KEY: valor-de-prova-da-barreira-3-nao-e-segredo-liacup-ci-7d41c9a2e86f

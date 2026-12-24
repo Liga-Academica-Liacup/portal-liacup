@@ -1,13 +1,16 @@
 /*
  * So quem tem papel dado por administrador abre o banco (LB-01; change
- * papeis-da-diretoria-no-banco-2, D1).
+ * papeis-da-diretoria-no-banco-2, D1), e so enquanto a conta nao esta banida nem apagada
+ * (seguranca-do-painel, D3).
  *
- * Cinco contas, e cada uma nas 35 combinacoes de tabela e operacao: ler, criar e alterar
- * nas 11 colecoes, ler e alterar em mensagens. Sao 175 celulas de recusa. As de permissao,
- * com papel valido, estao em conteudo-permissao e mensagens; aqui ha so as que provam que a
- * conta de papel retirado abria o banco antes, e que o editor tambem abre.
+ * Sete contas, e cada uma nas 35 combinacoes de tabela e operacao: ler, criar e alterar
+ * nas 11 colecoes, ler e alterar em mensagens. Sao 245 celulas de recusa, e mais uma no
+ * banimento que vence. As de permissao, com papel valido, estao em conteudo-permissao e
+ * mensagens; aqui ha so as que provam que a conta abria o banco antes de perder o papel, de
+ * ser banida ou apagada, e a que volta a abrir quando o banimento vence.
  *
- * Contra as politicas anteriores a migracao 0014, as 175 tem de ficar vermelhas (RP-12).
+ * RP-12: contra as politicas anteriores a migracao 0014, as 175 das cinco primeiras contas
+ * tem de ficar vermelhas; contra a funcao anterior a 0018, as 70 da banida e da apagada.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -19,7 +22,7 @@ import {
   type Conta,
 } from './clientes'
 import { COLECOES_DE_CONTEUDO, colunaDeTexto, linhaMinima, MARCA } from './colecoes'
-import { naoAltera, naoCria, naoLe, permitiu } from './matriz'
+import { contagem, naoAltera, naoCria, naoLe, permitiu } from './matriz'
 import { limpar, semear, semearAlbum, type Semeadura } from './preparo'
 
 const TABELAS = [...COLECOES_DE_CONTEUDO, 'mensagens']
@@ -42,19 +45,58 @@ async function contaQueSePromove(): Promise<Conta> {
   return conta
 }
 
-/** A conta entra com papel valido, le um rascunho, e perde o papel com a sessao aberta. */
-async function contaDePapelRetirado(): Promise<Conta> {
-  const conta = await criarConta(email('retirado'), 'editor')
-  const { rascunho } = semeado.get('noticias')!
-  const antes = await conta.cliente.from('noticias').select('id').eq('id', rascunho)
-  permitiu(antes, 'noticias: editor le rascunho, antes de perder o papel')
-  expect(antes.data, 'o editor deveria ler o rascunho').toHaveLength(1)
+const lerORascunho = (conta: Conta) =>
+  conta.cliente.from('noticias').select('id').eq('id', semeado.get('noticias')!.rascunho)
 
+/** Uma conta com papel e sessao aberta, que le um rascunho: ela abre o banco agora. */
+async function contaQueAbre(nome: string, antesDe: string): Promise<Conta> {
+  const conta = await criarConta(email(nome), 'editor')
+  const antes = await lerORascunho(conta)
+  permitiu(antes, `noticias: editor le rascunho, antes de ${antesDe}`)
+  expect(antes.data, 'o editor deveria ler o rascunho').toHaveLength(1)
+  return conta
+}
+
+async function contaDePapelRetirado(): Promise<Conta> {
+  const conta = await contaQueAbre('retirado', 'perder o papel')
   const { data, error } = await servico.auth.admin.updateUserById(conta.id, {
     app_metadata: { papel: null },
   })
   if (error) throw new Error(`preparacao falhou: ${error.message}`)
   expect(data.user.app_metadata.papel ?? null, 'preparacao falhou: o papel ficou').toBeNull()
+  return conta
+}
+
+/** Bane pelo prazo dado, sem tocar no papel, e devolve quando o banimento vence. */
+async function banir(conta: Conta, prazo: string): Promise<Date> {
+  const { data, error } = await servico.auth.admin.updateUserById(conta.id, { ban_duration: prazo })
+  if (error) throw new Error(`preparacao falhou: ${error.message}`)
+  expect(data.user.app_metadata.papel, 'preparacao falhou: o papel saiu').toBe('editor')
+  const ate = new Date(data.user.banned_until ?? '')
+  expect(ate.getTime(), 'preparacao falhou: a conta nao foi banida').not.toBeNaN()
+  return ate
+}
+
+async function contaBanida(): Promise<Conta> {
+  const conta = await contaQueAbre('banida', 'ser banida')
+  await banir(conta, '24h')
+  return conta
+}
+
+/**
+ * A exclusao suave do Supabase marca `deleted_at` e limpa o papel. O papel e devolvido em
+ * seguida: sem isso, quem recusaria seria a falta dele, e a celula nao provaria a marca.
+ */
+async function contaApagada(): Promise<Conta> {
+  const conta = await contaQueAbre('apagada', 'ser apagada')
+  const exclusao = await servico.auth.admin.deleteUser(conta.id, true)
+  if (exclusao.error) throw new Error(`preparacao falhou: ${exclusao.error.message}`)
+  const { data, error } = await servico.auth.admin.updateUserById(conta.id, {
+    app_metadata: { papel: 'editor' },
+  })
+  if (error) throw new Error(`preparacao falhou: ${error.message}`)
+  expect(data.user.app_metadata.papel, 'preparacao falhou: a conta ficou sem papel').toBe('editor')
+  expect(data.user.deleted_at, 'preparacao falhou: a conta nao foi marcada').toBeTruthy()
   return conta
 }
 
@@ -64,6 +106,8 @@ const CONTAS: [string, () => Promise<Conta>][] = [
   ['conta com papel desconhecido', () => criarConta(email('desconhecido'), 'presidencia')],
   ['conta de colaborador', () => criarConta(email('colaborador'), 'colaborador')],
   ['conta com papel retirado, sessao aberta', contaDePapelRetirado],
+  ['conta banida, sessao aberta', contaBanida],
+  ['conta apagada, sessao aberta', contaApagada],
 ]
 
 beforeAll(async () => {
@@ -121,5 +165,27 @@ describe.each(CONTAS)('%s', (nome, preparar) => {
     await semTipos(servico).from('mensagens').update({ situacao: 'nao_lida' }).eq('id', mensagemId)
     const mudanca = { situacao: 'lida' }
     await naoAltera(conta, servico, 'mensagens', mensagemId, mudanca, `mensagens: ${nome} altera`)
+  })
+})
+
+describe('banimento com prazo', () => {
+  it('recusa enquanto dura, e a conta volta a abrir quando vence', async () => {
+    const conta = await contaQueAbre('banida-por-pouco', 'ser banida por pouco tempo')
+    const ate = await banir(conta, '10s')
+
+    contagem.recusas += 1
+    const durante = await lerORascunho(conta)
+    expect(durante.error, 'a leitura quebrou, em vez de ser recusada').toBeNull()
+    expect(durante.data, 'a conta banida leu o rascunho').toHaveLength(0)
+
+    /* O relogio que vale e o do banco: pergunta ate ele aceitar, com folga de 15 s. */
+    const limite = ate.getTime() + 15_000
+    let depois = await lerORascunho(conta)
+    while (depois.data?.length !== 1 && Date.now() < limite) {
+      await new Promise((seguir) => setTimeout(seguir, 1_000))
+      depois = await lerORascunho(conta)
+    }
+    permitiu(depois, 'noticias: editor le rascunho, com o banimento vencido')
+    expect(depois.data, 'o banimento venceu e a conta continua recusada').toHaveLength(1)
   })
 })

@@ -30,6 +30,7 @@ import {
   regrasAtivas,
   URL_DO_ORIGIN,
 } from '../../scripts/conferir-ambiente-local/funcoes.mjs'
+import { PROJETOS } from '../../scripts/projetos-do-banco/funcoes.mjs'
 
 let casos = 0
 const caso = (nome, corpo) =>
@@ -281,6 +282,7 @@ describe('os caminhos vigiados', () => {
     '.github/instructions/x.instructions.md',
     'scripts/conferir-ambiente-local.mjs',
     'scripts/conferir-ambiente-local/funcoes.mjs',
+    'scripts/arquivo-de-variaveis/funcoes.mjs',
   ]
   const fora = [
     'README.md',
@@ -353,6 +355,24 @@ describe('o registro de diferenças decididas', () => {
     const r = lerRegistro(`arquivo x ${SHA}\nexclude y #\nqualquer coisa  # z`)
     expect(r.problemas).toHaveLength(3)
   })
+  caso('a chave: só o nome e o arquivo do aceite, com a decisão citada', () => {
+    const nome = PROJETOS.producao.servico
+    const linha = `chave ${nome} .env  # aceite do Gabriel`
+    expect(lerRegistro(linha)).toEqual({
+      entradas: [{ tipo: 'chave', nome, arquivo: '.env', linha }],
+      problemas: [],
+    })
+    const erradas = [
+      `chave ${nome}_ANTIGA .env  # x`,
+      'chave GUARDADA .env  # x',
+      `chave ${nome} .env.local  # x`,
+      `chave ${nome}  # x`,
+      `chave ${nome} .env`,
+      `chave ${nome} .env #`,
+    ]
+    const r = lerRegistro(erradas.join('\n'))
+    expect([r.entradas, r.problemas.length]).toEqual([[], erradas.length])
+  })
   caso('aceita a diferença com o sha256 registrado e a regra igual', () => {
     const { entradas } = lerRegistro(REGISTRO)
     const r = aplicarRegistro(diferencas, entradas, () => SHA)
@@ -373,12 +393,14 @@ describe('o registro de diferenças decididas', () => {
     expect(lerRegistro('attributes * filter=x  # decisão').problemas).toHaveLength(1)
   })
   caso('a própria conferência alterada: sem registro para; com registro, aceita e cita', () => {
-    // D7 da completar-ci-do-novo-fluxo, Q7 (b): os dois arquivos da conferência são
-    // vigiados, comparados com a main e aceitos só com o sha256 registrado.
+    // D7 da completar-ci-do-novo-fluxo, Q7 (b): os arquivos da conferência são vigiados,
+    // comparados com a main e aceitos só com o sha256 registrado. O terceiro é o módulo
+    // que ela roda desde a seguranca-do-painel (D1).
     const [script, funcoes] = ARQUIVOS_DA_CONFERENCIA
-    expect([script, funcoes]).toEqual([
+    expect(ARQUIVOS_DA_CONFERENCIA).toEqual([
       'scripts/conferir-ambiente-local.mjs',
       'scripts/conferir-ambiente-local/funcoes.mjs',
+      'scripts/arquivo-de-variaveis/funcoes.mjs',
     ])
     expect(ARQUIVOS_DA_CONFERENCIA.every(ehVigiado)).toBe(true)
     const main = new Map([
@@ -427,11 +449,13 @@ describe('o resumo', () => {
         chaves: 17,
         foraDaLista: 0,
         claudeDesligado: false,
+        chavesAceitas: 1,
       })
     ).toBe(
       'arquivos comparados: 3 · iguais à main: 1 · diferentes: 2 (aceitos por decisão: 1) · ' +
         'regras de exclusão: 1 · ganchos do Git ativos: 0 · chaves do .git/config: 17 ' +
-        '(fora da lista: 0) · ganchos do Claude Code: ligados'
+        '(fora da lista: 0) · ganchos do Claude Code: ligados · ' +
+        'chaves secretas aceitas por decisão: 1'
     )
   })
 })

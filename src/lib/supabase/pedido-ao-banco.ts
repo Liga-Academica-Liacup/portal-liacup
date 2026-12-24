@@ -135,7 +135,11 @@ async function perguntar<Cliente, Linha>({
   return { linhas: data, status }
 }
 
-function esperarNoMaximo<T>(pedido: PromiseLike<T>, cancelar: AbortController): Promise<T> {
+/**
+ * Espera o pedido até o tempo limite; depois, cancela e rejeita. A escrita (`ciclo-de-vida.ts`)
+ * usa só isto daqui: o pedido em comum e a pausa não servem a quem grava.
+ */
+export function esperarNoMaximo<T>(pedido: PromiseLike<T>, cancelar: AbortController): Promise<T> {
   let relogio: ReturnType<typeof setTimeout> | undefined
   const esgotado = new Promise<never>((_, recusar) => {
     relogio = setTimeout(() => {

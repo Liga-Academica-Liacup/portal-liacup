@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   COLECOES,
+  COLUNAS_DA_DIRETORIA,
   COLUNAS_DO_PUBLICO,
   LISTA_NOMINAL,
 } from '../../scripts/verificar-rls/lista-nominal.mjs'
@@ -68,6 +69,58 @@ describe('as concessões por coluna, da 0016 em diante', () => {
   }
 })
 
+describe('as colunas que a diretoria grava, da 0018 em diante', () => {
+  // A 0018 tira o INSERT e o UPDATE da tabela e concede coluna a coluna; as seguintes só
+  // acrescentam. As quatro colunas do banco não são concedidas em tabela nenhuma.
+  const DO_BANCO = ['id', 'criado_em', 'alterado_em', 'autor_id']
+  const desdeA0018 = readdirSync(PASTA)
+    .filter((nome) => nome.endsWith('.sql') && nome >= '0018')
+    .sort()
+    .map(ler)
+    .join('\n')
+  const gravadas = {}
+  const daTabelaInteira = []
+  for (const [, oQue, alvos] of desdeA0018.matchAll(
+    /grant\s+([^;]+?)\s+on\s+([^;]+?)\s+to\s+[^;]*\bauthenticated\b[^;]*;/g
+  )) {
+    for (const [, tabela] of alvos.matchAll(/public\.(\w+)/g)) {
+      gravadas[tabela] ??= { insert: [], update: [] }
+      for (const [, operacao, colunas] of oQue.matchAll(/(insert|update)\s*(?:\(([^)]+)\))?/g)) {
+        if (colunas === undefined) daTabelaInteira.push(`${tabela}: ${operacao}`)
+        else gravadas[tabela][operacao].push(...colunas.split(',').map((c) => c.trim()))
+      }
+    }
+  }
+
+  it('a 0018 tira o INSERT e o UPDATE das 12 tabelas, e nada os devolve inteiros', () => {
+    const retirada = /revoke insert, update on([^;]+)from authenticated;/.exec(desdeA0018)?.[1]
+    const tabelas = [...(retirada ?? '').matchAll(/public\.(\w+)/g)].map(([, tabela]) => tabela)
+    expect(tabelas.sort()).toEqual([...COLECOES, 'mensagens'].sort())
+    expect(daTabelaInteira).toEqual([])
+    expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens'].sort())
+  })
+  for (const tabela of COLECOES) {
+    it(`${tabela}: a diretoria grava todas as colunas menos as quatro do banco`, () => {
+      const esperadas = TABELAS[tabela].filter((coluna) => !DO_BANCO.includes(coluna)).sort()
+      expect(TABELAS[tabela]).toHaveLength(esperadas.length + DO_BANCO.length)
+      expect(gravadas[tabela].insert.sort()).toEqual(esperadas)
+      expect(gravadas[tabela].update.sort()).toEqual(esperadas)
+      expect([...COLUNAS_DA_DIRETORIA[tabela]].sort()).toEqual(esperadas)
+    })
+  }
+  it('mensagens: só a situação, e nada na criação', () => {
+    expect(gravadas.mensagens).toEqual({ insert: [], update: ['situacao'] })
+  })
+  it('a autoria das 11 coleções é a conta que cria', () => {
+    const comPadrao = [
+      ...desdeA0018.matchAll(
+        /alter table public\.(\w+) alter column autor_id set default auth\.uid\(\);/g
+      ),
+    ].map(([, tabela]) => tabela)
+    expect(comPadrao.sort()).toEqual([...COLECOES].sort())
+  })
+})
+
 describe('a 0015, os endereços', () => {
   it('toda coluna de endereço das coleções só aceita https, e são 10', () => {
     const deEndereco = COLECOES.flatMap((tabela) =>
@@ -100,6 +153,20 @@ describe('a 0014, o papel', () => {
     expect(papel).toContain('revoke all on function privado.abre_o_banco() from public, anon;')
     const concessoes = [...papel.matchAll(/^grant .* to (\w+);$/gm)].map(([, quem]) => quem)
     expect(concessoes).toEqual(['authenticated', 'authenticated'])
+  })
+})
+
+describe('a 0018, a conta banida ou apagada', () => {
+  const conta = ler('0018_conta_autoria_e_tamanhos.sql')
+
+  it('a função continua com o poder do dono, o search_path fixo e o papel de app_metadata', () => {
+    expect(conta).toMatch(/security definer\s+set search_path = ''/)
+    expect(conta).toContain("raw_app_meta_data ->> 'papel') in ('administrador', 'editor')")
+    expect(conta).not.toContain('raw_user_meta_data')
+  })
+  it('exige a conta sem marca de apagada e sem banimento em vigor', () => {
+    expect(conta).toContain('and conta.deleted_at is null')
+    expect(conta).toContain('and (conta.banned_until is null or conta.banned_until <= now())')
   })
 })
 
