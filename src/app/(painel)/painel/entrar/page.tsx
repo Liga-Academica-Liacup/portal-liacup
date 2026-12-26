@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
-import { AvisoDaEntrada } from '@/features/entrada/componentes/AvisoDaEntrada'
 import { FormularioDeEntrada } from '@/features/entrada/componentes/FormularioDeEntrada'
 import { QuadroDoPainel } from '@/features/entrada/componentes/QuadroDoPainel'
 import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
@@ -18,7 +17,8 @@ import { ENDERECO_DO_PEDIDO } from '@/lib/utils/painel-publicado'
  * o cookie de quem foi recusado; se ela mandasse de volta, os dois ficariam se chamando.
  *
  * O aviso é de quem saiu com o serviço de contas fora. O endereço só diz qual aviso é, de uma lista
- * fechada: nenhum texto vem dele (change recuperar-a-senha, D6).
+ * fechada: nenhum texto vem dele (change recuperar-a-senha, D6). Quem o mostra é o formulário, que o
+ * tira na primeira resposta.
  *
  * A caixa com a credencial de demonstração do protótipo não entra.
  */
@@ -31,12 +31,12 @@ type PropsDaPagina = {
 export default async function PaginaDeEntrada({ searchParams }: PropsDaPagina) {
   await exigirPainelNoAr()
   const { aviso } = await searchParams
+  const avisoDaChegada = temAvisoDosOutrosAparelhos(aviso)
+    ? MENSAGENS_DA_RECUPERACAO.saiuMasOutros
+    : null
   return (
     <QuadroDoPainel>
-      {temAvisoDosOutrosAparelhos(aviso) ? (
-        <AvisoDaEntrada aviso={MENSAGENS_DA_RECUPERACAO.saiuMasOutros} />
-      ) : null}
-      <FormularioDeEntrada />
+      <FormularioDeEntrada avisoDaChegada={avisoDaChegada} />
       <Link href={ENDERECO_DO_PEDIDO} prefetch={false} className={aparenciaDeBotao('fantasma')}>
         {TEXTOS_DA_ENTRADA.esqueci}
       </Link>

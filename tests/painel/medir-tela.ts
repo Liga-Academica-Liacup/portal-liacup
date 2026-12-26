@@ -4,7 +4,7 @@
  * Os limiares são os das páginas públicas, dos mesmos arquivos. Toda medida soma quanto mediu.
  */
 import AxeBuilder from '@axe-core/playwright'
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { ALVO_MINIMO, FONTE_MINIMA_DE_CAMPO, TAGS_DO_AXE } from '../e2e/apoio'
 import { esperarAssentar, medir } from '../e2e/refluxo'
 
@@ -35,6 +35,8 @@ export class Medicao {
   async tela(estado: string) {
     const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
     await esperarAssentar(this.page)
+    /* Na troca de página, o título pode chegar depois da tela. Sem título, a medida fica vermelha. */
+    await expect(this.page, `${this.onde}, ${estado}: o título da página`).toHaveTitle(/\S/)
     const medida = await medir(this.page, 'body')
     if (medida.scrollWidth > medida.clientWidth)
       falhou(

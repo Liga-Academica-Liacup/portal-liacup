@@ -5,7 +5,7 @@
  *
  * Para quem não programa: o modelo em supabase/modelos/ é o que o banco local manda e o que se cola
  * em produção. Este teste fica vermelho se o link deixar de ser o nosso, se o e-mail carregar algo de
- * outro site, ou se a validade, o tamanho da senha ou a captura mudarem.
+ * outro site, ou se a validade, o tamanho do código, o da senha ou a captura mudarem.
  *
  * LIMITE: o painel do Supabase de produção não se lê daqui. Ele se confere na change aceite-da-r3.
  */
@@ -70,13 +70,15 @@ describe('o e-mail da troca de senha', () => {
     expect(conferir(MODELO.replace(de, para))).not.toEqual([])
   })
 
-  it('o config.toml: assunto, modelo, validade de 1 hora, senha mínima e captura só local', () => {
+  it('o config.toml: assunto, modelo, validade de 1 hora, código de 10 números, senha mínima e captura', () => {
     expect(valor('auth.email.template.recovery', 'subject')).toBe(
       '"Troca de senha do painel LIACUP"'
     )
     const caminho = valor('auth.email.template.recovery', 'content_path')
     expect(caminho).toBe('"./supabase/modelos/troca-de-senha.html"')
     expect(valor('auth.email', 'otp_expiry')).toBe('3600')
+    /* O link sai do e-mail e deste código: com 6 números, o padrão, dá para testar todos. */
+    expect(valor('auth.email', 'otp_length')).toBe('10')
     expect(valor('auth', 'minimum_password_length')).toBe(String(CARACTERES_DA_SENHA_NOVA))
     expect(valor('auth', 'site_url')).toMatch(/^"http:\/\/localhost:\d+"$/)
     expect(valor('local_smtp', 'enabled')).toBe('true')

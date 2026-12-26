@@ -47,6 +47,10 @@ enable_confirmations = false
 # O link da troca de senha vale 1 hora, e a mesma conta só recebe outro depois de 60 segundos, como
 # na hospedagem (change recuperar-a-senha, D3 e D5).
 otp_expiry = 3600
+# O link do e-mail é calculado do endereço da pessoa e de um código só de números, sorteado. Com 6
+# números, o padrão, há 1 milhão de links possíveis, e quem sabe o e-mail poderia testar todos. Com
+# 10, o máximo do serviço, são 10 bilhões. Na hospedagem, o valor é o do painel de cada projeto.
+otp_length = 10
 max_frequency = "60s"
 
 # O e-mail da troca de senha. O caminho é a partir da pasta que contém `supabase/`, e quem chama a

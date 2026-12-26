@@ -9,6 +9,9 @@
  * também, e o que os servidores escreveram não pode trazer e-mail, senha, código de link de troca nem
  * endereço do teste.
  *
+ * NO PROJETO DE TESTE, NENHUM E-MAIL É PEDIDO PARA FORA: o teste que pede o link de troca para um
+ * e-mail com conta fica vermelho ao terminar.
+ *
  * A SENHA NUNCA APARECE NUMA FALHA: `digitar` troca a mensagem do Playwright, que traz o texto
  * digitado, e nenhum `expect` recebe senha, chave, token ou código.
  */
@@ -43,7 +46,9 @@ const admin = servico.auth.admin
 const PASTA = process.env.SUITE_DO_PAINEL_PASTA ?? ''
 /** A cópia compilada do site, de onde vem o identificador de cada ação. */
 export const PASTA_DO_SITE = join(PASTA, 'site')
-const LISTA_DE_CONTAS = join(PASTA, 'contas.txt')
+export const LISTA_DE_CONTAS = join(PASTA, 'contas.txt')
+/** Uma linha por teste: quantas contas ele criou, e quantos links de troca pediu para elas. */
+export const PEDIDOS_DE_LINK = join(PASTA, `pedidos-${process.env.SUITE_DO_PAINEL_EXECUCAO}.txt`)
 const novoEmail = () =>
   `suite-do-painel.${process.env.SUITE_DO_PAINEL_EXECUCAO}.${randomBytes(6).toString('hex')}@example.com`
 const novoEndereco = () => {
@@ -98,7 +103,8 @@ export class Cenario {
   readonly #enderecos = new Set([this.endereco])
   readonly #emails = new Set<string>()
   readonly #segredos: string[] = []
-  readonly #contas: string[] = []
+  readonly #contas: Conta[] = []
+  readonly #plantadas = new Set<unknown>()
 
   /** Uma conta nova, com o papel dado, ou sem papel. */
   async novaConta(papel?: string): Promise<Conta> {
@@ -115,10 +121,11 @@ export class Cenario {
     )
     if (!data.user) throw new Error('a preparação do teste falhou: conta sem identificador')
     appendFileSync(LISTA_DE_CONTAS, `${data.user.id}\n`)
-    this.#contas.push(data.user.id)
+    const conta = { id: data.user.id, email, senha }
+    this.#contas.push(conta)
     this.usarEmail(email)
     this.#segredos.push(senha)
-    return { id: data.user.id, email, senha }
+    return conta
   }
 
   /** Um e-mail que não tem conta, do mesmo tamanho dos que têm. */
@@ -210,7 +217,11 @@ export class Cenario {
   async plantarTentativas(resumo: string, quantas: number, minutosAtras = 1) {
     const momento = new Date(Date.now() - minutosAtras * 60_000).toISOString()
     const linhas = Array.from({ length: quantas }, () => ({ resumo_do_endereco: resumo, momento }))
-    await deuCerto(servico.from('controle_de_origem').insert(linhas), 'plantar tentativas')
+    const { data } = await deuCerto(
+      servico.from('controle_de_origem').insert(linhas).select('id'),
+      'plantar tentativas'
+    )
+    for (const { id } of data ?? []) this.#plantadas.add(id)
   }
 
   /** Faz as tentativas de um resumo terem acontecido antes. */
@@ -222,8 +233,45 @@ export class Cenario {
     )
   }
 
+  /**
+   * Quantos links de troca o site mandou pedir para as contas deste teste. O site só pede o envio
+   * depois de a contagem aceitar, e ela guarda uma linha do e-mail: as que o teste não plantou são os
+   * pedidos. A data que o serviço de contas guarda não serve: o link gerado pela administração também
+   * a escreve, e o envio que ele recusa não.
+   */
+  async #contarPedidosDeLink(): Promise<number> {
+    if (this.#contas.length === 0) return 0
+    const resumos = this.#contas.map(
+      ({ email }) => this.resumos(email, this.endereco, 'recuperar').doEmail
+    )
+    const { data } = await deuCerto(
+      servico.from('controle_de_origem').select('id').in('resumo_do_endereco', resumos),
+      'ler os pedidos de link'
+    )
+    if (!data) throw new Error('a conferência dos pedidos de link não leu a contagem')
+    const pedidos = data.filter(({ id }) => !this.#plantadas.has(id)).length
+    appendFileSync(PEDIDOS_DE_LINK, `${this.#contas.length} ${pedidos}\n`)
+    return pedidos
+  }
+
   async encerrar() {
-    for (const id of this.#contas) await deuCerto(admin.deleteUser(id), 'apagar a conta do teste')
+    let pedidos: number
+    try {
+      pedidos = await this.#contarPedidosDeLink()
+    } finally {
+      await this.#limpar()
+    }
+    this.#conferirRegistro()
+    if (NA_HOSPEDAGEM && pedidos > 0)
+      throw new Error(
+        `este teste pediu ${pedidos} link(s) de troca para e-mail com conta: no projeto de teste, ` +
+          'nenhum e-mail pode ser pedido para fora'
+      )
+  }
+
+  async #limpar() {
+    for (const { id } of this.#contas)
+      await deuCerto(admin.deleteUser(id), 'apagar a conta do teste')
     const resumos = new Set([...this.#enderecos].map((endereco) => this.resumoDaTroca(endereco)))
     for (const email of this.#emails)
       for (const endereco of this.#enderecos)
@@ -240,7 +288,6 @@ export class Cenario {
           .in('resumo_do_endereco', lista.slice(i, i + 100)),
         'apagar as tentativas do teste'
       )
-    this.#conferirRegistro()
   }
 
   #conferirRegistro() {

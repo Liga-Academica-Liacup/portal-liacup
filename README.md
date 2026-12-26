@@ -1206,7 +1206,7 @@ painel **desligado**. E o `SITE_PUBLICADO` vence: com o site não publicado, `/p
 | Com o site publicado                  | Painel desligado                                  | Painel ligado (`true`)                                  |
 | ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
 | `/painel` e o que vem abaixo dele     | Página não encontrada (404)                       | A entrada abre; `/painel` leva para ela quem não entrou |
-| As ações, chamadas de qualquer página | Recusados, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
+| As ações, chamadas de qualquer página | Recusadas, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
 | Menu, rodapé e mapa do site           | Não citam o painel                                | Não citam o painel                                      |
 
 **Desligar o painel não apaga conta nenhuma** nem encerra a sessão de quem já tinha entrado: só fecha a porta. Ligou de
@@ -1278,7 +1278,8 @@ a contagem das tentativas, e nada mais.
   mais é enviado, e vale o link do último e-mail. Se ninguém recebe, o problema é o envio: em produção, ele só funciona com o
   Resend ligado ao Supabase.
 - **"Esta conta não tem acesso ao painel":** falta o papel ([quem pode escrever no banco](#quem-pode-escrever-no-banco)).
-- **Na sua máquina e no projeto de teste, nenhum e-mail chega à pessoa.** O texto dele fica em
+- **Na sua máquina, nenhum e-mail sai**: ele fica guardado no banco local. No projeto de teste, o Supabase só manda a quem é da
+  equipe do projeto. O texto do e-mail fica em
   `supabase/modelos/troca-de-senha.html`; mudou ali, mude também no painel do Supabase de produção, que não lê esse arquivo.
 
 ### `VERCEL_AUTOMATION_BYPASS_SECRET`: segredo de uso local do líder técnico

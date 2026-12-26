@@ -23,6 +23,10 @@ cancelada. A parte 3 pode ser do gestor, no seu Chrome.
 
 Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim deste item.
 
+**Antes de copiar qualquer coisa**, no Windows, em _Configurações › Sistema › Área de transferência_: desligue o **histórico** e o
+**compartilhamento entre dispositivos**, se estiverem ligados. Com o histórico ligado, o Windows guarda o que você copiou, mesmo depois de copiar
+outra coisa por cima. Se quiser, religue no fim.
+
 1. Sorteie o sal. Não mostra nada:
 
    ```bash
@@ -41,6 +45,9 @@ Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim 
    - `PAINEL_PUBLICADO` = `false`, _Preview_, **só na branch `release/1.0.0`**;
    - confira que `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` de _Preview_ são do projeto de **teste**;
    - em _Production_, **nada** ainda.
+
+   E no **Supabase de teste**, em _Authentication › Sign In / Providers › Email_: tamanho do código (_Email OTP Length_) em **10**. Hoje são 8.
+   Quanto menor, mais fácil é, para quem sabe o e-mail de uma conta, adivinhar o link da troca.
 4. Registre a prova no projeto de teste:
 
    ```bash
@@ -48,7 +55,7 @@ Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim 
    ```
 
    **Esperado:** `registrado: previas. O banco guardou só o resumo da prova.`, a lista com `previas`, e
-   `=== EXECUTADA — registrar, teste ===`. A saída não tem segredo: pode copiar.
+   `=== EXECUTADA — registrar, TESTE ===`. A saída não tem segredo: pode copiar.
 
 5. Limpe a janela e a área de transferência:
 
@@ -60,7 +67,8 @@ Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim 
 
 Reabra a sessão, cole a saída do passo 4 e responda, se for verdade:
 
-**"a conta dos agentes está pronta, com o token novo e o antigo apagado; as variáveis das prévias estão na Vercel, e em produção não mudei nada"**
+**"a conta dos agentes está pronta, com o token novo e o antigo apagado; as variáveis das prévias estão na Vercel, o código do Supabase de teste tem
+10 dígitos, e em produção não mudei nada"**
 
 Diga também o nome da conta nova e a data de vencimento do token.
 
@@ -90,16 +98,23 @@ construção o tempo todo, e o painel continua desligado.
    read -rsp 'Cole o token de PRODUCAO e tecle Enter: ' SUPABASE_ACCESS_TOKEN; echo; export SUPABASE_ACCESS_TOKEN
    ```
 
-4. Passe a chave de produção para a janela. Não mostra nada:
+4. Confira de novo que o histórico da área de transferência está desligado, como na primeira mensagem.
 
-   ```bash
-   export SUPABASE_SERVICE_ROLE_KEY="$(sed -n 's/^SUPABASE_SERVICE_ROLE_KEY=//p' .env | grep -oE 'sb_secret_[A-Za-z0-9_-]+')"
-   ```
 
 ### 2. Contar antes
 
+Passe a chave de produção para a janela, conte e tire a chave. O primeiro e o último comando não mostram nada:
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY="$(sed -n 's/^SUPABASE_SERVICE_ROLE_KEY=//p' .env | grep -oE 'sb_secret_[A-Za-z0-9_-]+')"
+```
+
 ```bash
 node scripts/nomes-no-banco.mjs
+```
+
+```bash
+unset SUPABASE_SERVICE_ROLE_KEY
 ```
 
 **Esperado, e só aqui:** PRODUCAO com números, menos a linha `prova_da_contagem`, que sai `NAO MEDIDO`, porque a tabela ainda não existe lá. Por causa
@@ -136,7 +151,17 @@ npm run banco:tipos:check
 
 ### 5. O sal de produção, com a prova
 
-É um sal **novo**, diferente do das prévias.
+Primeiro, tire o token da janela e ponha a chave de novo. Não mostram nada:
+
+```bash
+unset SUPABASE_ACCESS_TOKEN
+```
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY="$(sed -n 's/^SUPABASE_SERVICE_ROLE_KEY=//p' .env | grep -oE 'sb_secret_[A-Za-z0-9_-]+')"
+```
+
+O sal é **novo**, diferente do das prévias:
 
 ```bash
 export SAL_DO_RESUMO_DE_ORIGEM="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
@@ -152,7 +177,9 @@ Na Vercel, crie `SAL_DO_RESUMO_DE_ORIGEM` colando o valor, como _Sensitive_, **s
 npm run banco:prova -- registrar --projeto producao --rotulo producao
 ```
 
-**Esperado:** `registrado: producao`, a lista só com `producao`, e `=== EXECUTADA — registrar, producao ===`.
+**Esperado:** `registrado: producao`, a lista só com `producao`, e `=== EXECUTADA — registrar, PRODUCAO ===`.
+
+Se disser "Já existe um registro", **pare e avise**: o que está lá é de outro sal, e com ele ninguém entraria.
 
 ### 6. Contar depois e limpar
 
@@ -181,7 +208,10 @@ O líder técnico faz o merge em seguida.
 ## Depois, um dia: trocar o sal
 
 A ordem importa, para ninguém ficar trancado: sorteie o novo; **registre a prova dele com um rótulo novo** (`producao-2`); troque o valor na Vercel e
-peça uma nova implantação; entre no painel; e só então apague o registro antigo:
+peça uma nova implantação; entre no painel; e só então apague o registro antigo.
+
+Registrar e apagar em produção pedem **a chave de produção no terminal**, como nos itens 2 e 5; sem ela, o comando diz `NAO EXECUTADA` e nada muda.
+Se `registrar` disser "Já existe um registro", o rótulo já foi usado por outro sal: escolha outro nome.
 
 ```bash
 npm run banco:prova -- apagar --projeto producao --rotulo producao

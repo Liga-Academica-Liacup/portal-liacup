@@ -140,6 +140,17 @@ a tarefa 7.2 acompanham.
   conta de verdade; `/painel` foi visto numa página temporária com os mesmos componentes, já apagada, porque a guarda pede sessão. O caminho
   inteiro é da 4.1. Nenhum leitor de tela nem aparelho de verdade; a suíte do Playwright não foi rodada
 
+**Correção do A8** (26/12/2026). O aviso da chegada sai com a primeira resposta da tela de entrada, com e sem JavaScript.
+
+- **Arquivos:** `FormularioDeEntrada.tsx`, que passa a mostrar o aviso, no mesmo lugar, enquanto o estado for o inicial; `FormularioDeEntrada.test.tsx`;
+  `painel/entrar/page.tsx`, que só lhe entrega a frase; e `painel/entrar/page.test.tsx`, novo. Nenhum texto, token ou estilo novo; `/painel` não mudou
+- **Vermelho e verde (RP-12):** com o código do `ab1dda2`, 4 falhas em 4: no navegador e pelo estado do servidor (`formState`), cada um com outro
+  aviso e com erro de campo. Com a correção, 4 de 4
+- **No navegador** (Chromium, 390, `next dev`, sem banco): com JavaScript, sem ele e com o envio feito antes de a página ficar pronta, o aviso
+  aparece na chegada, some com o erro de campo e com o aviso geral, e volta só ao abrir o endereço de novo. Nenhum erro no console
+- **Comandos:** `vitest` de `src/features/entrada` e `src/app/(painel)` 0, 154 de 154 · `verificar:tipos` 0 · `lint` 0 · `formatar:check` 0
+- **Incompleto:** WebKit, leitor de tela e `test:painel` não foram rodados. Quando o aviso sai, o formulário sobe na tela, até 53 px em 390
+
 ## dev-dados
 
 **Tarefa 2.1, a contagem que só atende o site.** A 2.2 e a 2.3 estão abaixo.
@@ -211,6 +222,24 @@ a tarefa 7.2 acompanham.
 - **Incompleto:** `test:painel`, `test:painel:local`, o e2e e o `test:banco` no projeto de teste não foram rodados. O `testar-painel.mjs`
   mudou e não foi rodado depois disso. O serviço que cai no meio da troca só foi visto no serviço falso. O limiar de 50 ms com muitos
   pedidos, no serviço de verdade, é da 4.2
+
+**Correção do G1 e medida do G5** (26/12/2026).
+
+- **Arquivos:** `supabase/config.toml` (`otp_length = 10`), `tests/barreiras/email-da-troca.test.mjs` e `tests/banco/recuperar-senha.test.ts`.
+  Nenhuma migração nem tabela
+- **G1, confirmado nos dois bancos:** o `hashed_token` é o sha224 do e-mail e do código. Dígitos: **10 no banco local**; **8 no projeto de
+  teste**, onde faltam os 10. Ali o teste passa e a saída diz `8 números; FALTAM OS 10, escolhidos no painel do projeto`: é passo do Gabriel.
+  Produção não foi lida
+- **G5, medido no banco local**, com a chave pública, dois pedidos em menos de 60 s: **com conta**, 200 e depois **429
+  `over_email_send_rate_limit`** ("you can only request this after 59 seconds"); **sem conta**, 200 e 200. Outra conta, logo depois, 200: o 429
+  é da conta, e não da cota geral. Quem fala direto com o serviço descobre se um e-mail tem conta. Só medido, nada corrigido
+- **RP-12, vistos vermelhos:** na barreira, 6 e ausente, 1 falha em 7 cada, com o `config.toml` desfeito e o sha256 igual (`14dbc635…`); no
+  banco, 6 e ausente, 1 falha em 6 cada (`expected 6 to be 10`), plantados só na cópia temporária que a CLI lê, sem tocar no arquivo
+- **Comandos:** `test:banco:local` 0 e `test:banco` 0, 640 testes cada, 903 células (266 de permissão e **637 de recusa**); verificador local,
+  469 fatos · barreira 0, 7 de 7 · `lint` 0 · `formatar:check` 0
+- **Colisão no banco local:** uma subida minha e uma do `qa-acessibilidade` se cruzaram, apesar da espera. As duas terminaram com 2, "NAO
+  EXECUTADO"; a minha foi repetida, e a dele (o vermelho "A") precisa ser
+- **Incompleto:** no projeto de teste, o teste continua verde com menos de 10 dígitos, mesmo depois da mudança no painel: só a saída diz
 
 ## guardiao-visual
 
@@ -318,25 +347,77 @@ a tarefa 7.2 acompanham.
 - **Sem cobertura:** o campo de senha no WebKit, neste arquivo; o contraste do contorno de foco, que aqui só se viu desenhado; o tempo no CI;
   leitor de tela e aparelho de verdade
 
+**Correções depois da rodada 1 do revisor** (26/12/2026; só `tests/painel/`)
+
+- **A1:** no projeto de teste, nenhum link se pede para e-mail com conta que passe da contagem. Eram dois testes, o do tempo e o da resposta
+  única. O que não manda e-mail (sem conta, no limite, campo errado) continua nos dois bancos. Ao terminar, cada teste conta os pedidos feitos
+  para as contas dele e, na hospedagem, fica vermelho com 1. `ultima-conferencia.sozinho.painel.ts` soma tudo no fim
+  - o sinal é a linha que a contagem guarda, sem as que o teste plantou. A data do serviço de contas (`recovery_sent_at`) não serve: o link
+    gerado pela administração também a escreve
+- **A3:** o Docker roda por `rodar-docker.mjs`, com o ambiente da lista. Medido com valores de mentira: herdado, 109 nomes, 2 da chave ou do sal;
+  pela lista, 19 e 0
+- **A9:** a falha diz "O ENVIO DO E-MAIL NÃO FOI PROVADO", também com a captura fora ou com o e-mail sem link. Só o primeiro caso foi visto
+- **A11:** dez letras sorteadas de `a` a `z`. Em 200.000 sorteios, a forma antiga falhou em 66, e a nova, em 0
+- **Casos:** 92, eram 89. Banco local: 92 passaram. Projeto de teste: 89 passaram e 3 pulados, todos com "SÓ NO BANCO LOCAL" no nome: o link de 61 e
+  de 59 minutos; o pedido com conta, que responde como os outros dois; o tempo do pedido com o e-mail mandado
+- **Pedidos de link para e-mail com conta:** projeto de teste, 0, em 59 contas conferidas de 59 criadas · banco local, 24, em 82 de 82. No registro do
+  projeto de teste, nenhum 400 nem 429; antes, 2 e 10. Isto substitui a última frase do "Incompleto" da 4.1 e 4.2
+- **Tempo do pedido** (medianas, em ms): local, no limite 1026,2 e sem conta 1027,3; com conta 1027,4 e sem conta 1027,5 · projeto de teste, no limite
+  1022,5 e sem conta 1022,0. Limiares iguais
+- **RP-12**, no banco local, numa cópia fora do repositório e sem `.env`, um por vez, com o sha256 igual antes e depois:
+  - regra da hospedagem ligada em cada teste: 3 falhas, os três que pedem com conta
+  - a mesma regra ligada só na conferência do fim: 1 falha, 24 pedidos em vez de 0
+  - e-mail mandado a outro endereço: 3 falhas, com a frase do A9
+- **Comandos:** `test:painel:local` 0 · `test:painel` 0 · `verificar:tipos`, `lint` e `formatar:check` 0. Contas e provas nos dois bancos: 0 antes e
+  0 depois. Rastros e prints: 0
+- **Achado novo, não corrigido:** `navegadores.painel.ts:36`, WebKit em 390, `/painel`: o axe acusou página sem título (`document-title`) em 1 de 6
+  execuções. Suspeita, não provada: a medida chega antes do título
+- **Colisão com outro agente:** às 05:20 os dois subiram o banco local juntos, e nenhuma das duas execuções valeu. A dele, `seis`, foi refeita por ele às
+  05:30. Sete tentativas minhas na cópia também não rodaram, por arquivo que faltava nela, planta que não compilava ou script meu em dobro, e não contam como vermelho
+- **Incompleto:** se um teste de antes falha, a conferência do fim não roda, e fica só a de cada teste. A regra ligada na hospedagem não foi vista
+  vermelha lá, de propósito. Tempo no CI, não medido
+
 ## revisor
 
-- **Veredito:** <aprovado | aprovado com ressalva | reprovado>
-- **Conferiu:** <n> arquivos · <n> critérios de aceite · <n> regras
-- **Achados:** <arquivo · o que está errado · regra violada, ou "nenhum">
-- **Não conseguiu conferir:** <o que, ou "nada">
+**Rodada 1, 26/12/2026, sobre o `ab1dda2`: APROVADO COM RESSALVA.** Nenhum defeito no código do site nem nas migrações; A1 e A2 impediam o Portão 2
+local. Leu os quatro diffs (143 arquivos), as 4 specs (15 requisitos), as decisões e 4 dos 12 prints. Não executou nada.
+
+| Achado | O que era | O que foi feito |
+| --- | --- | --- |
+| A1 · média | A spec diz que, no projeto de teste, nenhum e-mail é pedido para fora, e a suíte pedia | `qa-acessibilidade`: ali, nenhum pedido para e-mail com conta, com conferência no fim |
+| A2 · média | O roteiro esperava `teste` e `producao`; o comando mostra `TESTE` e `PRODUCAO` | Roteiro corrigido |
+| A3 · baixa | O Docker chamado pela suíte herdava o ambiente, com a chave do banco local | Ambiente por lista; inventário da §5 atualizado |
+| A4 · baixa | Os limites que sobram não estavam na `aceite-da-r3` | PLANO, linha da `aceite-da-r3` |
+| A5 · baixa | A troca do sal não dizia que precisa da chave, nem o que fazer com "Já existe um registro" | Roteiro corrigido |
+| A6 · baixa | README: e-mail do projeto de teste, e uma concordância | Corrigidos |
+| A7 · baixa | `SEGURANCA.md` §3: o piso vale só para a recusa | Corrigido |
+| A8 · baixa | O aviso da chegada ficava ao lado do erro novo | `dev-frontend`: sai com a primeira resposta. Em `/painel`, recarregar ainda repete o aviso, de propósito |
+| A9 · baixa | A falha não dizia que o envio não foi provado | Agora diz |
+| A10 · baixa | `REFERENCIA-VISUAL.md` §7 sem as telas novas | Linha acrescentada |
+| A11 · informativa | Um teste falhava por acaso, cerca de 1 em 2.000 | Corrigido |
 
 ## guardiao-appsec
 
-O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
-de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
+**Passagem 1, 26/12/2026, sobre o `ab1dda2`, checklist inteiro: APROVADO COM RESSALVAS** · bloqueante 0 · alta 1 (provável) · média 0 · baixa 2 ·
+informativa 3. Escreveu que, confirmado o G1, o veredito passaria a BLOQUEADO. **O G1 foi confirmado** no código-fonte do serviço de contas e por
+teste, e corrigido antes de qualquer envio à `main`. Nada disso é explorável hoje: o painel está desligado.
 
-- **Veredito:** <BLOQUEADO | APROVADO COM RESSALVAS | APROVADO> · bloqueante <n> · alta <n> ·
-  média <n> · baixa <n> · informativa <n> · conferência <completa | curta (AS-01 e AS-09)>
-- **Achados:** <código · severidade · confiança · arquivo:linha · cenário · critério, ou "nenhum">
-- **Pedidos de comando:** <Pn · AS-xx · comando · saída literal, mascarada · código de saída; ou
-  Pn · AS-xx · recusado · motivo; ou "nenhum">
-- **Riscos aceitos pelo Gabriel:** <código · achado · aceite literal do Gabriel · motivo · prazo ·
-  change que resolve · data, ou "nenhum">
+| Achado | O que era | O que foi feito |
+| --- | --- | --- |
+| G1 · AS-12 · alta | O link é calculado do e-mail e de um código de números, que de fábrica tem 6 dígitos | 10 dígitos no `config.toml`, cobrados pela barreira e pelo teste do banco; nos dois roteiros para a hospedagem. O projeto de teste está com 8 até o Gabriel mudar |
+| G2 · AS-12 · baixa | Dois e-mails conhecidos esgotam os 100 e-mails do dia | **Aberto.** Limite declarado na §3; resolver, ou o Gabriel aceitar por escrito, antes da primeira conta (`aceite-da-r3`) |
+| G3 · AS-01 · baixa | O histórico da área de transferência guarda o sal e a chave do Resend | Os dois roteiros mandam desligar antes de copiar |
+| G4 · AS-01 · informativa | A chave de produção ficava no ambiente de um comando que não a usa | O roteiro a põe só nos comandos que a usam |
+| G5 · AS-12 · informativa | Falar direto com o serviço de contas revela quem tem conta | Medido e **confirmado** (429 só para quem tem conta); limite declarado na §3 |
+| G6 · AS-12 · informativa | A senha pode mudar e a tela dizer que não | Limite declarado na §3 |
+
+**Os quatro da `entrar-no-painel`:** A1 resolvido; A2 resolvido no código, e em produção vale depois das migrações e do registro da prova; A4 mitigado (Q2
+(a)), não eliminado; A7 resolvido.
+
+**Pedidos de comando:** P1, P2 e P3 (busca de chave, de link e do link da Vercel neste relatório): saída vazia. P4, `npm audit --audit-level=high`:
+41 avisos, 23 altos e 3 críticos, os mesmos da LB-27. P5, `npm audit --omit=dev`: só `source-map-js`, 1 alto, como na LB-27.
+
+**Riscos aceitos pelo Gabriel:** nenhum.
 
 ## Líder técnico — conferência de escopo
 
@@ -360,3 +441,9 @@ documentação do Supabase, e o design traz os links. Dois textos mudaram por is
 
 **Melhoria do `dev-frontend` não feita:** depois de "sem acesso", o formulário continua na tela com o link já gasto. Quem tentar de novo lê que o link não
 vale mais. Não é defeito, e fica dita ao gestor.
+
+**Conferência depois da rodada 1 e das correções, 26/12/2026:** `revisor` e `guardiao-appsec` não mudaram nenhum arquivo. `dev-dados`, `dev-frontend` e
+`qa-acessibilidade`, ao mesmo tempo, só nos arquivos pedidos a cada um. HEAD `ab1dda2`, 233 commits antes das correções, índice vazio.
+
+**Teste que oscilou:** no WebKit, a conferência de acessibilidade acusou uma página sem título em 1 de 6 execuções. A medida agora espera o título
+chegar; se ele não vier, continua vermelha.

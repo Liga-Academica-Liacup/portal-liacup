@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import {
   MENSAGENS_DA_ENTRADA,
@@ -44,7 +45,8 @@ import {
  * entrada-no-painel).
  *
  * O ENVIO DO E-MAIL SÓ SE PROVA NO BANCO LOCAL, que captura o que seria mandado. No projeto de teste,
- * o mesmo caminho começa num link gerado pela administração, e a saída o diz.
+ * o mesmo caminho começa num link gerado pela administração, e a saída o diz. Ali, nenhum link se pede
+ * para e-mail com conta: a conferência está no Cenario.encerrar, em apoio.ts.
  */
 
 const { linkVencido, respostaUnica } = MENSAGENS_DA_RECUPERACAO
@@ -237,10 +239,8 @@ test('senha curta ou longa, e código sem forma: nada se conta nem se gasta, e u
   expect(await cenario.tentativas(cenario.resumoDaTroca()), 'envios contados').toBe(0)
 
   /* Doze caracteres, só letras e espaços: o mesmo link ainda vale. */
-  const letras = [...cenario.codigoInventado()].filter((letra) => /[a-f]/.test(letra))
-  const frase = cenario.vigiar(
-    `${letras.slice(0, 5).join('')} ${letras.slice(5, 8).join('')} ${letras.slice(8, 10).join('')}`
-  )
+  const letras = [...randomBytes(10)].map((n) => String.fromCharCode(97 + (n % 26))).join('')
+  const frase = cenario.vigiar(`${letras.slice(0, 5)} ${letras.slice(5, 8)} ${letras.slice(8)}`)
   expect(frase.length, 'caracteres da frase').toBe(12)
   const certa = await chamarTroca(request, { codigo, senha: frase }, { endereco })
   expect(certa.situacao).toBe('foi para /painel')
@@ -275,29 +275,16 @@ test('dez envios do mesmo endereço em 1 hora: o seguinte espera, e o link dele 
   expect(deOutro.situacao, 'de outro endereço, o mesmo link').toBe('foi para /painel')
 })
 
-test('o pedido do link: a mesma resposta com conta, sem conta e no limite, e o campo errado não conta', async ({
-  request,
-  cenario,
-}) => {
-  const { endereco } = cenario
-  const [comConta, noLimite] = [
-    await cenario.novaConta('editor'),
-    await cenario.novaConta('administrador'),
-  ]
-  await cenario.plantarTentativas(
-    cenario.resumos(noLimite.email, endereco, 'recuperar').doEmail,
-    3,
-    50
-  )
-  const invalido = await chamarPedido(request, 'sem-arroba', { endereco })
-  expect((await invalido.text()).includes(MENSAGENS_DA_ENTRADA.emailInvalido)).toBe(true)
-  const { doEndereco } = cenario.resumos(comConta.email, endereco, 'recuperar')
-  expect(await cenario.tentativas(doEndereco), 'pedidos contados').toBe(0)
-
-  const emails = [cenario.emailSemConta(), noLimite.email, comConta.email]
+/** Pede das duas formas, de um endereço só, para cada e-mail, e confere que as respostas são iguais. */
+async function compararPedidos(
+  request: APIRequestContext,
+  endereco: string,
+  casos: { caso: string; email: string }[]
+) {
+  let comparadas = 0
   for (const forma of ['com JavaScript', 'pelo formulário'] as const) {
     const respostas = await Promise.all(
-      emails.map(async (email) => {
+      casos.map(async ({ email }) => {
         const resposta = await chamarPedido(request, email, { endereco, forma })
         expect('set-cookie' in resposta.headers(), `${forma}: gravou cookie`).toBe(false)
         const corpo = (await resposta.text()).replaceAll(email, '<e-mail>')
@@ -308,19 +295,64 @@ test('o pedido do link: a mesma resposta com conta, sem conta e no limite, e o c
       expect(respostas[0]?.includes('"situacao":"pedido"'), 'a resposta única').toBe(true)
     expect(
       respostas.map((resposta) => resposta === respostas[0]),
-      `${forma}: sem conta, no limite e com conta`
-    ).toEqual([true, true, true])
+      `${forma}: ${casos.map(({ caso }) => caso).join(', ')}`
+    ).toEqual(casos.map(() => true))
+    comparadas += respostas.length
   }
-  expect(
-    await cenario.tentativas(doEndereco),
-    'dois com conta e dois sem; o limite não conta'
-  ).toBe(4)
-  if (NA_HOSPEDAGEM) return
-  await esperarLink(comConta.email)
-  const naCaixa = await Promise.all(emails.map(async (email) => (await lerCaixa(email)).quantos))
-  expect(naCaixa, 'e-mails: sem conta, no limite e com conta').toEqual([0, 0, 1])
-  console.log(`respostas do pedido comparadas: 6 · e-mails: ${naCaixa.join(', ')}`)
+  return comparadas
+}
+
+/** Uma conta com os três pedidos de link da hora já gastos. */
+async function contaNoLimite(cenario: Cenario) {
+  const conta = await cenario.novaConta('administrador')
+  const { doEmail } = cenario.resumos(conta.email, cenario.endereco, 'recuperar')
+  await cenario.plantarTentativas(doEmail, 3, 50)
+  return conta.email
+}
+
+test('o pedido do link: a mesma resposta sem conta e no limite, e o campo errado não conta', async ({
+  request,
+  cenario,
+}) => {
+  const { endereco } = cenario
+  const semConta = cenario.emailSemConta()
+  const noLimite = await contaNoLimite(cenario)
+  const { doEndereco } = cenario.resumos(semConta, endereco, 'recuperar')
+  const invalido = await chamarPedido(request, 'sem-arroba', { endereco })
+  expect((await invalido.text()).includes(MENSAGENS_DA_ENTRADA.emailInvalido)).toBe(true)
+  expect(await cenario.tentativas(doEndereco), 'pedidos contados').toBe(0)
+
+  const comparadas = await compararPedidos(request, endereco, [
+    { caso: 'sem conta', email: semConta },
+    { caso: 'no limite', email: noLimite },
+  ])
+  expect(await cenario.tentativas(doEndereco), 'dois sem conta; o limite não conta').toBe(2)
+  console.log(`respostas do pedido comparadas, sem conta e no limite: ${comparadas}`)
 })
+
+soNoBancoLocal(
+  'SÓ NO BANCO LOCAL: o pedido do link com conta responde como os outros dois, e só ela recebe o e-mail',
+  async ({ request, cenario }) => {
+    const { endereco } = cenario
+    const comConta = (await cenario.novaConta('editor')).email
+    const casos = [
+      { caso: 'sem conta', email: cenario.emailSemConta() },
+      { caso: 'no limite', email: await contaNoLimite(cenario) },
+      { caso: 'com conta', email: comConta },
+    ]
+    const comparadas = await compararPedidos(request, endereco, casos)
+    expect(
+      await cenario.tentativas(cenario.resumos(comConta, endereco, 'recuperar').doEndereco),
+      'dois com conta e dois sem; o limite não conta'
+    ).toBe(4)
+    await esperarLink(comConta)
+    const naCaixa = await Promise.all(
+      casos.map(async ({ email }) => (await lerCaixa(email)).quantos)
+    )
+    expect(naCaixa, 'e-mails: sem conta, no limite e com conta').toEqual([0, 0, 1])
+    console.log(`respostas do pedido comparadas: ${comparadas} · e-mails: ${naCaixa.join(', ')}`)
+  }
+)
 
 test('trinta erros e os três pedidos gastos: o link da caixa ainda deixa a pessoa entrar', async ({
   page,

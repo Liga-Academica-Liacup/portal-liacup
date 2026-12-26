@@ -34,7 +34,7 @@ async function enviar() {
 
 beforeEach(() => {
   acao.mockReset()
-  render(<FormularioDeEntrada />)
+  render(<FormularioDeEntrada avisoDaChegada={null} />)
 })
 
 describe('em repouso', () => {
@@ -54,7 +54,7 @@ describe('em repouso', () => {
   })
 
   it('o que o servidor escreve já tem os campos e o botão de enviar', () => {
-    const html = renderToString(<FormularioDeEntrada />)
+    const html = renderToString(<FormularioDeEntrada avisoDaChegada={null} />)
     expect(html).toContain('name="email"')
     expect(html).toContain('name="senha"')
     expect(html.match(/<button/g)).toHaveLength(1)

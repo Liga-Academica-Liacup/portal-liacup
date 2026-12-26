@@ -1,10 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
-import type { APIResponse } from '@playwright/test'
+import type { APIRequestContext, APIResponse } from '@playwright/test'
 import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { exigir } from '../politicas/ambiente'
-import { esperarAVez, expect, NA_HOSPEDAGEM, servico, test } from './apoio'
-import { chamarEntrar, chamarPedido } from './apoio-da-recuperacao'
+import { esperarAVez, expect, NA_HOSPEDAGEM, servico, test, type Cenario } from './apoio'
+import { chamarEntrar, chamarPedido, soNoBancoLocal } from './apoio-da-recuperacao'
 
 /*
  * O QUE PRECISA DA MÁQUINA E DO BANCO SÓ PARA SI (change recuperar-a-senha, 4.2; design, D1 e D2). A
@@ -27,51 +27,52 @@ const mediana = (tempos: number[]) => {
 }
 
 type Pedir = (email: string) => Promise<APIResponse>
+type Caso = { nome: string; emails: readonly string[] }
 
 /** Mede os dois casos, alternando quem sai primeiro: o que atrasa a máquina atrasa os dois. */
 async function medirTempos(
   oQue: string,
-  emails: { com: string[]; sem: string[] },
+  casos: readonly [Caso, Caso],
   prepararRodada: () => Promise<Pedir>
 ) {
-  const tempos = { com: [] as number[], sem: [] as number[] }
+  const medidos = casos.map((caso) => ({ ...caso, tempos: [] as number[] }))
   for (let rodada = 0; rodada < RODADAS; rodada += 1) {
     const pedir = await prepararRodada()
-    const ordem = rodada % 2 === 0 ? (['com', 'sem'] as const) : (['sem', 'com'] as const)
+    const ordem = rodada % 2 === 0 ? medidos : medidos.toReversed()
     await Promise.all(
       Array.from({ length: PARES }, (_, par) =>
-        ordem.map(async (caso) => {
-          const email = emails[caso][(rodada * PARES + par) % emails[caso].length] ?? ''
+        ordem.map(async ({ emails, tempos }) => {
+          const email = emails[(rodada * PARES + par) % emails.length] ?? ''
           const inicio = performance.now()
           const resposta = await pedir(email)
           await resposta.body()
-          tempos[caso].push(performance.now() - inicio)
+          tempos.push(performance.now() - inicio)
           expect(resposta.status()).toBe(200)
         })
       ).flat()
     )
   }
-  const diferenca = Math.abs(mediana(tempos.com) - mediana(tempos.sem))
-  for (const caso of ['com', 'sem'] as const)
+  for (const { nome, tempos } of medidos)
     console.log(
-      `tempo ${oQue}, e-mail ${caso} conta: ${tempos[caso].length} pedidos · mediana ` +
-        `${mediana(tempos[caso]).toFixed(1)} ms · menor ${Math.min(...tempos[caso]).toFixed(1)} · ` +
-        `maior ${Math.max(...tempos[caso]).toFixed(1)}`
+      `tempo ${oQue}, e-mail ${nome}: ${tempos.length} pedidos · mediana ` +
+        `${mediana(tempos).toFixed(1)} ms · menor ${Math.min(...tempos).toFixed(1)} · ` +
+        `maior ${Math.max(...tempos).toFixed(1)}`
     )
+  const [umas = NaN, outras = NaN] = medidos.map(({ tempos }) => mediana(tempos))
+  const diferenca = Math.abs(umas - outras)
   console.log(`tempo ${oQue}: diferença entre as medianas ${diferenca.toFixed(1)} ms`)
-  expect(tempos.com.length + tempos.sem.length).toBe(2 * RODADAS * PARES)
-  expect
-    .soft(Math.min(...tempos.com, ...tempos.sem), 'a resposta mais rápida, em ms')
-    .toBeGreaterThanOrEqual(PISO)
+  const todos = medidos.flatMap(({ tempos }) => tempos)
+  expect(todos.length).toBe(2 * RODADAS * PARES)
+  expect.soft(Math.min(...todos), 'a resposta mais rápida, em ms').toBeGreaterThanOrEqual(PISO)
   expect.soft(diferenca, 'entre as medianas, em ms').toBeLessThanOrEqual(DIFERENCA_MAXIMA)
 }
 
 test('o tempo da recusa da entrada não diz quem tem conta', async ({ request, cenario }) => {
-  const emails = {
-    com: [(await cenario.novaConta('editor')).email],
-    sem: [cenario.emailSemConta()],
-  }
-  await medirTempos('da recusa', emails, async () => {
+  const casos = [
+    { nome: 'com conta', emails: [(await cenario.novaConta('editor')).email] },
+    { nome: 'sem conta', emails: [cenario.emailSemConta()] },
+  ] as const
+  await medirTempos('da recusa', casos, async () => {
     /* A espera da vez fica fora da medida. */
     for (let vez = 0; vez < 2 * PARES; vez += 1) await esperarAVez()
     /* Um endereço por rodada: cinco do mesmo e-mail e endereço é o limite. */
@@ -80,19 +81,36 @@ test('o tempo da recusa da entrada não diz quem tem conta', async ({ request, c
   })
 })
 
-test('o tempo do pedido do link também não', async ({ request, cenario }) => {
-  /* Uma conta por pedido: cada uma recebe mesmo o e-mail, sem esperar os 60 s entre dois. */
-  const quantos = Array.from({ length: RODADAS * PARES })
-  const contas = await Promise.all(quantos.map(() => cenario.novaConta('editor')))
-  const emails = {
-    com: contas.map(({ email }) => email),
-    sem: quantos.map(() => cenario.emailSemConta()),
-  }
-  await medirTempos('do pedido do link', emails, async () => {
+/* Um e-mail por pedido: a contagem aceita três por hora, e o envio espera 60 s entre dois. */
+const UM_POR_PEDIDO = Array.from({ length: RODADAS * PARES })
+
+async function medirPedidos(request: APIRequestContext, cenario: Cenario, caso: Caso) {
+  const semConta = { nome: 'sem conta', emails: UM_POR_PEDIDO.map(() => cenario.emailSemConta()) }
+  await medirTempos('do pedido do link', [caso, semConta], async () => {
     const endereco = cenario.novoEndereco()
     return (email) => chamarPedido(request, email, { endereco })
   })
+}
+
+test('o tempo do pedido do link, no limite e sem conta, também não', async ({
+  request,
+  cenario,
+}) => {
+  const { email } = await cenario.novaConta('editor')
+  const { doEmail } = cenario.resumos(email, cenario.endereco, 'recuperar')
+  await cenario.plantarTentativas(doEmail, 3)
+  await medirPedidos(request, cenario, { nome: 'com conta, no limite', emails: [email] })
+  expect(await cenario.tentativas(doEmail), 'um pedido passou do limite').toBe(3)
 })
+
+soNoBancoLocal(
+  'SÓ NO BANCO LOCAL: o tempo do pedido do link, com o e-mail mandado e sem conta, também não',
+  async ({ request, cenario }) => {
+    const contas = await Promise.all(UM_POR_PEDIDO.map(() => cenario.novaConta('editor')))
+    const emails = contas.map(({ email }) => email)
+    await medirPedidos(request, cenario, { nome: 'com conta', emails })
+  }
+)
 
 const TETO = 30_000
 const MARCA = 'suite-do-painel-enchimento'

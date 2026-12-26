@@ -6,7 +6,8 @@ serviço de e-mail do próprio Supabase só entrega à equipe do projeto.
 Fatos lidos na documentação em 26/12/2026, com o link de cada um. Os nomes dos menus podem estar um pouco diferentes na tela.
 
 **Nenhuma chave vai para a conversa, para a ponte, para captura de tela ou para arquivo.** A chave do Resend só passa pela área de
-transferência, da tela do Resend para a do Supabase.
+transferência, da tela do Resend para a do Supabase. **Antes de copiá-la**, em _Configurações › Sistema › Área de transferência_ do Windows,
+desligue o histórico e o compartilhamento entre dispositivos: com eles, a chave ficaria guardada.
 
 ## Parte 1 · O Resend e o domínio
 
@@ -53,6 +54,8 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
     | Usuário | `resend` |
     | Senha | a chave do passo 10 |
 
+    Depois de colar a chave, copie uma palavra qualquer por cima dela.
+
 12. Em _Authentication › Emails › Templates_, no modelo **Reset Password**:
     - assunto: `Troca de senha do painel LIACUP`;
     - corpo: o conteúdo inteiro de `supabase/modelos/troca-de-senha.html`, no lugar do que está
@@ -60,6 +63,9 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
 13. Em _Authentication › URL Configuration_, _Site URL_: `https://www.liacup.com.br`, **sem barra no fim**. É ele que entra no link.
 14. Em _Authentication › Sign In / Providers › Email_:
     - validade do link (_Email OTP Expiration_): **3600** segundos, 1 hora;
+    - **tamanho do código (_Email OTP Length_): 10**, o máximo. **Não pule este.** O link é calculado a partir do e-mail e desse código
+      ([código-fonte](https://github.com/supabase/auth/blob/master/internal/crypto/crypto.go)); com os 6 dígitos de fábrica, quem sabe o e-mail
+      de alguém da diretoria tem uma chance real de adivinhar o link;
     - tamanho mínimo da senha: **12**;
     - exigência de tipos de caractere: **nenhuma**. O site só diz o tamanho, e outra regra viraria "Não foi possível trocar a senha agora".
 15. A proteção contra senha vazada só existe no plano pago ([senhas](https://supabase.com/docs/guides/auth/password-security)). Se um dia for
@@ -72,7 +78,7 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
 A prova é da `aceite-da-r3`, com a primeira conta: pedir o link em `/painel/recuperar-senha`, receber o e-mail do remetente certo, fora do
 spam, com o endereço `https://www.liacup.com.br/painel/nova-senha`, trocar a senha e entrar.
 
-Ao terminar, responda, se for verdade: **"o Resend está verificado, e o Supabase de produção envia por ele"**.
+Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, e o código tem 10 dígitos"**.
 
 ## Se der errado
 

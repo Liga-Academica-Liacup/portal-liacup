@@ -5,7 +5,6 @@
  * se confere só o caminho, e abrir a tela troca a mensagem da falha. O scripts/testar-painel.mjs
  * ainda oculta, em toda linha, o que vier depois de `codigo=`.
  */
-import { spawnSync } from 'node:child_process'
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { ENDERECO_DA_TROCA, ENDERECO_DO_PEDIDO } from '../../src/lib/utils/painel-publicado'
@@ -24,6 +23,7 @@ import {
   test,
   type Conta,
 } from './apoio'
+import { rodarDocker } from './rodar-docker.mjs'
 
 export const PEDIDO = ENDERECO_DO_PEDIDO
 export const TROCA = ENDERECO_DA_TROCA
@@ -123,24 +123,36 @@ async function lerTroca(resposta: APIResponse) {
 
 const CAIXA = 'http://127.0.0.1:54324/api/v1'
 
+const NAO_PROVADO = 'O ENVIO DO E-MAIL NÃO FOI PROVADO'
+
+async function lerDaCaptura<T>(caminho: string): Promise<T> {
+  const resposta = await fetch(CAIXA + caminho).catch(() => null)
+  if (!resposta?.ok) throw new Error(`${NAO_PROVADO}: a captura não respondeu`)
+  return (await resposta.json()) as T
+}
+
 /** Quantos e-mails a captura guardou para um endereço, e o texto do mais novo. */
 export async function lerCaixa(email: string) {
-  const busca = await fetch(`${CAIXA}/search?query=${encodeURIComponent(`to:"${email}"`)}`)
-  const { messages } = (await busca.json()) as { messages: { ID: string; Subject: string }[] }
+  const { messages } = await lerDaCaptura<{ messages: { ID: string; Subject: string }[] }>(
+    `/search?query=${encodeURIComponent(`to:"${email}"`)}`
+  )
   const [nova] = messages
   if (!nova) return { quantos: 0, assunto: '', html: '' }
-  const { HTML } = (await (await fetch(`${CAIXA}/message/${nova.ID}`)).json()) as { HTML: string }
+  const { HTML } = await lerDaCaptura<{ HTML: string }>(`/message/${nova.ID}`)
   return { quantos: messages.length, assunto: nova.Subject, html: HTML }
 }
 
 /** Espera o e-mail chegar e devolve para onde o link dele aponta, sem o código, e o código. */
 export async function esperarLink(email: string) {
   await expect
-    .poll(async () => (await lerCaixa(email)).quantos, { message: 'e-mails na caixa capturada' })
+    .poll(async () => (await lerCaixa(email)).quantos, {
+      message: `${NAO_PROVADO}: a captura tinha de ter 1 e-mail para a conta, dentro do prazo`,
+    })
     .toBe(1)
   const { html, assunto } = await lerCaixa(email)
   const [, endereco = ''] = /href="([^"]+)"/.exec(html) ?? []
-  if (!URL.canParse(endereco)) throw new Error('o e-mail não traz um link (não mostrado)')
+  if (!URL.canParse(endereco))
+    throw new Error(`${NAO_PROVADO}: o e-mail capturado não traz um link (não mostrado)`)
   const { origin, pathname, searchParams } = new URL(endereco)
   return { assunto, destino: origin + pathname, codigo: searchParams.get('codigo') ?? '' }
 }
@@ -163,11 +175,10 @@ export function envelhecerPedido({ id }: Conta, minutos: number) {
   ]
   const sql = `with mudou as (update auth.users set recovery_sent_at = now() - interval '${minutos} minutes'
     where id = '${id}' and recovery_sent_at is not null returning 1) select count(*) from mudou;`
-  const r = spawnSync(
-    'docker',
+  const { codigo, saida } = rodarDocker(
     ['exec', '-i', '-e', 'PGPASSWORD=postgres', 'supabase_db_portal-liacup', ...psql],
-    { input: sql, encoding: 'utf8', windowsHide: true }
+    sql
   )
-  if (r.status !== 0 || r.stdout.trim() !== '1')
-    throw new Error(`a preparação do teste falhou: envelhecer o pedido (código ${r.status})`)
+  if (codigo !== 0 || saida.trim() !== '1')
+    throw new Error(`a preparação do teste falhou: envelhecer o pedido (código ${codigo})`)
 }
