@@ -102,6 +102,15 @@ mostrar, grava só o resumo com o rótulo, e lista os rótulos que existem. Para
   site, a política de hoje só manda a origem. Por isso a mudança prevista no D9 da `entrar-no-painel` não é necessária. Um teste prova.
 - **AS-11:** são 4 exceções novas, com nome (duas páginas e duas ações), todas começando por `exigirPainelNoAr`. O total passa de 3 a 7.
 
+### D5-A. A sessão encerrada também fecha o banco (Q5 (a) do gestor, 26/12/2026 16:20; A3 da passagem 2 do guardião)
+
+- **O defeito, medido no banco local:** depois de sair em todos os aparelhos, ou de trocar a senha, o token de acesso guardado ainda lia `mensagens`
+  e gravava em `noticias`, direto na API do banco, até vencer, em até 1 hora. Pelo portal, já não entrava.
+- **A `0022`** faz a `privado.abre_o_banco()` conferir também se a sessão que o token diz ter ainda existe em `auth.sessions`, e se é daquela conta.
+  Token sem sessão não abre. Todas as políticas passam pela função, então nenhuma muda.
+- **O que não muda:** a assinatura, o dono, as concessões e quem abre com a sessão aberta. A chave de serviço não passa por ali.
+- **Custo:** mais uma busca pela chave a cada consulta da diretoria.
+
 ### D6. "Sair" (item 5 do briefing; A7 do guardião)
 
 - **Sem internet:** o envio nem chega ao servidor. A tela continua no painel e diz que a pessoa ainda não saiu. Só essa falha é tratada ali:
@@ -181,9 +190,9 @@ As obrigações do PLANO estão nas tarefas 7.1 e 7.2, com os passos do Gabriel 
 
 ## Plano de implantação
 
-1. A `0020` e a `0021` vão ao banco local e ao projeto de teste durante a change. A `0021` nasceu na implementação: com 30.000 linhas, a
-   limpeza da `0020` passava do tempo do banco, e a `0020` já estava no projeto de teste.
+1. A `0020`, a `0021` e a `0022` vão ao banco local e ao projeto de teste durante a change. A `0021` nasceu na implementação: com 30.000 linhas, a
+   limpeza da `0020` passava do tempo do banco, e a `0020` já estava no projeto de teste. A `0022` veio da Q5 (a).
 2. Portão 2 local, sem PR. Depois, os passos do Gabriel, o PR único e o Portão 2 do grupo.
-3. As quatro, da `0018` à `0021`, vão a produção num passo só do Gabriel, **antes do merge**, para o job "Tipos do banco" encontrar produção
+3. As cinco, da `0018` à `0022`, vão a produção num passo só do Gabriel, **antes do merge**, para o job "Tipos do banco" encontrar produção
    migrada.
 4. Voltar atrás: o painel já está desligado em produção; as migrações podem ficar.

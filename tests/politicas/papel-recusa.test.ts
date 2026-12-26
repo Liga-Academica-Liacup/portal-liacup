@@ -1,20 +1,23 @@
 /*
  * So quem tem papel dado por administrador abre o banco (LB-01; change
  * papeis-da-diretoria-no-banco-2, D1), e so enquanto a conta nao esta banida nem apagada
- * (seguranca-do-painel, D3).
+ * (seguranca-do-painel, D3) e a sessao nao foi encerrada (recuperar-a-senha, D5-A).
  *
- * Sete contas, e cada uma nas 35 combinacoes de tabela e operacao: ler, criar e alterar
- * nas 11 colecoes, ler e alterar em mensagens. Sao 245 celulas de recusa, e mais uma no
+ * Oito contas, e cada uma nas 35 combinacoes de tabela e operacao: ler, criar e alterar
+ * nas 11 colecoes, ler e alterar em mensagens. Sao 280 celulas de recusa, e mais uma no
  * banimento que vence. As de permissao, com papel valido, estao em conteudo-permissao e
  * mensagens; aqui ha so as que provam que a conta abria o banco antes de perder o papel, de
- * ser banida ou apagada, e a que volta a abrir quando o banimento vence.
+ * ser banida ou apagada, ou de a sessao se encerrar, e a que volta a abrir quando o
+ * banimento vence.
  *
  * RP-12: contra as politicas anteriores a migracao 0014, as 175 das cinco primeiras contas
- * tem de ficar vermelhas; contra a funcao anterior a 0018, as 70 da banida e da apagada.
+ * tem de ficar vermelhas; contra a funcao anterior a 0018, as 70 da banida e da apagada;
+ * contra a anterior a 0022, as 35 da sessao encerrada.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   apagarContas,
+  clienteComToken,
   clienteDeServico,
   criarConta,
   semTipos,
@@ -100,6 +103,29 @@ async function contaApagada(): Promise<Conta> {
   return conta
 }
 
+/**
+ * A conta sai em todos os aparelhos, e quem pede dali em diante e o token que ela tinha. O papel
+ * continua, e a conta nao esta banida nem apagada: so a sessao pode recusar.
+ */
+async function contaDeSessaoEncerrada(): Promise<Conta> {
+  const conta = await contaQueAbre('encerrada', 'encerrar a sessao')
+  const { data: aberta } = await conta.cliente.auth.getSession()
+  if (!aberta.session) throw new Error('preparacao falhou: a conta nao tem sessao')
+  const guardado = { ...conta, cliente: clienteComToken(aberta.session.access_token) }
+  const antes = await lerORascunho(guardado)
+  permitiu(antes, 'noticias: o token guardado le rascunho, com a sessao aberta')
+  expect(antes.data, 'o token guardado deveria ler o rascunho').toHaveLength(1)
+
+  const saida = await conta.cliente.auth.signOut({ scope: 'global' })
+  if (saida.error) throw new Error(`preparacao falhou: ${saida.error.message}`)
+  const { data, error } = await servico.auth.admin.getUserById(conta.id)
+  if (error) throw new Error(`preparacao falhou: ${error.message}`)
+  expect(data.user.app_metadata.papel, 'preparacao falhou: o papel saiu').toBe('editor')
+  expect(data.user.banned_until ?? null, 'preparacao falhou: a conta esta banida').toBeNull()
+  expect(data.user.deleted_at ?? null, 'preparacao falhou: a conta foi apagada').toBeNull()
+  return guardado
+}
+
 const CONTAS: [string, () => Promise<Conta>][] = [
   ['conta sem papel', () => criarConta(email('sem-papel'))],
   ['conta com papel so em user_metadata', contaQueSePromove],
@@ -108,6 +134,7 @@ const CONTAS: [string, () => Promise<Conta>][] = [
   ['conta com papel retirado, sessao aberta', contaDePapelRetirado],
   ['conta banida, sessao aberta', contaBanida],
   ['conta apagada, sessao aberta', contaApagada],
+  ['conta com a sessao encerrada, token guardado', contaDeSessaoEncerrada],
 ]
 
 beforeAll(async () => {

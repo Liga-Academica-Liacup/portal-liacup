@@ -56,7 +56,8 @@ const EMAIL_DE_TESTE = 'diretoria.teste@example.com'
 /** As contas que este processo criou e ainda nao apagou. */
 const contasCriadas = new Set<string>()
 
-export type Conta = { id: string; cliente: Cliente }
+/** A senha e a sorteada, para quem precisa entrar de novo. Nunca vai a um `expect`. */
+export type Conta = { id: string; senha: string; cliente: Cliente }
 
 /**
  * Cria uma conta `@example.com`, com o papel dado pela chave de servico, e entra
@@ -89,7 +90,26 @@ export async function criarConta(email: string, papel?: string): Promise<Conta> 
   if (entrada.error) {
     throw new Error(`Nao foi possivel autenticar a conta de teste: ${entrada.error.message}`)
   }
-  return { id: data.user.id, cliente }
+  return { id: data.user.id, senha, cliente }
+}
+
+/**
+ * Quem copiou o token de acesso de alguem e fala direto com a API do banco. O cliente comum, ao
+ * sair, apaga o proprio token e passa a anonimo, e a celula provaria outra coisa. Este nao tem
+ * sessao para apagar, e um pedido sem o token guardado nem sai: volta como erro de rede, que
+ * nenhuma celula de recusa aceita.
+ */
+export function clienteComToken(token: string): Cliente {
+  return createClient<Database>(exigir('SUPABASE_TESTE_URL'), exigir('SUPABASE_TESTE_ANON_KEY'), {
+    accessToken: async () => token,
+    global: {
+      fetch: (endereco, opcoes) => {
+        const foiComEle = new Headers(opcoes?.headers).get('authorization') === `Bearer ${token}`
+        if (!foiComEle) throw new Error('o pedido saiu sem o token guardado')
+        return fetch(endereco, opcoes)
+      },
+    },
+  })
 }
 
 /** Alguem da diretoria, autenticado: uma conta com papel que abre o banco. */

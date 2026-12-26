@@ -33,6 +33,9 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
       apagam a contagem de uma vítima; a prova gravada em claro; a tabela lida pelo público e pela diretoria; o script aceitando a
       chave de produção do `.env`. Verificar: `npm run test:banco:local`, `npm run test:banco`, `npm run banco:rls` e `npm test` com código 0,
       com o número de células e de fatos; o diff do `tipos.ts` só com a função e a tabela; 0 linhas gravadas pelas chamadas recusadas.
+      **Acréscimo da Q5 (a), 26/12/2026 16:20:** a `0022`, com a sessão conferida na `privado.abre_o_banco()` (D5-A). **RP-12:** visto vermelho, sem a
+      `0022`: o token guardado lendo `mensagens` e gravando em `noticias` depois de sair em todos os aparelhos e depois da troca da senha. Verificar:
+      os mesmos comandos, e `npm run test:painel:local` e `npm run test:painel`, com código 0.
 - [x] 2.2 **`dev-dados`:** o piso do tempo em `entrar` (D1), a ação do pedido (D4) e o "Sair" que diz se os outros aparelhos saíram (D6).
       **RP-12:** vistos vermelhos: recusa antes do piso; envio antes da resposta; resposta diferente com o limite estourado e com o envio
       falhando; e-mail no registro; cookie gravado pelo pedido; "Sair" calado com o serviço fora; aviso fora da lista aceito. Verificar:
@@ -118,7 +121,7 @@ registram no `relatorio.md` arquivado.
       **Gabriel, depois do Portão 2 do grupo e antes do merge**, com as sessões fechadas e o token do dia, pelo roteiro:
       1. a conferência de que produção não tem evento fora dos limites da `0018`;
       2. a contagem, com a chave só no terminal, que termina com código 2 só pela tabela nova, `NAO MEDIDO`;
-      3. as quatro migrações, da `0018` à `0021`, num passo só: `npm run banco:migrar -- --projeto producao`;
+      3. as cinco migrações, da `0018` à `0022`, num passo só: `npm run banco:migrar -- --projeto producao`;
       4. `npm run banco:rls:producao` e `npm run banco:tipos:check`;
       5. o sal de produção, novo, na Vercel, e a prova dele registrada com o script da 2.1. O painel continua desligado;
       6. a contagem de novo, com as tabelas de antes iguais e a nova com 1; e o token do dia apagado;
@@ -135,7 +138,7 @@ registram no `relatorio.md` arquivado.
 **No primeiro PR do próximo grupo, líder técnico** (obrigação 4 do PLANO): a prova de que o GitHub pede a revisão do dono do código e, se
 ficou "não verificada", a execução da agenda da Vercel.
 
-**Antes da primeira conta em produção** (PLANO; `aceite-da-r3`): as quatro migrações e a prova da contagem registradas lá; o Resend pronto; no
+**Antes da primeira conta em produção** (PLANO; `aceite-da-r3`): as cinco migrações e a prova da contagem registradas lá; o Resend pronto; no
 painel do Supabase, o cadastro fechado, as cotas de entrada, de e-mail e de conferência de links, e a validade da sessão; a prova do dono do
 código; a resposta literal do Gabriel sobre a chave; e os limites que sobram, ditos à liga ou aceitos: quem fala direto com o Supabase
 não passa pelo nosso tempo nem pelos nossos limites, e o código do link fica no registro da hospedagem, de uso único e por 1 hora.

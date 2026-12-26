@@ -34,5 +34,5 @@ A chave pública do Supabase vai para o navegador de propósito. Tabela sem cont
 essa chave é tabela aberta para qualquer pessoa ler e escrever.
 
 **Conta autenticada não é diretoria.** Política de escrita, e de leitura do que não é público, exige o papel, pela
-função `privado.abre_o_banco()` (migração `0014`). Tabela nova segue a mesma regra, concede só o que precisa e
+função `privado.abre_o_banco()` (migração `0014`; desde a `0022`, também a sessão aberta). Tabela nova segue a mesma regra, concede só o que precisa e
 entra na lista de `scripts/verificar-rls/lista-nominal.mjs`: sem isso, o CI fica vermelho.

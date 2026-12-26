@@ -245,6 +245,30 @@ describe('a 0021, a limpeza da contagem', () => {
   })
 })
 
+describe('a 0022, a sessão encerrada', () => {
+  const sessao = ler('0022_sessao_encerrada.sql')
+  const da0018 = ler('0018_conta_autoria_e_tamanhos.sql')
+
+  it('só troca o corpo: o cabeçalho da função é o da 0018, e nada mais muda no banco', () => {
+    const cabecalho = /function privado\.abre_o_banco\(\)\nreturns[\s\S]*?as \$\$/
+    expect(cabecalho.exec(da0018)?.[0]).toMatch(/security definer\s+set search_path = ''/)
+    expect(cabecalho.exec(sessao)?.[0]).toBe(cabecalho.exec(da0018)?.[0])
+    expect(sessao.match(/^(create|alter|drop|grant|revoke|comment)\b.*/gm)).toEqual([
+      'create or replace function privado.abre_o_banco()',
+      'comment on function privado.abre_o_banco() is',
+    ])
+  })
+  /* O resto do corpo, igual ao da 0018, é o papel, a conta apagada e o banimento, com o teste dela. */
+  it('o corpo é o da 0018 mais a sessão, que é a do token e é daquela conta', () => {
+    const corpo = (sql) => (/as \$\$([\s\S]*?)\$\$;/.exec(sql)?.[1] ?? '').replace(/\s+/g, ' ')
+    const daSessao =
+      ' and exists ( select 1 from auth.sessions as sessao' +
+      " where sessao.id = (auth.jwt() ->> 'session_id')::uuid and sessao.user_id = conta.id )"
+    expect(corpo(sessao)).toContain(daSessao)
+    expect(corpo(sessao).replace(daSessao, '')).toBe(corpo(da0018))
+  })
+})
+
 describe('o corpo das funções', () => {
   // Sem tirar os comentários: os de dentro do corpo também vão para o banco.
   const inteiras = readdirSync(PASTA)

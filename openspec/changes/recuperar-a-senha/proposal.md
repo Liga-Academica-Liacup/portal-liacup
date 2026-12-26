@@ -30,7 +30,7 @@ tentativas pode ser apagada por fora, e errar de propósito deixa uma pessoa tra
 5. **"Sair" diz a verdade:** avisa, em português, quando a pessoa ainda não saiu, ou quando outros aparelhos podem continuar abertos.
 6. **O campo de senha** com a largura inteira e um olho dentro dele, como o Gabriel pediu (Q3).
 7. **O roteiro do Resend**, escrito para o Gabriel, para antes da `aceite-da-r3`.
-8. **O fechamento do grupo:** o PR, o CI, a prévia, as migrações da `0018` à `0021` em produção, e o merge.
+8. **O fechamento do grupo:** o PR, o CI, a prévia, as migrações da `0018` à `0022` em produção, e o merge.
 
 ## Critérios de aceite
 
@@ -47,7 +47,7 @@ tentativas pode ser apagada por fora, e errar de propósito deixa uma pessoa tra
 
 - **Durante a change:** o `git add .env.example`, já pendente, e o aval aos prints do campo de senha, depois do gestor.
 - **No fim do grupo, em duas mensagens:** antes do PR, a conta dos agentes, o token, a regra da `main` e as variáveis das prévias; depois do
-  Portão 2, as quatro migrações em produção e a aprovação no GitHub. À parte, a resposta sobre os avisos novos da LB-27.
+  Portão 2, as cinco migrações em produção e a aprovação no GitHub. À parte, a resposta sobre os avisos novos da LB-27.
 
 ## Questões para o Portão 1
 
@@ -106,12 +106,12 @@ ligar o painel em produção, o Resend de verdade, a atualização das dependên
 ## Capacidades
 
 - **`entrada-no-painel`:** 6 requisitos novos e 4 modificados.
-- **`camada-de-dados`** e **`fundacao-e-ci`:** 1 novo e 1 modificado cada.
+- **`camada-de-dados`:** 1 novo e 2 modificados. **`fundacao-e-ci`:** 1 novo e 1 modificado.
 - **`publicacao-do-site`:** 1 modificado, com a exceção da Q9 (a).
 
 ## Impacto
 
 - **Código:** `src/features/entrada/`, `src/app/(painel)/`, `src/lib/supabase/`, `src/proxy.ts` ou o que ele chama, o campo de senha, os
-  ícones e a vitrine, as migrações `0020` e `0021`, o `config.toml` do banco local, `scripts/` e `tests/`. **Nenhuma dependência nova.**
+  ícones e a vitrine, as migrações `0020`, `0021` e `0022`, o `config.toml` do banco local, `scripts/` e `tests/`. **Nenhuma dependência nova.**
 - **Documentos:** PLANO, `SEGURANCA.md`, `DADOS-PESSOAIS.md`, `REFERENCIA-VISUAL.md`, README e `.claude/agents/dev-dados.md`.
 - **Guardião:** checklist inteiro.

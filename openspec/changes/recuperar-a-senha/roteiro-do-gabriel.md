@@ -130,13 +130,13 @@ dela, o comando termina como `NAO EXECUTADA`. **Se outra linha sair como `NAO ME
   where length(descricao) not between 1 and 2000 or length(local) not between 1 and 200;
   ```
 
-### 3. As quatro migrações
+### 3. As cinco migrações
 
 ```bash
 npm run banco:migrar -- --projeto producao
 ```
 
-**Esperado:** aplica **quatro**, da `0018` à `0021`, nesta ordem, e termina com código 0. Se ele mostrar outra lista ou der erro, **pare e avise,
+**Esperado:** aplica **cinco**, da `0018` à `0022`, nesta ordem, e termina com código 0. Se ele mostrar outra lista ou der erro, **pare e avise,
 sem rodar de novo**.
 
 ### 4. Conferir o banco
@@ -201,7 +201,7 @@ Apague o token do dia no painel do Supabase e feche a janela. Agora pode religar
 
 No GitHub, aprove o PR com a conta `g-andradd`. Reabra a sessão, cole as saídas dos itens 2 a 6 e responda, se for verdade:
 
-**"as quatro migrações e a prova estão em produção, o token do dia está apagado, e aprovei o PR"**
+**"as cinco migrações e a prova estão em produção, o token do dia está apagado, e aprovei o PR"**
 
 O líder técnico faz o merge em seguida.
 

@@ -46,6 +46,21 @@ com o "Esqueci minha senha"". Os seis pontos do ajuste estão no design D7; o `a
 A Q1 (a) mudou um ponto da proposta: a prova de produção se registra no passo das migrações, e não só antes da `aceite-da-r3`. O design D2 e
 a tarefa 7.2 acompanham.
 
+**Q5 e Q6, antes da terceira rodada** (gestor, 26/12/2026 16:20, pela ponte, literal):
+
+- "**Q5 (a).** Fecha nesta change: a `0022` faz a `privado.abre_o_banco()` conferir também se a sessão existe, com teste visto vermelho antes
+  (token guardado depois de sair em todos os aparelhos e depois de trocar a senha, lendo `mensagens` e gravando em `noticias`) e verde depois. O
+  acréscimo no design, na spec e nas tarefas está aprovado por mim como parte desta change, sem passar de 15 tarefas: junte na tarefa das
+  migrações. Em produção, o passo do Gabriel depois do Portão 2 do grupo leva da `0018` à `0022`."
+- "**Q6 (a).** Está autorizada a 3ª rodada do `revisor` e a 3ª passagem do `guardiao-appsec`, uma vez cada, em invocações novas, sobre o código
+  final, com a `0022`. Se um deles pedir correção que não seja só de texto, pare e traga. Achado só de texto vira desvio, sem 4ª rodada."
+- "**A `0021` criada durante o trabalho** está aceita, como já está no design e nas tarefas."
+- "**O tamanho do código do link (10 dígitos)** nos dois projetos é passo do Gabriel nos roteiros: o de teste está com 8, o de produção não foi lido.
+  Para a prévia do grupo, o de teste precisa estar em 10 antes do P23; vai na mensagem de antes do PR."
+- "**O risco da cota de e-mails e do link cancelado** (com a chave pública e um e-mail conhecido) e **o "quem tem conta" visto por quem fala
+  direto com o Supabase** ficam na §3 e na lista da `aceite-da-r3`, como você escreveu; eu os levo ao Gabriel antes da primeira conta em
+  produção."
+
 ## As ressalvas da Q13, uma a uma (tarefa 1.1)
 
 | Ressalva | Onde se resolveu, ou a tarefa que resolve |
@@ -240,6 +255,31 @@ a tarefa 7.2 acompanham.
 - **Colisão no banco local:** uma subida minha e uma do `qa-acessibilidade` se cruzaram, apesar da espera. As duas terminaram com 2, "NAO
   EXECUTADO"; a minha foi repetida, e a dele (o vermelho "A") precisa ser
 - **Incompleto:** no projeto de teste, o teste continua verde com menos de 10 dígitos, mesmo depois da mudança no painel: só a saída diz
+
+**A `0022`, Q5 (a)** (26/12/2026).
+
+- **Migração:** `0022_sessao_encerrada.sql`, só o corpo da `privado.abre_o_banco()` e o comentário dela. Nenhuma tabela, política nem concessão
+  muda. Está no banco local e **no projeto de teste**; em produção, nada, nem leitura
+- **O dono da função** (`postgres`) lê `auth.sessions` nos dois bancos, medido no catálogo antes de escrever: tem a leitura e passa pelo controle
+  por linha daquela tabela. A busca usa a chave das sessões, visto no plano da consulta
+- **Outros arquivos:** `scripts/verificar-rls/lista-nominal.mjs` (o md5 que o teste da barreira calculou, `6b48e7bf…faae975`); em
+  `tests/barreiras/`, `migracoes-de-acesso.test.mjs` e `producao-sem-exemplo.test.mjs` (de 21 para 22 migrações); em `tests/politicas/`,
+  `papel-recusa.test.ts` e `clientes.ts`; `tests/banco/sessao-encerrada.test.ts`, novo
+- **O pedido foi com o token:** o cliente dos testes manda sempre o token guardado, e um pedido sem ele nem sai. Trocado, numa cópia do teste, pelo
+  cliente que saiu e virou anônimo, as 35 células ficam vermelhas
+- **RP-12, vistos vermelhos, sem a `0022`:** no banco local, 42: ler, criar e alterar depois de sair e depois de trocar a senha (6), a matriz da
+  sessão encerrada (35) e as declarações montadas (1). No projeto de teste, os 6 de sair e trocar; a matriz não foi rodada lá sem a `0022`
+- **RP-12, plantados:** sem conferir de quem é a sessão, a de outra conta abre (1 falha no banco local, 2 na barreira); aceitando o token que não
+  diz a sessão, ele abre (1 e 2). No banco local e numa cópia, já apagada, com o controle verde. O sha256 dos 6 arquivos, igual antes e depois
+- **Comandos:** `test:banco:local` 0, 684 testes · `test:banco` 0, 683 e 1 pulado · em cada um, 958 células (280 de permissão e **678 de recusa**);
+  antes, 903 (266 e 637) · `banco:rls` 0, 469 fatos, como antes · `npm test -- --maxWorkers=6` 0, 4238 · `verificar:tipos` 0 · `lint` 0 ·
+  `formatar:check` 0
+- **Tipos:** o `tipos.ts` não mudou, e os gerados do banco local antes e depois da `0022` são iguais. `banco:tipos:check` **não rodado**: ele lê
+  produção. A mesma comparação, contra o projeto de teste, dá divergente só pela versão da API e pelo bloco `graphql_public`, que não são da `0022`
+- **Incompleto:** o teste pulado no projeto de teste é o das declarações montadas (sessão de outra conta, e token sem sessão): o serviço de contas não
+  assina um token assim, e ele só roda no banco local. Lá, o que se prova é o corpo da função, igual. `test:painel` e `test:painel:local` não
+  foram rodados. **Limite:** a função confere se a sessão existe, e não se ela passou do prazo; se "Sair" falha porque o serviço caiu, a sessão
+  continua, e o token também, até vencer
 
 ## guardiao-visual
 
@@ -476,3 +516,12 @@ chegar; se ele não vier, continua vermelha.
 **Suítes no `7bcaf5e` (6.1), todas com código 0:** `verificar`; `npm test` 4236; `playwright` 961 passaram e 28 pulados; `test:painel:local` 92;
 `test:painel` 89 e 3 pulados com nome; `test:banco:local` e `test:banco` 640; `banco:rls` 469 fatos; `openspec validate --all --strict` 21 de 21;
 `test:desempenho` 100, 100 e 100 nas páginas publicadas. Depois dele só mudaram documentos e um comentário de `piso.ts`.
+
+**Conferência depois da `0022`, 26/12/2026:** HEAD `313542b`, 235 commits, índice vazio, remoto igual, ambiente 0. O `dev-dados` mudou só os arquivos pedidos
+e a contagem de migrações em `tests/barreiras/producao-sem-exemplo.test.mjs`, que está na pasta dele.
+
+**Correção do líder técnico:** o teste novo chamava o Docker com o ambiente inteiro, com a chave do banco local, como no A3 da rodada 1. Agora usa o
+`tests/painel/rodar-docker.mjs`, com ambiente por lista, e o inventário da §5 acompanha.
+
+**Suítes com a `0022`, todas com código 0:** `test:banco:local` 684, de novo depois dessa correção; `test:banco` 683 e 1 pulado, que só roda no banco local;
+`banco:rls` 469 fatos; `test:painel:local` 92; `test:painel` 89 e 3 pulados com nome.

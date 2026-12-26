@@ -361,11 +361,13 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     nunca do pedido;
   - **trocar a senha** (`/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
     hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
-    não troca. Trocada a senha, os outros aparelhos saem do portal e este entra (o limite de 1 hora está abaixo). O código do link não vai a tela, registro nosso nem outro site;
+    não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
   - **o link não se adivinha:** o serviço de contas o calcula a partir do e-mail e de um código numérico, que de fábrica tem 6 dígitos. Aqui ele
     tem **10**, o máximo: com 100 endereços tentando no limite do serviço, 36 mil
     tentativas por hora, a chance é de cerca de 4 em 1 milhão por hora, contra 3,6% com 6 dígitos (guardião, 26/12/2026). O projeto de teste
     ainda está com 8, até o Gabriel mudar no painel. O `config.toml` o fixa no banco local; na hospedagem, é do painel, e se confere antes da primeira conta;
+  - **sair e trocar a senha também fecham o banco** (migração `0022`; Q5 (a) do gestor, 26/12/2026): a `privado.abre_o_banco()` confere se a sessão
+    ainda existe. Antes, o acesso copiado de um aparelho lia e gravava direto na API do banco por até 1 hora depois de a pessoa sair (AS-12);
   - **"Sair" diz a verdade:** avisa quando a pessoa ainda não saiu, por falta de internet, e quando os outros aparelhos podem continuar abertos.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
@@ -390,15 +392,13 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **um pedido novo cancela o link anterior, e outra pessoa pode fazer esse pedido:** quem sabe o e-mail pode cancelar, a cada 60 segundos, o link que
     a pessoa acabou de receber, e a tela só diz que ele não vale mais (medido no banco local, 26/12/2026). Este limite e o das cotas se resolvem,
     ou o Gabriel os aceita por escrito, **antes da primeira conta** (`aceite-da-r3`);
-  - **sair e trocar a senha encerram a sessão no portal, e não no banco:** quem copiou o cookie de um aparelho e tem a chave pública continua lendo e
-    escrevendo direto na API do banco até o token de acesso vencer, em até 1 hora (medido no banco local, 26/12/2026: 3.600 segundos). Banir a conta
-    ou tirar o papel fecha na hora. A `privado.abre_o_banco()` confere a conta, o papel e o banimento, e não a sessão;
   - se o serviço de contas grava a senha nova e a resposta passa de 5 segundos, a tela diz que não foi possível trocar, com a nova já valendo;
   - o código do link fica no registro de acessos da hospedagem, no histórico do navegador e no `Referer` dos pedidos ao próprio portal, porque vai no endereço. Ele vale uma vez e por 1 hora;
   - quem lê a caixa de e-mail da pessoa troca a senha dela. Tirar o papel ou banir a conta vale no pedido seguinte;
   - as 12 horas são o prazo do cookie, e não da sessão no serviço de contas: um cookie copiado continua valendo depois delas, até alguém
     sair, ou a conta ser banida ou perder o papel;
-  - se o serviço de contas estiver fora na hora de sair, só aquele aparelho sai. A tela diz que os outros podem continuar abertos;
+  - se o serviço de contas estiver fora na hora de sair, só aquele aparelho sai. A tela diz que os outros podem continuar abertos, e o acesso copiado
+    continua valendo no banco até vencer, em até 1 hora. Banir a conta ou tirar o papel fecha na hora;
   - o endereço de quem visita é o que a hospedagem informa (`x-vercel-forwarded-for`), e isso se confere na prévia, no PR do grupo. Sem ele,
     todos contam como um visitante só;
   - o serviço de contas aceita, a cada 5 minutos e por endereço, 150 entradas e renovações, 30 pedidos de link e 30 conferências de link, e
@@ -876,8 +876,9 @@ tabela.
       `env:` na `:26` (o endereço e a chave de mentira do banco falso, o valor de prova e os três interruptores por cima); e
       `tests/barreiras/suite-do-painel.test.mjs:354`, com `env:` na `:360`;
     - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:73`, `:123` (com `env:` na `:128`), `:196` e `:201`, e
-      `scripts/testar-painel/construir.mjs:41`; e o Docker chamado de dentro da suíte, `tests/painel/rodar-docker.mjs:10`, que passa pela
-      `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte recebe a chave de serviço, que é a do banco local ou a do projeto de
+      `scripts/testar-painel/construir.mjs:41`; e o Docker chamado de dentro dela e da suíte do banco
+      (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
+      `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
       **teste**; o endereço de produção é recusado antes de qualquer pedido;
     - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:100`
       lhe põe o valor de prova no lugar da chave de serviço e esvazia a do projeto de teste, e a cópia do site não tem `.env`.

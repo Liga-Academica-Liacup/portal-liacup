@@ -658,7 +658,7 @@ alteração proposta.
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
-aberta. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0021` e a prova da contagem
+aberta. Sair e trocar a senha também fecham o banco na hora, em todos os aparelhos. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0022` e a prova da contagem
 precisam estar em produção; o Resend, pronto; o
 GitHub, já ter pedido a revisão do dono do código num PR (a prova do `CODEOWNERS`); e o Gabriel, ter respondido por
 escrito à pergunta do gestor sobre a chave de produção continuar no `.env` com conta lá. Sem a resposta, não se cria
@@ -1221,7 +1221,7 @@ novo antes de 12 horas, quem estava dentro continua.
 | **Preview** da `release/1.0.0` | `false`                                 | não precisa                                    |
 
 Quem põe os valores é o Gabriel, no fim do grupo de changes. Onde o painel estiver ligado, o mesmo ambiente precisa também das
-duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0021` e da
+duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0022` e da
 [prova registrada](#sal_do_resumo_de_origem-o-segredo-do-limite-de-tentativas). **Mudar
 a variável só vale depois de uma nova implantação.**
 

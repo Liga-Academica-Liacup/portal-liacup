@@ -158,7 +158,7 @@ const CORPO = {
   'public.tocar_alterado_em()': 'c8105891d95007743618cfd335f62262',
   'public.descer_arquivamento_para_as_fotos()': 'da29858727d54a98dea3511d347aa77c',
   [CONTAR_TENTATIVA]: 'f503eb0570ad1824e41e75ccb3278004',
-  'privado.abre_o_banco()': '83f6736bad7798108b1ba0b97f8f067a',
+  'privado.abre_o_banco()': '6b48e7bfefdd0fefd6c9cec53faae975',
 }
 const funcao = (nome, poder) =>
   fato('funcao', nome, '', `${poder}, search_path="", corpo md5 ${CORPO[nome]}`)
