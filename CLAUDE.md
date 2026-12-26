@@ -64,7 +64,7 @@ PORTÃO 2 LOCAL  o gestor aprova esse sha na ponte; a change seguinte do grupo p
 No fim do grupo:
 Líder técnico   um PR só, com todas as changes  ->  CI uma vez, prévia da Vercel
 PORTÃO 2        o gestor confere o PR e a prévia no sha final e aprova na ponte
-Gabriel         migração em produção, se houver, antes do merge; depois, aprova o PR no GitHub
+Gabriel         migração em produção, se houver, antes do merge
 Líder técnico   headRefOid = sha aprovado e base main, merge, PR lido de novo e comparado com o
                 sha aprovado, CI da main, branch apagada, entrega final na ponte
 ```
@@ -198,8 +198,7 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
    `.gitignore`); o corpo do PR vai na mesma pasta. Comando entregue ao Gabriel vem em sintaxe de
    bash: o terminal dele é o Git Bash (MINGW64).
 8. **Merge só com** o CI do PR verde, o Portão 2 do grupo aprovado pelo gestor na ponte, a migração do
-   grupo já em produção, se houver, **a aprovação do
-   Gabriel no GitHub**, que a `main` exige e que cai a cada commit novo, e, em change de
+   grupo já em produção, se houver, e, em change de
    tela, o P23 registrado e commitado antes. Logo antes do merge, `gh pr view` com o `headRefOid`
    igual, letra por letra, ao sha aprovado no Portão 2, e a base `main`; diferente, não há merge.
    O merge leva esse sha: `gh pr merge --merge --delete-branch --match-head-commit <sha>`. O

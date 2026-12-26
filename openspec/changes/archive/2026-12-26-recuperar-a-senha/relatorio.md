@@ -598,3 +598,16 @@ pedir".
 
 **Falha do líder técnico:** o gestor pôs essa decisão na ponte às 17:10, pedindo a linha no PLANO e o endereço "a definir" no roteiro do Resend ainda nesta
 change. A ponte não foi relida antes da entrega das 17:20, e os dois ficaram de fora do `f4dd164`. Entram agora, antes do PR do grupo.
+
+**Sem conta dos agentes** (gestor, acréscimo das 18:05 de 26/12/2026, pela ponte). Pergunta do gestor, 18:03: "Você prefere (a) criar a conta dos agentes ou (b) seguir com o seu token e aceitar o risco?" (na (b): "Eu desfaço a exigência de aprovação na `main`, porque com ela o merge travaria [...] Fica registrado que você aceita o risco de o Claude Code juntar código sem o seu clique.") Resposta do Gabriel, 26/12/2026
+18:03, literal: "mantem assim, nao quero que seja de outra forma. mantem como se eu tivesse fazer o codigo".
+
+- "**A Q9 (a) da `seguranca-do-painel` (e a Q3 (a) do Gabriel) fica desfeita por ele: não haverá conta dos agentes.**"
+- "**A regra da `main` voltou às 18:05, pelo gestor:** 0 aprovações, sem dono do código, sem último envio." Lida pelo líder técnico depois: ativa, 0
+  dispensas, 4 regras, 0 aprovações, `Verificacoes` estrito, `updated_at` 2026-12-26T18:05:31.
+- "**Mínimo retrabalho, ainda neste grupo e antes do PR:** tire o `.github/CODEOWNERS`, para nada sugerir uma proteção que não existe." Feito, com os
+  documentos e os dois roteiros. Fora da lista do gestor, também o `SEGURANCA.md` §5 e a spec `equipe-de-agentes`, que exigia essa aprovação.
+
+**Primeira mensagem do roteiro, resposta do Gabriel** (26/12/2026 18:23, literal): "as variáveis das prévias estão na Vercel, o código do Supabase de teste
+tem 10 dígitos, e em produção não mudei nada". Saída do registro: "registrado: previas. O banco guardou só o resumo da prova.", "ambientes registrados: 1",
+"=== EXECUTADA — registrar, TESTE ===".

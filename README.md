@@ -292,8 +292,8 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 2. **Deixar o primeiro CI rodar.** Abra qualquer alteracao proposta e espere terminar.
 3. **Proteger o ramo principal.** No GitHub, _Settings › Rules › Rulesets › New branch ruleset_
    para `main`, exigindo alteracao proposta antes de incorporar e exigindo que as verificacoes
-   passem — selecionando, pelo nome, a verificacao `Verificacoes` que apareceu no passo 2. Exija tambem
-   **1 aprovacao**, do dono do codigo (`.github/CODEOWNERS`) e dada depois do ultimo envio.
+   passem — selecionando, pelo nome, a verificacao `Verificacoes` que apareceu no passo 2. A regra
+   nao pede aprovacao de outra pessoa, por decisao do Gabriel (26/12/2026; `docs/SEGURANCA.md`, secao 6).
 4. **Deixar a lista de dispensa VAZIA.** No ruleset ela se chama _Bypass list_; nas protecoes
    classicas, o equivalente e marcar _Include administrators_. **Este e o passo que decide se a
    protecao vale para quem incorpora**, e e o unico da lista que nao da nenhum sinal quando fica
@@ -397,10 +397,9 @@ Os agentes usam o GitHub com um token que alcança só o `portal-liacup` e não 
 regra, ambiente nem segredo. Ele serve ao `gh` e ao `git push`, e vence em 180 dias. Vencido, os dois
 param com erro de autenticação.
 
-**O token é da conta dos agentes, e não da `g-andradd`** (change `seguranca-do-painel`, 23/12/2026). Assim quem abre
-a alteração não é quem a aprova: a `main` só aceita o que o Gabriel aprovou no GitHub, como dono do código
-(`.github/CODEOWNERS`), depois do último envio. A conta dos agentes é membro comum da organização, e não só
-colaboradora do repositório, com papel _Write_ só no portal, e nunca dona. Quem renova é o Gabriel, entrando com ela:
+**O token é da conta `g-andradd`**, a do Gabriel, por decisão dele (26/12/2026): não há conta só dos agentes, e o que eles enviam sai no nome
+dele. A `main` exige alteração proposta e o CI verde, e não a aprovação de outra pessoa. O líder técnico só incorpora depois do Portão 2 do
+gestor. O risco está aceito em `docs/SEGURANCA.md`, seção 6. Quem renova é o Gabriel:
 
 1. Em _Settings › Developer settings › Personal access tokens › Fine-grained tokens_, abra o token e use
    _Regenerate_, com 180 dias. Se criar outro: dona, a organização `Liga-Academica-Liacup`; só o
@@ -660,8 +659,7 @@ Só conta com papel **administrador** ou **editor**. Conta sem papel não lê ne
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
 aberta. Sair e trocar a senha também fecham o banco na hora, em todos os aparelhos, se o serviço de contas responder e a sessão de quem sai ainda valer. Na dúvida, entre e saia de novo, ou troque a senha
 (os limites estão em `docs/SEGURANCA.md`, seção 3, R3). Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0022` e a prova da contagem
-precisam estar em produção; o Resend, pronto; o
-GitHub, já ter pedido a revisão do dono do código num PR (a prova do `CODEOWNERS`); e o Gabriel, ter respondido por
+precisam estar em produção; o Resend, pronto; e o Gabriel, ter respondido por
 escrito à pergunta do gestor sobre a chave de produção continuar no `.env` com conta lá. Sem a resposta, não se cria
 (`docs/SEGURANCA.md`, seção 6).
 

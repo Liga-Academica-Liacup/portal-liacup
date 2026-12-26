@@ -105,15 +105,14 @@ registram no `relatorio.md` arquivado.
 - [ ] 7.1 **O PR único.**
 
       **Gabriel, antes do PR, numa mensagem só:**
-      1. as partes 2 e 3 do roteiro da `seguranca-do-painel`: a conta dos agentes, o token e a regra da `main` (esta, se quiser, o gestor);
+      1. ~~a conta dos agentes, o token e a regra da `main`~~: cancelado pelo Gabriel em 26/12/2026 18:03;
       2. na Vercel, `PAINEL_PUBLICADO` em `true` e o sal nas prévias, e `PAINEL_PUBLICADO` em `false` na `release/1.0.0`. Em produção, nada ainda;
       3. a prova do sal das prévias registrada no projeto de teste, com o script da 2.1;
       4. no painel do Supabase de teste, o código do link com 10 dígitos (hoje, 8), antes do P23;
       5. à parte, a resposta sobre os avisos novos da LB-27, que a `atualizar-dependencias` corrige no próximo grupo. **Dada em 26/12/2026 17:31.**
 
-      **Líder técnico, com a conta nova:** a leitura dos seis valores do conjunto `21128245`; o PR; o CI; e, na prévia, o P23 com o
-      `Access-Control-Allow-Origin` nas rotas antigas e novas (LB-34), a LB-22, o endereço forjado (D10) e a prova de que nenhuma aprovação
-      da conta dos agentes basta (Q9 (a) da `seguranca-do-painel`); e o tempo do pedido do link, com e sem conta. A prévia tem de nascer depois das
+      **Líder técnico, com o token de sempre:** a leitura dos seis valores do conjunto `21128245`; o PR; o CI; e, na prévia, o P23 com o
+      `Access-Control-Allow-Origin` nas rotas antigas e novas (LB-34), a LB-22, o endereço forjado (D10) e o tempo do pedido do link, com e sem conta. A prévia tem de nascer depois das
       variáveis da Vercel, que só valem numa implantação nova: sem isso, o painel estaria desligado nela.
 
       Verificar: CI verde, com a soma dos casos igual à da suíte inteira e o tempo ao lado dos 25min44s; cada prova com a saída no
@@ -126,8 +125,7 @@ registram no `relatorio.md` arquivado.
       3. as cinco migrações, da `0018` à `0022`, num passo só: `npm run banco:migrar -- --projeto producao`;
       4. `npm run banco:rls:producao` e `npm run banco:tipos:check`;
       5. o sal de produção, novo, na Vercel, e a prova dele registrada com o script da 2.1. O painel continua desligado;
-      6. a contagem de novo, com as tabelas de antes iguais e a nova com 1; e o token do dia apagado;
-      7. a aprovação do PR no GitHub.
+      6. a contagem de novo, com as tabelas de antes iguais e a nova com 1; e o token do dia apagado.
 
       **Líder técnico:** as saídas registradas; o `headRefOid` igual ao sha aprovado e a base `main`; o merge preso a esse sha; o PR lido de
       novo; e o CI da `main`. Se o merge não vier em seguida às migrações, vai ao gestor. Sem elas, não há merge.
@@ -137,10 +135,8 @@ registram no `relatorio.md` arquivado.
 
 ## Workflow follow-up
 
-**No primeiro PR do próximo grupo, líder técnico** (obrigação 4 do PLANO): a prova de que o GitHub pede a revisão do dono do código e, se
-ficou "não verificada", a execução da agenda da Vercel.
+**No primeiro PR do próximo grupo, líder técnico** (obrigação 4 do PLANO): se ficou "não verificada", a execução da agenda da Vercel.
 
 **Antes da primeira conta em produção** (PLANO; `aceite-da-r3`): as cinco migrações e a prova da contagem registradas lá; o Resend pronto; no
-painel do Supabase, o cadastro fechado, as cotas de entrada, de e-mail e de conferência de links, a validade da sessão, o código do link com 10 dígitos, a lista _Redirect URLs_ vazia, o modelo "Magic Link" sem link, a troca segura de senha e de e-mail e o segundo fator; a prova do dono do
-código; a resposta literal do Gabriel sobre a chave; e os limites que sobram, ditos à liga ou aceitos: quem fala direto com o Supabase
+painel do Supabase, o cadastro fechado, as cotas de entrada, de e-mail e de conferência de links, a validade da sessão, o código do link com 10 dígitos, a lista _Redirect URLs_ vazia, o modelo "Magic Link" sem link, a troca segura de senha e de e-mail e o segundo fator; a resposta literal do Gabriel sobre a chave; e os limites que sobram, ditos à liga ou aceitos: quem fala direto com o Supabase
 não passa pelo nosso tempo nem pelos nossos limites, o código do link fica no registro da hospedagem, de uso único e por 1 hora, e os outros que a linha da `aceite-da-r3` no PLANO enumera.

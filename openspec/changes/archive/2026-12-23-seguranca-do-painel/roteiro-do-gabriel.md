@@ -1,6 +1,8 @@
 # Roteiro do Gabriel · a chave de produção e a conta dos agentes
 
-Tarefa 1.2, pelo design D8. **A parte 1 está cancelada** (Gabriel, 23/12/2026 21:15): a chave atual fica. As partes 2 e 3, com a Q9 (a)
+Tarefa 1.2, pelo design D8. **O roteiro inteiro está cancelado:** as partes 2 e 3, por decisão do Gabriel de
+26/12/2026 18:03, porque não haverá conta dos agentes nem aprovação exigida na `main` (`docs/SEGURANCA.md` §6). O que segue é só o histórico.
+**A parte 1 está cancelada** (Gabriel, 23/12/2026 21:15): a chave atual fica. As partes 2 e 3, com a Q9 (a)
 decidida, vão a ele antes do PR. Os nomes dos menus podem
 estar um pouco diferentes na tela.
 

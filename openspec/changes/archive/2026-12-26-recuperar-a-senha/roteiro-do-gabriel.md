@@ -19,11 +19,9 @@ No Windows, em _Configurações › Sistema › Área de transferência_: deslig
 estiverem ligados. Com o histórico ligado, o Windows guarda o que você copiou, mesmo depois de copiar outra coisa por cima. **Deixe desligado até o
 fim da segunda mensagem.**
 
-### 1. A conta dos agentes, o token e a regra da `main`
+### 1. A conta dos agentes: cancelada
 
-São as partes 2 e 3 do roteiro da `seguranca-do-painel`
-(`openspec/changes/archive/2026-12-23-seguranca-do-painel/roteiro-do-gabriel.md`). A parte 1 dele está
-cancelada. A parte 3 pode ser do gestor, no seu Chrome.
+Por decisão do Gabriel (26/12/2026 18:03), não haverá conta dos agentes, e a `main` não exige aprovação. O token de sempre continua.
 
 ### 2. O sal das prévias, com a prova
 
@@ -69,10 +67,8 @@ Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim 
 
 Reabra a sessão, cole a saída do passo 4 e responda, se for verdade:
 
-**"a conta dos agentes está pronta, com o token novo e o antigo apagado; as variáveis das prévias estão na Vercel, o código do Supabase de teste tem
+**"as variáveis das prévias estão na Vercel, o código do Supabase de teste tem
 10 dígitos, e em produção não mudei nada"**
-
-Diga também o nome da conta nova e a data de vencimento do token.
 
 ### 4. À parte, sem pressa
 
@@ -198,11 +194,11 @@ unset SAL_DO_RESUMO_DE_ORIGEM SUPABASE_SERVICE_ROLE_KEY SUPABASE_ACCESS_TOKEN; p
 
 Apague o token do dia no painel do Supabase e feche a janela. Agora pode religar o histórico da área de transferência, se quiser.
 
-### 7. Aprovar e responder
+### 7. Responder
 
-No GitHub, aprove o PR com a conta `g-andradd`. Reabra a sessão, cole as saídas dos itens 2 a 6 e responda, se for verdade:
+Reabra a sessão, cole as saídas dos itens 2 a 6 e responda, se for verdade:
 
-**"as cinco migrações e a prova estão em produção, o token do dia está apagado, e aprovei o PR"**
+**"as cinco migrações e a prova estão em produção, e o token do dia está apagado"**
 
 O líder técnico faz o merge em seguida.
 

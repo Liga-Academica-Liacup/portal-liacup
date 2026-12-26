@@ -848,13 +848,12 @@ ser recusado.
 
 O líder técnico SHALL incorporar a change só com o CI da alteração proposta verde e o Portão 2
 aprovado pelo gestor na ponte, e, em change de tela, com a conferência dos cabeçalhos da prévia
-registrada e commitada antes. A versão principal SHALL exigir também a aprovação do Gabriel na
-hospedagem do repositório, dada por uma conta que não é a dos agentes.
+registrada e commitada antes. A versão principal SHALL exigir
+alteração proposta e CI verde, sem ninguém dispensado, e não exige a aprovação de outra pessoa.
 
 #### Scenario: O Portão 2 foi aprovado e o CI está verde
 
-- **WHEN** o gestor aprova o Portão 2 na ponte, o CI da alteração proposta está verde e o Gabriel
-  aprovou a alteração na hospedagem
+- **WHEN** o gestor aprova o Portão 2 na ponte, e o CI da alteração proposta está verde
 - **THEN** o líder técnico incorpora a alteração com commit de merge, sem dispensa de administrador
 
 #### Scenario: Falta uma das condições
@@ -863,16 +862,11 @@ hospedagem do repositório, dada por uma conta que não é a dos agentes.
   tela, a conferência dos cabeçalhos da prévia não está registrada e commitada
 - **THEN** o líder técnico não incorpora, e a entrega diz o que falta
 
-#### Scenario: A proteção da versão principal pede aprovação de revisor
+#### Scenario: Um commit entra depois do Portão 2
 
-- **WHEN** a alteração proposta ainda não tem a aprovação do Gabriel na hospedagem
-- **THEN** a hospedagem recusa a incorporação feita com a credencial dos agentes
-- **AND** o líder técnico não incorpora e pede a aprovação ao Gabriel, numa linha própria da entrega
-
-#### Scenario: Um commit entra depois da aprovação do Gabriel
-
-- **WHEN** a branch recebe um commit novo depois de ele aprovar
-- **THEN** a aprovação cai, e a incorporação volta a ser recusada até ele aprovar de novo
+- **WHEN** a branch recebe um commit novo depois da aprovação do gestor
+- **THEN** a incorporação, presa ao sha aprovado, é recusada pela hospedagem
+- **AND** o líder técnico leva o sha novo ao gestor
 
 ### Requirement: Depois da incorporação, o CI da versão principal é conferido e a branch, apagada
 
