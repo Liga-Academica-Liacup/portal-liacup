@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+/*
+ * A SUÍTE DO PAINEL, COM CONTAS DE VERDADE (change entrar-no-painel, 4.1, D6).
+ *
+ * Uso:
+ *   npm run test:painel         no projeto de TESTE, com as chaves de teste do `.env`
+ *   npm run test:painel:local   num banco local criado na hora, sem segredo nenhum. Pede o
+ *                               Docker ligado, como o test:banco:local
+ *
+ * Para quem não programa: abre o site de verdade num navegador, entra, erra a senha, sai, e confere
+ * que quem não deve entrar não entra. As contas nascem e morrem na execução, com senha sorteada.
+ *
+ * PRODUÇÃO É RECUSADA ANTES DE QUALQUER PEDIDO: `test:painel` só aceita o projeto de teste, com os
+ * dois endereços do `.env` conferidos, e `test:painel:local`, só a própria máquina.
+ *
+ * O QUE FAZ: compila uma cópia do site em `out/`, sem o `.env` e sem endereço de banco nenhum; conta
+ * as contas do projeto; roda o Playwright com o playwright.painel.config.ts; apaga o que os testes
+ * deixaram, mesmo com falha; conta de novo, e o número tem de ser o mesmo; e apaga a cópia. No banco
+ * local, a compilação corre enquanto o banco sobe. Não usa o `.next`: pode rodar junto do e2e.
+ *
+ * UM MINUTO ENTRE DUAS EXECUÇÕES do `test:painel`: o serviço de contas da hospedagem aceita 150
+ * entradas a cada 5 minutos, e recusa antes disso quem as pede todas juntas. Os testes esperam a vez,
+ * e por isso ela demora mais que a local. Se ele recusar, a saída mostra o 429 no registro.
+ *
+ * NADA DO QUE SE DIGITA FICA GRAVADO: sem rastro, vídeo, print nem relatório, e isso é conferido no
+ * fim. Chave, sal e a credencial do protótipo saem mascarados de toda linha.
+ *
+ * TRÊS CÓDIGOS DE SAÍDA (RP-12): 0, tudo passou; 1, algo rodou e falhou; 2, a suíte não rodou. As
+ * regras estão em ./testar-painel/funcoes.mjs.
+ */
+import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { lerCredencialDoPrototipo } from '../tests/credencial-do-prototipo.mjs'
+import { lerArquivos } from './arquivo-de-variaveis/funcoes.mjs'
+import { executar as executarNoBancoLocal } from './banco-local/funcoes.mjs'
+import {
+  apagarPasta,
+  criarPasta,
+  montarAmbiente,
+  rodarCli,
+  rodarPrograma,
+} from './cli-do-supabase/funcoes.mjs'
+import { abrirContas } from './testar-painel/contas.mjs'
+import { executar, lerDaMaquina, lerDoProjetoDeTeste, SAIDA } from './testar-painel/funcoes.mjs'
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+/* A opção interna é a segunda metade do modo local: o banco já está de pé. */
+const MODOS = { '': 'teste', '--local': 'local', '--no-banco-local': 'no-banco-local' }
+const modo = MODOS[process.argv.slice(2).join(' ')]
+const local = modo !== 'teste'
+
+const PASTA = join(RAIZ, 'out', local ? 'painel-local' : 'painel-teste')
+const RESULTADO = join(PASTA, 'construcao.json')
+const RESTOS = join(PASTA, 'resultados')
+const env = montarAmbiente(process.env)
+const imprimir = (linha) => console.log(linha)
+
+let fimDaConstrucao = Promise.resolve()
+
+/* As duas saídas vão para um arquivo: no modo local, este processo fica parado esperando o banco. */
+function iniciarConstrucao() {
+  mkdirSync(PASTA, { recursive: true })
+  rmSync(RESULTADO, { force: true })
+  const saida = openSync(join(PASTA, 'construcao.txt'), 'w')
+  const construir = join(RAIZ, 'scripts/testar-painel/construir.mjs')
+  const filho = spawn(process.execPath, [construir, PASTA], {
+    cwd: RAIZ,
+    env,
+    stdio: ['ignore', saida, saida],
+    windowsHide: true,
+  })
+  fimDaConstrucao = new Promise((pronto) => filho.once('close', pronto).once('error', pronto))
+}
+
+async function esperarConstrucao() {
+  const limite = performance.now() + 240_000
+  while (!existsSync(RESULTADO)) {
+    if (performance.now() > limite) return { codigo: null, saida: 'a compilação não terminou' }
+    await new Promise((pronto) => setTimeout(pronto, 100))
+  }
+  const { codigo } = JSON.parse(readFileSync(RESULTADO, 'utf8'))
+  return { codigo, saida: readFileSync(join(PASTA, 'construcao.txt'), 'utf8') }
+}
+
+/*
+ * O que os servidores do site registraram do painel, de uma lista fechada de motivos: é onde se vê
+ * que uma falha veio do serviço de contas, por exemplo do limite de entradas dele (429).
+ */
+function contarRegistro() {
+  const vezes = new Map()
+  for (const arquivo of readdirSync(PASTA).filter((nome) => /^registro-.+\.txt$/.test(nome)))
+    for (const linha of readFileSync(join(PASTA, arquivo), 'utf8').split(/\r?\n/)) {
+      if (!linha.startsWith('[painel] ')) continue
+      const chave = `${arquivo.slice('registro-'.length, -'.txt'.length)}: ${linha}`
+      vezes.set(chave, (vezes.get(chave) ?? 0) + 1)
+    }
+  return [...vezes].map(([chave, quantas]) => `registro do servidor ${chave} · ${quantas} vez(es)`)
+}
+
+function rodarSuite({ acesso, sal, execucao, dizer }) {
+  const variaveis = {
+    SUPABASE_TESTE_URL: acesso.endereco,
+    SUPABASE_TESTE_ANON_KEY: acesso.publica,
+    SUPABASE_TESTE_SERVICE_ROLE_KEY: acesso.secreta,
+    SAL_DO_RESUMO_DE_ORIGEM: sal,
+    SUITE_DO_PAINEL_PASTA: PASTA,
+    SUITE_DO_PAINEL_PORTA: local ? '3100' : '3110',
+    SUITE_DO_PAINEL_EXECUCAO: execucao,
+  }
+  const playwright = join(RAIZ, 'node_modules/@playwright/test/cli.js')
+  return new Promise((pronto) => {
+    const filho = spawn(
+      process.execPath,
+      [playwright, 'test', '--config', 'playwright.painel.config.ts'],
+      {
+        cwd: RAIZ,
+        env: montarAmbiente(process.env, { acrescentar: variaveis }),
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      }
+    )
+    for (const fluxo of [filho.stdout, filho.stderr]) {
+      let resto = ''
+      fluxo.setEncoding('utf8').on('data', (pedaco) => {
+        const linhas = (resto + pedaco).split(/\r?\n/)
+        resto = linhas.pop() ?? ''
+        linhas.forEach(dizer)
+      })
+      fluxo.on('end', () => resto !== '' && dizer(resto))
+    }
+    filho.once('error', () => pronto({ codigo: null }))
+    filho.once('close', (codigo) => {
+      contarRegistro().forEach(dizer)
+      pronto({ codigo })
+    })
+  })
+}
+
+/*
+ * Os arquivos que o Playwright deixou: rastro, print, vídeo ou o texto da tela. Não contam a lista
+ * de testes que falharam nem a cópia da mensagem de falha, a mesma que sai no terminal.
+ */
+const semATela = (caminho) =>
+  caminho.endsWith('.last-run.json') ||
+  (caminho.endsWith('error-context.md') &&
+    !readFileSync(caminho, 'utf8').includes('# Page snapshot'))
+const listarRestos = () =>
+  existsSync(RESTOS)
+    ? readdirSync(RESTOS, { recursive: true, withFileTypes: true })
+        .filter((entrada) => entrada.isFile())
+        .filter((entrada) => !semATela(join(entrada.parentPath, entrada.name)))
+        .map(({ name }) => name)
+    : []
+
+const rodarNoProjeto = () =>
+  executar({
+    ler: () => (local ? lerDaMaquina(process.env) : lerDoProjetoDeTeste(lerArquivos(RAIZ))),
+    segredosDaTela: lerCredencialDoPrototipo(
+      readFileSync(join(RAIZ, 'prototipo/Portal-LIACUP.html'), 'utf8')
+    ),
+    sortear: () => randomBytes(32).toString('base64url'),
+    execucao: randomBytes(4).toString('hex'),
+    abrirContas: (acesso, execucao) =>
+      abrirContas(acesso, { execucao, lista: join(PASTA, 'contas.txt') }),
+    iniciarConstrucao: modo === 'teste' ? iniciarConstrucao : () => {},
+    esperarConstrucao,
+    rodarSuite,
+    listarRestos,
+    imprimir,
+  })
+
+/* O banco local sobe, roda a segunda metade deste comando e é apagado, com sucesso ou com falha. */
+function rodarComBancoLocal() {
+  iniciarConstrucao()
+  return executarNoBancoLocal({
+    config: readFileSync(join(RAIZ, 'supabase/config.toml'), 'utf8'),
+    /* O painel não lê dado nenhum do banco: só as contas e a contagem de tentativas. */
+    seed: null,
+    migracoes: readdirSync(join(RAIZ, 'supabase/migrations')).filter((a) => a.endsWith('.sql')),
+    criarPasta: () => criarPasta(RAIZ, ['supabase/config.toml', 'supabase/migrations']),
+    apagarPasta,
+    rodarCli: (argumentos, pasta) => rodarCli(RAIZ, argumentos, { pasta, env }),
+    rodarDocker: (argumentos, entrada) =>
+      rodarPrograma('docker', argumentos, { pasta: RAIZ, env, entrada }),
+    etapas: (_opcoes, variaveis) => [
+      [
+        'a suíte do painel',
+        () =>
+          rodarPrograma(
+            process.execPath,
+            [join(RAIZ, 'scripts/testar-painel.mjs'), '--no-banco-local'],
+            { pasta: RAIZ, env: montarAmbiente(process.env, { acrescentar: variaveis }) }
+          ),
+      ],
+    ],
+    palavras: {
+      titulo: 'suíte do painel no banco local',
+      semProva: 'nada foi provado sobre o painel',
+      passou: 'banco criado, suíte rodada e banco apagado',
+    },
+    imprimir,
+  })
+}
+
+/* Ctrl+C chega a todos os processos: a suíte para, e aqui ainda se apagam as contas. */
+process.on('SIGINT', () => {})
+
+try {
+  if (modo === undefined) {
+    imprimir('Uso: npm run test:painel, ou npm run test:painel:local. Sem outra opção.')
+    process.exitCode = SAIDA.NAO_EXECUTADA
+  } else process.exitCode = modo === 'local' ? rodarComBancoLocal() : await rodarNoProjeto()
+} catch {
+  // A mensagem do erro não é mostrada: ela pode citar uma chave.
+  imprimir('=== NAO EXECUTADA — suíte do painel ===')
+  imprimir('  O comando parou por um erro que ele não previu. Nada foi provado sobre o painel.')
+  process.exitCode = SAIDA.NAO_EXECUTADA
+} finally {
+  /* A pasta só se apaga com a compilação parada, mesmo quando o banco nem subiu. */
+  await fimDaConstrucao
+  if (modo === 'teste' || modo === 'local') apagarPasta(PASTA)
+}

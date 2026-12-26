@@ -38,7 +38,7 @@ let execucoes = 0
  * `trocar` muda a resposta de uma etapa, e recebe a vez dela: `stop`, `start`, `status`,
  * `migracoes`, `seed`, `linhas`, `suite` e `verificador`.
  */
-function rodar({ trocar = {}, config = CONFIG, migracoes = MIGRACOES } = {}) {
+function rodar({ trocar = {}, config = CONFIG, migracoes = MIGRACOES, ...mais } = {}) {
   const etapas = []
   const linhas = []
   const vezes = {}
@@ -78,6 +78,7 @@ function rodar({ trocar = {}, config = CONFIG, migracoes = MIGRACOES } = {}) {
       },
       rodarVerificador: () => responder('verificador', certo('verificadas: 13')),
       imprimir: (linha) => linhas.push(linha),
+      ...mais,
     })
   } catch {
     codigo = 'lançou'
@@ -105,6 +106,39 @@ describe('o caminho certo: código 0', () => {
     })
     expect(r.saida).toContain('células: 10')
     expect(r.saida).toContain(`linhas depois da segunda carga do seed: ${TABELAS.length * 2}`)
+  })
+})
+
+describe('com as etapas de outro comando, como a suíte do painel', () => {
+  const palavras = { titulo: 'outra suíte', semProva: 'nada foi provado', passou: 'tudo' }
+  const outra = (codigo) => ({
+    palavras,
+    etapas: (_opcoes, variaveis) => [
+      ['a outra suíte', () => ({ codigo, saida: Object.keys(variaveis).join(' '), erro: '' })],
+    ],
+  })
+
+  it('roda só as dela, com as chaves do banco, e fala dela', () => {
+    const r = rodar(outra(0))
+    expect(r.codigo).toBe(0)
+    expect(r.etapas).not.toContain('suite')
+    expect(r.saida).toContain('SUPABASE_TESTE_URL SUPABASE_TESTE_ANON_KEY')
+    expect(r.saida).toContain('=== PASSOU — outra suíte: tudo ===')
+  })
+
+  it('sem o seed só quando ela diz, com `null`: faltando, não roda', () => {
+    const sem = rodar({ ...outra(0), seed: null })
+    expect(sem.codigo).toBe(0)
+    expect(sem.etapas).not.toContain('seed')
+    expect(sem.saida).toContain('seed: não carregado')
+    expect(rodar({ ...outra(0), seed: undefined }).codigo).not.toBe(0)
+  })
+
+  it('RP-12: vermelha é 1, e sem etapa nenhuma é 2, nunca 0', () => {
+    expect(rodar(outra(1)).codigo).toBe(1)
+    const r = rodar({ palavras, etapas: () => [] })
+    expect(r.codigo).toBe(2)
+    expect(r.saida).toContain('A suíte NÃO rodou: nada foi provado.')
   })
 })
 

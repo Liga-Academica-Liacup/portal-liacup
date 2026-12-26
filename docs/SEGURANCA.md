@@ -321,12 +321,40 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     demonstração do protótipo não pode aparecer fora de `prototipo/` (LB-22); e nenhuma resposta do site traz o valor de prova
     no lugar da chave de serviço, inclusive a página feita a cada pedido, que a barreira 3 não alcança (AS-01), nem o
     `Access-Control-Allow-Origin` em página, redirecionamento ou rota (LB-34, AS-15).
+
+  Desde a `entrar-no-painel` (24/12/2026), o login existe no código e **fica fora do ar**, sem conta nenhuma em produção:
+  - **o interruptor** `PAINEL_PUBLICADO`, que só o texto exato `true` liga, e que o `SITE_PUBLICADO` vence. Desligado, `/painel` e o que
+    vem abaixo respondem 404, e **cada ação confere os dois interruptores por conta própria**, porque uma ação pode ser chamada por POST
+    em qualquer endereço do site. Medido nos quatro servidores do e2e: 64 chamadas, 0 com efeito, 0 pedidos ao serviço de contas;
+  - **a sessão** num cookie `HttpOnly`, `Secure`, `SameSite=Lax`, preso ao caminho `/painel`, de 12 horas sem uso, pelo `@supabase/ssr`
+    (AS-12). O código do navegador não conversa com o serviço de contas, e um teste reprova se passar a conversar. As respostas do painel levam
+    `private, no-store` e `noindex`. "Sair" encerra a sessão em todos os aparelhos;
+  - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e ao banco qual é o papel.
+    Conta banida, apagada ou sem papel perde o acesso no pedido seguinte. O teste da AS-11 cobra a guarda também de cada página do painel, e as
+    exceções são **três, com nome**: a rota da imagem, a página de entrada e a ação `entrar`, que não têm como pedir sessão e começam pelo
+    interruptor;
+  - **a recusa** é uma frase só para senha errada, e-mail sem conta, conta banida e conta apagada (AS-12), e a mensagem do Supabase nunca vai à
+    tela nem ao registro;
+  - **o limite de tentativas**, no banco (migração `0019`): em 15 minutos, 5 com o mesmo e-mail e endereço, 20 por endereço e 30 por e-mail, só
+    com resumos feitos com sal secreto e apagados em 24 horas ([`DADOS-PESSOAIS.md`](DADOS-PESSOAIS.md) §1.4). Sem o sal ou sem o banco,
+    ninguém entra. A função `contar_tentativa` é aberta à chave pública, como exceção com nome do verificador (Q4 (a)).
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
   na `aceite-da-r3`; a linha que a política esconde não dá erro, e a conta sem papel recebe "conflito" (quem separa os dois
   é a guarda); se o tempo da escrita acaba, o banco pode ter gravado; o texto da `fonte` não diz se é nome de pessoa; e a
   chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
+- **Limites declarados do login** (`entrar-no-painel`):
+  - **o tempo da recusa deixa suspeitar que um e-mail tem conta:** a mediana foi de 119 ms com conta e 35,5 ms sem conta no banco local, e
+    de 269,5 e 179 ms no projeto de teste. O limite de tentativas reduz quantos e-mails se testam, e não acaba com a diferença;
+  - 30 erros de propósito, de vários endereços, trancam um e-mail por 15 minutos; e quem encher a contagem com resumos inventados, pela
+    chave pública, enfraquece o limite, sem trancar ninguém;
+  - o endereço de quem visita é o que a hospedagem informa (`x-vercel-forwarded-for`), e isso se confere na prévia, no PR do grupo. Sem ele,
+    todos contam como um visitante só;
+  - com o painel desligado, o Next escreve na resposta de `/painel` o cabeçalho `x-middleware-rewrite: /_sem-pagina`, que um endereço que não
+    existe não tem. Ele diz que o endereço está reservado, como o de `/noticias` com a R2 desligada, e não de quem é; o código do portal
+    não tem como tirá-lo, e um teste fixa essa diferença;
+  - se o serviço de contas falha ou passa de 5 segundos, quem estava dentro volta para a tela de entrada. É de propósito: na dúvida, fecha.
 - **Regra para a recuperação de senha:** a tela responde o mesmo, com ou sem conta para aquele e-mail (AS-12).
 
 ### R4 · formulário público e e-mail

@@ -74,25 +74,39 @@ portas precisam estar livres: feche o `npm run dev` e qualquer `npm start`. Se u
 das cinco primeiras estiver ocupada, o teste usa o servidor que já está aberto em vez de compilar o site de novo,
 e pode passar testando uma versão antiga do código.
 
+**O login do painel tem a própria suíte**, porque precisa de contas de verdade, e o teste acima usa um banco
+falso, sem contas:
+
+```bash
+npm run test:painel:local
+```
+
+Ela sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
+apaga tudo no fim. `npm run test:painel` faz o mesmo no projeto de **teste**, com as chaves de teste do `.env`; entre duas
+execuções dela, espere um minuto, porque o serviço de contas recusa quem pede demais. As duas recusam o endereço de
+produção antes de qualquer pedido, e nenhuma grava print, vídeo nem o que foi digitado.
+
 ## Todos os comandos
 
-| Comando                    | O que faz                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev`              | Sobe o projeto para trabalhar                                                      |
-| `npm run build`            | Gera a versao de producao                                                          |
-| `npm start`                | Sobe a versao ja compilada                                                         |
-| `npm run verificar`        | As oito: artefatos + acoes + specs + tipos + analise + formatacao + tokens + chave |
-| `npm run verificar:tipos`  | So a verificacao de tipos                                                          |
-| `npm run lint`             | So a analise estatica                                                              |
-| `npm run formatar:check`   | Confere formatacao sem alterar arquivo                                             |
-| `npm run formatar`         | Corrige a formatacao                                                               |
-| `npm run verificar:tokens` | Procura cor e medida escritas a mao                                                |
-| `npm run verificar:specs`  | Valida specs e changes com o OpenSpec do projeto, sem telemetria                   |
-| `npm test`                 | Testes de unidade                                                                  |
-| `npm run test:watch`       | Testes de unidade, reexecutando ao salvar                                          |
-| `npm run test:e2e`         | Ponta a ponta: 7 larguras no Chromium, WebKit em 390 e 1280, janelas de 320 e 640  |
-| `npm run test:desempenho`  | Lighthouse contra a versao compilada                                               |
-| `npm run prints:site`      | Prints das paginas da lista unica em 390 e 1280 px, depois do `build`              |
+| Comando                     | O que faz                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`               | Sobe o projeto para trabalhar                                                      |
+| `npm run build`             | Gera a versao de producao                                                          |
+| `npm start`                 | Sobe a versao ja compilada                                                         |
+| `npm run verificar`         | As oito: artefatos + acoes + specs + tipos + analise + formatacao + tokens + chave |
+| `npm run verificar:tipos`   | So a verificacao de tipos                                                          |
+| `npm run lint`              | So a analise estatica                                                              |
+| `npm run formatar:check`    | Confere formatacao sem alterar arquivo                                             |
+| `npm run formatar`          | Corrige a formatacao                                                               |
+| `npm run verificar:tokens`  | Procura cor e medida escritas a mao                                                |
+| `npm run verificar:specs`   | Valida specs e changes com o OpenSpec do projeto, sem telemetria                   |
+| `npm test`                  | Testes de unidade                                                                  |
+| `npm run test:watch`        | Testes de unidade, reexecutando ao salvar                                          |
+| `npm run test:e2e`          | Ponta a ponta: 7 larguras no Chromium, WebKit em 390 e 1280, janelas de 320 e 640  |
+| `npm run test:painel:local` | O login do painel com contas de verdade, num banco criado na hora. Pede o Docker   |
+| `npm run test:painel`       | O mesmo, no projeto de teste, com as chaves de teste do `.env`                     |
+| `npm run test:desempenho`   | Lighthouse contra a versao compilada                                               |
+| `npm run prints:site`       | Prints das paginas da lista unica em 390 e 1280 px, depois do `build`              |
 
 ---
 
@@ -1164,6 +1178,60 @@ páginas de Notícias e de Eventos com o `npm run dev`, acrescente ao seu `.env`
 exemplo, aponte as duas para o projeto de teste.
 Os testes de ponta a ponta da R1 sobem o site com `R2_PUBLICADA=false`, explícito, para a linha do
 seu `.env` não mudar o que eles conferem.
+
+### `PAINEL_PUBLICADO`: o interruptor do painel da diretoria
+
+É o terceiro interruptor, só do painel (`/painel` e a tela de entrada, `/painel/entrar`). Ele existe para que o painel
+entre na `main` sem aparecer para ninguém antes da hora, em dia diferente do lançamento da R2 (change
+`entrar-no-painel`, Q2 (a)). Não é segredo.
+
+**Só o texto exato `true` liga**, como nos outros dois. Qualquer outro valor, ou a variável ausente, deixa o
+painel **desligado**. E o `SITE_PUBLICADO` vence: com o site não publicado, `/painel` leva para a raiz.
+
+| Com o site publicado                       | Painel desligado                                  | Painel ligado (`true`)                                  |
+| ------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------- |
+| `/painel` e `/painel/entrar`               | Página não encontrada (404)                       | A entrada abre; `/painel` leva para ela quem não entrou |
+| Entrar e sair, chamados de qualquer página | Recusados, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
+| Menu, rodapé e mapa do site                | Não citam o painel                                | Não citam o painel                                      |
+
+**Desligar o painel não apaga conta nenhuma** nem encerra a sessão de quem já tinha entrado: só fecha a porta. Ligou de
+novo antes de 12 horas, quem estava dentro continua.
+
+**Como fica na Vercel.** Em _Settings › Environment Variables_:
+
+| Ambiente                       | `PAINEL_PUBLICADO`                      | `SAL_DO_RESUMO_DE_ORIGEM`                        |
+| ------------------------------ | --------------------------------------- | ------------------------------------------------ |
+| **Production**                 | **sem** a variável até a `aceite-da-r3` | só quando o painel for ao ar, e antes de ligá-lo |
+| **Preview** geral              | `true`                                  | um sal só das prévias                            |
+| **Preview** da `release/1.0.0` | `false`                                 | não precisa                                      |
+
+Quem põe os valores é o Gabriel, no fim do grupo de changes. Onde o painel estiver ligado, o mesmo ambiente precisa também das
+duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, da migração `0019`. **Mudar
+a variável só vale depois de uma nova implantação.**
+
+- **Ligar em produção** não é um passo só: antes vêm as condições da primeira conta, escritas no
+  [plano](docs/PLANO-DE-DESENVOLVIMENTO.md), e a resposta do Gabriel sobre [a chave de produção](#a-chave-secreta-de-produção).
+- **Voltar atrás:** em _Production_, apagar `PAINEL_PUBLICADO` e pedir uma nova implantação.
+- **Conferir depois:** abra `/painel/entrar` no endereço. Desligado, aparece a página não encontrada.
+
+**Na sua máquina.** Para ver a tela com o `npm run dev`, acrescente ao seu `.env` a linha `PAINEL_PUBLICADO=true`, e aponte
+as duas variáveis do banco para o projeto de **teste**, nunca para o de produção.
+
+### `SAL_DO_RESUMO_DE_ORIGEM`: o segredo do limite de tentativas
+
+O painel conta as tentativas de entrar para segurar quem tenta adivinhar uma senha: em 15 minutos, 5 com o mesmo e-mail e do
+mesmo endereço, 20 do mesmo endereço e 30 com o mesmo e-mail. O banco guarda só resumos, e este sal é o que impede alguém de
+desfazê-los ([docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md), seções 1.3 e 1.4).
+
+**É segredo.** Sem prefixo `NEXT_PUBLIC_`, um valor diferente em cada ambiente, nunca no repositório. Para sortear um, na hora
+de colar na Vercel:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+**Sem o sal, ninguém entra:** a tela diz "Não foi possível entrar agora. Tente de novo em alguns minutos.". É de propósito:
+entrar sem o limite seria pior. Trocar o sal zera a contagem das tentativas, e nada mais.
 
 ### `VERCEL_AUTOMATION_BYPASS_SECRET`: segredo de uso local do líder técnico
 

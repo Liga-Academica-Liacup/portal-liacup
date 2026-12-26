@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
 import {
   ORIGEM_DO_BANCO_FALSO,
@@ -68,16 +69,30 @@ const SPEC_DO_BANCO_COM_FALHA = '**/banco-com-falha.spec.ts'
 const SPEC_DO_WEBKIT = '**/navegadores.spec.ts'
 
 /*
+ * O painel desligado (change entrar-no-painel, D6). Uma largura basta, porque ele só mede respostas.
+ * O painel ligado tem a própria suíte: playwright.painel.config.ts.
+ */
+const SPEC_DO_PAINEL_DESLIGADO = '**/painel-desligado.spec.ts'
+const LARGURA_DO_PAINEL_DESLIGADO = 1280
+
+/*
  * O que os quatro servidores do site recebem a mais (change seguranca-do-painel, D7): no lugar da
  * chave de serviço, o valor de prova do ci.yml, que não é segredo, e o arquivo que responde se
  * ele chegou ao processo. O valor do processo vence o do `.env`: nenhum destes servidores recebe
  * a chave de quem roda. Quem procura o valor é o chave-e-origem-nas-respostas.spec.ts.
  */
-const COM_O_VALOR_DE_PROVA = {
+const EM_TODOS = {
   [NOME_DA_CHAVE_DE_SERVICO]: lerValorDeProva(),
   NODE_OPTIONS: [process.env.NODE_OPTIONS, '--import ./tests/e2e/valor-no-servidor.mjs']
     .filter(Boolean)
     .join(' '),
+  /*
+   * O painel desligado, dito, e não ausente: o `.env` de quem roda pode ligá-lo. E o sal da contagem,
+   * sorteado: sem ele, uma ação que passasse pelo interruptor pararia antes de pedir qualquer coisa
+   * ao banco, e o painel-desligado.spec.ts contaria 0 pedidos sem ter provado nada.
+   */
+  PAINEL_PUBLICADO: 'false',
+  SAL_DO_RESUMO_DE_ORIGEM: randomBytes(32).toString('base64url'),
 }
 
 export default defineConfig({
@@ -98,6 +113,7 @@ export default defineConfig({
         SPEC_DOS_ESTADOS,
         SPEC_DOS_EVENTOS_EM_SERIE,
         SPEC_DO_BANCO_COM_FALHA,
+        ...(largura === LARGURA_DO_PAINEL_DESLIGADO ? [] : [SPEC_DO_PAINEL_DESLIGADO]),
       ],
       use: { ...devices['Desktop Chrome'], viewport: { width: largura, height: 900 } },
     })),
@@ -183,7 +199,7 @@ export default defineConfig({
       url: ORIGEM_PUBLICADO,
       env: {
         ...VARIAVEIS_DO_BANCO_FALSO,
-        ...COM_O_VALOR_DE_PROVA,
+        ...EM_TODOS,
         SITE_PUBLICADO: 'true',
         R2_PUBLICADA: 'false',
       },
@@ -197,7 +213,7 @@ export default defineConfig({
       url: ORIGEM_NAO_PUBLICADO,
       env: {
         ...VARIAVEIS_DO_BANCO_FALSO,
-        ...COM_O_VALOR_DE_PROVA,
+        ...EM_TODOS,
         SITE_PUBLICADO: 'false',
         R2_PUBLICADA: 'false',
       },
@@ -211,7 +227,7 @@ export default defineConfig({
       command: 'node tests/e2e/banco-falso/iniciar-site-com-r2.mjs 3003',
       url: ORIGEM_R2_LIGADA,
       /* As outras variáveis, o próprio script as põe. */
-      env: COM_O_VALOR_DE_PROVA,
+      env: EM_TODOS,
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
@@ -222,7 +238,7 @@ export default defineConfig({
       url: ORIGEM_NAO_PUBLICADO_R2_LIGADA,
       env: {
         ...VARIAVEIS_DO_BANCO_FALSO,
-        ...COM_O_VALOR_DE_PROVA,
+        ...EM_TODOS,
         SITE_PUBLICADO: 'false',
         R2_PUBLICADA: 'true',
       },

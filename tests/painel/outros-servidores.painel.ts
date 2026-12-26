@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+import { NAO_PUBLICADO, NO_AR, registroDe, SEM_SAL } from '../../playwright.painel.config'
+import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import {
+  abrirEntrada,
+  avisoGeral,
+  cookiesDaSessao,
+  ENTRADA,
+  enviar,
+  esperarAVez,
+  expect,
+  PAINEL,
+  PASTA_DO_SITE,
+  test,
+} from './apoio'
+
+/*
+ * O PAINEL LIGADO, com a contagem quebrada e com o site não publicado (spec entrada-no-painel, "A
+ * contagem não funciona"; spec publicacao-do-site). Painel desligado: tests/e2e.
+ */
+
+test('sem o sal da contagem, ninguém entra, nem com a senha certa, e o registro diz só o motivo', async ({
+  page,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('administrador')
+  await abrirEntrada(page, SEM_SAL.origem)
+  await enviar(page, conta.email, conta.senha, { consulta: false })
+  await expect(avisoGeral(page)).toContainText(MENSAGENS_DA_ENTRADA.indisponivel)
+  expect(await cookiesDaSessao(page)).toEqual([])
+  expect(await cenario.ultimaEntrada(conta), 'o serviço de contas foi consultado').toBeNull()
+
+  /* Também a prova de que o registro que todo teste confere não está vazio por engano. */
+  const doPainel = readFileSync(registroDe(SEM_SAL.nome), 'utf8')
+    .split('\n')
+    .filter((linha) => linha.includes('[painel]'))
+    .map((linha) => linha.trim())
+  expect(doPainel.length, 'linhas do painel no registro').toBeGreaterThan(0)
+  expect(new Set(doPainel)).toEqual(
+    new Set(['[painel] leitura indisponivel: configuração ausente'])
+  )
+})
+
+test('com o site não publicado, o painel ligado não abre nada, nem por ação direta', async ({
+  request,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('administrador')
+  const { origem } = NAO_PUBLICADO
+  for (const endereco of [PAINEL, ENTRADA, `${PAINEL}/x`, `${PAINEL}.rsc`]) {
+    const resposta = await request.get(origem + endereco, { maxRedirects: 0 })
+    expect([resposta.status(), resposta.headers()['location']], endereco).toEqual([307, '/'])
+  }
+
+  const acoes = acoesDoBuild(PASTA_DO_SITE)
+  const campos = { email: conta.email, senha: conta.senha }
+  let chamadas = 0
+  for (const acao of acoes)
+    for (const endereco of ['/', '/sobre', ENTRADA])
+      for (const forma of FORMAS_DE_CHAMAR) {
+        const resposta = await chamarAcao(request, origem + endereco, acao, forma, campos)
+        const onde = `${acao.nome} em ${endereco}, ${forma}`
+        /* Só se há, e nunca o valor: ele seria uma sessão. */
+        expect('set-cookie' in resposta.headers(), `${onde}: gravou cookie`).toBe(false)
+        chamadas += 1
+      }
+  expect(await cenario.tentativas(cenario.resumos(conta.email).doEndereco)).toBe(0)
+  expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBeNull()
+
+  /* O que daria um falso 0: no servidor com o painel no ar, a mesma chamada entra. */
+  const entrar = acoes.find(({ nome }) => nome === 'entrar')
+  if (!entrar) throw new Error('a ação de entrar não está no build')
+  await esperarAVez()
+  await chamarAcao(request, NO_AR.origem + ENTRADA, entrar, 'com JavaScript', campos)
+  expect(await cenario.ultimaEntrada(conta), 'a testemunha não entra').not.toBeNull()
+  console.log(`site não publicado: ações ${acoes.length} · chamadas ${chamadas} · 0 com efeito`)
+})

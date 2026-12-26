@@ -51,7 +51,7 @@ CI não é afrouxado. No máximo 2 rodadas por agente; a 3ª vai ao gestor antes
 
 ## 4. Provas
 
-- [ ] 4.1 **`qa-acessibilidade`:** a suíte do painel contra contas de verdade (D6): entrar, sair, as recusas, a sessão vencida, a conta banida
+- [x] 4.1 **`qa-acessibilidade`:** a suíte do painel contra contas de verdade (D6): entrar, sair, as recusas, a sessão vencida, a conta banida
       com a sessão aberta, a LB-22, a LB-34 e o valor de prova. **RP-12:** cada recusa vista vermelha com a guarda desligada só na máquina; a
       LB-22, com um protótipo falso, fora do repositório, que traz a credencial inventada de uma conta do teste (a de verdade não pode ser
       usada em conta nenhuma, pela `fundacao-e-ci`); a LB-34, com o cabeçalho ligado.

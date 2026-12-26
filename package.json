@@ -27,6 +27,8 @@
     "prints:site": "node scripts/verificar-navegador.mjs && node scripts/prints-do-site.mjs",
     "test:banco": "vitest run --config vitest.banco.config.mts",
     "test:banco:local": "node scripts/banco-local.mjs",
+    "test:painel": "node scripts/testar-painel.mjs",
+    "test:painel:local": "node scripts/testar-painel.mjs --local",
     "test:desempenho": "node scripts/medir-desempenho.mjs",
     "banco:migrar": "node scripts/escrever-no-banco.mjs migrar",
     "banco:semear": "node scripts/escrever-no-banco.mjs semear",

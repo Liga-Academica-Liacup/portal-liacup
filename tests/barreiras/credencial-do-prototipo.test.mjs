@@ -23,22 +23,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
+import {
+  lerCredencialDoPrototipo as lerCredencial,
+  PROTOTIPO,
+} from '../credencial-do-prototipo.mjs'
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const PASTA = 'prototipo/'
-const PROTOTIPO = `${PASTA}Portal-LIACUP.html`
-const CAMPOS = ['email', 'senha']
-
-/** O e-mail e a senha do bloco LOGIN_DEMO do protótipo, ou lista vazia se um deles não aparece. */
-function lerCredencial(texto) {
-  const bloco = /LOGIN_DEMO\s*=\s*\{([^}]*)\}/.exec(texto)?.[1] ?? ''
-  /* O código da página mora dentro de um texto JSON: a aspa pode vir com barra antes. */
-  const valores = CAMPOS.map(
-    (campo) => new RegExp(`\\b${campo}\\s*:\\s*\\\\?(["'])(.*?)\\\\?\\1`).exec(bloco)?.[2] ?? ''
-  )
-  return valores.every((valor) => valor.length >= 6) ? valores : []
-}
-
 /** Os bytes como texto, um caractere por byte, para ler igual arquivo de texto e binário. */
 const emBytes = (texto) => Buffer.from(texto, 'utf8').toString('latin1').toLowerCase()
 

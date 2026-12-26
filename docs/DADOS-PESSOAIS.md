@@ -14,8 +14,8 @@ Ele descreve o que o **banco de dados** guarda (seções 1 a 5) e os **nomes que
 
 ## 1. O que o banco de dados guarda
 
-De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. O nome das pessoas da
-liga não fica no banco: ver a seção 6.3.
+De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. De quem tenta entrar no
+painel, um resumo que dura um dia (seção 1.4). O nome das pessoas da liga não fica no banco: ver a seção 6.3.
 
 ### 1.1 A mensagem
 
@@ -53,6 +53,18 @@ isso em minutos montando a tabela inversa completa. Não existe resumo forte o b
 espaço desse tamanho — **o que protege é o segredo**. Trocar o sal invalida todos os resumos
 anteriores de uma vez, que é exatamente o que se espera de uma rotação.
 
+### 1.4 As tentativas de entrar no painel
+
+Desde a change `entrar-no-painel`, a mesma tabela do controle de origem guarda, a cada tentativa de entrar no
+painel, **três resumos irreversíveis** e o momento: o do e-mail digitado, o do endereço de quem tenta e o dos dois
+juntos. Eles usam o mesmo sal secreto da seção 1.3. Servem para uma coisa só: contar quantas vezes alguém
+tentou, e fazer esperar quem insiste. **O e-mail, o endereço e a senha não ficam nessa tabela.**
+
+Quem tenta recebe só "pode" ou "espere", e ninguém lê a tabela pelo site, nem a diretoria. Resumo com sal ainda é
+dado pessoal, porque quem tem o sal consegue conferir um e-mail contra ele. Por isso ele tem prazo e está aqui.
+
+O painel ainda não está no ar, e em produção nada disto é guardado.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -61,8 +73,10 @@ anteriores de uma vez, que é exatamente o que se espera de uma rotação.
 | --- | --- |
 | **Finalidade declarada** | Receber e responder contatos de quem procura a liga |
 | **Base legal** | Legítimo interesse na comunicação institucional |
+| **Finalidade das tentativas de entrar** | Conter quem tenta adivinhar a senha de alguém da diretoria |
+| **Base legal das tentativas** | Legítimo interesse em proteger as contas do painel. **Esta escolha não passou por revisão jurídica** |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
-| **Prazo do controle de origem** | **24 horas** a partir do registro |
+| **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas de entrar |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |
 | **Automação da purga** | **F25** — adiamento registrado, ver seção 4 |
 
@@ -110,6 +124,9 @@ O adiamento está registrado em três lugares, para não evaporar:
 
 **Enquanto a F25 não chega, o prazo depende de alguém rodar o comando.** Isto é o que está
 efetivamente no ar hoje, e é assim que deve ser lido.
+
+**A exceção são as tentativas de entrar no painel:** cada tentativa nova apaga, na mesma tabela, tudo o que passou
+de 24 horas. Se ninguém mais tentar, o que sobrou espera a tentativa seguinte ou o comando da seção 3.
 
 ---
 

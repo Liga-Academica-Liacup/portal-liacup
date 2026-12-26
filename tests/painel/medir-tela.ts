@@ -1,0 +1,143 @@
+/*
+ * O QUE SE MEDE EM CADA TELA DO PAINEL (change entrar-no-painel, 4.2). Não é teste.
+ *
+ * Os limiares são os das páginas públicas, dos mesmos arquivos. Toda medida soma quanto mediu.
+ */
+import AxeBuilder from '@axe-core/playwright'
+import type { Locator, Page } from '@playwright/test'
+import { ALVO_MINIMO, FONTE_MINIMA_DE_CAMPO, TAGS_DO_AXE } from '../e2e/apoio'
+import { esperarAssentar, medir } from '../e2e/refluxo'
+
+/** RP-09: o contorno de foco contra o que está atrás dele. */
+const CONTRASTE_DO_FOCO = 3
+const CLICAVEIS =
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])'
+
+export class Medicao {
+  readonly falhas: string[] = []
+  readonly estados: string[] = []
+  readonly #soma = { regras: 0, textos: 0, pares: 0, alvos: 0, campos: 0, focos: 0 }
+  #menorAlvo = Infinity
+
+  constructor(
+    private readonly page: Page,
+    private readonly onde: string
+  ) {}
+
+  /** Rolagem, texto cortado, sobreposição, axe, alvos e fonte dos campos. */
+  async tela(estado: string) {
+    const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
+    await esperarAssentar(this.page)
+    const medida = await medir(this.page, 'body')
+    if (medida.scrollWidth > medida.clientWidth)
+      falhou(
+        `rolagem horizontal, ${medida.scrollWidth} em ${medida.clientWidth} px, por ${medida.passamDaJanela.join(' | ')}`
+      )
+    for (const corte of medida.cortes) falhou(`texto cortado: ${corte}`)
+    for (const { descricao } of medida.sobreposicoes) falhou(`sobreposição: ${descricao}`)
+
+    const { violations, passes } = await new AxeBuilder({ page: this.page })
+      .withTags(TAGS_DO_AXE)
+      .analyze()
+    for (const { id, nodes } of violations)
+      falhou(`axe ${id} em ${nodes.map(({ target }) => target.join(' ')).join(', ')}`)
+
+    for (const alvo of await this.page.locator(CLICAVEIS).filter({ visible: true }).all()) {
+      const { nome, largura, altura, fonte } = await alvo.evaluate((elemento) => {
+        const { width, height } = elemento.getBoundingClientRect()
+        return {
+          nome: elemento.getAttribute('name') ?? elemento.textContent ?? '',
+          largura: width,
+          altura: height,
+          fonte: elemento.matches('input, select, textarea')
+            ? parseFloat(getComputedStyle(elemento).fontSize)
+            : null,
+        }
+      })
+      this.#soma.alvos += 1
+      this.#menorAlvo = Math.min(this.#menorAlvo, largura, altura)
+      if (largura < ALVO_MINIMO || altura < ALVO_MINIMO)
+        falhou(`alvo "${nome}" de ${largura} × ${altura} px`)
+      if (fonte === null) continue
+      this.#soma.campos += 1
+      if (fonte < FONTE_MINIMA_DE_CAMPO) falhou(`campo "${nome}" com fonte de ${fonte} px`)
+    }
+    this.#soma.regras += passes.length
+    this.#soma.textos += medida.textos
+    this.#soma.pares += medida.pares
+    this.estados.push(estado)
+    if (medida.textos === 0 || passes.length === 0) falhou('nada foi medido')
+  }
+
+  /** Só pelo Tab: chega a todo clicável, na ordem, com contorno que se vê e que o ponteiro não dá. */
+  async foco(estado: string) {
+    const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
+    const alvos = await this.page.locator(CLICAVEIS).filter({ visible: true }).all()
+    await this.page.mouse.move(0, 0)
+    /* Só tirar o foco não basta: o Tab seguiria de onde ele estava. */
+    await this.page.evaluate(() => {
+      document.body.tabIndex = -1
+      document.body.focus()
+      document.body.removeAttribute('tabindex')
+    })
+    for (const [i, alvo] of alvos.entries()) {
+      await this.page.keyboard.press('Tab')
+      const nome = (await alvo.getAttribute('name')) ?? (await alvo.textContent())
+      if (!(await alvo.evaluate((elemento) => elemento === document.activeElement))) {
+        falhou(`o Tab ${i + 1} não chegou a "${nome}"`)
+        return
+      }
+      const comFoco = await contorno(alvo)
+      this.#soma.focos += 1
+      if (!comFoco.desenhado) falhou(`"${nome}" com foco não tem contorno`)
+      if (comFoco.contraste < CONTRASTE_DO_FOCO)
+        falhou(`o contorno de "${nome}" tem contraste ${comFoco.contraste.toFixed(2)}:1`)
+    }
+    await this.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    for (const alvo of alvos) {
+      await alvo.hover()
+      if ((await contorno(alvo)).desenhado)
+        falhou(`"${await alvo.textContent()}" com o ponteiro tem o contorno do foco`)
+    }
+    await this.page.mouse.move(0, 0)
+  }
+
+  registro() {
+    const { regras, textos, pares, alvos, campos, focos } = this.#soma
+    return (
+      `${this.onde}: estados ${this.estados.length} (${this.estados.join(', ')}) · ` +
+      `regras do axe ${regras} · textos ${textos} · pares ${pares} · alvos ${alvos}, o menor lado ` +
+      `${Math.round(this.#menorAlvo * 10) / 10} px · campos ${campos} · focos ${focos} · ` +
+      `falhas ${this.falhas.length}`
+    )
+  }
+}
+
+/** O contorno do elemento e o contraste dele com o fundo de trás, que é o do elemento de fora. */
+function contorno(alvo: Locator) {
+  return alvo.evaluate((elemento) => {
+    const tela = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    if (!tela) throw new Error('sem canvas para ler a cor')
+    /* O navegador compõe cada cor sobre a anterior, em qualquer notação. */
+    const luz = (camadas: string[]) => {
+      for (const camada of camadas) {
+        tela.fillStyle = camada
+        tela.fillRect(0, 0, 1, 1)
+      }
+      const [r = 0, g = 0, b = 0] = Array.from(tela.getImageData(0, 0, 1, 1).data, (valor) => {
+        const v = valor / 255
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const fundos: string[] = []
+    for (let no = elemento.parentElement; no; no = no.parentElement)
+      fundos.unshift(getComputedStyle(no).backgroundColor)
+    const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(elemento)
+    const [a, b] = [luz(['white', ...fundos]), luz(['white', ...fundos, outlineColor])]
+    return {
+      desenhado: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
+      contraste: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+    }
+  })
+}

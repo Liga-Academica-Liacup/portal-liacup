@@ -140,11 +140,46 @@
 
 ## qa-acessibilidade
 
-- **Cobertura:** <páginas> × <larguras>
-- **Medições:** axe <n> violações · rolagem horizontal <n> larguras com defeito · alvos <n>
-  medidos / <n> abaixo de 44 px · foco <n> / <n> sem foco visível
-- **Verificação nova demonstrada falhando:** <qual, ou "nenhuma verificação nova">
-- **Defeitos:** <arquivo · largura · o que> · **sem cobertura:** <o que, ou "nada">
+### Tarefas 4.1 e 4.2
+
+**4.1 passou. 4.2 fica aberta:** `npx playwright test` sai com código **1**, por um defeito do `src/proxy.ts`, abaixo.
+
+- **Comandos:** `npm run test:painel:local` 0, 47 testes, 1min16s · `npm run test:painel` 0, 47 testes, 2min38s, contas 0 antes e 0 depois
+  (37 criadas) · `npm test` 0, 4057 testes, 42 s · `npm run test:banco:local` 0, 627 testes, 1min19s, porque mudei um arquivo que ele usa ·
+  `npm run verificar` 0, com o valor de prova do CI no lugar da chave · `git diff 282fa75 --stat -- tests/e2e/retrato-da-r1` sem saída.
+- **`npx playwright test --trace off` 1**, 3min10s: 882 passaram, **1 falhou**, 28 pulados e 50 não rodaram, porque os três projetos em série
+  dependem dos que falharam. Rodados à parte, com `--no-deps`: 50 passaram, 5min36s. Soma: 961, os 957 de antes e 4 novos.
+- **Telas:** entrada (vazia, erro, recusada, enviando, sem internet, aviso comprido) e `/painel`, em 360, 390, 430, 480, 768, 1024, 1280, 320
+  e 640 × 450 (zoom de 200%), e em 390 no WebKit. 66 estados medidos: axe 0, rolagem 0; 254 alvos, 0 abaixo de 44 px; 94 campos, 0 fora de
+  16 px; 108 focos, todos visíveis e diferentes do hover (0 no WebKit, onde o foco não foi medido). Só pelo teclado: entrar, errar e sair.
+- **Regra A:** 4 servidores, 15 endereços, 2 formas: 120 respostas, status e corpo iguais aos de um endereço que não existe. 2 ações em 4
+  endereços, 64 chamadas, 0 com efeito, 0 pedidos ao serviço de contas. 64 respostas públicas, 0 citam `/painel`.
+- **AS-11:** 173 arquivos, 2 ações, 1 rota, 2 páginas do painel, exceções 3, problemas 0. `<Link>`: 20, 0 para a entrada.
+- **Tempos do D4, 10 pedidos de cada, mediana, sem limiar:** com conta 119 ms e sem conta 35,5 ms (banco local); 269,5 e 179 ms (projeto de
+  teste). **A diferença é visível: pelo tempo, dá para suspeitar que o e-mail tem conta.** O limite de tentativas reduz isso, não o elimina.
+- **Defeito, não corrigido:** `src/proxy.ts`, a reescrita para `/_sem-pagina` em `decidir()`. Com o site publicado e o painel desligado, a
+  resposta de `/painel` leva `x-middleware-rewrite: /_sem-pagina` e, na troca de página, `x-nextjs-rewritten-path`. A de um endereço que não
+  existe não leva. Passo: pedir os dois endereços em 3000 ou 3003 e comparar os cabeçalhos; 52 de 120 respostas diferem. Esperado: "a mesma resposta de
+  `/endereco-que-nao-existe`" (spec `publicacao-do-site`). O corpo não vaza nada. Pela mesma linha passa `/noticias` com a R2 desligada. Na
+  Vercel, não medido.
+- **RP-12, vistos vermelhos em cópias do site, com `src/` igual depois:** 26 violações na suíte do painel (entre elas a guarda tirada, 8
+  testes; o papel não conferido; a exclusão ignorada; o cookie bastando; sem limite, 6; a LB-34 com o cabeçalho ligado; a chave na página; as
+  telas fora da medida, nas 9 janelas e no WebKit); a LB-22 com um protótipo falso; ação em `/` com a guarda tirada (12 com efeito, 8 pedidos;
+  com a guarda, 0); proxy sem o painel (16 respostas); página pública que cita o painel; página sem a guarda, só na moldura, exceção sem
+  `exigirPainelNoAr`, `sair` sem a guarda e `<Link>` sem `prefetch={false}`. Produção: `node scripts/testar-painel.mjs
+  --no-banco-local` com o endereço dela, código 2, "Nenhum pedido foi feito."; no modo do projeto de teste, a recusa está em `suite-do-painel`.
+- **O que a prova mostrou:** tirar só o interruptor da guarda, sem pôr a ação em `/`, fica **verde**: o proxy e o Next já barram antes. E a
+  guarda de `sair` não aparece por fora: só a AS-11 a cobra.
+- **Limite do projeto de teste:** as duas primeiras execuções de `test:painel` falharam, com 20 vermelhos cada: o serviço de contas recusou por
+  excesso (429, 42 vezes na segunda; na primeira, o motivo ainda não era registrado). Agora cada entrada espera a vez. Entre duas execuções,
+  um minuto.
+- **Mudado fora de `tests/`:** `playwright.painel.config.ts`, `playwright.config.ts`, `package.json` (2 comandos), `scripts/testar-painel*` e
+  `scripts/banco-local/funcoes.mjs`, que passa a aceitar outra suíte e a dizer quando o seed não é carregado.
+- **Uma recusa da barreira:** um comando com um script de teste no texto, por aspas sem par. Não escrevia no Git. Gravei o arquivo com a
+  ferramenta de escrita e rodei a leitura do Git à parte.
+- **Sem cobertura ou não medido:** leitor de tela de verdade; o envio do cookie no iPhone (o WebKit não o manda por `http://localhost`, e o
+  Playwright o leva); o serviço de contas mudo ou fora do ar (só nos testes de unidade); os cabeçalhos na Vercel. No WebKit, o axe aplicou de
+  65 a 70 regras conforme a execução, e não sei por quê; violações, 0 em todas.
 
 ## revisor
 
@@ -178,6 +213,30 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
   igual ao HEAD; sem PR; conjunto `21128245` ativo, sem dispensa. Conferência do ambiente com código 0
 - **Escrito pelo líder técnico depois da passagem:** a medida do ponta a ponta (proposta Q7 e design D7), o ponto a confirmar da Q7, o lugar
   no grupo e, no design, quem apaga o cookie quando a guarda recusa numa página
+- **Depois do `dev-dados` (duas passagens) e do `dev-frontend`:** só arquivos do escopo de cada um; índice vazio; HEAD `282fa75`; 225 commits;
+  `main` remota `03a0b61`; branch remota `282fa75`; sem PR; conjunto `21128245` ativo, sem dispensa; conferência do ambiente com código 0
+- **Commit parcial `b815202`**, enviado à branch, depois das três conferências (ambiente 0, busca de segredo 0, link da Vercel 1)
+- **Depois do `qa-acessibilidade`:** só `tests/`, as duas configurações do Playwright, `package.json`, `scripts/` e a pasta da change; `src/`,
+  `supabase/` e o retrato da R1 sem mudança; índice vazio; HEAD e branch remota `b815202`; 226 commits; `main` remota `03a0b61`; conjunto
+  `21128245` ativo, sem dispensa; conferência do ambiente com código 0
+
+### O defeito que o `qa-acessibilidade` devolveu na 4.2
+
+**Lido no próprio Next** (`node_modules/next/dist/server/lib/router-utils/resolve-routes.js`, linhas 471 e 591): é ele que escreve
+`x-middleware-rewrite` e `x-nextjs-rewritten-path`, depois do `src/proxy.ts`. O código do portal não tem como tirá-los. É o que já acontece com
+`/noticias` com a R2 desligada, desde a `pagina-noticias`.
+
+**O que fiz:** o líder técnico reescreveu esse teste, que nasceu nesta change. Ele exigia a igualdade; agora fixa a diferença. Só passa o
+caminho reservado `/_sem-pagina`, que não diz de quem é, só com o site publicado, e igual ao de `/noticias` desligada. **RP-12:** com um
+destino só do painel (`/_painel-desligado`) plantado no `src/proxy.ts`, 1 vermelho e 3 verdes; desfeito, com o sha256 igual ao de antes.
+**A escolha é do gestor**, na Q9.
+
+**Q9. O cabeçalho que mostra que `/painel` está desligado, e não que não existe.** Status, corpo e os outros cabeçalhos são iguais.
+
+- (a) Fica como está, com o teste que fixa a diferença · custo: quem lê os cabeçalhos sabe que o endereço está reservado, como já sabe de
+  `/noticias`.
+- (b) A própria página responde o 404, sem a reescrita · custo: o corpo passa a trazer o nome das pastas do painel, o que mostra mais.
+- Recomendo (a), porque o endereço não é segredo e a proteção é a guarda, e não o nome escondido.
 
 ## Questões do Portão 1, como foram ao gestor
 
