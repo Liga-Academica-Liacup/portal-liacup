@@ -6,7 +6,7 @@ import {
   ORIGEM_PUBLICADO,
   ORIGEM_R2_LIGADA,
 } from '../../playwright.config'
-import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO } from '../../src/features/entrada/conteudo'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
 import { ORIGEM_DO_BANCO_FALSO } from './banco-falso/constantes.mjs'
@@ -24,6 +24,8 @@ import { lerBancoFalso } from './r2-ligada'
  *
  * O painel ligado, e a prova de que o pedido montado aqui de fato chama a ação, estão em
  * tests/painel/.
+ *
+ * As duas telas e as duas ações da recuperação da senha entraram na change recuperar-a-senha, 4.3.
  */
 
 const SERVIDORES = [
@@ -36,6 +38,9 @@ const SERVIDORES = [
     publicado: false,
   },
 ]
+
+/** Um código inventado, com a forma dos do link (src/features/entrada/regras.ts). */
+const CODIGO = 'codigo-inventado-para-o-painel-desligado'
 
 const ENDERECOS = [
   '/painel',
@@ -54,7 +59,30 @@ const ENDERECOS = [
   '/painel/%65ntrar',
   '/painel%2Fentrar',
   '//painel',
+  /* As duas telas da recuperação da senha, nas mesmas formas: %72 é "r" e %6E é "n". */
+  '/painel/recuperar-senha',
+  '/painel/recuperar-senha/',
+  '/painel/recuperar-senha/abaixo',
+  '/painel/recuperar-senha.html',
+  '/painel/recuperar-senha.rsc',
+  '/painel/recuperar-senha.segments/_tree.segment.rsc',
+  '/painel/%72ecuperar-senha',
+  '/p%61inel/recuperar-senha',
+  '/painel%2Frecuperar-senha',
+  '/painel/nova-senha',
+  `/painel/nova-senha?codigo=${CODIGO}`,
+  '/painel/nova-senha?codigo=curto',
+  `/painel/nova-senha/?codigo=${CODIGO}`,
+  '/painel/nova-senha/abaixo',
+  '/painel/nova-senha.html',
+  `/painel/nova-senha.rsc?codigo=${CODIGO}`,
+  '/painel/nova-senha.segments/_tree.segment.rsc',
+  '/painel/%6Eova-senha',
+  `/p%61inel/nova-senha?codigo=${CODIGO}`,
+  '/painel%2Fnova-senha',
 ]
+/** As páginas do painel, no endereço exato: a resposta de cada uma é fixada, e não só comparada. */
+const PAGINA_DO_PAINEL = /^\/painel(\/(entrar|recuperar-senha|nova-senha))?(\?.*)?$/
 /** O mesmo endereço com o nome de uma pasta que não existe, do mesmo tamanho. */
 const gemeo = (endereco: string) => endereco.replace('inel', 'inex')
 
@@ -97,6 +125,7 @@ test('cada endereço do painel responde como um que não existe, nos quatro serv
   const falhas: string[] = []
   const porStatus: Record<string, number> = {}
   let comparadas = 0
+  let fixadas = 0
   let bytes = 0
   for (const { nome, origem, publicado } of SERVIDORES)
     for (const endereco of ENDERECOS)
@@ -112,7 +141,8 @@ test('cada endereço do painel responde como um que não existe, nos quatro serv
         if (doPainel.status !== doGemeo.status)
           falhas.push(`${onde}: ${doPainel.status}, e o que não existe, ${doGemeo.status}`)
         else if (doPainel.texto !== doGemeo.texto) falhas.push(`${onde}: a resposta é outra`)
-        if (/^\/painel(\/entrar)?$/.test(endereco)) {
+        if (PAGINA_DO_PAINEL.test(endereco)) {
+          fixadas += 1
           const esperado = publicado ? '404 undefined' : '307 /'
           const lido = `${doPainel.status} ${doPainel.destino}`
           if (lido !== esperado) falhas.push(`${onde}: ${lido}, e não ${esperado}`)
@@ -120,7 +150,7 @@ test('cada endereço do painel responde como um que não existe, nos quatro serv
       }
   console.log(
     `painel desligado: servidores ${SERVIDORES.length} · endereços ${ENDERECOS.length} · formas ` +
-      `${FORMAS.length} · respostas comparadas ${comparadas} · status ${JSON.stringify(porStatus)} · ` +
+      `${FORMAS.length} · respostas comparadas ${comparadas}, ${fixadas} com o status fixado · status ${JSON.stringify(porStatus)} · ` +
       `bytes ${bytes} · diferentes ${falhas.length}`
   )
   expect(falhas, falhas.join('\n')).toEqual([])
@@ -180,13 +210,31 @@ test('o cabeçalho que o Next escreve ao mostrar o 404 não diz que o endereço 
   expect(comDestino, 'nenhuma resposta passou pelo caminho reservado').toBeGreaterThan(0)
 })
 
+/*
+ * QUANTAS TRAVAS HÁ AQUI. O Next só acha uma ação no endereço de uma página que a usa, e as do painel
+ * estão atrás do src/proxy.ts. Por isso este teste fica verde mesmo com a guarda tirada: para ver a
+ * guarda sozinha, a ação tem de ser posta numa página pública. Foi assim que ele foi visto vermelho
+ * (RP-12 da 4.3 da recuperar-a-senha). Quem cobra a guarda em cada ação é a AS-11
+ * (tests/barreiras/acoes-e-rotas-com-guarda.test.mjs).
+ */
+const ACOES_CONHECIDAS = ['entrar', 'pedirLink', 'sair', 'trocarSenha']
+
 test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servidores', async ({
   request,
 }) => {
   const acoes = acoesDoBuild(process.cwd())
   const nomes = acoes.map(({ nome }) => nome)
-  const enderecos = ['/', '/sobre', '/painel', '/painel/entrar']
-  const campos = { email: 'ninguem@example.com', senha: 'qualquer' }
+  const enderecos = [
+    '/',
+    '/sobre',
+    '/painel',
+    '/painel/entrar',
+    '/painel/recuperar-senha',
+    `/painel/nova-senha?codigo=${CODIGO}`,
+  ]
+  /* Os campos de todas as ações, na forma certa: errados, a ação pararia neles, sem pedir nada. */
+  const campos = { email: 'ninguem@example.com', senha: 'uma frase de teste', codigo: CODIGO }
+  const frases = [MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO].flatMap((m) => Object.values(m))
   const { contas: antes } = await lerBancoFalso()
   const falhas: string[] = []
   let chamadas = 0
@@ -203,9 +251,12 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
           for (const nomeDoDestino of ['location', 'x-action-redirect'])
             if (cabecalhos[nomeDoDestino]?.includes('painel'))
               falhas.push(`${onde}: levou ao painel`)
-          if (Object.values(MENSAGENS_DA_ENTRADA).some((frase) => corpo.includes(frase)))
+          /* O estado que a ação devolve à tela, e as frases que a tela escreve com ele. */
+          if (/"(situacao|erros?|aviso)":/.test(corpo) || frases.some((f) => corpo.includes(f)))
             falhas.push(`${onde}: a ação respondeu`)
         }
+  /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
+  await new Promise((pronto) => setTimeout(pronto, 1000))
   const { contas: depois } = await lerBancoFalso()
   console.log(
     `painel desligado: servidores ${SERVIDORES.length} · ações ${acoes.length} (${nomes.join(', ')}) · ` +
@@ -214,7 +265,8 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   expect(depois - antes, 'pedidos ao serviço de contas').toBe(0)
-  expect(nomes).toEqual(expect.arrayContaining(['entrar', 'sair']))
+  /* Ação nova reprova aqui até alguém conferir que os campos de cima a fariam agir. */
+  expect([...nomes].sort(), 'as ações do build').toEqual(ACOES_CONHECIDAS)
 
   /* O que daria um falso 0: um pedido ao serviço de contas aparece na contagem. */
   await fetch(`${ORIGEM_DO_BANCO_FALSO}/auth/v1/token`, { method: 'POST' })

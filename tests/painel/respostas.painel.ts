@@ -16,6 +16,7 @@ import {
   PASTA_DO_SITE,
   test,
 } from './apoio'
+import { PEDIDO, TROCA } from './apoio-da-recuperacao'
 
 /*
  * AS RESPOSTAS DO PAINEL NO AR, COM SESSÃO E SEM ELA (spec entrada-no-painel, "As respostas do painel são
@@ -76,7 +77,7 @@ async function prepararConferencia(request: APIRequestContext) {
   /** Devolve quantas respostas de /painel trazem o texto dado. */
   const pedirTudo = async (texto: string) => {
     let comOTexto = 0
-    for (const endereco of [PAINEL, `${PAINEL}/nao-existe`, ENTRADA])
+    for (const endereco of [PAINEL, `${PAINEL}/nao-existe`, ENTRADA, PEDIDO, TROCA])
       for (const { nome, method, headers, rsc } of FORMAS) {
         const url = NO_AR.origem + endereco
         const opcoes = { method, headers: { ...DE_OUTRO_SITE, ...headers }, maxRedirects: 0 }
@@ -133,8 +134,8 @@ test('sem sessão, o mesmo, e nenhuma resposta traz a página do painel', async 
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   expect(comAPagina, 'respostas com a página de quem entrou').toBe(0)
-  /* Três endereços, de quatro formas cada; as trocas de página podem somar o segundo pedido. */
-  expect(contagem.respostas).toBeGreaterThanOrEqual(12)
+  /* Cinco endereços, de quatro formas cada; as trocas de página podem somar o segundo pedido. */
+  expect(contagem.respostas).toBeGreaterThanOrEqual(20)
 })
 
 test('do erro à saída, o navegador só fala com o site, e a política não barra nada', async ({

@@ -1,9 +1,15 @@
-import { MENSAGENS_DA_ENTRADA, TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import {
+  MENSAGENS_DA_ENTRADA,
+  MENSAGENS_DA_RECUPERACAO,
+  TEXTOS_DA_ENTRADA,
+} from '../../src/features/entrada/conteudo'
 import {
   abrirEntrada,
+  botaoDeEntrar,
   campoDaSenha,
   campoDoEmail,
   cookiesDaSessao,
+  digitar,
   ENTRADA,
   entrar,
   enviar,
@@ -11,8 +17,9 @@ import {
   expect,
   test,
 } from './apoio'
+import { abrirTroca, enviarTroca, esperarNoPainel, PEDIDO } from './apoio-da-recuperacao'
 
-/* A ENTRADA SEM JAVASCRIPT (spec entrada-no-painel, "As telas do painel cumprem as medidas"). */
+/* A ENTRADA E A RECUPERAÇÃO SEM JAVASCRIPT (spec entrada-no-painel, "As telas do painel cumprem as medidas"). */
 
 test.use({ javaScriptEnabled: false })
 
@@ -35,4 +42,26 @@ test('sem JavaScript: o erro, a recusa, a entrada e a saída funcionam', async (
   await page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair }).click()
   await expect(page).toHaveURL(ENTRADA)
   expect(await cookiesDaSessao(page), 'cookies depois de sair').toEqual([])
+})
+
+test('sem JavaScript: pedir o link, errar a senha nova e trocar funcionam, e o olho não existe', async ({
+  page,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('editor')
+  const { respostaUnica, senhaCurta } = MENSAGENS_DA_RECUPERACAO
+  await page.goto(PEDIDO)
+  await digitar(campoDoEmail(page), 'sem-arroba')
+  await botaoDeEntrar(page).click()
+  await expect(page.getByText(MENSAGENS_DA_ENTRADA.emailInvalido)).toBeVisible()
+  await digitar(campoDoEmail(page), cenario.emailSemConta())
+  await botaoDeEntrar(page).click()
+  await expect(page.getByText(respostaUnica)).toBeVisible()
+
+  await abrirTroca(page, await cenario.novoCodigo(conta))
+  await expect(page.getByRole('button', { name: TEXTOS_DA_ENTRADA.mostrar })).toHaveCount(0)
+  await enviarTroca(page, 'curta', { consulta: false })
+  await expect(page.getByText(senhaCurta)).toBeVisible()
+  await enviarTroca(page, cenario.senhaNova())
+  await esperarNoPainel(page, conta)
 })

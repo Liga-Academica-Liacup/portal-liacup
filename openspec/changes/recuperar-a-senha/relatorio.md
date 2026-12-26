@@ -214,19 +214,109 @@ a tarefa 7.2 acompanham.
 
 ## guardiao-visual
 
-- **Comparado:** <n> páginas × <larguras> · lado a lado em `openspec/changes/<change>/prints/`
-- **Diferenças:** <n> — <n> adaptação aprovada · <n> correção obrigatória · <n> melhoria a
-  aprovar · <n> defeito
-- **Cada diferença, uma linha:** <onde · o que mudou · caso>
-- **Não comparado:** <qual página e por quê, ou "nada">
+- **Comparado:** `/painel/entrar` com o protótipo e com o `7122eec`; `/painel/recuperar-senha` e `/painel/nova-senha`, quatro estados cada, com
+  a entrada; os dois avisos de `/painel` · 390 × 844 e 1280 × 800 · **12 arquivos** em `openspec/changes/recuperar-a-senha/prints/`
+- **Método:** duas cópias do site compiladas em `out/`, sem `.env`, e apagadas no fim: a de hoje e a do `7122eec`, com os arquivos lidos por
+  `git show`. `next start` nas portas 3021 a 3023, `tests/servico-de-contas-falso.ts` na 3029, valores de mentira. Chromium, escala 1, movimento
+  reduzido; só o campo de perto foi capturado em escala 3. Folhas com legenda; script temporário, fora do repositório
+- **Como cada estado saiu:** pelas ações de verdade. "Indisponível" é o servidor sem o sal; "link vencido", um código inventado e recusado; o
+  aviso da troca, o serviço falso recusando encerrar os outros aparelhos; "Sair", o navegador sem rede
+- **Conferência:** os 12 prints finais abertos: sem credencial (caixa escondida antes da captura), sem código e sem dado real. Do que foi
+  digitado, só aparecem `ana@example.com`, `ana.example.com` e `senha-de-exemplo`. A primeira captura saiu com o cursor sobre botões e foi refeita
+- **Entrada contra o protótipo:** 13 diferenças: 1 correção obrigatória (caixa da credencial fora) · 6 adaptações de acessibilidade (controles
+  de 44 px, letra de 16 px nos campos, botão `#82558f`, links `#683f74`, borda `#82796a`, rótulos `#645c50`) · 1 regra do degrau · 5 já
+  decididas na §7 da `REFERENCIA-VISUAL.md` (as três da Q10 (a), o campo inteiro com o olho e "Esqueci minha senha") · **0 não explicadas**.
+  As medidas do protótipo são as da `entrar-no-painel`; aqui medi o site
+- **Entrada, antes e depois:** a caixa de senha passa de 202,8 para 302 px em 390, e de 251,6 para 350,8 em 1280, igual à de e-mail; olho de
+  44 × 44 px; o quadro cresce 61,6 px por causa de "Esqueci minha senha" (432,9 para 494,5 e 463,7 para 525,3). O resto, igual
+- **Recuperação contra a entrada:** quadro, letra, cores, botões, campos e vãos (17,6 px) iguais, medidos nos 8 estados; **0 não explicadas**.
+  O que é novo, do D5 e do D8: título de 16 px, `#4e3260`; texto de 15 px, `#201e1d`; ajuda de 12 px, `#645c50`; "Pedir outro link", primário no
+  link vencido e sem fundo no indisponível. Rolagem lateral 0 em todos os estados medidos
+- **Não explicada, em `/painel`, 390 e 1280: 1.** O aviso da troca fica acima de "Você entrou como", e o do "Sair", abaixo. Não achei o motivo no
+  design, na seção do `dev-frontend` nem nos comentários que li
+- **Para quem aprova ver:** "A senha foi trocada" sai com o "!" e a cor dos erros (o `dev-frontend` diz que reusou a linha de erro) · "Criar uma
+  senha nova" não tem "Voltar para a entrada" (o D8 só o lista no pedido)
+- **Não comparado ou sem print:** limite, sem acesso, senha longa, "Enviando" e "Trocando"; o aviso "Você saiu neste aparelho" na entrada; as
+  telas de falha do envio (`error.tsx`). Nos estados de erro de campo, tirei o foco antes da captura: na tela real ele vai para o campo
+- **Barreira:** recusou uma consulta fora da lista de leitura, que conferiria a cópia do `7122eec` (ela se apoia na lista do `git diff 7122eec`),
+  e duas gravações desta seção pelo terminal, por causa do texto dela. Quem a gravou, com o texto dele, foi o líder técnico
+- **Pendente:** a aprovação dos prints: do gestor e, no campo de senha, do Gabriel
+
+**Resposta do líder técnico à não explicada:** cada aviso fica junto do que o causou. O da troca chega com a página, e abre o quadro; o do
+"Sair" responde ao botão, e fica logo acima dele, como os outros avisos de envio. O gestor confere no print `painel-avisos`.
 
 ## qa-acessibilidade
 
-- **Cobertura:** <páginas> × <larguras>
-- **Medições:** axe <n> violações · rolagem horizontal <n> larguras com defeito · alvos <n>
-  medidos / <n> abaixo de 44 px · foco <n> / <n> sem foco visível
-- **Verificação nova demonstrada falhando:** <qual, ou "nenhuma verificação nova">
-- **Defeitos:** <arquivo · largura · o que> · **sem cobertura:** <o que, ou "nada">
+**4.1 e 4.2, a recuperação com contas de verdade e as três da Q11.**
+
+- **Casos:** a suíte do painel passou de 48 para 89 testes. Banco local: 89 passaram. Projeto de teste: 88 passaram e 1 foi pulado, com nome
+  na saída ("SÓ NO BANCO LOCAL": o link de 61 e de 59 minutos). O e-mail capturado também só existe no local, e a saída do outro o diz
+- **Medidas**, iguais nos dois bancos, em 360, 390, 430, 480, 768, 1024 e 1280, em 320 e em 640 × 450 (zoom de 200%), e no WebKit em 390:
+  4 telas, 196 estados medidos · axe 0 violações, em 4598 regras conferidas · rolagem 0 · 644 alvos, 0 abaixo de 44 px · 187 campos, 0
+  abaixo de 16 px · 261 focos, 0 sem contorno. Só pelo teclado: entrar, pedir, trocar e sair
+- **Q11, tempo** (mediana com conta / sem conta · menor resposta, em ms):
+
+| | Entrada | Pedido do link |
+| --- | --- | --- |
+| Banco local, 20 de cada | 1026,5 / 1026,9 · 1010,8 | 1027,5 / 1027,7 · 1009,9 |
+| Projeto de teste, 10 de cada | 1047,0 / 1048,5 · 1028,3 | 1034,0 / 1032,5 · 1018,0 |
+| Código do `7122eec`, local | 128,2 / 52,4 · 37,8 (**vermelho**) | não existia |
+| Piso tirado, local | 176,4 / 72,8 · 54,3 (**vermelho**) | 88,0 / 88,0 · 63,3 (**vermelho**) |
+
+- **Q11, contagem com 30.000 linhas recentes:** 20 chamadas com a chave pública, 0 aceitas, a vítima com 5 linhas antes e depois. No
+  `7122eec`, com a função da `0019` de volta só no banco local: 10 aceitas, a vítima de 5 para 0, e a sexta tentativa dela entrou
+- **Q11, pessoa trancada:** 30 erros e 3 pedidos gastos, entrou pelo link, e a entrada continuou fechada. No `7122eec`: a tela do pedido dá 404
+- **RP-12, vistos vermelhos e desfeitos**, um por vez, em cópias do site em `out/`, com o sha256 igual antes, depois e no repositório: link
+  aceito na segunda vez (2 falhas); abrir gastando o código (1); outro aparelho ainda dentro (1); código a outro site pelo `Referer` (1);
+  código no registro do servidor (1). O vencido aceito (1) foi plantado na validade do link, na cópia do `config.toml`. "Sair" calado, no
+  código do `7122eec`: sem internet (2) e com o serviço fora (2)
+- **O que se descobriu:** ao mudar a senha, o próprio serviço de contas encerra os outros aparelhos. Sem o encerramento do site, o teste do
+  caminho inteiro continua verde; quem fica vermelho é o da senha nova igual à antiga, acrescentado por isso
+- **Defeitos no código:** nenhum
+- **Comandos:** `test:painel:local` 0, 89 testes, contas e provas 0 e 0 · `test:painel` 0, 88 e 1 pulado, contas e provas 0 e 0 ·
+  `verificar:tipos`, `lint` e `formatar:check` 0 · rastros e prints gravados 0
+- **Tempo:** só os testes, no local, de 54,5 s para 1,3 min; o comando inteiro, de 2min11s para 2min12s. No projeto de teste, 3min43s, contra
+  2min38s no relatório da `entrar-no-painel`. No CI, com 4 testes ao mesmo tempo, não medido
+- **Arquivos:** `tests/painel/`, `playwright.painel.config.ts` (um servidor a mais, `que-cai`, e o grupo `painel-sozinho`, que roda por último) e
+  `scripts/testar-painel.mjs` (oculta o que vier depois de `codigo=`). O `tempos.painel.ts` virou `tempos-e-contagem.sozinho.painel.ts`
+- **Incompleto:** a máscara do código na saída não foi vista agindo, porque nenhuma falha o trouxe. Uma medida do tempo da entrada deu
+  vermelho, 123,6 ms entre as medianas de 10 pedidos, com a máquina a 96% por outro trabalho; não se repetiu com 20
+  pedidos e a máquina mais livre, e não se separou qual dos dois resolveu. No projeto de teste, o envio do link é recusado (2 vezes 400, 10 vezes 429, no registro), e a cota de e-mails da hora fica gasta depois da suíte
+
+**4.3.** A regra A, a AS-11, o campo de senha e o prazo do WebKit.
+
+- **Regra A**, painel desligado, 4 servidores: 35 endereços (20 novos: as duas páginas, com e sem `codigo`, codificadas, `.html`, `.rsc`,
+  `.segments` e abaixo delas) em 2 formas, HTML e RSC · 280 respostas iguais às de um endereço que não existe, 56 com o status fixado (404 ou
+  307 para `/`), 0 diferentes · 4 ações, contadas no build, em 6 endereços e 2 formas, com e sem JavaScript: 192 chamadas, 0 com efeito, 0
+  pedidos ao serviço de contas · mapa do site, `robots.txt` e as páginas públicas, com menu e rodapé: 64 respostas, 0 citam `/painel`
+- **Q9 (a):** 280 respostas comparadas, 124 com o caminho reservado, e só os dois cabeçalhos diferem: `x-middleware-rewrite` e, na RSC,
+  `x-nextjs-rewritten-path`. O destino é sempre `/_sem-pagina`, o mesmo de `/noticias` desligada
+- **AS-11:** 188 arquivos, 4 ações, 1 rota, 4 páginas do painel, 7 exceções, 0 problemas. O `dev-dados` já a tinha com 7: não mudei o arquivo
+- **Campo de senha**, na vitrine, no Chromium, em 360, 390, 430, 480, 768, 1024 e 1280, em 320 e em 640 × 450 (zoom de 200%):
+  - 36 caixas: a mesma largura da de e-mail na mesma coluna, um botão só, olho de 44 × 44 px dentro, texto a 5 px dele, fonte de 16 px ou mais;
+    72 capturas, com o olho igual, ponto a ponto, com a caixa vazia e com 80 letras
+  - 144 trocas com mouse, toque, Space e Enter: digitado, cursor e seleção ficam; foco na caixa com mouse e toque, e no botão com teclado; o
+    nome muda; 0 com `aria-pressed`. Em 72, a letra digitada depois entrou no lugar certo. Sem JavaScript: 4 caixas, 0 olhos
+  - vitrine inteira, senha escondida e à mostra, 18 estados: axe 0, em 432 regras conferidas · rolagem 0 · 828 alvos, 0 abaixo de 44 px · 36 focos, 0
+    sem contorno
+- **Prazo:** `navegadores.spec.ts:203` com 60 s, uma linha a mais, nenhuma conferência mudada. Levou 21,3 s em 390 e 13,4 s em 1280
+- **RP-12, vistos vermelhos e desfeitos**, numa cópia fora do repositório, sem `.env`, com o sha256 igual antes e depois e `src/` igual ao do
+  repositório: `pedirLink` e `trocarSenha` postas em página pública, com a guarda tirada (12 com efeito, 24 pedidos; com a guarda, 0 e 0);
+  ação que o teste não conhece (1 falha); as duas ações e as duas páginas novas sem `exigirPainelNoAr` (a AS-11 nomeia as 4); texto 29 px por
+  baixo do olho (7 falhas); cursor que vai a 0 (7); foco tirado pelo mouse (7)
+- **O que se descobriu:**
+  - tirar só a guarda deixa a regra A **verde**, como na `entrar-no-painel`: o Next só acha a ação na página que a usa, e o proxy barra essa
+    página. Quem cobra a guarda em cada ação é a AS-11. Está escrito no teste
+  - no Chromium, quem salva o cursor é a medida da caixa (`getBoundingClientRect`). Tirar só o `setSelectionRange` não muda nada e fica verde
+  - na vitrine como ela é, a caixa de senha tem 236 px e a de e-mail, 202: a amostra se ajusta ao conteúdo, e o espaço do olho conta. O teste
+    põe as duas na mesma coluna. Não é defeito das telas do painel
+- **Defeitos no código:** nenhum
+- **Comandos:** `npx playwright test --trace off --workers=6` 0, 961 passaram e 28 pulados · `npm test -- --maxWorkers=6` 0, 4232 passaram ·
+  `npm run verificar` 0 · `retrato-da-r1` sem diferença contra o `7122eec`. São 28 casos novos, 4 por largura; os pulados e as
+  partes do CI não mudam. A primeira execução do Playwright deu 1, sem rodar teste: a compilação leu a cópia antiga do site em `out/qa-antes`
+- **Arquivos:** `tests/e2e/campo-de-senha.spec.ts`, novo; `painel-desligado.spec.ts` e `navegadores.spec.ts`
+- **Sem cobertura:** o campo de senha no WebKit, neste arquivo; o contraste do contorno de foco, que aqui só se viu desenhado; o tempo no CI;
+  leitor de tela e aparelho de verdade
 
 ## revisor
 
@@ -260,3 +350,13 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
 **Portão 1, 26/12/2026.** Conferido pelo líder técnico depois do `especificador`: os incompletos dele foram resolvidos. A validação e a
 formatação rodaram. As cotas do serviço de contas, o intervalo entre e-mails, o envio padrão e a edição do modelo foram lidos na
 documentação do Supabase, e o design traz os links. Dois textos mudaram por isso: o motivo da Q4 e "por que há um link", no D3.
+
+**Conferência depois de cada passagem, 26/12/2026** (status, índice, HEAD, commits alcançáveis, remoto, conjunto 21128245 e ambiente):
+
+- `dev-dados` 2.1 e `dev-frontend` 3.1: HEAD e remoto `ae1293d`; índice vazio; ambiente 0. Fora da pasta do agente, só o que o D11 e a tarefa pedem
+- `dev-dados` 2.2 e 2.3 e `dev-frontend` 3.2: HEAD e remoto `7c51644`, 231 commits; índice vazio; ambiente 0
+- `qa-acessibilidade` 4.1, 4.2 e 4.3 e `guardiao-visual` 4.4: HEAD e remoto `fae83e4`, 232 commits; índice vazio; ambiente 0; `src/` e `supabase/` sem mudança
+- Em todas: `main` remota `03a0b61`; sem PR; conjunto ativo, 0 dispensas, 4 regras, `updated_at` 2026-08-21, igual
+
+**Melhoria do `dev-frontend` não feita:** depois de "sem acesso", o formulário continua na tela com o link já gasto. Quem tentar de novo lê que o link não
+vale mais. Não é defeito, e fica dita ao gestor.

@@ -6,10 +6,11 @@
  * 2001:db8::/32, reservada para documentação. O sal é sorteado a cada execução.
  *
  * AO FIM DE CADA TESTE, com sucesso ou com falha: as contas dele saem de vez, as linhas da contagem
- * também, e o que os servidores escreveram não pode trazer e-mail, senha nem endereço do teste.
+ * também, e o que os servidores escreveram não pode trazer e-mail, senha, código de link de troca nem
+ * endereço do teste.
  *
  * A SENHA NUNCA APARECE NUMA FALHA: `digitar` troca a mensagem do Playwright, que traz o texto
- * digitado, e nenhum `expect` recebe senha, chave ou token.
+ * digitado, e nenhum `expect` recebe senha, chave, token ou código.
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, statSync } from 'node:fs'
@@ -17,7 +18,7 @@ import { join } from 'node:path'
 import { expect, test as base } from '@playwright/test'
 import type { BrowserContext, BrowserContextOptions, Locator, Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
-import { NAO_PUBLICADO, NO_AR, registroDe, SEM_SAL } from '../../playwright.painel.config'
+import { NO_AR, registroDe, SERVIDORES } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { enderecoDeQuemVisita } from '../../src/lib/utils/endereco-de-quem-visita'
 import { resumirOrigem } from '../../src/lib/utils/resumo-de-origem'
@@ -58,26 +59,30 @@ const rede = (endereco: string) => enderecoDeQuemVisita({ get: () => endereco })
  * máquina para todos os testes. Juntos, passam uns 30: em 24/12/2026, a suíte sem esta espera recebeu
  * 42 vezes o 429, e a tela disse "indisponível". No banco local, nenhuma. Uma pasta por entrada: só
  * um processo consegue criar cada uma.
+ *
+ * GASTAR UM LINK DE TROCA tem outro limite, de 30 a cada 5 minutos, e por isso outra fila.
  */
-const NA_HOSPEDAGEM = exigir('SUPABASE_TESTE_URL').startsWith('https:')
-const ENTRADAS = join(PASTA, 'entradas')
+export const NA_HOSPEDAGEM = exigir('SUPABASE_TESTE_URL').startsWith('https:')
 const SEGUIDAS = 26
-const INTERVALO = 2_100
-let proxima = 0
+const FILAS = {
+  entrar: { pasta: join(PASTA, 'entradas'), intervalo: 2_100, proxima: 0 },
+  link: { pasta: join(PASTA, 'links'), intervalo: 10_100, proxima: 0 },
+}
 
-/** Antes de todo pedido que chega ao serviço de contas para entrar ou para renovar o token. */
-export async function esperarAVez() {
+/** Antes de todo pedido que chega ao serviço de contas para entrar, renovar o token ou gastar um link. */
+export async function esperarAVez(qual: keyof typeof FILAS = 'entrar') {
   if (!NA_HOSPEDAGEM) return
-  mkdirSync(ENTRADAS, { recursive: true })
-  for (; ; proxima += 1)
+  const fila = FILAS[qual]
+  mkdirSync(fila.pasta, { recursive: true })
+  for (; ; fila.proxima += 1)
     try {
-      mkdirSync(join(ENTRADAS, String(proxima)))
+      mkdirSync(join(fila.pasta, String(fila.proxima)))
       break
     } catch (erro) {
       if ((erro as NodeJS.ErrnoException).code !== 'EEXIST') throw erro
     }
-  const comeco = statSync(join(ENTRADAS, '0')).birthtimeMs
-  const minhaVez = comeco + Math.max(0, proxima - SEGUIDAS) * INTERVALO
+  const comeco = statSync(join(fila.pasta, '0')).birthtimeMs
+  const minhaVez = comeco + Math.max(0, fila.proxima - SEGUIDAS) * fila.intervalo
   await new Promise((pronto) => setTimeout(pronto, Math.max(0, minhaVez - Date.now())))
 }
 
@@ -151,13 +156,40 @@ export class Cenario {
   }
 
   /** Um texto que o registro dos servidores não pode trazer. */
-  vigiar(segredo: string) {
+  vigiar(segredo: string): string {
     this.#segredos.push(segredo)
+    return segredo
   }
 
-  resumos(email: string, endereco = this.endereco) {
-    const doEmail = resumirOrigem(`entrar:email:${email.toLowerCase()}`)
-    const doEndereco = resumirOrigem(`entrar:endereco:${rede(endereco)}`)
+  /** Uma senha nova sorteada, com tantos caracteres. */
+  senhaNova(caracteres = 24): string {
+    return this.vigiar(randomBytes(caracteres).toString('base64url').slice(0, caracteres))
+  }
+
+  /** O código que iria no e-mail, gerado pela administração, sem mandar nada. */
+  async novoCodigo({ email }: Conta): Promise<string> {
+    const { data } = await deuCerto(
+      admin.generateLink({ type: 'recovery', email }),
+      'gerar o link de troca'
+    )
+    const codigo = data.properties?.hashed_token
+    if (!codigo) throw new Error('a preparação do teste falhou: link sem código')
+    return this.vigiar(codigo)
+  }
+
+  /** Um código com a forma certa, que ninguém emitiu. */
+  codigoInventado(): string {
+    return this.vigiar(randomBytes(28).toString('hex'))
+  }
+
+  /** Quem troca a senha conta só pelo endereço. */
+  resumoDaTroca(endereco = this.endereco): string {
+    return resumirOrigem(`trocar:endereco:${rede(endereco)}`)
+  }
+
+  resumos(email: string, endereco = this.endereco, tipo: 'entrar' | 'recuperar' = 'entrar') {
+    const doEmail = resumirOrigem(`${tipo}:email:${email.toLowerCase()}`)
+    const doEndereco = resumirOrigem(`${tipo}:endereco:${rede(endereco)}`)
     const par = createHash('sha256').update(`${doEmail}.${doEndereco}`).digest('hex')
     return { doEmail, doEndereco, par }
   }
@@ -192,16 +224,20 @@ export class Cenario {
 
   async encerrar() {
     for (const id of this.#contas) await deuCerto(admin.deleteUser(id), 'apagar a conta do teste')
-    const resumos = new Set<string>()
+    const resumos = new Set([...this.#enderecos].map((endereco) => this.resumoDaTroca(endereco)))
     for (const email of this.#emails)
       for (const endereco of this.#enderecos)
-        for (const resumo of Object.values(this.resumos(email, endereco))) resumos.add(resumo)
-    if (resumos.size > 0)
+        for (const tipo of ['entrar', 'recuperar'] as const)
+          for (const resumo of Object.values(this.resumos(email, endereco, tipo)))
+            resumos.add(resumo)
+    /* Em lotes: a lista vai no endereço do pedido, que tem tamanho máximo. */
+    const lista = [...resumos]
+    for (let i = 0; i < lista.length; i += 100)
       await deuCerto(
         servico
           .from('controle_de_origem')
           .delete()
-          .in('resumo_do_endereco', [...resumos]),
+          .in('resumo_do_endereco', lista.slice(i, i + 100)),
         'apagar as tentativas do teste'
       )
     this.#conferirRegistro()
@@ -210,10 +246,10 @@ export class Cenario {
   #conferirRegistro() {
     const proibidos = [
       ...[...this.#emails].map((valor) => ['um e-mail', valor] as const),
-      ...this.#segredos.map((valor) => ['uma senha', valor] as const),
+      ...this.#segredos.map((valor) => ['uma senha ou um código', valor] as const),
       ...[...this.#enderecos].map((valor) => ['um endereço', valor.replace('::1', '')] as const),
     ]
-    for (const { nome } of [NO_AR, SEM_SAL, NAO_PUBLICADO]) {
+    for (const { nome } of SERVIDORES) {
       const escrito = readFileSync(registroDe(nome), 'utf8').toLowerCase()
       for (const [oQue, valor] of proibidos)
         if (escrito.includes(valor.toLowerCase()))
@@ -259,7 +295,7 @@ export const test = base.extend<DoTeste>({
 export { expect }
 
 export const campoDoEmail = (page: Page) => page.getByLabel(TEXTOS_DA_ENTRADA.email)
-/* Pelo nome do campo: "Mostrar Senha" é outro controle com a palavra. */
+/* Pelo nome do campo, o mesmo na entrada e na troca: "Mostrar senha" é outro controle com a palavra. */
 export const campoDaSenha = (page: Page) => page.locator('input[name="senha"]')
 export const botaoDeEntrar = (page: Page) => page.locator('form button[type="submit"]')
 export const avisoGeral = (page: Page) => page.locator('form > [role="alert"]')
@@ -269,7 +305,7 @@ export async function digitar(campo: Locator, texto: string) {
   try {
     await campo.fill(texto, { timeout: 10_000 })
   } catch {
-    throw new Error('o campo da tela de entrada não aceitou o texto (não mostrado)')
+    throw new Error('o campo da tela não aceitou o texto (não mostrado)')
   }
 }
 

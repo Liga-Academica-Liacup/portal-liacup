@@ -24,7 +24,8 @@
  * e por isso ela demora mais que a local. Se ele recusar, a saída mostra o 429 no registro.
  *
  * NADA DO QUE SE DIGITA FICA GRAVADO: sem rastro, vídeo, print nem relatório, e isso é conferido no
- * fim. Chave, sal e a credencial do protótipo saem mascarados de toda linha.
+ * fim. Chave, sal e a credencial do protótipo saem mascarados de toda linha, e também o código do
+ * link de troca da senha, que o Playwright citaria com o endereço da página.
  *
  * TRÊS CÓDIGOS DE SAÍDA (RP-12): 0, tudo passou; 1, algo rodou e falhou; 2, a suíte não rodou. As
  * regras estão em ./testar-painel/funcoes.mjs.
@@ -103,7 +104,11 @@ function contarRegistro() {
   return [...vezes].map(([chave, quantas]) => `registro do servidor ${chave} · ${quantas} vez(es)`)
 }
 
-function rodarSuite({ acesso, sal, execucao, dizer }) {
+/* O código nasce num teste, e aqui não se sabe qual é: sai o que vier depois de `codigo=`. */
+const semOCodigo = (linha) => linha.replace(/(codigo(?:=|%3D))[\w-]+/gi, '$1[oculto]')
+
+function rodarSuite({ acesso, sal, execucao, dizer: dizerInteira }) {
+  const dizer = (linha) => dizerInteira(semOCodigo(linha))
   const variaveis = {
     SUPABASE_TESTE_URL: acesso.endereco,
     SUPABASE_TESTE_ANON_KEY: acesso.publica,

@@ -44,6 +44,12 @@ export const NO_AR = servidor('no-ar', 0, {})
 export const SEM_SAL = servidor('sem-sal', 1, { SAL_DO_RESUMO_DE_ORIGEM: '' })
 /** O painel ligado, com o site não publicado, que vence. */
 export const NAO_PUBLICADO = servidor('nao-publicado', 2, { SITE_PUBLICADO: 'false' })
+/** Fala com o Supabase por um intermediário que o teste derruba (tests/painel/intermediario.ts). */
+export const PORTA_DO_INTERMEDIARIO = PRIMEIRA_PORTA + 4
+export const QUE_CAI = servidor('que-cai', 3, {
+  NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORTA_DO_INTERMEDIARIO}`,
+})
+export const SERVIDORES = [NO_AR, SEM_SAL, NAO_PUBLICADO, QUE_CAI]
 
 /** Os servidores não recebem a chave de serviço, e sim o valor de prova, que não é segredo. */
 const EM_TODOS = {
@@ -53,6 +59,9 @@ const EM_TODOS = {
 }
 
 const DO_IPHONE = '**/navegadores.painel.ts'
+/* Mede tempo, ou enche a contagem até o teto (change recuperar-a-senha, 4.2). Roda depois de todos:
+   a máquina ocupada mudaria o tempo, e o teto apagaria as linhas de outro teste. */
+const SOZINHOS = '**/*.sozinho.painel.ts'
 
 export default defineConfig({
   testDir: './tests/painel',
@@ -72,13 +81,19 @@ export default defineConfig({
   projects: [
     {
       name: 'painel-chromium',
-      testIgnore: DO_IPHONE,
+      testIgnore: [DO_IPHONE, SOZINHOS],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
     },
     /* O motor do iPhone. */
     { name: 'painel-webkit-390', testMatch: DO_IPHONE, use: { ...devices['iPhone 14'] } },
+    {
+      name: 'painel-sozinho',
+      testMatch: SOZINHOS,
+      workers: 1,
+      dependencies: ['painel-chromium', 'painel-webkit-390'],
+    },
   ],
-  webServer: [NO_AR, SEM_SAL, NAO_PUBLICADO].map(({ nome, origem, porta, variaveis }) => ({
+  webServer: SERVIDORES.map(({ nome, origem, porta, variaveis }) => ({
     name: nome,
     command: `node tests/painel/iniciar-site.mjs ${nome} ${porta}`,
     url: `${origem}/robots.txt`,

@@ -658,7 +658,8 @@ alteração proposta.
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
-aberta. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` e `0019` precisam estar em produção; o
+aberta. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0021` e a prova da contagem
+precisam estar em produção; o Resend, pronto; o
 GitHub, já ter pedido a revisão do dono do código num PR (a prova do `CODEOWNERS`); e o Gabriel, ter respondido por
 escrito à pergunta do gestor sobre a chave de produção continuar no `.env` com conta lá. Sem a resposta, não se cria
 (`docs/SEGURANCA.md`, seção 6).
@@ -688,8 +689,8 @@ risco aceito por ele em 23/12/2026** (`docs/SEGURANCA.md`, seção 6), até a en
 painel. A cada entrega em produção, o gestor pergunta se ela continua. Antes de excluí-la, crie outra para o job "Chave
 fora do pacote", a purga e a contagem, que param sem ela.
 
-Os três comandos que a usam (`scripts/nomes-no-banco.mjs`, `scripts/conferir-chaves-do-banco.mjs` e a purga)
-**ignoram a linha do `.env`** e só aceitam a chave do terminal, para ninguém falar com produção por engano. Com
+Os quatro comandos que a usam (`scripts/nomes-no-banco.mjs`, `scripts/conferir-chaves-do-banco.mjs`, a purga e o
+`npm run banco:prova` com `--projeto producao`) **ignoram a linha do `.env`** e só aceitam a chave do terminal, para ninguém falar com produção por engano. Com
 as sessões de agente fechadas, no Git Bash, passe a chave para a janela, rode o comando e limpe:
 
 ```bash
@@ -1202,25 +1203,26 @@ entre na `main` sem aparecer para ninguém antes da hora, em dia diferente do la
 **Só o texto exato `true` liga**, como nos outros dois. Qualquer outro valor, ou a variável ausente, deixa o
 painel **desligado**. E o `SITE_PUBLICADO` vence: com o site não publicado, `/painel` leva para a raiz.
 
-| Com o site publicado                       | Painel desligado                                  | Painel ligado (`true`)                                  |
-| ------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------- |
-| `/painel` e `/painel/entrar`               | Página não encontrada (404)                       | A entrada abre; `/painel` leva para ela quem não entrou |
-| Entrar e sair, chamados de qualquer página | Recusados, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
-| Menu, rodapé e mapa do site                | Não citam o painel                                | Não citam o painel                                      |
+| Com o site publicado                  | Painel desligado                                  | Painel ligado (`true`)                                  |
+| ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| `/painel` e o que vem abaixo dele     | Página não encontrada (404)                       | A entrada abre; `/painel` leva para ela quem não entrou |
+| As ações, chamadas de qualquer página | Recusados, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
+| Menu, rodapé e mapa do site           | Não citam o painel                                | Não citam o painel                                      |
 
 **Desligar o painel não apaga conta nenhuma** nem encerra a sessão de quem já tinha entrado: só fecha a porta. Ligou de
 novo antes de 12 horas, quem estava dentro continua.
 
 **Como fica na Vercel.** Em _Settings › Environment Variables_:
 
-| Ambiente                       | `PAINEL_PUBLICADO`                      | `SAL_DO_RESUMO_DE_ORIGEM`                        |
-| ------------------------------ | --------------------------------------- | ------------------------------------------------ |
-| **Production**                 | **sem** a variável até a `aceite-da-r3` | só quando o painel for ao ar, e antes de ligá-lo |
-| **Preview** geral              | `true`                                  | um sal só das prévias                            |
-| **Preview** da `release/1.0.0` | `false`                                 | não precisa                                      |
+| Ambiente                       | `PAINEL_PUBLICADO`                      | `SAL_DO_RESUMO_DE_ORIGEM`                      |
+| ------------------------------ | --------------------------------------- | ---------------------------------------------- |
+| **Production**                 | **sem** a variável até a `aceite-da-r3` | no passo das migrações, com a prova registrada |
+| **Preview** geral              | `true`                                  | um sal só das prévias                          |
+| **Preview** da `release/1.0.0` | `false`                                 | não precisa                                    |
 
 Quem põe os valores é o Gabriel, no fim do grupo de changes. Onde o painel estiver ligado, o mesmo ambiente precisa também das
-duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, da migração `0019`. **Mudar
+duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0021` e da
+[prova registrada](#sal_do_resumo_de_origem-o-segredo-do-limite-de-tentativas). **Mudar
 a variável só vale depois de uma nova implantação.**
 
 - **Ligar em produção** não é um passo só: antes vêm as condições da primeira conta, escritas no
@@ -1234,7 +1236,8 @@ as duas variáveis do banco para o projeto de **teste**, nunca para o de produç
 ### `SAL_DO_RESUMO_DE_ORIGEM`: o segredo do limite de tentativas
 
 O painel conta as tentativas de entrar para segurar quem tenta adivinhar uma senha: em 15 minutos, 5 com o mesmo e-mail e do
-mesmo endereço, 20 do mesmo endereço e 30 com o mesmo e-mail. O banco guarda só resumos, e este sal é o que impede alguém de
+mesmo endereço, 20 do mesmo endereço e 30 com o mesmo e-mail. Em 1 hora, são 3 pedidos de link por e-mail e 10 por
+endereço, e 10 trocas de senha por endereço. O banco guarda só resumos, e este sal é o que impede alguém de
 desfazê-los ([docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md), seções 1.3 e 1.4).
 
 **É segredo.** Sem prefixo `NEXT_PUBLIC_`, um valor diferente em cada ambiente, nunca no repositório. Para sortear um, na hora
@@ -1245,7 +1248,38 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 **Sem o sal, ninguém entra:** a tela diz "Não foi possível entrar agora. Tente de novo em alguns minutos.". É de propósito:
-entrar sem o limite seria pior. Trocar o sal zera a contagem das tentativas, e nada mais.
+entrar sem o limite seria pior.
+
+**Sal novo precisa ter a prova registrada, ou ninguém entra.** O banco só conta para quem prova que tem o sal, e guarda só um
+resumo dessa prova. Assim, quem tem apenas a chave pública não mexe na contagem. O comando lê o sal **do terminal**, com pelo
+menos 32 caracteres, e nunca do `.env`; com `--projeto producao`, pede também [a chave de produção](#a-chave-secreta-de-produção).
+O rótulo é um nome seu para aquele sal:
+
+```bash
+npm run banco:prova -- registrar --projeto teste --rotulo previas
+```
+
+`listar` mostra os rótulos registrados, e `apagar` tira um.
+
+**Para trocar o sal sem trancar ninguém, nesta ordem:** sorteie o novo; registre a prova dele com um rótulo novo; troque o
+valor na Vercel e peça uma nova implantação; entre no painel para conferir; e só então apague o registro antigo. A troca zera
+a contagem das tentativas, e nada mais.
+
+### Quem esqueceu a senha do painel
+
+1. Na tela de entrada, toque em **"Esqueci minha senha"** e digite o e-mail da conta. A resposta é a mesma para qualquer
+   e-mail, de propósito: a tela não conta a ninguém quem tem conta.
+2. Se a conta existir, o link chega em alguns minutos. Procure também no spam. Ele vale **1 hora** e **uma vez só**, e um pedido
+   novo cancela o link anterior.
+3. Abra o link e crie uma senha de pelo menos 12 caracteres. Uma frase serve. Os outros aparelhos saem, e este entra.
+
+- **Quem errou muito a senha e ficou trancado** sai por aqui, sem esperar os 15 minutos.
+- **O link não chegou:** confira se o e-mail é o da conta e se a pessoa ainda tem conta. Depois de 3 pedidos em 1 hora, nada
+  mais é enviado, e vale o link do último e-mail. Se ninguém recebe, o problema é o envio: em produção, ele só funciona com o
+  Resend ligado ao Supabase.
+- **"Esta conta não tem acesso ao painel":** falta o papel ([quem pode escrever no banco](#quem-pode-escrever-no-banco)).
+- **Na sua máquina e no projeto de teste, nenhum e-mail chega à pessoa.** O texto dele fica em
+  `supabase/modelos/troca-de-senha.html`; mudou ali, mude também no painel do Supabase de produção, que não lê esse arquivo.
 
 ### `VERCEL_AUTOMATION_BYPASS_SECRET`: segredo de uso local do líder técnico
 

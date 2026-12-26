@@ -1,4 +1,4 @@
-import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { cookiesDaSessao, entrar, ENTRADA, esperarSemAcesso, expect, PAINEL, test } from './apoio'
 
 /*
@@ -36,6 +36,29 @@ test('sair leva à entrada e apaga o cookie, e voltar pelo navegador não mostra
   await page.goBack()
   await expect(page).toHaveURL(ENTRADA)
   await expect(page.getByText(conta.email)).toHaveCount(0)
+  await esperarSemAcesso(page, conta)
+})
+
+/* Com o serviço de contas fora, em vez da internet: servico-fora.painel.ts. */
+test('sair sem internet: a tela diz que ainda não saiu, e com a internet de volta sai', async ({
+  page,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('editor')
+  await entrar(page, conta)
+  const botao = page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair })
+  await page.context().setOffline(true)
+  await botao.click()
+  await expect(
+    page.getByRole('alert').filter({ hasText: MENSAGENS_DA_RECUPERACAO.aindaNaoSaiu })
+  ).toBeVisible()
+  await expect(page).toHaveURL(PAINEL)
+  await expect(botao).toBeFocused()
+  expect((await cookiesDaSessao(page)).length, 'cookies da sessão').toBeGreaterThan(0)
+
+  await page.context().setOffline(false)
+  await botao.click()
+  await expect(page).toHaveURL(ENTRADA)
   await esperarSemAcesso(page, conta)
 })
 

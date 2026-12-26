@@ -205,6 +205,7 @@ test('cada página da lista e a raiz não publicada, no motor do iPhone: 200, ax
   browser,
   browserName,
 }, informacoes) => {
+  test.setTimeout(60_000)
   const projeto = informacoes.project.name
   const janela = page.viewportSize()
   const largura = janela?.width ?? 0

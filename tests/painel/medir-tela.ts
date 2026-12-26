@@ -8,6 +8,13 @@ import type { Locator, Page } from '@playwright/test'
 import { ALVO_MINIMO, FONTE_MINIMA_DE_CAMPO, TAGS_DO_AXE } from '../e2e/apoio'
 import { esperarAssentar, medir } from '../e2e/refluxo'
 
+/** As sete larguras, 320 px, e a janela de 1280 com o zoom de 200%, que é a de 640 × 450. */
+export const JANELAS = [
+  ...[360, 390, 430, 480, 768, 1024, 1280].map((width) => ({ width, height: 900 })),
+  { width: 320, height: 900 },
+  { width: 640, height: 450 },
+]
+
 /** RP-09: o contorno de foco contra o que está atrás dele. */
 const CONTRASTE_DO_FOCO = 3
 const CLICAVEIS =

@@ -1,5 +1,10 @@
 import type { Route } from '@playwright/test'
-import { MENSAGENS_DA_ENTRADA, TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import {
+  MENSAGENS_DA_ENTRADA,
+  MENSAGENS_DA_RECUPERACAO,
+  TEXTOS_DA_ENTRADA,
+} from '../../src/features/entrada/conteudo'
+import { AVISO_DOS_OUTROS_APARELHOS } from '../../src/lib/utils/painel-publicado'
 import {
   abrirEntrada,
   avisoGeral,
@@ -16,20 +21,15 @@ import {
   PAINEL,
   test,
 } from './apoio'
-import { Medicao } from './medir-tela'
+import { JANELAS, Medicao } from './medir-tela'
 
 /*
- * AS DUAS TELAS DO PAINEL MEDIDAS como as páginas públicas (spec entrada-no-painel, "As telas do
- * painel cumprem as medidas das páginas públicas"): as sete larguras, 320 px, e a janela de 1280
- * com o zoom de 200%, que é a de 640 × 450.
+ * A ENTRADA E A PÁGINA DO PAINEL MEDIDAS como as páginas públicas (spec entrada-no-painel, "As telas
+ * do painel cumprem as medidas das páginas públicas"). As outras duas telas estão em
+ * telas-da-recuperacao.painel.ts.
  */
 
-const JANELAS = [
-  ...[360, 390, 430, 480, 768, 1024, 1280].map((width) => ({ width, height: 900 })),
-  { width: 320, height: 900 },
-  { width: 640, height: 450 },
-]
-const { email, entrando, entrar: enviarForm, mostrar, ocultar, sair, senha } = TEXTOS_DA_ENTRADA
+const { email, entrando, entrar: enviarForm, mostrar, ocultar, sair } = TEXTOS_DA_ENTRADA
 
 for (const janela of JANELAS)
   test.describe(`em ${janela.width} × ${janela.height}`, () => {
@@ -103,6 +103,26 @@ test('nas mesmas janelas: a página do painel, e a entrada com o aviso mais comp
   expect(medicao.estados).toHaveLength(2 * JANELAS.length)
 })
 
+test('nas mesmas janelas: a página do painel com os dois avisos, o dos outros aparelhos e o de sair sem internet', async ({
+  page,
+  cenario,
+}) => {
+  const medicao = new Medicao(page, `${JANELAS.length} janelas`)
+  await entrar(page, await cenario.novaConta('administrador'))
+  await page.goto(`${PAINEL}?aviso=${AVISO_DOS_OUTROS_APARELHOS}`)
+  await expect(page.getByText(MENSAGENS_DA_RECUPERACAO.trocouMasOutros)).toBeVisible()
+  await page.context().setOffline(true)
+  await page.getByRole('button', { name: sair }).click()
+  await expect(page.getByText(MENSAGENS_DA_RECUPERACAO.aindaNaoSaiu)).toBeVisible()
+  for (const janela of JANELAS) {
+    await page.setViewportSize(janela)
+    await medicao.tela(`painel com avisos em ${janela.width}`)
+  }
+  console.log(medicao.registro())
+  expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
+  expect(medicao.estados).toHaveLength(JANELAS.length)
+})
+
 test('só pelo teclado: entrar, mostrar a senha, errar, corrigir e sair', async ({
   page,
   cenario,
@@ -123,11 +143,11 @@ test('só pelo teclado: entrar, mostrar a senha, errar, corrigir e sair', async 
   /* Mostrar e ocultar: o texto aparece, e o nome do controle diz o que ele faz agora. */
   await keyboard.press('Tab')
   await expect(controle).toBeFocused()
-  await expect(controle).toHaveAccessibleName(`${mostrar} ${senha}`)
+  await expect(controle).toHaveAccessibleName(mostrar)
   await expect(campoDaSenha(page)).toHaveAttribute('type', 'password')
   await keyboard.press('Space')
   await expect(campoDaSenha(page)).toHaveAttribute('type', 'text')
-  await expect(controle).toHaveAccessibleName(`${ocultar} ${senha}`)
+  await expect(controle).toHaveAccessibleName(ocultar)
   await keyboard.press('Enter')
   await expect(campoDaSenha(page)).toHaveAttribute('type', 'password')
 

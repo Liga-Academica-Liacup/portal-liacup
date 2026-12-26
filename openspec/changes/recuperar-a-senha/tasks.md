@@ -55,28 +55,28 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
 
 ## 4. Provas
 
-- [ ] 4.1 **`qa-acessibilidade`:** a recuperação com contas de verdade (D9): o caminho inteiro pelo e-mail capturado, no banco local; a
+- [x] 4.1 **`qa-acessibilidade`:** a recuperação com contas de verdade (D9): o caminho inteiro pelo e-mail capturado, no banco local; a
       troca e as recusas, nos dois bancos. **RP-12:** vistos vermelhos: link aceito na segunda vez; abrir o link gastando o código; link
       vencido aceito; outro aparelho ainda dentro; o código indo a outro site pelo `Referer`. Verificar: `npm run test:painel:local` e
       `npm run test:painel` com código 0, com o que só rodou no local dito na saída; contas e provas do projeto de teste em igual número
       antes e depois; nenhum rastro nem print gravado.
-- [ ] 4.2 **`qa-acessibilidade`:** as três da Q11 na suíte do painel: o limiar do tempo, no login e no pedido (D1); a contagem que resiste a
+- [x] 4.2 **`qa-acessibilidade`:** as três da Q11 na suíte do painel: o limiar do tempo, no login e no pedido (D1); a contagem que resiste a
       quem só tem a chave pública (D2); e a pessoa trancada, com os 3 pedidos gastos, que entra pelo link (D3). **RP-12:** cada uma vista
       vermelha contra o código do `7122eec`, com os números. Verificar: as duas suítes do painel com código 0; as medianas e a menor
       resposta de cada caso no relatório.
-- [ ] 4.3 **`qa-acessibilidade`:** a regra A com as duas páginas e as duas ações, a AS-11 com 7 exceções, a medição das telas e do campo,
+- [x] 4.3 **`qa-acessibilidade`:** a regra A com as duas páginas e as duas ações, a AS-11 com 7 exceções, a medição das telas e do campo,
       e o prazo de 60 s no `navegadores.spec.ts:203`. **RP-12:** vistos vermelhos: ação nova chamada em `/` com a guarda tirada; exceção
       sem `exigirPainelNoAr`; texto por baixo do olho. Verificar: `npx playwright test` e `npm test` com código 0, com o número de
       endereços, ações e servidores; axe 0 e rolagem 0 nas sete larguras, em 320 px e no zoom de 200%, com alvos e focos contados; o diff do
       `navegadores.spec.ts` só com o prazo; `git diff 7122eec --stat -- tests/e2e/retrato-da-r1` sem saída.
-- [ ] 4.4 **`guardiao-visual`:** o antes e o depois da entrada, com a senha escondida e visível, e as duas telas novas com os estados vazio,
+- [x] 4.4 **`guardiao-visual`:** o antes e o depois da entrada, com a senha escondida e visível, e as duas telas novas com os estados vazio,
       erro e resposta, em 390 e 1280. Verificar: cada print aberto e conferido sem credencial, código nem dado real; 0 diferenças não
       explicadas contra a tela de entrada; as linhas da §7 do `SEGURANCA.md` pedidas ao líder técnico; os prints ao gestor e, depois, os do
       campo de senha ao Gabriel, com a resposta literal no relatório.
 
 ## 5. Documentos
 
-- [ ] 5.1 **Líder técnico:** o `SEGURANCA.md` (§3, §5 e §7, com versão nova), o `DADOS-PESSOAIS.md` (as tentativas de recuperar e
+- [x] 5.1 **Líder técnico:** o `SEGURANCA.md` (§3, §5 e §7, com versão nova), o `DADOS-PESSOAIS.md` (as tentativas de recuperar e
       trocar), o README (a prova, a troca do sal e a recuperação para quem usa) e dois roteiros na pasta da change:
       - **`roteiro-do-resend.md`**, para antes da `aceite-da-r3`: a conta, o domínio, SPF, DKIM e DMARC no Registro.br, e, no Supabase de
         produção, o SMTP, o modelo do e-mail, o endereço do site, a validade de 1 hora e a senha mínima de 12. Os fatos da hospedagem
@@ -117,8 +117,8 @@ registram no `relatorio.md` arquivado.
 
       **Gabriel, depois do Portão 2 do grupo e antes do merge**, com as sessões fechadas e o token do dia, pelo roteiro:
       1. a conferência de que produção não tem evento fora dos limites da `0018`;
-      2. a contagem, com a chave só no terminal;
-      3. a `0018`, a `0019` e a `0020` num passo só: `npm run banco:migrar -- --projeto producao`;
+      2. a contagem, com a chave só no terminal, que termina com código 2 só pela tabela nova, `NAO MEDIDO`;
+      3. as quatro migrações, da `0018` à `0021`, num passo só: `npm run banco:migrar -- --projeto producao`;
       4. `npm run banco:rls:producao` e `npm run banco:tipos:check`;
       5. o sal de produção, novo, na Vercel, e a prova dele registrada com o script da 2.1. O painel continua desligado;
       6. a contagem de novo, com as tabelas de antes iguais e a nova com 1; e o token do dia apagado;
@@ -135,7 +135,7 @@ registram no `relatorio.md` arquivado.
 **No primeiro PR do próximo grupo, líder técnico** (obrigação 4 do PLANO): a prova de que o GitHub pede a revisão do dono do código e, se
 ficou "não verificada", a execução da agenda da Vercel.
 
-**Antes da primeira conta em produção** (PLANO; `aceite-da-r3`): as três migrações e a prova da contagem registradas lá; o Resend pronto; no
+**Antes da primeira conta em produção** (PLANO; `aceite-da-r3`): as quatro migrações e a prova da contagem registradas lá; o Resend pronto; no
 painel do Supabase, o cadastro fechado, as cotas de entrada, de e-mail e de conferência de links, e a validade da sessão; a prova do dono do
 código; a resposta literal do Gabriel sobre a chave; e os limites que sobram, ditos à liga ou aceitos: quem fala direto com o Supabase
 não passa pelo nosso tempo nem pelos nossos limites, e o código do link fica no registro da hospedagem, de uso único e por 1 hora.

@@ -54,7 +54,8 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
   }
 
   const acoes = acoesDoBuild(PASTA_DO_SITE)
-  const campos = { email: conta.email, senha: conta.senha }
+  const codigo = await cenario.novoCodigo(conta)
+  const campos = { email: conta.email, senha: conta.senha, codigo }
   let chamadas = 0
   for (const acao of acoes)
     for (const endereco of ['/', '/sobre', ENTRADA])
@@ -65,7 +66,12 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
         expect('set-cookie' in resposta.headers(), `${onde}: gravou cookie`).toBe(false)
         chamadas += 1
       }
-  expect(await cenario.tentativas(cenario.resumos(conta.email).doEndereco)).toBe(0)
+  for (const resumo of [
+    cenario.resumos(conta.email).doEndereco,
+    cenario.resumos(conta.email, cenario.endereco, 'recuperar').doEndereco,
+    cenario.resumoDaTroca(),
+  ])
+    expect(await cenario.tentativas(resumo), 'tentativas contadas').toBe(0)
   expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBeNull()
 
   /* O que daria um falso 0: no servidor com o painel no ar, a mesma chamada entra. */

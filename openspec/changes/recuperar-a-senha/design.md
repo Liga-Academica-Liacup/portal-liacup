@@ -181,8 +181,9 @@ As obrigações do PLANO estão nas tarefas 7.1 e 7.2, com os passos do Gabriel 
 
 ## Plano de implantação
 
-1. A `0020` vai ao banco local e ao projeto de teste durante a change.
+1. A `0020` e a `0021` vão ao banco local e ao projeto de teste durante a change. A `0021` nasceu na implementação: com 30.000 linhas, a
+   limpeza da `0020` passava do tempo do banco, e a `0020` já estava no projeto de teste.
 2. Portão 2 local, sem PR. Depois, os passos do Gabriel, o PR único e o Portão 2 do grupo.
-3. A `0018`, a `0019` e a `0020` vão a produção num passo só do Gabriel, **antes do merge**, para o job "Tipos do banco" encontrar produção
+3. As quatro, da `0018` à `0021`, vão a produção num passo só do Gabriel, **antes do merge**, para o job "Tipos do banco" encontrar produção
    migrada.
 4. Voltar atrás: o painel já está desligado em produção; as migrações podem ficar.

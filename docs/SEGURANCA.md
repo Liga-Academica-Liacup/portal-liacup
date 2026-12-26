@@ -1,6 +1,8 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.23 · 26 de dezembro de 2026** · change `entrar-no-painel`: na §3, o login, ainda fora do ar, com os limites dele, e o CI em
+**Versão 3.24 · 26 de dezembro de 2026** · change `recuperar-a-senha`: na §3, a recuperação da senha, o tempo igual da recusa, a contagem
+que só o site usa e os limites do login que mudaram; na §5, as linhas do inventário que mudaram; na §7, os prints da change. A versão
+3.23, também de 26/12, veio da change `entrar-no-painel`: na §3, o login, ainda fora do ar, com os limites dele, e o CI em
 partes paralelas; na §5, as linhas do inventário que mudaram; na §6, a LB-22 e a LB-34 fora dos riscos em aberto; na §7, os prints da
 change. A versão 3.22, de 23/12, veio da change `seguranca-do-painel`: na §3, o que ficou fechado antes do login; na §5, a
 chave de produção só no terminal do Gabriel, a chave secreta em arquivo de variáveis na conferência do ambiente, o dono da
@@ -333,19 +335,34 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     `private, no-store` e `noindex`. "Sair" encerra a sessão em todos os aparelhos;
   - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e lê o papel nessa mesma resposta.
     Conta banida, apagada ou sem papel perde o acesso no pedido seguinte. O teste da AS-11 cobra a guarda também de cada página do painel, e as
-    exceções são **três, com nome**: a rota da imagem, que é pública e não é do painel; e a página de entrada e a ação `entrar`, que não têm
-    como pedir sessão e começam pelo interruptor;
+    exceções são **sete, com nome**: a rota da imagem, que é pública e não é do painel; e as páginas e as ações de entrar, de pedir o link e
+    de trocar a senha, que não têm como pedir sessão e começam pelo interruptor;
   - **a recusa** é uma frase só para senha errada, e-mail sem conta, conta banida e conta apagada (AS-12), e a mensagem do Supabase nunca vai à
     tela nem ao registro;
   - **o limite de tentativas**, no banco (migração `0019`): em 15 minutos, 5 com o mesmo e-mail e endereço, 20 por endereço e 30 por e-mail, só
     com resumos feitos com sal secreto. Passadas 24 horas, eles saem na tentativa seguinte de qualquer pessoa ou na purga ([`DADOS-PESSOAIS.md`](DADOS-PESSOAIS.md) §1.4). Sem o sal ou sem o banco,
-    ninguém entra. A função `contar_tentativa` é aberta à chave pública, como exceção com nome do verificador (Q4 (a));
+    ninguém entra. A função `contar_tentativa` é aberta à chave pública, como exceção com nome do verificador (Q4 (a)), e, desde a
+    `recuperar-a-senha`, só atende o site (abaixo);
   - **o CI em partes paralelas** (Q7 (a), autorizada pelo Gabriel em 24/12/2026): em alteração proposta rodam seis jobs ao mesmo tempo,
     `Conferencias` (com a barreira 3 pelo valor de prova), `Banco e painel`, três do teste de ponta a ponta e `Desempenho`, e um sétimo,
     `Verificacoes`, que continua o único exigido na `main`. Ele roda sempre e fica vermelho se outro job falhou, foi pulado ou cancelado, se
     há job fora da conta dele, ou se a soma dos testes das partes não é a suíte inteira. Nenhum desses jobs cita segredo nem
     ambiente, e um teste cobra isso de todos (AS-09). A suíte do painel roda ali com contas de um banco criado na hora, e não anexa nada.
     Os três jobs da `main`, com os segredos, não mudaram. O comportamento no GitHub só se vê no PR do grupo.
+
+  Desde a `recuperar-a-senha` (26/12/2026), também fora do ar:
+  - **a recusa leva o mesmo tempo para todos:** nenhuma resposta que consultou a contagem ou o serviço de contas sai antes de 1 segundo, na
+    entrada e no pedido do link (AS-05, AS-12);
+  - **a contagem só atende o site** (migrações `0020` e `0021`; Q1 (a)): `contar_tentativa` exige uma prova feita com o sal, e o banco guarda só o
+    resumo dela, na tabela `prova_da_contagem`, que ninguém lê pelo site. Quem só tem a chave pública não conta, não tranca nem apaga nada.
+    Sem o registro da prova, ninguém entra;
+  - **pedir o link** (`/painel/recuperar-senha`): a mesma tela com conta, sem conta, no limite e com o envio falhando, e o envio só começa
+    depois da resposta. São 3 pedidos por e-mail e 10 por endereço em 1 hora. O endereço do link vem da configuração do serviço de contas, e
+    nunca do pedido;
+  - **trocar a senha** (`/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
+    hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
+    não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
+  - **"Sair" diz a verdade:** avisa quando a pessoa ainda não saiu, por falta de internet, e quando os outros aparelhos podem continuar abertos.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -353,20 +370,22 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   é a guarda); se o tempo da escrita acaba, o banco pode ter gravado; o texto da `fonte` não diz se é nome de pessoa; e a
   chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
 - **Limites declarados do login** (`entrar-no-painel`):
-  - **o tempo da recusa deixa suspeitar que um e-mail tem conta:** a mediana foi de 119 ms com conta e 35,5 ms sem conta no banco local, e
-    de 269,5 e 179 ms no projeto de teste. O limite de tentativas reduz quantos e-mails se testam, e não acaba com a diferença;
-  - 30 erros de propósito, de vários endereços, trancam um e-mail por 15 minutos, nem com a senha certa ele entra, e isso pode se repetir;
-  - quem tiver a chave pública pode encher a contagem com resumos inventados e apagar tentativas ainda dentro dos 15 minutos, o que enfraquece
-    o limite sem trancar ninguém. Pode também falar direto com o serviço de contas, sem passar pelo limite do portal: ali só vale o limite
-    do próprio serviço, a conferir no painel do Supabase antes da primeira conta. A chave não vai ao navegador;
+  - o tempo da recusa é igual enquanto o serviço de contas responde em menos de 1 segundo. Mais lento que isso, a diferença entre quem tem
+    conta e quem não tem volta a aparecer. Antes da `recuperar-a-senha`, a mediana era de 119 ms com conta e 35,5 ms sem, no banco local;
+  - 30 erros de propósito, de vários endereços, trancam um e-mail por 15 minutos, e isso pode se repetir. A saída de quem foi trancado é pedir
+    o link e trocar a senha (Q2 (a)). Quem já gastou o último link espera até 1 hora; e, se o e-mail falhou, a tela não pode dizer;
+  - **quem fala direto com o serviço de contas não passa pelo nosso tempo, pela nossa contagem nem pelo papel:** ali só valem os limites do
+    próprio serviço, a conferir no painel do Supabase antes da primeira conta. A chave pública não vai ao navegador;
+  - o código do link fica no registro de acessos da hospedagem, porque vai no endereço. Ele vale uma vez e por 1 hora;
+  - quem lê a caixa de e-mail da pessoa troca a senha dela. Tirar o papel ou banir a conta vale no pedido seguinte;
   - as 12 horas são o prazo do cookie, e não da sessão no serviço de contas: um cookie copiado continua valendo depois delas, até alguém
     sair, ou a conta ser banida ou perder o papel;
-  - se o serviço de contas estiver fora na hora de sair, só aquele aparelho sai, e a pessoa não é avisada de que os outros continuam;
+  - se o serviço de contas estiver fora na hora de sair, só aquele aparelho sai. A tela diz que os outros podem continuar abertos;
   - o endereço de quem visita é o que a hospedagem informa (`x-vercel-forwarded-for`), e isso se confere na prévia, no PR do grupo. Sem ele,
     todos contam como um visitante só;
-  - o serviço de contas aceita 150 entradas e renovações a cada 5 minutos por endereço, e vê todas as do portal com o endereço do nosso
-    servidor. Quem usar várias redes pode esgotar essa cota, e a diretoria inteira vê "Não foi possível entrar agora" por alguns minutos.
-    A cota se confere e se decide no painel do Supabase, antes da primeira conta;
+  - o serviço de contas aceita, a cada 5 minutos e por endereço, 150 entradas e renovações, 30 pedidos de link e 30 conferências de link, e
+    vê todas as do portal com o endereço do nosso servidor. Quem usar várias redes pode esgotar essas cotas, e a diretoria inteira vê "Não
+    foi possível entrar agora", ou fica sem o e-mail do link, por alguns minutos. A cota se confere e se decide no painel do Supabase, antes da primeira conta;
   - abrir `/painel/entrar` apaga o cookie daquele aparelho sem encerrar a sessão no serviço de contas: quem tiver uma cópia do cookie continua
     dentro, até alguém sair, ou a conta ser banida ou perder o papel;
   - com o painel desligado, o Next escreve na resposta de `/painel` dois cabeçalhos que um endereço que não existe não tem,
@@ -374,7 +393,6 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     reservado, como os de `/noticias` com a R2 desligada, e não de quem é; o código do portal não tem como tirá-los, e um teste fixa essa
     diferença (Q9 (a) da `entrar-no-painel`, gestor, 26/12/2026);
   - se o serviço de contas falha ou passa de 5 segundos, quem estava dentro volta para a tela de entrada. É de propósito: na dúvida, fecha.
-- **Regra para a recuperação de senha:** a tela responde o mesmo, com ou sem conta para aquele e-mail (AS-12).
 
 ### R4 · formulário público e e-mail
 
@@ -827,8 +845,8 @@ tabela.
 
   - **o que a `seguranca-do-painel` acrescentou** (23/12/2026): o ambiente do terminal entregue inteiro à função que lê a chave de produção,
     em `scripts/purgar-dado-pessoal.mjs:68`, `scripts/conferir-chaves-do-banco.mjs:39` e `scripts/nomes-no-banco.mjs:41`, da
-    qual ela só lê os nomes das chaves de produção; `tests/barreiras/chave-de-producao.test.mjs:140`, com `env:` na `:145`, e
-    `:349`, com `env:` na `:353`, que rodam os scripts e a conferência com valores inventados;
+    qual ela só lê os nomes das chaves de produção; `tests/barreiras/chave-de-producao.test.mjs:142`, com `env:` na `:147`, e
+    `:359`, com `env:` na `:363`, que rodam os scripts e a conferência com valores inventados;
     `tests/barreiras/credencial-do-prototipo.test.mjs:69` (era `:78`), a lista de arquivos do repositório, só de leitura e sem `env:`
     explícito; e o valor de prova, que não é segredo, lido do `ci.yml` por `tests/valor-de-prova.mjs` e posto nos quatro
     servidores do site do e2e por `playwright.config.ts:85`, com o `NODE_OPTIONS` de quem roda.
@@ -838,22 +856,26 @@ tabela.
   - **o que a `entrar-no-painel` acrescentou** (26/12/2026):
     - ambiente repassado inteiro, sem imprimi-lo: `scripts/construir-com-banco-falso.mjs:23`, o `next build` do job `Desempenho`, com
       `env:` na `:26` (o endereço e a chave de mentira do banco falso, o valor de prova e os três interruptores por cima); e
-      `tests/barreiras/suite-do-painel.test.mjs:249`, com `env:` na `:255`;
-    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:69`, `:115`, `:187` e `:192`, e
-      `scripts/testar-painel/construir.mjs:36`. Só o Playwright da suíte recebe a chave de serviço, que é a do banco local ou a do projeto de
+      `tests/barreiras/suite-do-painel.test.mjs:354`, com `env:` na `:360`;
+    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:73`, `:123` (com `env:` na `:128`), `:196` e `:201`, e
+      `scripts/testar-painel/construir.mjs:41`. Só o Playwright da suíte recebe a chave de serviço, que é a do banco local ou a do projeto de
       **teste**; o endereço de produção é recusado antes de qualquer pedido;
-    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:85`
+    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:100`
       lhe põe o valor de prova no lugar da chave de serviço e esvazia a do projeto de teste, e a cópia do site não tem `.env`.
+
+  - **o que a `recuperar-a-senha` acrescentou** (26/12/2026): o ambiente do terminal entregue inteiro à função, em
+    `scripts/registrar-prova-da-contagem.mjs:44`, da qual ela só lê os nomes das chaves de produção e o `SAL_DO_RESUMO_DE_ORIGEM`, sem
+    imprimi-los; e o cliente sem sessão, em `src/lib/supabase/servidor.ts:57` e `:60`, que lê só as duas variáveis públicas do banco.
 
   - **processo filho com `env:` explícito, que não herda o ambiente** (desde a
     `banco-acordado-e-tipos`):
-    - desde a `papeis-da-diretoria-no-banco-2`, `scripts/cli-do-supabase/funcoes.mjs:83`, sem `shell`, o único lugar por
+    - desde a `papeis-da-diretoria-no-banco-2`, `scripts/cli-do-supabase/funcoes.mjs:89`, sem `shell`, o único lugar por
       onde `verificar-rls.mjs`, `escrever-no-banco.mjs` e `banco-local.mjs` chamam a CLI do Supabase, o Docker e
       a suíte. O processo filho recebe só os nomes de sistema da lista `NOMES_DO_SISTEMA`. O
       `SUPABASE_ACCESS_TOKEN` só vai a quem fala com a hospedagem (`verificar-rls.mjs:61`, menos no modo local, e
-      `escrever-no-banco.mjs:39`); o `banco-local.mjs:33` e `:37` não o repassam, e só a suíte recebe as chaves do
-      banco local, que nascem e morrem na execução. `tests/barreiras/escrever-no-banco.test.mjs:224`, com `env:`
-      na `:231`, confere a lista (eram `:217` e `:224` até a `pagina-eventos`, que conferiu as linhas);
+      `escrever-no-banco.mjs:39`); o `banco-local.mjs:34` e `:38` não o repassam, e só a suíte recebe as chaves do
+      banco local, que nascem e morrem na execução. `tests/barreiras/escrever-no-banco.test.mjs:226`, com `env:`
+      na `:233`, confere a lista (eram `:217` e `:224` até a `pagina-eventos`, que conferiu as linhas);
     - `tests/barreiras/banco-acordado.test.mjs:1092`, com `env:` na `:1096`, um `spawnSync` do
       `node` que carrega `scripts/manter-banco-acordado.mjs` com dois valores falsos e mais nada (um
       endereço fora do formato e uma chave falsa), e com o `fetch` trocado por um que só conta: o
@@ -866,7 +888,7 @@ tabela.
       que roda `scripts/verificar-tipos-do-banco.mjs` com um valor só (um endereço fora do formato),
       na pasta temporária do sistema: o script para antes de ler o `.env` e de chamar a CLI;
     - desde a `papeis-da-diretoria-no-banco`, `tests/barreiras/chaves-do-banco.test.mjs:523`, com `env:` na
-      `:531`, e `tests/barreiras/nomes-no-banco.test.mjs:567`, com `env:` na `:575`: um `spawnSync` do `node`
+      `:531`, e `tests/barreiras/nomes-no-banco.test.mjs:572`, com `env:` na `:580`: um `spawnSync` do `node`
       com o `fetch` trocado por um falso, sem nenhuma chave real no ambiente (desde a `seguranca-do-painel`, com chaves inventadas);
     - desde a `papeis-da-diretoria-no-banco-3`, `tests/barreiras/arquivo-de-variaveis.test.mjs:224`, com `env:`
       na `:226`, só com `SYSTEMROOT`: roda os scripts numa pasta temporária, com um `.env` de mentira; e
@@ -1413,6 +1435,9 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-22-inicio-com-agenda-e-noticias/prints/{eventos-abas-390,eventos-cartao-390,eventos-cartao-1280,antes-e-depois-frase-1280,antes-e-depois-etiqueta-390,antes-e-depois-etiqueta-1280,antes-e-depois-estados-390,antes-e-depois-estados-1280}.png` | 8 | Prints de antes e depois: as abas e o cartão de `/eventos`, e, na inicial, a frase, a etiqueta e os estados pedidos pelo Gabriel em 22/12/2026, tirados do mesmo modo. **Aprovados pelo Gabriel em 22/12/2026 18:59**, resposta literal: "aprovo", à pergunta "Você aprova os 26 prints finais da página inicial?", trazida pelo gestor na ponte das 19:00. São os do commit `53f2958`: `eventos-abas-390`, `eventos-cartao-390`, `eventos-cartao-1280`, `antes-e-depois-frase-1280`, `antes-e-depois-etiqueta-390`, `antes-e-depois-etiqueta-1280`, `antes-e-depois-estados-390`, `antes-e-depois-estados-1280`. Mesmo aval e mesmos quatro pontos, duas linhas acima |
 | `openspec/changes/archive/2026-12-26-entrar-no-painel/prints/lado-a-lado-entrar-{390,1280}.png` | 2 | Lado a lado de `/painel/entrar` com a tela de entrada do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). A caixa da credencial de demonstração foi escondida antes da captura, e cada print foi aberto e conferido sem ela. **Aprovados pelo Gabriel em 26/12/2026 02:25, com um ajuste**, resposta literal: "Só quero um ajuste. ao invez do botao mostrar, quero o input inteiro igual o do email e o mostrar ser um icone de um olho de olho aberto e olho fechado", à pergunta "Você aprova os prints da tela de entrada, mantendo as três diferenças?", trazida pelo gestor na ponte. O ajuste entra na `recuperar-a-senha`, com prints novos |
 | `openspec/changes/archive/2026-12-26-entrar-no-painel/prints/{entrar-erro-dos-campos,entrar-recusada,entrar-enviando,painel-com-sessao}-{390,1280}.png` | 8 | Prints só do site: três estados da entrada e o `/painel` com a sessão aberta, com serviço de contas falso na própria máquina e o e-mail fictício `ana@example.com`, tirados pelo `guardiao-visual` do mesmo jeito. **Aprovados pelo Gabriel em 26/12/2026 02:25**, com o mesmo ajuste e a mesma resposta da linha acima |
+| `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/campo-de-senha-{antes-e-depois,de-perto}-{390,1280}.png` | 4 | O campo de senha de `/painel/entrar` antes (`7122eec`) e depois, escondido e visível, e o campo ampliado, com o foco do teclado no olho. Montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina, o e-mail fictício `ana@example.com` e a senha de mentira `senha-de-exemplo`. **Aprovação do Gabriel pendente** |
+| `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/lado-a-lado-entrar-{390,1280}.png` | 2 | Lado a lado de `/painel/entrar` com a tela de entrada do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, montados do mesmo jeito. A caixa da credencial de demonstração foi escondida antes da captura, e cada print foi aberto e conferido sem ela. **Aprovação pendente** |
+| `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/{recuperar,nova-senha,painel-avisos}-{390,1280}.png` | 6 | Folhas só do site: quatro estados de `/painel/recuperar-senha`, quatro de `/painel/nova-senha` e os dois avisos de `/painel`, tirados do mesmo jeito. Cada print foi aberto e conferido sem código de link nem dado real. **Aprovação pendente** |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1421,8 +1446,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias` e os 10 da `entrar-no-painel`. Total: 268
-arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel` e os 12 da `recuperar-a-senha`.
+Total: 280 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

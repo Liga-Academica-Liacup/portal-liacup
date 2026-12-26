@@ -1,0 +1,173 @@
+/*
+ * O APOIO DOS TESTES DA RECUPERAÇÃO DA SENHA (change recuperar-a-senha, 4.1 e 4.2). Não é teste.
+ *
+ * O ENDEREÇO DA TELA DA TROCA TRAZ O CÓDIGO, e a mensagem do Playwright cita o endereço. Por isso ali
+ * se confere só o caminho, e abrir a tela troca a mensagem da falha. O scripts/testar-painel.mjs
+ * ainda oculta, em toda linha, o que vier depois de `codigo=`.
+ */
+import { spawnSync } from 'node:child_process'
+import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
+import { NO_AR } from '../../playwright.painel.config'
+import { ENDERECO_DA_TROCA, ENDERECO_DO_PEDIDO } from '../../src/lib/utils/painel-publicado'
+import { acaoDoBuild, chamarAcao, type FormaDeChamar } from '../acoes-do-painel'
+import {
+  botaoDeEntrar,
+  CABECALHO_DO_ENDERECO,
+  campoDaSenha,
+  digitar,
+  ENTRADA,
+  esperarAVez,
+  expect,
+  NA_HOSPEDAGEM,
+  PAINEL,
+  PASTA_DO_SITE,
+  test,
+  type Conta,
+} from './apoio'
+
+export const PEDIDO = ENDERECO_DO_PEDIDO
+export const TROCA = ENDERECO_DA_TROCA
+
+/** Um teste que só o banco local permite: o título diz isso, e no projeto de teste ele sai como pulado. */
+export const soNoBancoLocal = NA_HOSPEDAGEM ? test.skip : test
+
+/** Espera a página chegar a um caminho. Numa falha, mostra só ele. */
+export async function esperarNoCaminho(page: Page, caminho: string, oQue: string) {
+  await expect.poll(() => new URL(page.url()).pathname, { message: oQue }).toBe(caminho)
+}
+
+export async function abrirTroca(page: Page, codigo: string, origem = '') {
+  try {
+    await page.goto(`${origem}${TROCA}?codigo=${codigo}`)
+  } catch {
+    throw new Error('a tela da troca não abriu (o endereço não é mostrado)')
+  }
+}
+
+/** Abre o link como um robô de e-mail: só o pedido, sem navegador. Devolve o código HTTP. */
+export async function abrirComoRobo(codigo: string): Promise<number> {
+  try {
+    const resposta = await fetch(`${NO_AR.origem}${TROCA}?codigo=${codigo}`, { redirect: 'manual' })
+    await resposta.arrayBuffer()
+    return resposta.status
+  } catch {
+    throw new Error('o link não respondeu (o endereço não é mostrado)')
+  }
+}
+
+/** Digita a senha nova e envia. `consulta: false` se o envio não chega ao serviço de contas. */
+export async function enviarTroca(page: Page, senha: string, { consulta = true } = {}) {
+  await digitar(campoDaSenha(page), senha)
+  if (consulta) await esperarAVez('link')
+  await botaoDeEntrar(page).click()
+}
+
+/** Espera a página do painel, já dentro. */
+export async function esperarNoPainel(page: Page, conta: Conta) {
+  await esperarNoCaminho(page, PAINEL, 'não chegou ao painel')
+  await expect(page.getByText(conta.email)).toBeVisible()
+}
+
+type Chamada = { endereco: string; forma?: FormaDeChamar }
+
+const chamar = (
+  request: APIRequestContext,
+  nome: string,
+  tela: string,
+  campos: Record<string, string>,
+  { endereco, forma = 'com JavaScript' }: Chamada
+) =>
+  chamarAcao(request, NO_AR.origem + tela, acaoDoBuild(PASTA_DO_SITE, nome), forma, campos, {
+    [CABECALHO_DO_ENDERECO]: endereco,
+  })
+
+/** Tenta entrar direto, sem a tela. `naVez` se quem chama já esperou a vez. */
+export async function chamarEntrar(
+  request: APIRequestContext,
+  campos: { email: string; senha: string },
+  { naVez = false, ...chamada }: Chamada & { naVez?: boolean }
+) {
+  if (!naVez) await esperarAVez()
+  return chamar(request, 'entrar', ENTRADA, campos, chamada)
+}
+
+/** Pede o link direto, sem a tela. */
+export const chamarPedido = (request: APIRequestContext, email: string, chamada: Chamada) =>
+  chamar(request, 'pedirLink', PEDIDO, { email }, chamada)
+
+/** Envia a senha nova direto, sem a tela, e diz o que aconteceu. */
+export async function chamarTroca(
+  request: APIRequestContext,
+  campos: { codigo?: string; senha?: string },
+  { consulta = true, ...chamada }: Chamada & { consulta?: boolean }
+) {
+  if (consulta) await esperarAVez('link')
+  const resposta = await chamar(request, 'trocarSenha', TROCA, campos, chamada)
+  return { resposta, ...(await lerTroca(resposta)) }
+}
+
+async function lerTroca(resposta: APIResponse) {
+  const corpo = await resposta.text()
+  const destino = resposta.headers()['x-action-redirect'] ?? resposta.headers()['location']
+  const [, situacao = 'outra', erro = 'null'] =
+    /"situacao":"([a-z-]+)","erro":(null|"[^"]*")/.exec(corpo) ?? []
+  return {
+    corpo,
+    situacao: destino ? `foi para ${destino.split(/[;?]/)[0]}` : situacao,
+    erro: JSON.parse(erro) as string | null,
+    gravouCookie: 'set-cookie' in resposta.headers(),
+  }
+}
+
+/* DAQUI PARA BAIXO, SÓ NO BANCO LOCAL. */
+
+const CAIXA = 'http://127.0.0.1:54324/api/v1'
+
+/** Quantos e-mails a captura guardou para um endereço, e o texto do mais novo. */
+export async function lerCaixa(email: string) {
+  const busca = await fetch(`${CAIXA}/search?query=${encodeURIComponent(`to:"${email}"`)}`)
+  const { messages } = (await busca.json()) as { messages: { ID: string; Subject: string }[] }
+  const [nova] = messages
+  if (!nova) return { quantos: 0, assunto: '', html: '' }
+  const { HTML } = (await (await fetch(`${CAIXA}/message/${nova.ID}`)).json()) as { HTML: string }
+  return { quantos: messages.length, assunto: nova.Subject, html: HTML }
+}
+
+/** Espera o e-mail chegar e devolve para onde o link dele aponta, sem o código, e o código. */
+export async function esperarLink(email: string) {
+  await expect
+    .poll(async () => (await lerCaixa(email)).quantos, { message: 'e-mails na caixa capturada' })
+    .toBe(1)
+  const { html, assunto } = await lerCaixa(email)
+  const [, endereco = ''] = /href="([^"]+)"/.exec(html) ?? []
+  if (!URL.canParse(endereco)) throw new Error('o e-mail não traz um link (não mostrado)')
+  const { origin, pathname, searchParams } = new URL(endereco)
+  return { assunto, destino: origin + pathname, codigo: searchParams.get('codigo') ?? '' }
+}
+
+/** Faz o pedido do link de uma conta ter acontecido há tantos minutos. */
+export function envelhecerPedido({ id }: Conta, minutos: number) {
+  if (NA_HOSPEDAGEM || !/^[0-9a-f-]{36}$/.test(id)) throw new Error('só no banco local')
+  const psql = [
+    'psql',
+    '-h',
+    '127.0.0.1',
+    '-U',
+    'postgres',
+    '-d',
+    'postgres',
+    '-w',
+    '-q',
+    '-A',
+    '-t',
+  ]
+  const sql = `with mudou as (update auth.users set recovery_sent_at = now() - interval '${minutos} minutes'
+    where id = '${id}' and recovery_sent_at is not null returning 1) select count(*) from mudou;`
+  const r = spawnSync(
+    'docker',
+    ['exec', '-i', '-e', 'PGPASSWORD=postgres', 'supabase_db_portal-liacup', ...psql],
+    { input: sql, encoding: 'utf8', windowsHide: true }
+  )
+  if (r.status !== 0 || r.stdout.trim() !== '1')
+    throw new Error(`a preparação do teste falhou: envelhecer o pedido (código ${r.status})`)
+}
