@@ -66,7 +66,9 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
     - corpo: `O painel da LIACUP não usa este tipo de acesso. Se você recebeu este e-mail, não precisa fazer nada.`, **sem link nenhum**.
 
     Nos outros modelos, não mexa.
-13. Em _Authentication › URL Configuration_, _Site URL_: `https://www.liacup.com.br`, **sem barra no fim**. É ele que entra no link.
+13. Em _Authentication › URL Configuration_, _Site URL_: **a definir na `painel-em-subdominio`**, a change que leva o painel para
+    `painel.liacup.com.br`. É ele que entra no link, **sem barra no fim**. Não ponha `liacup.com.br` como endereço definitivo; faça este passo quando o líder
+    técnico mandar o endereço.
     Em _Redirect URLs_, na mesma tela: a lista fica **vazia**. Se houver algum endereço, apague; um com `*` ou que não seja nosso daria a outra pessoa
     a entrada na conta ([documentação](https://supabase.com/docs/guides/auth/auth-email-passwordless)).
 14. Em _Authentication › Sign In / Providers › Email_:
@@ -84,7 +86,7 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
 ## Como saber que deu certo
 
 A prova é da `aceite-da-r3`, com a primeira conta: pedir o link em `/painel/recuperar-senha`, receber o e-mail do remetente certo, fora do
-spam, com o endereço `https://www.liacup.com.br/painel/nova-senha`, trocar a senha e entrar.
+spam, com o endereço do painel em produção, a definir na `painel-em-subdominio`, trocar a senha e entrar.
 
 Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, o código tem 10 dígitos, o modelo Magic Link está sem link e a lista Redirect URLs está vazia"**.
 

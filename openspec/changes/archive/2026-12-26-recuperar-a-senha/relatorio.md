@@ -574,3 +574,27 @@ abertas: são o fechamento do grupo, depois do Portão 2 local.
 
 **Depois do archive:** a validação da spec inteira recusou o requisito "O papel da diretoria só vem de administrador", que passou de 500 caracteres com a
 frase da sessão encerrada. O texto foi encurtado na spec e no delta, sem tirar regra: o prazo do banimento e os outros casos já estão nos cenários.
+
+## Fechamento do grupo
+
+**Portão 2 local** (gestor, 26/12/2026 17:35, pela ponte, literal): "**Portão 2 local aprovado pelo gestor no sha
+`f4dd16493a524038f1ae1671963452cc65c07ea6`.**"
+
+- "**Q7 (a).** "Sair" sem aviso quando a sessão do aparelho já não vale fica como limite declarado, na §3, no README e na lista da `aceite-da-r3`."
+- "**Desvios aceitos:** os textos da 3ª rodada sem nova revisão (Q6 (a)); as três mudanças de spec ("13 tabelas" para 14 e o requisito do papel
+  encurtado); a 7.1 com os 10 dígitos e a medida do tempo do pedido na prévia; os dois passos novos do `roteiro-do-resend.md`, com o texto
+  provisório do modelo "Magic Link"."
+- "**Os três acabamentos não feitos** (o formulário da troca na tela depois de "sem acesso", o aviso que se repete ao recarregar `/painel`, e "Criar
+  uma senha nova" sem "Voltar para a entrada") vão para a `painel-em-subdominio`, que mexe nessas telas."
+
+**Os prints e a LB-27.** Pergunta do gestor, 26/12/2026 17:30: "Você aprova os 12 prints e aceita os avisos das dependências até a change de atualização?" Antes dela, o gestor disse: "A verificação de pacotes aponta 41 avisos, 3
+deles críticos. Você tinha aceitado 34, sem nenhum crítico. Os três críticos estão em ferramentas que só rodam no desenvolvimento [...] Recomendo
+aceitar até lá." Resposta do Gabriel, 26/12/2026 17:31, trazida pelo gestor na ponte, literal: "aprovo". Registrada nas §6 e §7 do `SEGURANCA.md`.
+
+**O painel num subdomínio.** Pergunta do gestor, 26/12/2026 16:58: "Quer que eu coloque no plano uma change com o subdomínio `painel.liacup.com.br` e
+a verificação em duas etapas, antes de o painel ir ao ar?" Resposta do Gabriel, 26/12/2026 17:05, literal: "Acho que o subdominio faz sentido, mas pela
+separaçao de responsabilidades e por nao ser muito custoso de tempo e dificuldade, mas a verificaçao de 2 etapas nao precisa, só se a liga no futuro
+pedir".
+
+**Falha do líder técnico:** o gestor pôs essa decisão na ponte às 17:10, pedindo a linha no PLANO e o endereço "a definir" no roteiro do Resend ainda nesta
+change. A ponte não foi relida antes da entrega das 17:20, e os dois ficaram de fora do `f4dd164`. Entram agora, antes do PR do grupo.

@@ -109,7 +109,7 @@ registram no `relatorio.md` arquivado.
       2. na Vercel, `PAINEL_PUBLICADO` em `true` e o sal nas prévias, e `PAINEL_PUBLICADO` em `false` na `release/1.0.0`. Em produção, nada ainda;
       3. a prova do sal das prévias registrada no projeto de teste, com o script da 2.1;
       4. no painel do Supabase de teste, o código do link com 10 dígitos (hoje, 8), antes do P23;
-      5. à parte, a resposta sobre os avisos novos da LB-27, que a `atualizar-dependencias` corrige no próximo grupo. Não segura o PR.
+      5. à parte, a resposta sobre os avisos novos da LB-27, que a `atualizar-dependencias` corrige no próximo grupo. **Dada em 26/12/2026 17:31.**
 
       **Líder técnico, com a conta nova:** a leitura dos seis valores do conjunto `21128245`; o PR; o CI; e, na prévia, o P23 com o
       `Access-Control-Allow-Origin` nas rotas antigas e novas (LB-34), a LB-22, o endereço forjado (D10) e a prova de que nenhuma aprovação
