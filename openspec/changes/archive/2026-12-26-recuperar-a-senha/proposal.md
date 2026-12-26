@@ -106,7 +106,7 @@ ligar o painel em produção, o Resend de verdade, a atualização das dependên
 ## Capacidades
 
 - **`entrada-no-painel`:** 6 requisitos novos e 4 modificados.
-- **`camada-de-dados`:** 1 novo e 2 modificados. **`fundacao-e-ci`:** 1 novo e 1 modificado.
+- **`camada-de-dados`:** 1 novo e 4 modificados. **`fundacao-e-ci`:** 1 novo e 1 modificado.
 - **`publicacao-do-site`:** 1 modificado, com a exceção da Q9 (a).
 
 ## Impacto

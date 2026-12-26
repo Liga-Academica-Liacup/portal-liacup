@@ -439,6 +439,17 @@ local. Leu os quatro diffs (143 arquivos), as 4 specs (15 requisitos), as decis�
 **Rodada 2, 26/12/2026, sobre o `7bcaf5e`: APROVADO, nenhum achado.** Leu os 148 arquivos do diff, os critérios, as specs e os dois roteiros, comando a
 comando. Não abriu os prints e não executou nada; as 6.1, 6.2, 7.1 e 7.2 estavam abertas.
 
+**Rodada 3, 26/12/2026, sobre o `47af9d9` (Q6 (a)): APROVADO COM RESSALVA.** Nenhum achado impede o Portão 2 local, e nenhum muda código, teste ou
+migração. Leu os 152 arquivos do diff, os critérios, as specs e os dois roteiros, comando a comando. Abriu 4 dos 12 prints. Não executou nada.
+
+| Achado | O que era | O que foi feito |
+| --- | --- | --- |
+| R1 · baixa · texto | A spec vigente diz "13 tabelas" em dois requisitos, e a `0020` cria a 14ª | Os dois entram no delta como MODIFIED, só com a conta trocada; `proposal.md`, de 2 para 4 modificados |
+| R2 · baixa · texto | "Três comandos" que falam com produção, e são quatro | `SEGURANCA.md`, nos dois lugares. A frase do Gabriel não foi tocada |
+| R3 · baixa · texto | O roteiro não dizia a frase do primeiro comando nem o que fazer se falhar | Corrigido |
+| R4 · baixa · texto | "Código 0" não aparece na tela de quem roda | A frase que aparece |
+| R5 · baixa · texto | Os 10 dígitos do projeto de teste e a prévia nova faltavam na 7.1 | `tasks.md` e PLANO |
+
 ## guardiao-appsec
 
 **Passagem 1, 26/12/2026, sobre o `ab1dda2`, checklist inteiro: APROVADO COM RESSALVAS** · bloqueante 0 · alta 1 (provável) · média 0 · baixa 2 ·
@@ -469,7 +480,7 @@ As sete exceções da AS-11 foram conferidas uma a uma, sem achado.
 | --- | --- | --- |
 | A1 · AS-13 · média | A cota de e-mails estava subestimada na §3: direto no serviço, basta um e-mail conhecido | §3 e PLANO corrigidos. **O risco segue aberto**, do Gabriel, antes da primeira conta |
 | A2 · AS-12 · baixa | Faltava dizer que o pedido de outra pessoa cancela o link | Medido e confirmado; §3 e README. **Aberto**, junto com o A1 |
-| A3 · AS-12 · baixa | Sair ou trocar a senha não corta, por até 1 hora, quem fala direto com o banco | Medido e confirmado: leu e gravou depois do encerramento. Limite declarado na §3. **Fechar no banco pede migração nova: pergunta ao gestor** |
+| A3 · AS-12 · baixa | Sair ou trocar a senha não corta, por até 1 hora, quem fala direto com o banco | Medido e confirmado: leu e gravou depois do encerramento. **Resolvido** pela migração `0022` (Q5 (a)) |
 | A4 · AS-12 · baixa | Pode haver forma mais direta de descobrir quem tem conta | Medido: o `/otp` responde 200 e 422 já na primeira chamada; §3 |
 | A5 · AS-01 · baixa | O roteiro mandava copiar um token antes de conferir a área de transferência | A conferência vem antes de tudo, nas duas mensagens |
 | A6 · AS-06 · informativa | O código do link também fica no histórico e no `Referer` interno | §3 |
@@ -480,6 +491,30 @@ commits desta branch, com 0 achados. P2 e P3 (o relatório e os 12 prints, numa 
 1, porque nem o `package.json` nem o lockfile mudaram.
 
 **Riscos aceitos pelo Gabriel:** nenhum. **As correções da passagem 2 ainda não passaram por revisão:** é a terceira rodada, que o gestor precisa autorizar.
+
+**Passagem 3, 26/12/2026, sobre o `47af9d9`, checklist inteiro (Q6 (a)): APROVADO COM RESSALVAS** · bloqueante 0 · alta 0 · média 0 · baixa 4 ·
+informativa 7. Os 11 se resolvem com texto, e nenhum pede migração. As sete exceções da AS-11 foram conferidas uma a uma, sem achado. Abriu os 12
+prints. Declarou ter lido, sem querer, um trecho deste relatório que não é o das passagens anteriores.
+
+| Achado | O que era | O que foi feito |
+| --- | --- | --- |
+| 1 · AS-12 · baixa | Direto no serviço, se manda à pessoa o e-mail "Magic Link", e _Redirect URLs_ não estava em lugar nenhum | Confirmado na documentação; §3, `roteiro-do-resend.md` e a lista de antes da primeira conta |
+| 2 · AS-12 · baixa | Com o serviço fora na hora de sair, o prazo de 1 hora só vale para o token sozinho, e não para o cookie inteiro | §3 |
+| 3 · AS-12 · baixa | Os limites por endereço valem para a rede inteira | §3 e a linha da `aceite-da-r3` no PLANO |
+| 4 · AS-12 · baixa | "Sair" com a sessão já sem valor não avisa que os outros aparelhos continuam | §3 e README. **Avisar na tela mudaria código e spec: fica dito ao gestor** |
+| 5 · informativa | A chance de adivinhar o link se acumula com o tempo | §3 |
+| 6 · informativa | O tempo do pedido na Vercel não foi medido | §3 e tarefa 7.1, na prévia |
+| 7 · informativa | O que um acesso copiado faz direto no serviço de contas | §3 e a lista de antes da primeira conta |
+| 8 · informativa | São três os casos em que o cookie some e a sessão fica | §3 |
+| 9 · informativa | README sem a ressalva do "Sair" | README |
+| 10 · AS-01 · informativa | Prints com aprovação pendente na §7 | Nada a corrigir: a aprovação é do Gabriel |
+| 11 · informativa | A biblioteca dá por encerrada a sessão que o serviço não reconhece | §3 |
+
+**Pedidos de comando:** P1, `npm audit --audit-level=high`: código 1, 41 avisos, 23 altos e 3 críticos, os da LB-27. P2, `--omit=dev`: só
+`source-map-js`, 1 alto. P3 (`sb_secret_` neste relatório): uma linha, só o prefixo. P4 (`eyJ`) e P6 (link da Vercel): código 1, saída vazia. P5
+(`codigo=`): uma linha, só o nome do parâmetro. P7: 152 arquivos, os da lista.
+
+**Riscos aceitos pelo Gabriel:** nenhum. **Sem 4ª rodada** (Q6 (a)): as correções de texto da rodada e da passagem 3 não foram revistas por eles.
 
 ## Líder técnico — conferência de escopo
 
@@ -525,3 +560,17 @@ e a contagem de migrações em `tests/barreiras/producao-sem-exemplo.test.mjs`, 
 
 **Suítes com a `0022`, todas com código 0:** `test:banco:local` 684, de novo depois dessa correção; `test:banco` 683 e 1 pulado, que só roda no banco local;
 `banco:rls` 469 fatos; `test:painel:local` 92; `test:painel` 89 e 3 pulados com nome.
+
+**Conferência depois da rodada 3, 26/12/2026:** HEAD e remoto `47af9d9`, 236 commits, índice vazio, ambiente 0 e nenhum arquivo mudado pelos dois.
+`main` remota `03a0b61`; sem PR; conjunto ativo, 0 dispensas, 4 regras, `updated_at` 2026-08-21, igual.
+
+**Suítes no `47af9d9` (6.1):** `verificar` 0; `npm test` 4238; `playwright` 961 passaram e 28 pulados; `openspec validate --all --strict` 21 de 21;
+`test:desempenho` 0, com 100 de desempenho, 100 de acessibilidade e 100 de SEO nas páginas publicadas. As de banco e de painel são as da `0022`, acima: o código não mudou depois delas, fora o Docker do teste.
+**A primeira execução do `playwright` ficou vermelha:** 3 falhas no WebKit e 50 que não rodaram, porque o processo do teste caiu (código do
+Windows `0xC0000409`) e fechou o navegador, com os dois agentes lendo ao mesmo tempo. Nenhuma conferência reprovou. Repetida inteira, passou.
+
+**Archive, 26/12/2026:** 8 requisitos novos e 10 modificados nas quatro specs, e o propósito da `entrada-no-painel` atualizado. As tarefas 7.1 e 7.2 ficam
+abertas: são o fechamento do grupo, depois do Portão 2 local.
+
+**Depois do archive:** a validação da spec inteira recusou o requisito "O papel da diretoria só vem de administrador", que passou de 500 caracteres com a
+frase da sessão encerrada. O texto foi encurtado na spec e no delta, sem tirar regra: o prazo do banimento e os outros casos já estão nos cenários.

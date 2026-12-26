@@ -282,20 +282,23 @@ aparecer no menu, no rodapé, no mapa do site nem no arquivo de robôs.
 
 #### Scenario: O endereço direto com o site publicado e o painel desligado
 
-- **WHEN** alguém pede `/painel`, `/painel/entrar`, um endereço abaixo deles, um arquivo deles, como `/painel.html`, ou o mesmo endereço em
-  forma codificada, sem seguir redirecionamento
-- **THEN** recebe a mesma resposta de `/endereco-que-nao-existe`: status 404, com a página de não encontrada
+- **WHEN** alguém pede `/painel`, `/painel/entrar`, `/painel/recuperar-senha`, `/painel/nova-senha`, um endereço abaixo deles, um arquivo
+  deles, como `/painel.html`, ou o mesmo endereço em forma codificada, sem seguir redirecionamento
+- **THEN** recebe o mesmo status 404 e a mesma página de não encontrada de `/endereco-que-nao-existe`
+- **AND** só são diferentes os dois cabeçalhos que dizem que a página foi trocada, `x-middleware-rewrite` e `x-nextjs-rewritten-path`, como
+  em `/noticias` com a R2 desligada, e eles não citam o painel
 
 #### Scenario: O endereço direto com o site não publicado
 
-- **WHEN** alguém pede `/painel` ou `/painel/entrar` com o site não publicado, com o painel ligado ou desligado
+- **WHEN** alguém pede `/painel`, `/painel/entrar`, `/painel/recuperar-senha` ou `/painel/nova-senha` com o site não publicado, com o painel
+  ligado ou desligado
 - **THEN** recebe 307 para `/`, como qualquer outro endereço
 
 #### Scenario: Uma ação chamada com o painel desligado
 
 - **WHEN** alguém manda direto o pedido de cada ação do painel, em `/`, em `/sobre` e em `/painel/entrar`, com o painel desligado ou com o
   site não publicado
-- **THEN** nenhuma acontece, o serviço de contas não é consultado e nenhum cookie é criado
+- **THEN** nenhuma acontece, o serviço de contas não é consultado, nenhum e-mail é enviado e nenhum cookie é criado
 - **AND** a saída diz quantas ações, endereços e servidores conferiu
 
 #### Scenario: O visitante não vê diferença

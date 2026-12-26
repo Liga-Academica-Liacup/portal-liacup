@@ -136,7 +136,7 @@ dela, o comando termina como `NAO EXECUTADA`. **Se outra linha sair como `NAO ME
 npm run banco:migrar -- --projeto producao
 ```
 
-**Esperado:** aplica **cinco**, da `0018` à `0022`, nesta ordem, e termina com código 0. Se ele mostrar outra lista ou der erro, **pare e avise,
+**Esperado:** aplica **cinco**, da `0018` à `0022`, nesta ordem, e termina com `=== EXECUTADO — migrar, PRODUCAO ===`. Se ele mostrar outra lista ou der erro, **pare e avise,
 sem rodar de novo**.
 
 ### 4. Conferir o banco
@@ -149,7 +149,8 @@ npm run banco:rls:producao
 npm run banco:tipos:check
 ```
 
-**Esperado:** os dois terminam bem; o segundo diz `VERIFICADO`.
+**Esperado:** no fim, o primeiro diz `=== VERIFICADO — PRODUCAO`, seguido do endereço consultado, e o segundo, `=== VERIFICADO — tipos do banco ===`.
+Se um deles disser `FALHA`, `NAO VERIFICADO`, `DIVERGENTE` ou outra coisa, **pare e avise**, sem seguir para o passo 5.
 
 ### 5. O sal de produção, com a prova
 

@@ -74,12 +74,10 @@ registros.
 
 ### Requirement: O papel da diretoria só vem de administrador
 
-Uma conta autenticada SHALL ler, criar ou alterar conteúdo, e ler ou alterar mensagens, só com papel
-atribuído por administrador, que é quem tem a chave de serviço do banco. O papel SHALL morar onde a própria
-conta não escreve, e SHALL ser conferido a cada operação. Conta sem papel, ou com papel fora da lista que
-abre o banco, SHALL ser recusada. Conta banida, enquanto durar o banimento, ou marcada como apagada SHALL ser
-recusada na operação seguinte, mesmo com papel válido e sessão aberta. Sessão encerrada, por sair ou por trocar a
-senha, SHALL ser recusada na operação seguinte, mesmo que o acesso guardado por alguém ainda não tenha vencido.
+Uma conta autenticada SHALL ler, criar ou alterar conteúdo, e ler ou alterar mensagens, só com papel dado por
+administrador, que é quem tem a chave de serviço, e guardado onde a própria conta não escreve. Papel, conta e sessão
+SHALL ser conferidos a cada operação. Ela SHALL ser recusada se a conta não tem papel que abre o banco, está banida ou
+marcada como apagada, ou se a sessão foi encerrada, por sair ou por trocar a senha, mesmo com o acesso ainda sem vencer.
 
 #### Scenario: Uma conta comum tenta usar o banco
 
@@ -125,3 +123,58 @@ senha, SHALL ser recusada na operação seguinte, mesmo que o acesso guardado po
 - **WHEN** uma conta com um desses papéis, nem banida nem apagada, com a sessão aberta, lê, cria ou altera conteúdo, ou lê e marca mensagens
 - **THEN** o banco aceita
 - **AND** a remoção definitiva continua recusada
+
+### Requirement: Toda tabela nasce fechada
+
+Cada uma das 14 tabelas SHALL ter controle de acesso por linha ativo na mesma migração que a cria,
+e cada política SHALL ser testada provando que **bloqueia**, não só que permite.
+
+#### Scenario: Suíte de políticas roda
+
+- **WHEN** `npm run test:banco` executa
+- **THEN** cada política é exercida nos dois sentidos, permissão e recusa
+- **AND** a saída informa quantas células de recusa foram verificadas
+
+### Requirement: A contagem do banco não mostra conteúdo, e a retirada confere a quantidade
+
+A contagem do banco SHALL dizer, por projeto, quantas linhas cada tabela tem e quantas contas, baldes e
+arquivos guardados existem, sem mostrar nome nem conteúdo. A retirada dos nomes SHALL apagar as linhas de
+ligantes e de docentes só quando a quantidade achada for exatamente a informada por quem a roda, e SHALL
+contar de novo depois. Se uma tabela apagar número diferente do contado, SHALL parar. A retirada é definitiva,
+porque nome de pessoa é dado pessoal.
+
+#### Scenario: A contagem
+
+- **WHEN** quem mantém roda a contagem
+- **THEN** a saída traz, para cada projeto, o número de linhas das 14 tabelas, de contas, de baldes e de
+  arquivos guardados
+- **AND** nenhum nome, e-mail, conteúdo nem valor de chave aparece, e nada é alterado
+
+#### Scenario: A quantidade confere
+
+- **WHEN** quem mantém pede a retirada num projeto, com a quantidade igual à soma das linhas das duas
+  tabelas
+- **THEN** as linhas são apagadas e a nova contagem dá zero
+- **AND** nenhuma outra tabela muda
+
+#### Scenario: A quantidade não confere
+
+- **WHEN** a quantidade informada difere da achada
+- **THEN** nada é apagado, e a retirada termina com erro, dizendo os dois números
+
+#### Scenario: A primeira tabela apaga um número diferente do contado
+
+- **WHEN** a primeira tabela apaga mais ou menos linhas do que a contagem achou nela
+- **THEN** a segunda tabela não é apagada
+- **AND** o comando conta de novo e termina com erro, dizendo os números
+
+#### Scenario: Falta o projeto ou a quantidade
+
+- **WHEN** a retirada é pedida sem dizer o projeto ou a quantidade esperada
+- **THEN** ela termina como não executada, e nada é apagado
+
+#### Scenario: Uma contagem não acontece
+
+- **WHEN** uma das contagens não recebe resposta válida
+- **THEN** a saída diz que ela não foi medida, e nunca zero
+- **AND** o comando termina como não executado

@@ -60,7 +60,15 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
     - assunto: `Troca de senha do painel LIACUP`;
     - corpo: o conteúdo inteiro de `supabase/modelos/troca-de-senha.html`, no lugar do que está
       lá. **Não use o `ConfirmationURL`** do modelo original: programas de e-mail abrem os links sozinhos, e aquele se gasta ao ser aberto.
+
+    No modelo **Magic Link**, que o portal não usa, mas que alguém de fora pode fazer o Supabase mandar:
+    - assunto: `Pedido que o portal não usa`;
+    - corpo: `O painel da LIACUP não usa este tipo de acesso. Se você recebeu este e-mail, não precisa fazer nada.`, **sem link nenhum**.
+
+    Nos outros modelos, não mexa.
 13. Em _Authentication › URL Configuration_, _Site URL_: `https://www.liacup.com.br`, **sem barra no fim**. É ele que entra no link.
+    Em _Redirect URLs_, na mesma tela: a lista fica **vazia**. Se houver algum endereço, apague; um com `*` ou que não seja nosso daria a outra pessoa
+    a entrada na conta ([documentação](https://supabase.com/docs/guides/auth/auth-email-passwordless)).
 14. Em _Authentication › Sign In / Providers › Email_:
     - validade do link (_Email OTP Expiration_): **3600** segundos, 1 hora;
     - **tamanho do código (_Email OTP Length_): 10**, o máximo. **Não pule este.** O link é calculado a partir do e-mail e desse código
@@ -78,7 +86,7 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
 A prova é da `aceite-da-r3`, com a primeira conta: pedir o link em `/painel/recuperar-senha`, receber o e-mail do remetente certo, fora do
 spam, com o endereço `https://www.liacup.com.br/painel/nova-senha`, trocar a senha e entrar.
 
-Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, e o código tem 10 dígitos"**.
+Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, o código tem 10 dígitos, o modelo Magic Link está sem link e a lista Redirect URLs está vazia"**.
 
 ## Se der errado
 

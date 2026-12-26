@@ -91,9 +91,9 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
 
 ## 6. Conferência
 
-- [ ] 6.1 **Líder técnico:** a conferência final. Verificar: os comandos do critério 6 da proposta e `npm run test:desempenho` com código 0
+- [x] 6.1 **Líder técnico:** a conferência final. Verificar: os comandos do critério 6 da proposta e `npm run test:desempenho` com código 0
       e os contadores; as notas das páginas públicas ao lado das de antes.
-- [ ] 6.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de
+- [x] 6.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de
       cada um, com a contagem por severidade; nenhum BLOQUEADO aberto; A1, A2, A4 e A7 da passagem 2 ditos resolvidos ou não.
 
 **Entre a 6.2 e a 7.1:** o archive na branch, com o propósito da `entrada-no-painel` atualizado; as três conferências de antes do commit; o
@@ -108,11 +108,13 @@ registram no `relatorio.md` arquivado.
       1. as partes 2 e 3 do roteiro da `seguranca-do-painel`: a conta dos agentes, o token e a regra da `main` (esta, se quiser, o gestor);
       2. na Vercel, `PAINEL_PUBLICADO` em `true` e o sal nas prévias, e `PAINEL_PUBLICADO` em `false` na `release/1.0.0`. Em produção, nada ainda;
       3. a prova do sal das prévias registrada no projeto de teste, com o script da 2.1;
-      4. à parte, a resposta sobre os avisos novos da LB-27, que a `atualizar-dependencias` corrige no próximo grupo. Não segura o PR.
+      4. no painel do Supabase de teste, o código do link com 10 dígitos (hoje, 8), antes do P23;
+      5. à parte, a resposta sobre os avisos novos da LB-27, que a `atualizar-dependencias` corrige no próximo grupo. Não segura o PR.
 
       **Líder técnico, com a conta nova:** a leitura dos seis valores do conjunto `21128245`; o PR; o CI; e, na prévia, o P23 com o
       `Access-Control-Allow-Origin` nas rotas antigas e novas (LB-34), a LB-22, o endereço forjado (D10) e a prova de que nenhuma aprovação
-      da conta dos agentes basta (Q9 (a) da `seguranca-do-painel`).
+      da conta dos agentes basta (Q9 (a) da `seguranca-do-painel`); e o tempo do pedido do link, com e sem conta. A prévia tem de nascer depois das
+      variáveis da Vercel, que só valem numa implantação nova: sem isso, o painel estaria desligado nela.
 
       Verificar: CI verde, com a soma dos casos igual à da suíte inteira e o tempo ao lado dos 25min44s; cada prova com a saída no
       relatório, sem a credencial; a sexta tentativa forjada recusada pelo limite; **Portão 2 do grupo** aprovado na ponte, no sha final.
@@ -139,6 +141,6 @@ registram no `relatorio.md` arquivado.
 ficou "não verificada", a execução da agenda da Vercel.
 
 **Antes da primeira conta em produção** (PLANO; `aceite-da-r3`): as cinco migrações e a prova da contagem registradas lá; o Resend pronto; no
-painel do Supabase, o cadastro fechado, as cotas de entrada, de e-mail e de conferência de links, e a validade da sessão; a prova do dono do
+painel do Supabase, o cadastro fechado, as cotas de entrada, de e-mail e de conferência de links, a validade da sessão, o código do link com 10 dígitos, a lista _Redirect URLs_ vazia, o modelo "Magic Link" sem link, a troca segura de senha e de e-mail e o segundo fator; a prova do dono do
 código; a resposta literal do Gabriel sobre a chave; e os limites que sobram, ditos à liga ou aceitos: quem fala direto com o Supabase
-não passa pelo nosso tempo nem pelos nossos limites, e o código do link fica no registro da hospedagem, de uso único e por 1 hora.
+não passa pelo nosso tempo nem pelos nossos limites, o código do link fica no registro da hospedagem, de uso único e por 1 hora, e os outros que a linha da `aceite-da-r3` no PLANO enumera.

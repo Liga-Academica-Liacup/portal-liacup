@@ -658,7 +658,8 @@ alteração proposta.
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
-aberta. Sair e trocar a senha também fecham o banco na hora, em todos os aparelhos. Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0022` e a prova da contagem
+aberta. Sair e trocar a senha também fecham o banco na hora, em todos os aparelhos, se o serviço de contas responder e a sessão de quem sai ainda valer. Na dúvida, entre e saia de novo, ou troque a senha
+(os limites estão em `docs/SEGURANCA.md`, seção 3, R3). Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0022` e a prova da contagem
 precisam estar em produção; o Resend, pronto; o
 GitHub, já ter pedido a revisão do dono do código num PR (a prova do `CODEOWNERS`); e o Gabriel, ter respondido por
 escrito à pergunta do gestor sobre a chave de produção continuar no `.env` com conta lá. Sem a resposta, não se cria
