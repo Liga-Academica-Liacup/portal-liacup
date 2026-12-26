@@ -384,9 +384,10 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      # A maquina do CI vem sem navegador.
-      - name: Instalar o navegador do Playwright
-        run: npx playwright install --with-deps chromium
+      # A maquina do CI vem sem navegador. O WebKit nao tira print aqui, mas o
+      # prints:site comeca pela conferencia que pede os dois (verificar-navegador.mjs).
+      - name: Instalar os navegadores do Playwright
+        run: npx playwright install --with-deps chromium webkit
 
       # O mesmo build que o Playwright faz para o e2e, com o banco apontado para o
       # banco falso: e o que os dois passos seguintes medem.

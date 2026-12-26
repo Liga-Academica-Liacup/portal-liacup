@@ -611,3 +611,30 @@ change. A ponte não foi relida antes da entrega das 17:20, e os dois ficaram de
 **Primeira mensagem do roteiro, resposta do Gabriel** (26/12/2026 18:23, literal): "as variáveis das prévias estão na Vercel, o código do Supabase de teste
 tem 10 dígitos, e em produção não mudei nada". Saída do registro: "registrado: previas. O banco guardou só o resumo da prova.", "ambientes registrados: 1",
 "=== EXECUTADA — registrar, TESTE ===".
+
+**O PR único: [PR 45](https://github.com/Liga-Academica-Liacup/portal-liacup/pull/45),** aberto em 26/12/2026 no sha `d0a78ca`, base `main`.
+
+**O CI, primeira execução (52011540467), vermelha por um job:** "Desempenho" caiu no passo "Prints das paginas", com "Navegadores conferidos: 2. Falta
+nesta maquina: WebKit." O job, criado na divisão do CI da `entrar-no-painel`, instala só o Chromium, e o `prints:site` começa pela conferência que
+pede os dois. Só apareceu agora porque o CI só roda no PR. Corrigido com a instalação dos dois; nenhuma verificação mudou. O desempenho não chegou a
+ser medido nessa execução. Os outros jobs passaram: Conferencias 2min36s, Banco e painel 6min46s, larguras A 6min39s, larguras B 6min38s, em série 7min27s.
+A soma das partes de ponta a ponta é 961 passaram e 28 pulados, igual à suíte inteira na máquina.
+
+**As provas na prévia do `d0a78ca`** (deployment 8869569910, status `success` de `vercel[bot]`, `portal-liacup-94eptb9lm-liacup1.vercel.app`):
+
+- **P23** em `/`, `/noticias`, `/eventos`, `/processo-seletivo`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha` (200) e em `/painel` sem
+  sessão (307 para `/painel/entrar`): `Content-Security-Policy` com nonce e sem `unsafe-inline`, `Strict-Transport-Security: max-age=63072000`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Robots-Tag: noindex` e `Cache-Control: private, no-cache, no-store`.
+  **Nenhuma traz `Access-Control-Allow-Origin`** (LB-34) nem `Set-Cookie`.
+- **O projeto de teste:** uma conta de editor, criada só nele, entrou no painel da prévia. A prévia aponta para o projeto de teste.
+- **LB-22:** recusada.
+- **O endereço forjado:** seis tentativas com o mesmo e-mail inventado, cada uma com outro endereço em `x-vercel-forwarded-for`, `x-forwarded-for` e
+  `x-real-ip`: cinco recusadas pela senha e a sexta pelo limite. Um segundo e-mail, logo depois, ainda foi conferido. **O que a prova não separa:** a
+  hospedagem trocar o endereço forjado pelo de verdade, e ela não mandar nenhum. Nos dois casos, quem inventa o endereço não escapa do limite.
+- **O tempo do pedido do link,** da resposta inteira: sem conta 1352, 1470, 1326, 1350, 3944 e 1330 ms (mediana 1351); com conta, já no limite,
+  1329, 1330 e 1328 ms (mediana 1329). **Não medido:** o pedido com conta que manda o e-mail, porque a spec proíbe pedir e-mail para fora no projeto de teste.
+- As duas contas criadas foram apagadas. As tentativas ficam na contagem até a limpeza de 24 horas: sem o sal das prévias, não dá para achar as linhas.
+- **Forma fora da lista da §5:** as provas que preenchem formulário passaram pela proteção da prévia com o segredo da Vercel, lido pelo mesmo `sed` e
+  entregue pela entrada padrão a um roteiro fora do repositório, que só o manda a esse host e não o imprime.
+
+**A prova da Q9 (a) da `seguranca-do-painel`** ("nenhuma aprovação da conta dos agentes basta") perdeu o objeto: não há conta dos agentes.
