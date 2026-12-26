@@ -88,7 +88,8 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
 A prova é da `aceite-da-r3`, com a primeira conta: pedir o link em `/painel/recuperar-senha`, receber o e-mail do remetente certo, fora do
 spam, com o endereço do painel em produção, a definir na `painel-em-subdominio`, trocar a senha e entrar.
 
-Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, o código tem 10 dígitos, o modelo Magic Link está sem link e a lista Redirect URLs está vazia"**.
+Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, o código tem 10 dígitos, o modelo Magic Link está sem link, a Site URL é o endereço que o líder técnico mandou e a lista Redirect URLs está vazia"**. Sem o endereço do passo
+13, o roteiro não terminou.
 
 ## Se der errado
 

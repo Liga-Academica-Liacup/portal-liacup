@@ -606,7 +606,7 @@ change. A ponte não foi relida antes da entrega das 17:20, e os dois ficaram de
 - "**A regra da `main` voltou às 18:05, pelo gestor:** 0 aprovações, sem dono do código, sem último envio." Lida pelo líder técnico depois: ativa, 0
   dispensas, 4 regras, 0 aprovações, `Verificacoes` estrito, `updated_at` 2026-12-26T18:05:31.
 - "**Mínimo retrabalho, ainda neste grupo e antes do PR:** tire o `.github/CODEOWNERS`, para nada sugerir uma proteção que não existe." Feito, com os
-  documentos e os dois roteiros. Fora da lista do gestor, também o `SEGURANCA.md` §5 e a spec `equipe-de-agentes`, que exigia essa aprovação.
+  documentos e os dois roteiros, menos o passo 5 de "Como publicar", no README, que escapou e o `revisor` achou (abaixo). Fora da lista do gestor, também o `SEGURANCA.md` §5 e a spec `equipe-de-agentes`, que exigia essa aprovação.
 
 **Primeira mensagem do roteiro, resposta do Gabriel** (26/12/2026 18:23, literal): "as variáveis das prévias estão na Vercel, o código do Supabase de teste
 tem 10 dígitos, e em produção não mudei nada". Saída do registro: "registrado: previas. O banco guardou só o resumo da prova.", "ambientes registrados: 1",
@@ -638,3 +638,18 @@ A soma das partes de ponta a ponta é 961 passaram e 28 pulados, igual à suíte
   entregue pela entrada padrão a um roteiro fora do repositório, que só o manda a esse host e não o imprime.
 
 **A prova da Q9 (a) da `seguranca-do-painel`** ("nenhuma aprovação da conta dos agentes basta") perdeu o objeto: não há conta dos agentes.
+
+**Q8 (a), gestor, 26/12/2026 18:58:** o `revisor` e o `guardiao-appsec` rodaram no diff do `f4dd164` ao `ad54074`, uma 4ª rodada autorizada como exceção. O Portão 2 do
+grupo ficou aprovado no `ad54074`, com a condição de nenhum dos dois pedir mudança.
+
+- **`revisor`, rodada 4: PEDE CORREÇÃO**, uma: o README ainda dizia que o Gabriel aprova no GitHub. O `ci.yml` está certo, e nenhum outro job tem o problema.
+- **`guardiao-appsec`, passagem 4: APROVADO COM RESSALVAS** · bloqueante 0 · alta 0 · média 0 · baixa 3 · informativa 6, todas sem mudança antes do merge. As buscas que
+  ele pediu, do valor do segredo da Vercel em `b32f5a3`, `d0a78ca`, `ad54074`, na árvore e no índice: vazias, código 1.
+
+**Q9 (a), gestor, 26/12/2026 19:24:** "Corrija agora o trecho do README [...] e as ressalvas A1 a A9 da sua tabela, num commit só de documentos." "**A aprovação do Portão 2
+do grupo passa para o sha novo, sem 5ª rodada**, se: o diff contra o `ad54074` só tiver texto, nos arquivos da sua tabela, no README e nos que a busca acima achar; as três
+conferências do commit derem 0; o CI ficar verde; e o P23 der o mesmo que no `ad54074`."
+
+- **Corrigidos:** `README.md`, `docs/SEGURANCA.md`, `docs/PLANO-DE-DESENVOLVIMENTO.md`, `roteiro-do-resend.md` e este relatório, que dizia feito o que não estava.
+- **A busca no repositório inteiro** não achou outra promessa em vigor. As menções que sobram dizem que a aprovação foi desfeita, ou estão nas pastas arquivadas da
+  `seguranca-do-painel` e da `entrar-no-painel`, que são o registro do que se decidiu na época, e ficaram como estavam.

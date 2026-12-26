@@ -204,8 +204,8 @@ O fluxo de trabalho, da F01 em diante:
 2. abra uma alteracao proposta (pull request), uma por grupo de ate tres changes;
 3. o CI roda todas as verificacoes automaticamente;
 4. revise pelo endereco de pre-visualizacao;
-5. o Gabriel aprova no GitHub, e so entao se incorpora. **Com o CI vermelho ou sem a aprovacao, o botao de
-   incorporar fica bloqueado**, e um envio novo derruba a aprovacao dada antes dele.
+5. com o CI verde e o Portao 2 aprovado pelo gestor, o lider tecnico incorpora. **Com o CI vermelho, o botao de
+   incorporar fica bloqueado.** O Portao 2 nao aparece no GitHub: ele e regra de trabalho, e o botao nao o cobra.
 6. apague a branch depois de incorporada.
 
 **Se o portal quebrar em produção**: branch `fix/` a partir da `main`, a menor correção possível,
