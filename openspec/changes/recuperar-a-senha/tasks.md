@@ -27,7 +27,7 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
 
 ## 2. Servidor
 
-- [ ] 2.1 **`dev-dados`:** a migração `0020`, o script que registra a prova, a chamada do site com ela, a lista do verificador, as
+- [x] 2.1 **`dev-dados`:** a migração `0020`, o script que registra a prova, a chamada do site com ela, a lista do verificador, as
       tabelas da contagem de produção e os tipos (D2, Q4). No banco local e no projeto de teste. **RP-12:** vistos vermelhos: chamada
       sem prova, com prova errada e com a função antiga ainda aberta; **no código de hoje**, 30.000 linhas recentes que
       apagam a contagem de uma vítima; a prova gravada em claro; a tabela lida pelo público e pela diretoria; o script aceitando a
@@ -45,7 +45,7 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
 
 ## 3. Telas
 
-- [ ] 3.1 **`dev-frontend`:** o campo de senha com o olho, os dois ícones e a vitrine (D7). **RP-12:** vistos vermelhos: o texto digitado
+- [x] 3.1 **`dev-frontend`:** o campo de senha com o olho, os dois ícones e a vitrine (D7). **RP-12:** vistos vermelhos: o texto digitado
       perdido na troca; o foco tirado do campo pelo mouse; o nome que não muda; o botão sem JavaScript. Verificar: `npm test` e
       `npm run verificar` com código 0; nenhum componente com mais de 150 linhas; 0 tokens existentes alterados.
 - [ ] 3.2 **`dev-frontend`:** "Esqueci minha senha", as duas páginas, os avisos e o "Sair" sem internet (D4 a D6, D8). Verificar:

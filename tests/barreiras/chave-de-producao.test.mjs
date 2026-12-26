@@ -3,7 +3,7 @@
  *
  * A chave secreta de PRODUÇÃO só vem do terminal (change seguranca-do-painel, D1).
  *
- * Os três comandos de produção rodam aqui como processo, numa pasta temporária, com um
+ * Os quatro comandos de produção rodam aqui como processo, numa pasta temporária, com um
  * `.env` falso e o `fetch` trocado. O `fetch` falso anota cada pedido num arquivo: é a
  * contagem dele que prova os "0 pedidos". NENHUM CASO FAZ REDE NEM LÊ O `.env` DE VERDADE.
  * A chave aceita no `.env` é ignorada com aviso; repetida ou em outro lugar, é recusada.
@@ -113,6 +113,8 @@ writeFileSync(
     `  appendFileSync(${JSON.stringify(ANOTADOS)}, linha + '\\n')`,
     "  if (url.pathname.includes('/auth/')) return new Response('{\"users\":[]}')",
     "  if (url.pathname.includes('/storage/')) return new Response('[]')",
+    "  if (url.pathname.endsWith('/prova_da_contagem') && opcoes.method === 'GET')",
+    "    return new Response('[]')",
     "  if (opcoes.method === 'DELETE') return new Response('[]')",
     "  return new Response(null, { status: 200, headers: { 'content-range': '*/0' } })",
     '}',
@@ -167,6 +169,13 @@ const COMANDOS = [
     argumentos: ['--fase', 'antes'],
     naoExecutada: 2,
     terminal: { ...TERMINAL, [NOME_ANTIGA]: ANTIGA_DE_PRODUCAO },
+  },
+  {
+    nome: 'registrar-prova-da-contagem, listando',
+    script: 'registrar-prova-da-contagem.mjs',
+    argumentos: ['listar', '--projeto', 'producao'],
+    naoExecutada: 2,
+    terminal: TERMINAL,
   },
   {
     nome: 'purgar-dado-pessoal, simulando',
@@ -257,6 +266,7 @@ describe('o que não muda, e a chave antiga', () => {
       ['nomes-no-banco.mjs', ['--retirar', '--projeto', 'teste', '--esperado', '0']],
       ['conferir-chaves-do-banco.mjs', ['--fase', 'antes', '--projeto', 'teste']],
       ['purgar-dado-pessoal.mjs', ['--teste', '--simular']],
+      ['registrar-prova-da-contagem.mjs', ['listar', '--projeto', 'teste']],
     ]) {
       const r = rodar({ script, argumentos }, {})
       expect([script, r.codigo]).toEqual([script, 0])

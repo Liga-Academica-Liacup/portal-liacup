@@ -92,17 +92,63 @@ a tarefa 7.2 acompanham.
 
 ## dev-frontend
 
-- **Arquivos:** `<caminhos>` · **tokens novos:** <nome e origem, ou "nenhum">
-- **Comandos:** `verificar` <código> · `npm test` <n/n> · `playwright` <n/n>
-- **Melhorias de UI ou UX propostas:** <o que e por quê, ou "nenhuma">
-- **Incompleto:** <o que, ou "nada">
+**Tarefa 3.1, o campo de senha com o olho.** A 3.2 não começou.
+
+- **Arquivos:** em `src/componentes/ui/`, `ControleDeSenha.tsx` e `.module.css`, `Campo.tsx`, `Icone.tsx` (`olho` e `olho-riscado`) e os testes
+  do `Campo` e do `Icone`; `src/features/entrada/conteudo.ts` ("Mostrar senha" e "Ocultar senha", agora entre os provisórios); na vitrine,
+  `CampoDemo.tsx` e `IconeDemo.tsx` · **tokens novos:** nenhum, e nenhum alterado
+- **Medidas**, em `next dev`, no Chromium, no WebKit e no Edge, iguais nos três: a caixa de senha tem a largura da de e-mail (232 px em 320,
+  302 px em 390, 350,8 px em 1280); olho de 44 × 44 px; o texto para 5 px antes dele, fora do anel de foco; anel de 2 px, sem nada que o
+  corte; rolagem 0. axe 0 na vitrine e na entrada, em 320, 390 e 1280, com a senha escondida e visível (só no Chromium)
+- **Contraste do olho, medido no pixel:** repouso, riscado e com erro 6,15:1; hover 5,55:1; pressionado 5,12:1. **Desabilitado, 2,07:1:** é a
+  opacidade do `Campo` e do `Botao`, e a WCAG 1.4.11 dispensa controle inativo; os 3:1 pedidos não valem nesse estado
+- **Cursor:** o Chromium 151 o zerava depois da troca, e o jsdom não mostra isso. Corrigido, e conferido nos três navegadores com o mouse e,
+  em 320 e 390, com o toque
+- **RP-12, vistos vermelhos e desfeitos**, com o sha256 do `ControleDeSenha.tsx` igual antes e depois (`9f216df5…2e5592b`): o digitado perdido
+  (3 falhas); o foco tirado pelo mouse (1); o nome que não muda (2); o botão sem JavaScript (1); e, a mais, o cursor reposto cedo demais (1)
+- **Comandos:** `verificar` 0 · `npm test` 1, 4123 de 4124: a falha é `tests/barreiras/producao-sem-exemplo.test.mjs:225`,
+  que espera 19 migrações e acha 20, por causa da `0020` do `dev-dados` · `playwright` não rodado: não foi pedido nesta tarefa, e a pasta `.next` é comum
+  com o `dev-dados`
+- **Para o `qa-acessibilidade`:** `tests/painel/telas.painel.ts:126` e `:130` esperam "Mostrar Senha", montado com o rótulo; agora o nome é só
+  `mostrar` ou `ocultar`. O comentário de `tests/painel/apoio.ts:262` cita o nome antigo. Achados por leitura: a suíte do painel não foi rodada
+- **Melhorias de UI ou UX propostas:** nenhuma
+- **Incompleto:** o olho nativo do Edge está escondido por CSS, e não apareceu nas capturas, mas não vi antes se ele apareceria sem a regra; na
+  vitrine, a senha visível se vê clicando no olho, porque o `Campo` não tem como nascer com ela à mostra; nenhum leitor de tela nem aparelho
+  de verdade foi usado
 
 ## dev-dados
 
-- **Migrações:** `<números>` · **tabelas:** `<nomes>`
-- **Acesso por linha:** `banco:rls` <código> · políticas: <n permissões, n recusas>
-- **Tipos:** `banco:tipos:check` <código>
-- **Incompleto:** <o que, ou "nada">
+**Tarefa 2.1, a contagem que só atende o site.** A 2.2 e a 2.3 não começaram.
+
+- **Migrações:** `0020` e **`0021`, que a proposta não previa** · **tabelas:** `prova_da_contagem`, nova (rótulo, sha256 da prova, momento);
+  `controle_de_origem`, sem mudança de esquema. As duas migrações estão no banco local e no projeto de teste; em produção, nada, nem leitura
+- **Por que a `0021`:** com 30.000 linhas, a limpeza que vinha da `0019` podia passar dos 3 s que a chave pública tem, e a contagem falhava
+  (`57014`, 3 testes vermelhos nos dois bancos). O plano guardado relia a tabela para cada linha. A `0020` já estava no projeto de teste, e
+  por isso a correção é outra migração. Só o corpo da função muda
+- **Decisões:** `contar_tentativa(prova, tipo, endereco_resumido, email_resumido default null)`: o e-mail é obrigatório em `entrar` e
+  `recuperar` e recusado em `trocar`, que grava 1 linha por envio. Forma errada, `22023`; prova errada, `42501`; sem o parâmetro, a API nem
+  acha a função (`PGRST202`). A chave de serviço só lê, cria e apaga na tabela nova. O script só aceita o sal do terminal, também no
+  projeto de teste, com 32 caracteres ou mais, e recusa rótulo que comece por `suite-`
+- **Arquivos fora de `src/` e `supabase/`, pelo design D11 e pela tarefa:** `package.json` (`banco:prova`); em `scripts/`,
+  `registrar-prova-da-contagem*`, `testar-painel*`, `nomes-no-banco*` e `verificar-rls/lista-nominal.mjs`; os testes em `tests/politicas/` e
+  `tests/barreiras/`
+- **Acesso por linha:** `banco:rls` 0, 469 fatos, 14 tabelas, 0 sobram, 0 faltam · políticas: 903 células, 266 de permissão e **637 de
+  recusa**, em cada um dos dois bancos · linhas gravadas pelas chamadas recusadas: 0
+- **Tipos:** escritos à mão, como na `0019`, e comparados com os gerados do banco local com a `0020`: a tabela e a função iguais, fora o
+  `ComputedFields` que só a hospedagem gera. `banco:tipos:check` **não rodado**: ele lê produção, e fica vermelho até as migrações chegarem lá
+- **RP-12, vistos vermelhos e desfeitos**, com o sha256 do arquivo igual antes e depois: 30.000 linhas recentes no código da `0019` (a vítima
+  ficou com 0 linhas, e a sexta tentativa passou; teste temporário, apagado); chamada sem prova aceita (1 falha); prova errada aceita (3);
+  função antiga aberta (3, mais 2 na barreira e o verificador em FALHA); prova em claro aceita pelo banco (1) e gravada pelo script (1);
+  tabela lida pelo público (1, e o verificador) e pela diretoria (1, e o verificador); script com a chave de produção do `.env` (2). A mais:
+  site sem mandar a prova (2) e suíte que não apaga a própria (6)
+- **Comandos:** `test:banco:local` 0 e `test:banco` 0, 634 testes cada · `banco:rls` 0 · `verificar` 0 · `npm test` 0, 4127 testes ·
+  **`test:painel:local` 1**, 47 de 48: a falha é `tests/painel/telas.painel.ts:126`, que espera o nome antigo do botão da senha, trocado na
+  3.1. As de entrar, sair e do limite passaram; provas e contas, 0 antes e 0 depois
+- **Barreira do Git:** recusou uma vez um comando meu, porque um comentário no texto trazia o nome do terminal seguido de dois-pontos. Não
+  era operação de Git. Os arquivos foram gravados pela ferramenta de escrita
+- **Incompleto:** `test:painel` no projeto de teste não foi rodado, porque não foi pedido; o e2e também não. O `test:painel:local` só fica
+  verde depois do ajuste do `qa-acessibilidade`. A contagem de produção, rodada antes da `0020` chegar lá, termina com código 2, porque a
+  tabela nova ainda não existe. Suíte do painel e suíte de políticas não podem rodar juntas no projeto de teste: a conta das provas muda
 
 ## guardiao-visual
 

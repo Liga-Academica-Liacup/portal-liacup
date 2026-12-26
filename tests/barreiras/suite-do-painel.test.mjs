@@ -22,6 +22,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { IDENTIFICADOR_DE_PRODUCAO } from '../../scripts/projetos-do-banco/funcoes.mjs'
+import {
+  FORMA_DO_ROTULO,
+  provaDaContagem,
+  resumoDaProva,
+} from '../../scripts/registrar-prova-da-contagem/funcoes.mjs'
 import { abrirContas, PREFIXO } from '../../scripts/testar-painel/contas.mjs'
 import {
   executar,
@@ -29,13 +34,16 @@ import {
   lerDoProjetoDeTeste,
   SAIDA,
 } from '../../scripts/testar-painel/funcoes.mjs'
+import { abrirProvas, PREFIXO_DA_PROVA } from '../../scripts/testar-painel/provas.mjs'
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const junto = (...pedacos) => pedacos.join('')
 const PUBLICA = junto('sb_publi', 'shable_', 'P'.repeat(24))
 const SECRETA = junto('sb_se', 'cret_', 'S'.repeat(24))
 const SAL = 'o-sal-sorteado-desta-execucao'
+const PROVA = provaDaContagem(SAL)
 const DA_TELA = 'valor-da-credencial'
+const DAS_PREVIAS = 'previas-2026-12'
 const LOCAL = {
   SUPABASE_TESTE_URL: 'http://127.0.0.1:54321',
   SUPABASE_TESTE_ANON_KEY: PUBLICA,
@@ -67,12 +75,43 @@ function servicoFalso(iniciais, { falhar = {} } = {}) {
   return { contas, pedidos, criar: () => ({ auth: { admin } }) }
 }
 
+/** A tabela das provas falsa, com a parte da biblioteca que a suíte usa. */
+function provasFalsas(iniciais, falhar = {}) {
+  const linhas = new Map(iniciais.map((rotulo) => [rotulo, 'resumo-de-outro']))
+  const pedidos = []
+  const from = (tabela) => {
+    let acao = 'contar'
+    let acha = () => true
+    let nova = null
+    const consulta = {
+      delete: () => ((acao = 'apagar'), consulta),
+      insert: (linha) => ((acao = 'registrar'), (nova = linha), consulta),
+      like: (_c, padrao) => ((acha = (r) => r.startsWith(padrao.slice(0, -1))), consulta),
+      eq: (_c, valor) => ((acha = (r) => r === valor), consulta),
+      select: async () => {
+        pedidos.push(`${tabela} ${acao}`)
+        if (falhar[acao]?.(pedidos.length)) return { data: null, error: new Error(PROVA) }
+        if (acao === 'registrar') {
+          linhas.set(nova.rotulo, nova.resumo_da_prova)
+          return { data: [{ rotulo: nova.rotulo }], error: null }
+        }
+        const alvos = [...linhas.keys()].filter(acha)
+        if (acao === 'apagar') alvos.forEach((rotulo) => linhas.delete(rotulo))
+        return { data: alvos.map((rotulo) => ({ rotulo })), error: null }
+      },
+    }
+    return consulta
+  }
+  return { linhas, pedidos, criar: () => ({ from }) }
+}
+
 /** O comando inteiro, com tudo falso. `suite` recebe o serviço e age como os testes agiriam. */
 async function rodar(opcoes = {}) {
   const { ler = () => lerDaMaquina(LOCAL), iniciais = ['a@x', 'b@x'], falhar } = opcoes
   const { construcao = { codigo: 0, saida: '' }, restos = [], suite = criarEApagar } = opcoes
   writeFileSync(LISTA, opcoes.lista ?? '')
   const servico = servicoFalso(iniciais, { falhar })
+  const provas = provasFalsas(opcoes.provas ?? [DAS_PREVIAS], opcoes.falharProva)
   const etapas = []
   const linhas = []
   let codigo
@@ -84,11 +123,12 @@ async function rodar(opcoes = {}) {
       execucao: 'esta',
       abrirContas: (acesso, execucao) =>
         abrirContas(acesso, { execucao, lista: LISTA }, { criar: servico.criar }),
+      abrirProvas: (acesso, execucao) => abrirProvas(acesso, execucao, { criar: provas.criar }),
       iniciarConstrucao: () => etapas.push('compilar'),
       esperarConstrucao: async () => construcao,
       rodarSuite: async (recebido) => {
         etapas.push('suíte')
-        return suite(servico, recebido)
+        return suite(servico, recebido, provas)
       },
       listarRestos: () => restos,
       imprimir: (linha) => linhas.push(linha),
@@ -97,8 +137,11 @@ async function rodar(opcoes = {}) {
     codigo = 'lançou'
   }
   const saida = linhas.join('\n')
-  for (const valor of [PUBLICA, SECRETA, SAL, DA_TELA]) expect(saida).not.toContain(valor)
-  return { codigo, etapas, saida, contas: [...servico.contas.values()], pedidos: servico.pedidos }
+  for (const valor of [PUBLICA, SECRETA, SAL, PROVA, DA_TELA]) expect(saida).not.toContain(valor)
+  return {
+    ...{ codigo, etapas, saida, contas: [...servico.contas.values()] },
+    ...{ pedidos: [...servico.pedidos, ...provas.pedidos], provas: [...provas.linhas.keys()] },
+  }
 }
 
 function criar({ contas }, id, email) {
@@ -108,7 +151,7 @@ function criar({ contas }, id, email) {
 const criarEApagar = (servico, { dizer }) => {
   criar(servico, 'nova', `${PREFIXO}esta.1@example.com`)
   servico.contas.delete('nova')
-  dizer(`1 passed ${SECRETA} ${SAL} ${DA_TELA}`)
+  dizer(`1 passed ${SECRETA} ${SAL} ${PROVA} ${DA_TELA}`)
   return { codigo: 0 }
 }
 
@@ -135,6 +178,68 @@ describe('o caminho certo', () => {
     const r = await rodar({ iniciais: Array.from({ length: 450 }, (_, i) => `${i}@x`) })
     expect(r.saida).toContain('antes 450 · depois 450')
     expect(r.contas).toHaveLength(450)
+  })
+})
+
+describe('a prova da contagem', () => {
+  const DA_EXECUCAO = `${PREFIXO_DA_PROVA}esta`
+
+  it('registrada antes da suíte, só o resumo, e apagada no fim, sem tocar na das prévias', async () => {
+    let durante
+    const r = await rodar({
+      suite: (servico, recebido, { linhas }) => {
+        durante = new Map(linhas)
+        return criarEApagar(servico, recebido)
+      },
+    })
+    expect(r.codigo).toBe(SAIDA.PASSOU)
+    expect([...durante.keys()]).toEqual([DAS_PREVIAS, DA_EXECUCAO])
+    expect(durante.get(DA_EXECUCAO)).toBe(resumoDaProva(PROVA))
+    expect(DA_EXECUCAO + 'a'.repeat(4)).toMatch(FORMA_DO_ROTULO)
+    expect(r.provas).toEqual([DAS_PREVIAS])
+    expect(r.saida).toContain('provas da contagem no projeto: antes 1 · depois 1')
+  })
+
+  it('as sobras de uma execução interrompida saem, e só as desta suíte', async () => {
+    const outras = [DAS_PREVIAS, 'suite-de-politicas-1']
+    const r = await rodar({ provas: [...outras, `${PREFIXO_DA_PROVA}velha`] })
+    expect(r.codigo).toBe(SAIDA.PASSOU)
+    expect(r.provas).toEqual(outras)
+    expect(r.saida).toContain('depois 2 · sobras de uma execução anterior 1')
+  })
+
+  it('RP-12: suíte vermelha, suíte que lança ou contas que não respondem: a prova sai igual', async () => {
+    const lancar = () => {
+      throw new Error(PROVA)
+    }
+    for (const [mudanca, codigo] of [
+      [{ suite: () => ({ codigo: 1 }) }, SAIDA.FALHOU],
+      [{ suite: lancar }, 'lançou'],
+      [{ falhar: { listar: (n) => n > 4 } }, SAIDA.FALHOU],
+    ]) {
+      const r = await rodar(mudanca)
+      expect([r.codigo, r.provas]).toEqual([codigo, [DAS_PREVIAS]])
+    }
+  })
+
+  it('RP-12: sem ler ou sem registrar a prova, a suíte não roda', async () => {
+    for (const falharProva of [{ contar: () => true }, { registrar: () => true }]) {
+      const r = await rodar({ falharProva })
+      expect(r.codigo).toBe(SAIDA.NAO_EXECUTADA)
+      expect(r.etapas).not.toContain('suíte')
+      expect(r.saida).toContain('nada foi provado sobre o painel')
+    }
+  })
+
+  it('RP-12: a prova que não se apaga, ou uma a mais no fim: código 1', async () => {
+    const presa = await rodar({ falharProva: { apagar: (n) => n > 2 } })
+    expect(presa.codigo).toBe(SAIDA.FALHOU)
+    expect(presa.saida).toContain('a prova da contagem não foi apagada ou contada')
+    const aMais = await rodar({
+      suite: (s, r, { linhas }) => (linhas.set('outra', 'x'), criarEApagar(s, r)),
+    })
+    expect(aMais.codigo).toBe(SAIDA.FALHOU)
+    expect(aMais.saida).toContain('eram 1 provas da contagem, e ficaram 2')
   })
 })
 

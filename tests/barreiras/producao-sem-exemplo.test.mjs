@@ -222,7 +222,7 @@ describe('produção nunca lê dado de exemplo', () => {
     relatar('repositório', r)
     expect(r.violacoes).toEqual([])
     expect(r.producao).toBeGreaterThan(50)
-    expect(r.migracoes).toBe(19)
+    expect(r.migracoes).toBe(21)
     expect(r.citacoes).toBeGreaterThan(0)
   }, 30_000)
 })

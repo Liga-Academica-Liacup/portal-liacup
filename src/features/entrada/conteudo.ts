@@ -7,11 +7,11 @@ export const TEXTOS_DA_ENTRADA = {
   subtitulo: 'Acesso restrito à diretoria',
   email: 'E-mail',
   senha: 'Senha',
-  mostrar: 'Mostrar',
-  ocultar: 'Ocultar',
   entrar: 'Entrar no painel',
   voltar: 'Voltar ao site',
   /* Provisórios. */
+  mostrar: 'Mostrar senha',
+  ocultar: 'Ocultar senha',
   entrando: 'Entrando',
   entrouComo: 'Você entrou como',
   sair: 'Sair',

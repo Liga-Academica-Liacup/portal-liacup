@@ -14,8 +14,9 @@
  * dois endereços do `.env` conferidos, e `test:painel:local`, só a própria máquina.
  *
  * O QUE FAZ: compila uma cópia do site em `out/`, sem o `.env` e sem endereço de banco nenhum; conta
- * as contas do projeto; roda o Playwright com o playwright.painel.config.ts; apaga o que os testes
- * deixaram, mesmo com falha; conta de novo, e o número tem de ser o mesmo; e apaga a cópia. No banco
+ * as contas do projeto; registra a prova da contagem do sal sorteado, sem a qual ninguém entraria;
+ * roda o Playwright com o playwright.painel.config.ts; apaga a prova e o que os testes deixaram,
+ * mesmo com falha; conta de novo, e os números têm de ser os mesmos; e apaga a cópia. No banco
  * local, a compilação corre enquanto o banco sobe. Não usa o `.next`: pode rodar junto do e2e.
  *
  * UM MINUTO ENTRE DUAS EXECUÇÕES do `test:painel`: o serviço de contas da hospedagem aceita 150
@@ -45,6 +46,7 @@ import {
 } from './cli-do-supabase/funcoes.mjs'
 import { abrirContas } from './testar-painel/contas.mjs'
 import { executar, lerDaMaquina, lerDoProjetoDeTeste, SAIDA } from './testar-painel/funcoes.mjs'
+import { abrirProvas } from './testar-painel/provas.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /* A opção interna é a segunda metade do modo local: o banco já está de pé. */
@@ -165,6 +167,7 @@ const rodarNoProjeto = () =>
     execucao: randomBytes(4).toString('hex'),
     abrirContas: (acesso, execucao) =>
       abrirContas(acesso, { execucao, lista: join(PASTA, 'contas.txt') }),
+    abrirProvas: (acesso, daExecucao) => abrirProvas(acesso, daExecucao),
     iniciarConstrucao: modo === 'teste' ? iniciarConstrucao : () => {},
     esperarConstrucao,
     rodarSuite,

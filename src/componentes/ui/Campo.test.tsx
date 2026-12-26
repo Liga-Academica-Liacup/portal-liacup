@@ -112,13 +112,14 @@ describe('Campo', () => {
   })
 })
 
-/* O tipo `senha` (change entrar-no-painel, D8; spec entrada-no-painel, "Mostrar a senha"). */
+/* O tipo `senha` (change recuperar-a-senha, D7; spec entrada-no-painel, "Mostrar a
+   senha" e "O campo de senha"). */
 describe('Campo de senha', () => {
   const senha = (mais: { erro?: string; desabilitado?: boolean } = {}) => (
     <Campo
       rotulo="Senha"
       tipo="senha"
-      rotulosDaSenha={{ mostrar: 'Mostrar', ocultar: 'Ocultar' }}
+      rotulosDaSenha={{ mostrar: 'Mostrar senha', ocultar: 'Ocultar senha' }}
       preenchimento="current-password"
       {...mais}
     />
@@ -130,21 +131,59 @@ describe('Campo de senha', () => {
     expect(caixa()).toHaveAttribute('type', 'password')
     fireEvent.change(caixa(), { target: { value: 'qualquer texto' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mostrar Senha' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
     expect(caixa()).toHaveAttribute('type', 'text')
     expect(caixa()).toHaveValue('qualquer texto')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ocultar Senha' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }))
     expect(caixa()).toHaveAttribute('type', 'password')
     expect(caixa()).toHaveValue('qualquer texto')
   })
 
   it('o estado vai no nome do botao, e nao tambem no aria-pressed', () => {
     render(senha())
-    expect(screen.getByRole('button')).toHaveTextContent(/^Mostrar$/)
+    expect(screen.getByRole('button')).toHaveAccessibleName('Mostrar senha')
     fireEvent.click(screen.getByRole('button'))
-    expect(screen.getByRole('button')).toHaveTextContent(/^Ocultar$/)
+    expect(screen.getByRole('button')).toHaveAccessibleName('Ocultar senha')
     expect(screen.getByRole('button')).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('olho aberto com a senha escondida, e riscado com ela a mostra', () => {
+    render(senha())
+    const desenho = () => screen.getByRole('button').querySelector('svg')
+    expect(desenho()).toHaveAttribute('data-icone', 'olho')
+    fireEvent.click(screen.getByRole('button'))
+    expect(desenho()).toHaveAttribute('data-icone', 'olho-riscado')
+  })
+
+  it('o mouse e o toque nao tiram o foco da caixa; pelo teclado, ele fica no botao', () => {
+    render(senha())
+    const botao = screen.getByRole('button')
+    caixa().focus()
+    /* O navegador so move o foco para o botao se ninguem cancelar o mousedown. */
+    if (fireEvent.mouseDown(botao)) botao.focus()
+    fireEvent.click(botao)
+    expect(caixa()).toHaveFocus()
+
+    botao.focus()
+    fireEvent.click(botao)
+    expect(botao).toHaveFocus()
+  })
+
+  it('o cursor volta para onde estava, mesmo com o navegador zerando-o ao medir a caixa', () => {
+    render(senha())
+    fireEvent.change(caixa(), { target: { value: 'qualquer texto' } })
+    const controle = caixa() as HTMLInputElement
+    controle.setSelectionRange(3, 8, 'backward')
+    /* O que o Chromium faz, e o jsdom não: a primeira medida depois da troca zera o cursor. */
+    const medir = vi.spyOn(controle, 'getBoundingClientRect').mockImplementation(() => {
+      controle.setSelectionRange(0, 0)
+      return new DOMRect()
+    })
+    fireEvent.click(screen.getByRole('button'))
+    expect(medir).toHaveBeenCalled()
+    expect([controle.selectionStart, controle.selectionEnd]).toEqual([3, 8])
+    expect(controle.selectionDirection).toBe('backward')
   })
 
   it('mostrar nao envia o formulario', () => {

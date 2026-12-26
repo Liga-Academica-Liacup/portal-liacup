@@ -21,12 +21,24 @@
  */
 import estilos from './Icone.module.css'
 
-type NomeDoIcone = 'instagram' | 'email' | 'seta' | 'externo'
+type NomeDoIcone = 'instagram' | 'email' | 'seta' | 'externo' | 'olho' | 'olho-riscado'
 
 type PropsDoIcone = {
   /** Qual desenho mostrar. Nome fora da uniao nao compila. */
   nome: NomeDoIcone
 }
+
+/* O olho do campo de senha, o ajuste do Gabriel na tela de entrada (change recuperar-a-senha, D7):
+   aberto com a senha escondida, riscado com ela à mostra. O contorno é um só. */
+const OLHO = (
+  <>
+    <path
+      d="M2 12c2-4.3 5.6-6.5 10-6.5s8 2.2 10 6.5c-2 4.3-5.6 6.5-10 6.5S4 16.3 2 12Z"
+      stroke="currentColor"
+    />
+    <circle cx="12" cy="12" r="3" stroke="currentColor" />
+  </>
+)
 
 const DESENHOS: Record<NomeDoIcone, React.ReactNode> = {
   instagram: (
@@ -52,6 +64,13 @@ const DESENHOS: Record<NomeDoIcone, React.ReactNode> = {
       d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
       stroke="currentColor"
     />
+  ),
+  olho: OLHO,
+  'olho-riscado': (
+    <>
+      {OLHO}
+      <path d="m4 4 16 16" stroke="currentColor" />
+    </>
   ),
 }
 

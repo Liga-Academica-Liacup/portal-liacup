@@ -8,7 +8,10 @@ export type EstadoDaEntrada = {
   readonly aviso: string | null
 }
 
-export type TipoDeTentativa = 'entrar' | 'recuperar'
+/** O que se conta. Quem troca a senha chega por um link, e não diz e-mail nenhum. */
+export type Tentativa =
+  | { readonly tipo: 'entrar' | 'recuperar'; readonly email: string; readonly endereco: string }
+  | { readonly tipo: 'trocar'; readonly endereco: string }
 
 /** O que a contagem disse. `indisponivel` também impede de seguir. */
 export type RespostaDaContagem = 'pode' | 'limite' | 'indisponivel'

@@ -54,8 +54,8 @@ describe('as concessões por coluna, da 0016 em diante', () => {
     ]
   }
 
-  it('são 13 tabelas, e as 11 coleções são as que têm autor_id', () => {
-    expect(Object.keys(TABELAS)).toHaveLength(13)
+  it('são 14 tabelas, e as 11 coleções são as que têm autor_id', () => {
+    expect(Object.keys(TABELAS)).toHaveLength(14)
     const comAutor = Object.keys(TABELAS).filter((t) => TABELAS[t].includes('autor_id'))
     expect(comAutor).toHaveLength(11)
     expect(comAutor.sort()).toEqual([...COLECOES].sort())
@@ -186,6 +186,65 @@ describe('a 0019, a contagem de tentativas', () => {
   })
 })
 
+describe('a 0020, a prova da contagem', () => {
+  const prova = ler('0020_prova_da_contagem.sql')
+
+  it('a função antiga sai antes de a nova entrar, e só o anônimo executa a nova', () => {
+    const saida = prova.indexOf('drop function public.contar_tentativa(text, text, text);')
+    expect(saida).toBeGreaterThan(-1)
+    expect(prova.indexOf('create function public.contar_tentativa(')).toBeGreaterThan(saida)
+    expect(prova).toMatch(/security definer\s+set search_path = ''/)
+    expect(prova).toMatch(
+      /revoke all on function public\.contar_tentativa\(text, text, text, text\)\s+from public, anon, authenticated, service_role;/
+    )
+    const deFuncao = [...prova.matchAll(/^grant (.*) on function .* to ([^;]+);$/gm)]
+    expect(deFuncao.map(([, oQue, quem]) => [oQue, quem])).toEqual([['execute', 'anon']])
+  })
+  it('a tabela nasce com o controle por linha, sem política, e só a chave de serviço a alcança', () => {
+    expect(prova).toContain('alter table public.prova_da_contagem enable row level security;')
+    expect(prova).not.toMatch(/create policy/)
+    expect(prova).toContain(
+      'revoke all on table public.prova_da_contagem from public, anon, authenticated, service_role;'
+    )
+    const deTabela = [...prova.matchAll(/^grant (.*) on table (\S+) to ([^;]+);$/gm)]
+    expect(deTabela.map(([, ...resto]) => resto)).toEqual([
+      ['select, insert, delete', 'public.prova_da_contagem', 'service_role'],
+    ])
+  })
+  it.each(['0020_prova_da_contagem.sql', '0021_limpeza_da_contagem.sql'])(
+    '%s, a ordem na função: a forma, a prova, e só então travar, resumir, apagar e gravar',
+    (nome) => {
+      const corpo = /as \$\$([\s\S]*?)\$\$;/.exec(ler(nome))?.[1] ?? ''
+      const passos = [
+        "raise exception 'tentativa fora da forma'",
+        'from public.prova_da_contagem',
+        "raise exception 'tentativa sem a prova do site'",
+        'hashtextextended(',
+        'pg_advisory_xact_lock(',
+        'delete from public.controle_de_origem',
+        'insert into public.controle_de_origem',
+      ].map((trecho) => corpo.indexOf(trecho))
+      expect(passos).not.toContain(-1)
+      expect(passos).toEqual([...passos].sort((a, b) => a - b))
+    }
+  )
+})
+
+describe('a 0021, a limpeza da contagem', () => {
+  const limpeza = ler('0021_limpeza_da_contagem.sql')
+
+  it('só troca o corpo: a mesma assinatura da 0020, o poder do dono e o search_path fixo', () => {
+    const assinatura = /function (public\.contar_tentativa\([^)]*\))/
+    const da0020 = ler('0020_prova_da_contagem.sql').split('create function ')[1]?.split('\n')[0]
+    expect(assinatura.exec(limpeza)?.[1]).toBe(da0020)
+    expect(limpeza).toMatch(/security definer\s+set search_path = ''/)
+    expect(limpeza.match(/^(create|alter|drop|grant|revoke)\b.*/gm)).toHaveLength(1)
+  })
+  it('nenhuma limpeza relê a tabela para cada linha', () => {
+    expect(limpeza).not.toMatch(/\bin \(\s*select antiga/)
+  })
+})
+
 describe('o corpo das funções', () => {
   // Sem tirar os comentários: os de dentro do corpo também vão para o banco.
   const inteiras = readdirSync(PASTA)
@@ -193,13 +252,21 @@ describe('o corpo das funções', () => {
     .sort()
     .map((nome) => readFileSync(new URL(nome, PASTA), 'utf8').replaceAll('\r\n', '\n'))
     .join('\n')
-  // A última definição vale: é ela que fica no banco.
+  /*
+   * A última definição vale: é ela que fica no banco. O nome é o que o catálogo escreve, sem o
+   * `default` do parâmetro. A função apagada sai: `drop function` só com os tipos (0020).
+   */
+  const semPadrao = (nome) => nome.replace(/ default [^,)]+/g, '')
+  const soOsTipos = (nome) => nome.replace(/\w+ (\w+)(?=[,)])/g, '$1')
+  const apagadas = [...inteiras.matchAll(/^drop function ([\w.]+\([^)]*\));$/gm)].map(([, n]) => n)
   const corpos = Object.fromEntries(
     [
       ...inteiras.matchAll(
         /^create (?:or replace )?function ([\w.]+\([^)]*\))\n[\s\S]*?^as \$\$([\s\S]*?)\$\$;/gm
       ),
-    ].map(([, nome, corpo]) => [nome, createHash('md5').update(corpo).digest('hex')])
+    ]
+      .map(([, nome, corpo]) => [semPadrao(nome), createHash('md5').update(corpo).digest('hex')])
+      .filter(([nome]) => !apagadas.includes(soOsTipos(nome)))
   )
   // A do graphql_public é da plataforma e não vem de migração: o corpo dela foi medido no
   // banco local e no projeto de teste (M2 da papeis-da-diretoria-no-banco-3), e é conferido
@@ -210,7 +277,8 @@ describe('o corpo das funções', () => {
     ).map(({ objeto, detalhe }) => [objeto, /, corpo md5 ([0-9a-f]{32})$/.exec(detalhe)?.[1]])
   )
 
-  it('são 4 funções, e o resumo de cada uma na lista é o da migração', () => {
+  it('são 4 funções, com a antiga apagada, e o resumo de cada uma na lista é o da migração', () => {
+    expect(apagadas).toEqual(['public.contar_tentativa(text, text, text)'])
     expect(Object.keys(corpos)).toHaveLength(4)
     expect(daLista).toEqual(corpos)
   })

@@ -1,10 +1,12 @@
 /*
- * A CONTAGEM DE TENTATIVAS (change entrar-no-painel, D5; migração 0019; spec camada-de-dados).
+ * A CONTAGEM DE TENTATIVAS (changes entrar-no-painel, D5, e recuperar-a-senha, D2 e Q4; migrações
+ * 0019 e 0020; spec camada-de-dados).
  *
  * A função é aberta ao público de propósito, com o poder do dono. Aqui se prova o que ela deixa
  * passar, o que recusa, o que apaga, e que a tabela continua fechada para quem a chama. Os resumos
  * são sorteados, como faria quem não tem o sal. O cliente de serviço só prepara, envelhece as
- * linhas e serve de testemunha.
+ * linhas e serve de testemunha. Toda chamada daqui leva a prova do site; sem ela, é com
+ * prova-da-contagem.test.ts.
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -16,6 +18,7 @@ import {
   type Cliente,
 } from './clientes'
 import { contagem, invisivelPara, permitiu, recusou } from './matriz'
+import { apagarProvas, provaSorteada, registrarProva } from './prova'
 
 const TETO = 30_000
 const RODADAS = 10
@@ -24,6 +27,7 @@ const HORA = 60 * MINUTO
 
 const anonimo = clienteAnonimo()
 const servico = clienteDeServico()
+const prova = provaSorteada()
 let diretoria: Cliente
 const usados = new Set<string>()
 
@@ -42,6 +46,7 @@ function par(email: string, endereco: string): string {
 async function tentar(tipo: string, email: string, endereco: string, cliente = anonimo) {
   par(email, endereco)
   return cliente.rpc('contar_tentativa', {
+    prova,
     tipo,
     email_resumido: email,
     endereco_resumido: endereco,
@@ -82,13 +87,20 @@ async function limpar() {
   await servico.from('controle_de_origem').delete().like('resumo_do_endereco', 'teste-%')
 }
 
+/** Trocar a senha não diz e-mail nenhum. */
+const trocar = (endereco: string) =>
+  anonimo.rpc('contar_tentativa', { prova, tipo: 'trocar', endereco_resumido: endereco })
+
 beforeAll(async () => {
   diretoria = await clienteAutenticado()
+  await apagarProvas(servico)
+  await registrarProva(servico, prova)
 }, 120_000)
 
 afterAll(async () => {
   await apagarContas()
   await limpar()
+  await apagarProvas(servico)
   expect(await quantas([...usados].slice(0, 100))).toBe(0)
   expect(await quantas(['teste-mais-antiga', 'teste-enchimento']), 'sobrou enchimento').toBe(0)
 }, 120_000)
@@ -150,6 +162,36 @@ describe('os limites de recuperar, em 1 hora', () => {
   })
 })
 
+describe('o limite de trocar, em 1 hora', () => {
+  it('10 do mesmo endereço, uma linha por envio, e a janela é de 1 hora', async () => {
+    const endereco = resumo()
+    for (let i = 0; i < 10; i += 1) {
+      const r = await trocar(endereco)
+      permitiu(r, 'trocar: dentro do limite')
+      expect(r.data).toBe(true)
+    }
+    expect(await quantas([endereco]), 'só o endereço, sem par').toBe(10)
+    const decimaPrimeira = await trocar(endereco)
+    expect(decimaPrimeira.error).toBeNull()
+    expect(decimaPrimeira.data).toBe(false)
+    contagem.recusas += 1
+    expect(await quantas([endereco]), 'a recusada não se registra').toBe(10)
+
+    const [quase, vencido] = [resumo(), resumo()]
+    await plantar(
+      Array.from({ length: 10 }, (_, i) => [
+        { resumo_do_endereco: quase, momento: ha((59 - i) * MINUTO) },
+        { resumo_do_endereco: vencido, momento: ha((61 + i) * MINUTO) },
+      ]).flat()
+    )
+    expect((await trocar(quase)).data).toBe(false)
+    contagem.recusas += 1
+    const livre = await trocar(vencido)
+    permitiu(livre, 'trocar: passada 1 hora')
+    expect(livre.data).toBe(true)
+  })
+})
+
 describe('o que fica guardado', () => {
   it('a linha com mais de 24 horas some na tentativa seguinte, de outra pessoa', async () => {
     const [velha, nova] = [resumo(), resumo()]
@@ -162,7 +204,7 @@ describe('o que fica guardado', () => {
     expect(await quantas([nova])).toBe(1)
   })
 
-  it('só entra o que tem a forma de um resumo, e só dos dois tipos', async () => {
+  it('só entra o que tem a forma de um resumo, e só dos três tipos', async () => {
     const antes = await quantas()
     for (const [tipo, email, endereco] of [
       ['entrar', 'pessoa@example.com', resumo()],
@@ -171,6 +213,10 @@ describe('o que fica guardado', () => {
       ['entrar', resumo(), `${resumo()}\n`],
       ['outro', resumo(), resumo()],
       ['entrar', null, resumo()],
+      ['recuperar', null, resumo()],
+      ['trocar', resumo(), resumo()],
+      [null, resumo(), resumo()],
+      ['entrar', resumo(), null],
     ] as [string, string, string][]) {
       const r = await tentar(tipo, email, endereco)
       recusou(r, `contagem fora da forma: ${tipo}`)
@@ -223,6 +269,8 @@ describe('quem alcança o quê', () => {
       const r = await tentar('entrar', resumo(), resumo(), cliente)
       recusou(r, `contagem: ${nome} chama`)
       expect(r.error?.code).toBe('42501')
+      /* Com a prova certa: quem recusa é a concessão, e não a função. */
+      expect(r.error?.message).toMatch(/permission denied/)
     }
   })
 

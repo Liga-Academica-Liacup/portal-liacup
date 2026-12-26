@@ -579,6 +579,25 @@ export type Database = {
         }
         Relationships: []
       }
+      prova_da_contagem: {
+        Row: {
+          registrada_em: string
+          resumo_da_prova: string
+          rotulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          registrada_em?: string
+          resumo_da_prova: string
+          rotulo: string
+        }
+        Update: {
+          registrada_em?: string
+          resumo_da_prova?: string
+          rotulo?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -586,8 +605,9 @@ export type Database = {
     Functions: {
       contar_tentativa: {
         Args: {
-          email_resumido: string
+          email_resumido?: string
           endereco_resumido: string
+          prova: string
           tipo: string
         }
         Returns: boolean

@@ -34,6 +34,7 @@
     "banco:semear": "node scripts/escrever-no-banco.mjs semear",
     "banco:tipos": "node scripts/verificar-tipos-do-banco.mjs --gravar",
     "banco:tipos:check": "node scripts/verificar-tipos-do-banco.mjs",
+    "banco:prova": "node scripts/registrar-prova-da-contagem.mjs",
     "banco:rls": "node scripts/verificar-rls.mjs",
     "banco:rls:producao": "node scripts/verificar-rls.mjs --producao",
     "purgar:dado-pessoal": "node scripts/purgar-dado-pessoal.mjs",

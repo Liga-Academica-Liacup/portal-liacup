@@ -74,6 +74,11 @@ export const SEM_POLITICA_POR_DECISAO = new Map([
     'public.controle_de_origem',
     'so a chave de servico escreve e le; nem a diretoria ve (FR-026, migracao 0011)',
   ],
+  [
+    'public.prova_da_contagem',
+    'so a contagem de tentativas a le, e so a chave de servico a escreve; guarda o resumo da ' +
+      'prova de cada ambiente do site (recuperar-a-senha, migracao 0020)',
+  ],
 ])
 
 /*
@@ -92,19 +97,21 @@ export const SEM_EXIGIR_PAPEL_POR_DECISAO = new Map()
  * nominal não basta.
  *
  * A primeira é a contagem de tentativas (entrar-no-painel, D5; Q4 (a)): o site a chama com a
- * chave pública, e a tabela que ela usa não tem política nenhuma.
+ * chave pública, e as tabelas que ela usa não têm política nenhuma. Desde a recuperar-a-senha
+ * (Q1 (a), migração 0020), ela só atende quem manda a prova de que é o site.
  *
  * A função graphql_public.graphql(...) da plataforma não entra: nos dois
  * bancos medidos (local e teste, M2 da -3) ela roda com os direitos de quem chama, então a
  * Q6 do Portão 1 caiu.
  */
 const CONTAR_TENTATIVA =
-  'public.contar_tentativa(tipo text, email_resumido text, endereco_resumido text)'
+  'public.contar_tentativa(prova text, tipo text, endereco_resumido text, email_resumido text)'
 export const ABERTOS_A_API_POR_DECISAO = new Map([
   [
     CONTAR_TENTATIVA,
-    'o site conta as tentativas de entrar com a chave publica; so recebe resumos com sal, so ' +
-      'responde se pode, e sem o sal ninguem tranca outra pessoa (Q4 (a), migracao 0019)',
+    'o site conta as tentativas de entrar, recuperar e trocar a senha com a chave publica; sem a ' +
+      'prova derivada do sal ela recusa antes de contar, e so responde se pode (Q4 (a) da ' +
+      'entrar-no-painel, Q1 (a) da recuperar-a-senha, migracao 0020)',
   ],
 ])
 
@@ -133,7 +140,7 @@ const TUDO = [
   'TRIGGER',
   'MAINTAIN',
 ]
-const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem']
+const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem', 'prova_da_contagem']
 const FUNCOES_DE_GATILHO = [
   'public.tocar_alterado_em()',
   'public.descer_arquivamento_para_as_fotos()',
@@ -150,7 +157,7 @@ const FUNCOES_DE_GATILHO = [
 const CORPO = {
   'public.tocar_alterado_em()': 'c8105891d95007743618cfd335f62262',
   'public.descer_arquivamento_para_as_fotos()': 'da29858727d54a98dea3511d347aa77c',
-  [CONTAR_TENTATIVA]: 'dd3080c0922699cfb5c92c9c495d5bab',
+  [CONTAR_TENTATIVA]: 'f503eb0570ad1824e41e75ccb3278004',
   'privado.abre_o_banco()': '83f6736bad7798108b1ba0b97f8f067a',
 }
 const funcao = (nome, poder) =>
@@ -208,7 +215,11 @@ export const LISTA_NOMINAL = [
   ),
   // Da mensagem recebida, só a situação muda.
   ...privilegios('public.mensagens.situacao', 'authenticated', ['UPDATE']),
-  ...TABELAS.flatMap((tabela) => privilegios(`public.${tabela}`, 'service_role', TUDO)),
+  ...TABELAS.filter((tabela) => tabela !== 'prova_da_contagem').flatMap((tabela) =>
+    privilegios(`public.${tabela}`, 'service_role', TUDO)
+  ),
+  // A da prova nasceu com o mínimo: o script lê, registra e apaga, e nunca altera.
+  ...privilegios('public.prova_da_contagem', 'service_role', ['SELECT', 'INSERT', 'DELETE']),
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),
   ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),

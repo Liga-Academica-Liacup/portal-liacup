@@ -4,7 +4,7 @@
  *
  * Uso:
  *   node scripts/nomes-no-banco.mjs
- *     Só conta, nos dois projetos: linhas das 13 tabelas, contas, baldes e arquivos.
+ *     Só conta, nos dois projetos: linhas das 14 tabelas, contas, baldes e arquivos.
  *     Nada é alterado.
  *   node scripts/nomes-no-banco.mjs --retirar --projeto <teste|producao> --esperado <n>
  *     Apaga as linhas de `ligantes` e `docentes` de UM projeto, só se a soma delas for

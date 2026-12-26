@@ -11,6 +11,7 @@ import {
   MARCA_DO_SERVICO,
   servicoDeContasFalso,
 } from '../../../tests/servico-de-contas-falso'
+import { provaDaContagem } from '@/lib/utils/prova-da-contagem'
 import { entrar, sair } from './acoes'
 import { MENSAGENS_DA_ENTRADA } from './conteudo'
 import { ENTRADA_VAZIA } from './regras'
@@ -219,6 +220,7 @@ describe('entrar', () => {
     await tentar('ana@example.com', 'errada')
     const [a, b, c, d] = servico.contagens
     expect(a).toEqual({
+      prova: provaDaContagem('sal-de-mentira'),
       tipo: 'entrar',
       email_resumido: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       endereco_resumido: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),

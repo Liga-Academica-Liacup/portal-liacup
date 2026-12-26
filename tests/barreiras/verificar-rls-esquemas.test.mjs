@@ -92,7 +92,7 @@ describe('D4: todo esquema que a API expõe', () => {
   it('o verde cita cada esquema lido, com a contagem, e diz de onde veio a lista', () => {
     const { codigo, saida } = conferir(CATALOGO)
     expect(codigo).toBe(0)
-    expect(saida).toMatch(/public \(exposto\): tabelas 13 · visoes 0 · funcoes 3 ·/)
+    expect(saida).toMatch(/public \(exposto\): tabelas 14 · visoes 0 · funcoes 3 ·/)
     expect(saida).toMatch(/graphql_public \(exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toMatch(/privado \(nao exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toContain('a lista da hospedagem nao fica no banco e nao foi lida')
@@ -175,7 +175,7 @@ describe('D5: a regra do papel em visão, visão materializada e função', () =
     /* A função do GraphQL não entra: não roda com o poder do dono (Q6). */
     const nomes = [...nominal.ABERTOS_A_API_POR_DECISAO.keys()]
     expect(nomes).toEqual([
-      'public.contar_tentativa(tipo text, email_resumido text, endereco_resumido text)',
+      'public.contar_tentativa(prova text, tipo text, endereco_resumido text, email_resumido text)',
     ])
     expect(verificador.regrasDoPapelNaApi?.(CATALOGO, new Map()).quebras).toEqual([
       expect.stringContaining(`${nomes[0]}: funcao com o poder do dono, executavel por anon.`),

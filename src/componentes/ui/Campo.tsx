@@ -63,7 +63,6 @@ export function Campo(props: PropsDoCampo) {
    * automática, porque o HTML continua válido.
    */
   const idBase = useId()
-  const idRotulo = `${idBase}-rotulo`
   const idControle = `${idBase}-controle`
   const idAjuda = `${idBase}-ajuda`
   const idErro = `${idBase}-erro`
@@ -95,7 +94,6 @@ export function Campo(props: PropsDoCampo) {
   return (
     <div className={estilos.campo}>
       <label
-        id={idRotulo}
         htmlFor={idControle}
         className={rotuloEscondido ? estilos.rotuloEscondido : estilos.rotulo}
       >
@@ -103,11 +101,7 @@ export function Campo(props: PropsDoCampo) {
       </label>
 
       {props.tipo === 'senha' ? (
-        <ControleDeSenha
-          {...atributosComuns}
-          idDoRotulo={idRotulo}
-          rotulos={props.rotulosDaSenha}
-        />
+        <ControleDeSenha {...atributosComuns} rotulos={props.rotulosDaSenha} />
       ) : tipo === 'textarea' ? (
         <textarea {...atributosComuns} />
       ) : (

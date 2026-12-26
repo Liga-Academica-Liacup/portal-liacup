@@ -30,6 +30,14 @@ describe('Icone', () => {
     expect(externo.innerHTML).not.toEqual(render(<Icone nome="seta" />).container.innerHTML)
   })
 
+  it('desenha o olho e o olho riscado, diferentes um do outro', () => {
+    const olho = render(<Icone nome="olho" />).container
+    const riscado = render(<Icone nome="olho-riscado" />).container
+    expect(olho.querySelector('svg')).toHaveAttribute('data-icone', 'olho')
+    expect(riscado.querySelector('svg')).toHaveAttribute('data-icone', 'olho-riscado')
+    expect(riscado.querySelectorAll('path')).toHaveLength(olho.querySelectorAll('path').length + 1)
+  })
+
   it('e escondido de leitor de tela, porque o texto do link ja diz tudo', () => {
     const { container } = render(<Icone nome="email" />)
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')

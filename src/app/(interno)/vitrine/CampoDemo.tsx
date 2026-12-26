@@ -7,6 +7,8 @@
 import { Campo } from '@/componentes/ui/Campo'
 import { Amostra, Secao } from './Secao'
 
+const ROTULOS_DA_SENHA = { mostrar: 'Mostrar senha', ocultar: 'Ocultar senha' }
+
 export function CampoDemo() {
   return (
     <Secao titulo="Campo de formulário" descricao="16 px de fonte e 44 px de altura.">
@@ -41,11 +43,32 @@ export function CampoDemo() {
         <Campo rotulo="Telefone" />
       </Amostra>
 
-      <Amostra rotulo="Senha — o botão mostra e esconde o que se digita">
+      <Amostra rotulo="Senha — o olho mostra e esconde o que se digita">
+        <Campo rotulo="Sua senha" tipo="senha" rotulosDaSenha={ROTULOS_DA_SENHA} />
+        <Campo
+          rotulo="Sua senha, já preenchida"
+          tipo="senha"
+          rotulosDaSenha={ROTULOS_DA_SENHA}
+          valorInicial="um texto de exemplo, comprido, para ver que ele para antes do olho"
+        />
+      </Amostra>
+
+      <Amostra rotulo="Senha com erro">
         <Campo
           rotulo="Sua senha"
           tipo="senha"
-          rotulosDaSenha={{ mostrar: 'Mostrar', ocultar: 'Ocultar' }}
+          rotulosDaSenha={ROTULOS_DA_SENHA}
+          erro="Digite a senha."
+        />
+      </Amostra>
+
+      <Amostra rotulo="Senha desabilitada">
+        <Campo
+          rotulo="Sua senha"
+          tipo="senha"
+          rotulosDaSenha={ROTULOS_DA_SENHA}
+          valorInicial="um texto de exemplo"
+          desabilitado
         />
       </Amostra>
     </Secao>

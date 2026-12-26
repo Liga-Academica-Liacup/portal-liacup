@@ -1,18 +1,27 @@
-/* A caixa da senha e o botão, lado a lado. Nenhum valor escrito à mão: tudo vem de
-   src/estilos/tokens.css. A aparência da caixa é a do Campo; a do botão, a do Botao. */
-.linha {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
+/* A caixa da senha, com o botão do olho por dentro. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. A aparência da caixa é a do Campo; a do botão, a variante `icone` do
+   Botao, de 44 por 44 px, que cabe na ponta redonda da caixa.
 
-/* A caixa encolhe até caber; o botão fica inteiro, numa linha só. */
-.linha > input {
-  flex: 1;
-  min-width: 0;
+   Contraste do olho, --color-accent-700 #683f74, sobre a caixa --color-surface #ebddc5 (RP-09):
+   repouso, 6,15:1; hover, 5,57:1; pressionado, 5,14:1. O anel de foco é o do site e passa 4 px
+   da caixa: nada aqui pode cortar o que sobra (`overflow`). */
+.linha {
+  position: relative;
 }
 
 .linha > button {
-  flex: none;
-  white-space: nowrap;
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* O texto para antes do botão e do anel de foco dele. Sem JavaScript não há botão, e o texto
+   usa a largura toda. */
+.comOlho > input {
+  padding-right: calc(var(--alvo-de-toque) + var(--focus-ring-offset) + var(--focus-ring-width));
+}
+
+/* O Edge desenha um olho próprio na caixa de senha: seriam dois. */
+.linha > input::-ms-reveal {
+  display: none;
 }

@@ -38,7 +38,8 @@ export async function entrar(
   if (!campos.valido) return campos.estado
 
   const { email, digitado, senha } = campos
-  const contagem = await contarTentativa('entrar', email, enderecoDeQuemVisita(await headers()))
+  const endereco = enderecoDeQuemVisita(await headers())
+  const contagem = await contarTentativa({ tipo: 'entrar', email, endereco })
   const situacao = contagem === 'pode' ? (await criarSessao(email, senha)).situacao : contagem
   if (situacao === 'entrou') redirect(ENDERECO_DO_PAINEL)
   return { ...ENTRADA_VAZIA, email: digitado, aviso: FRASES[situacao] }
