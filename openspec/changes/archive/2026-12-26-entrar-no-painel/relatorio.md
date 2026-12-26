@@ -233,23 +233,138 @@
 
 ## revisor
 
-- **Veredito:** <aprovado | aprovado com ressalva | reprovado>
-- **Conferiu:** <n> arquivos · <n> critérios de aceite · <n> regras
-- **Achados:** <arquivo · o que está errado · regra violada, ou "nenhum">
-- **Não conseguiu conferir:** <o que, ou "nada">
+### Rodada 1, 26/12/2026, sobre o `191503d`
+
+- **Veredito:** aprovado com ressalva
+- **Conferiu:** 131 arquivos · 5 critérios de aceite, 16 requisitos e 57 cenários · 10 princípios, os padrões §1 a §5, nove RP e a AS-11
+- **Achados, nenhum impede a entrega:** R1, a §3 do SEGURANCA dizia que o papel vem do banco, e ele vem da resposta do serviço de contas · R2, a
+  LB-34 afirmava a conferência "sem sessão" com o painel no ar, e só havia com sessão · R3, comentários de `src/proxy.ts` e do teste diziam que
+  nada denuncia o painel desligado, e a Q9 diz o contrário; a spec promete "a mesma resposta" sem a exceção · R4, linhas citadas na 1.2
+  deslocadas · R5, informativa, a LB-22 e a LB-34 citam o guardião antes de ele rodar
+- **Não conseguiu conferir:** nenhuma execução; o CI novo no GitHub; o `.env.example`; os cabeçalhos da Vercel; o `conteudo-institucional.md` inteiro
+
+**Correções do líder técnico:** R1, R3 (comentários) e R4 no texto. R2 com um teste novo em `tests/painel/respostas.painel.ts`: sem sessão, 16
+respostas, 0 falhas. `test:painel:local` 0, 48 testes, 0 contas sobrando. **RP-12:** com a leitura por outro site ligada só para quem não tem
+cookie, o código foi 1, e só o teste novo acusou o `/painel`; o de com sessão acusou a entrada, que encerra a sessão. `src/proxy.ts` voltou com o
+sha256 igual, `41f94835…`. A frase da spec (R3) vai na Q9, porque a spec aprovada não muda sem o gestor. A R5 se resolve com a passagem do guardião.
+
+### Rodada 2, 26/12/2026, sobre o `191503d` com todas as correções
+
+- **Veredito:** aprovado com ressalva
+- **Conferiu:** a change inteira menos parte dos testes (cerca de 1.430 das 5.135 linhas de `3-testes.diff`) e 9 dos 10 prints; não deu uma contagem
+  de arquivos nem de critérios
+- **Achados, nenhum impede o Portão 2 local:**
+  - A1 · média · `README.md:751` e `.claude/agents/dev-dados.md:39` · dizem que migração vai a produção "depois do merge, nunca antes", e a Q4 (a), o
+    `CLAUDE.md` e o PLANO mandam a `0018` e a `0019` antes. O README cita o ADR-0005, a conferir junto. Corrigir antes do PR do grupo
+  - A2 · média · PLANO:157 e `tasks.md:107-109` · a prova da LB-22 na prévia não está na lista de obrigações do grupo. Antes do PR do grupo
+  - A3 · média · a Q11 não dizia que a `0019` já está no projeto de teste, nem que o pedido de recuperação também se tranca
+  - A4 · baixa · `SEGURANCA.md:367` · falta o `x-nextjs-rewritten-path`
+  - A5 · baixa · `SEGURANCA.md:336` · a rota da imagem não começa pelo interruptor, e o texto diz que as três exceções começam
+  - A6 · baixa · `SEGURANCA.md:341` · os resumos saem na tentativa seguinte ou na purga, depois de 24 horas, e não "em 24 horas"
+  - A7 · informativo · a 4.2 rodou em duas partes; a execução única é da 7.1
+  - A8 · informativo · a Q12 não citava a LB-16, que já cobre o `vite`
+- **Não conseguiu conferir:** nenhuma execução; o CI novo no GitHub; os cabeçalhos na Vercel; o resto de `tests/painel/`; os documentos de base inteiros
+
+**O que o líder técnico fez:** só o enunciado da Q11 e da Q12, neste relatório. O resto não foi corrigido: toda correção pede os dois agentes de novo, e a
+terceira rodada vai ao gestor antes de rodar. É a Q13.
 
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
 de achados inteira; a saída de comando e o aceite do Gabriel vão literais.
 
-- **Veredito:** <BLOQUEADO | APROVADO COM RESSALVAS | APROVADO> · bloqueante <n> · alta <n> ·
-  média <n> · baixa <n> · informativa <n> · conferência <completa | curta (AS-01 e AS-09)>
-- **Achados:** <código · severidade · confiança · arquivo:linha · cenário · critério, ou "nenhum">
-- **Pedidos de comando:** <Pn · AS-xx · comando · saída literal, mascarada · código de saída; ou
-  Pn · AS-xx · recusado · motivo; ou "nenhum">
-- **Riscos aceitos pelo Gabriel:** <código · achado · aceite literal do Gabriel · motivo · prazo ·
-  change que resolve · data, ou "nenhum">
+### Passagem 1, 26/12/2026, sobre o `191503d` com as correções do `revisor`
+
+- **Veredito:** APROVADO COM RESSALVAS · bloqueante 0 · alta 0 · média 0 · baixa 4 · informativa 5 · conferência completa, AS-01 a AS-17
+- **Achados:**
+  - **A1** · AS-12 · baixa · confirmado · `sessao.ts:71-92`, `acoes.ts:41-42` · o tempo da recusa (119 ms com conta, 35,5 sem) deixa um robô separar os
+    e-mails da diretoria · critério: antes da primeira conta em produção, o tempo não separa os grupos, com teste; ou aceite do Gabriel
+  - **A2** · AS-10 e AS-12 · baixa · confirmado · `0019:88-97,109` · com a chave pública, cerca de 10.000 chamadas apagam contagens ainda na janela
+    de 15 minutos · critério: elas não se apagam, com teste, ou aceite; e a §3 fala da chamada direta ao serviço de contas
+  - **A3** · AS-12 · baixa · confirmado · `0019:78` · 30 erros trancam o e-mail de uma pessoa, sem parar · critério: antes da primeira conta, um
+    caminho testado para ela entrar durante o ataque, ou aceite
+  - **A4** · AS-12 · baixa · hipótese · `endereco-de-quem-visita.ts:6,15` · se a hospedagem não sobrescrever o cabeçalho, o endereço é inventado ·
+    critério: evidência no PR do grupo; sem ela, o painel não é ligado
+  - **A5** · AS-12 · informativa · confirmado · `acoes.ts:48-51`, `sessao.ts:99-117` · sair com o serviço fora não avisa que os outros aparelhos
+    continuam · critério: avisar, ou registrar a decisão
+  - **A6** · AS-12 · informativa · confirmado · `cookie-da-sessao.ts` · as 12 horas são do cookie, não da sessão · critério: a §3 diz, e a validade é
+    conferida no painel do Supabase
+  - **A7** · AS-02 · informativa · confirmado · o cabeçalho da Q9 · critério: nada além dele, como o teste cobra
+  - **A8** · AS-01 e AS-15 · informativa · confirmado · a LB-22 e a LB-34 saem da §6 sem dizer que falta a prova na prévia nem voltar se ela falhar
+  - **A9** · AS-01 · informativa · confirmado · o total de binários da §7 não soma os 10 prints; caminho e aprovação a conferir
+- **Pedidos de comando**, todos na forma da lista fechada:
+  - P1 · AS-08 · `npm audit --omit=dev` · código 1 · `1 high severity vulnerability`, o `source-map-js`, da LB-27
+  - P2 · AS-08 · `npm audit --audit-level=high` · código 1 · `41 vulnerabilities (2 low, 13 moderate, 23 high, 3 critical)`. **O `282fa75` dá os mesmos 41,
+    nome por nome:** a change não acrescentou nenhum. As 3 críticas (`cross-spawn`, `@fission-ai/openspec` e `vite`) são ferramentas de desenvolvimento. Ver a Q12
+  - P3 · AS-08 · `npm ls --depth=0` · código 0 · `@supabase/ssr@0.12.7`, `@supabase/supabase-js@2.121.0`, e `@emnapi/runtime@1.11.3` e
+    `@img/sharp-wasm32@0.35.5` como `extraneous`: opcionais do `sharp`, no lockfile desde antes e já registrados em 23/11/2026, na `completar-ci-do-novo-fluxo`
+  - P4, P5, P6 e P7 · AS-01 · as quatro buscas no `relatorio.md` · código 1, saída vazia
+- **Riscos aceitos pelo Gabriel:** nenhum
+
+**O que o líder técnico fez:** A2 (parte da §3), A5, A6, A8 e A9 no `SEGURANCA.md`; A1 a A4 e A6 como condição da primeira conta, no PLANO. A correção de
+A1, A2 e A3 é código e desenho aprovado no Portão 1: vai na Q11.
+
+### Passagem 2, 26/12/2026, sobre o `191503d` com todas as correções
+
+- **Veredito:** APROVADO COM RESSALVAS · bloqueante 0 · alta 0 · média 3 · baixa 6 · informativa 7 · conferência completa, AS-01 a AS-17 · sem pedido de
+  comando. A1, A2 e A3 se fecham antes de ligar o painel ou de criar a primeira conta, como o PLANO:161 já diz
+- **Sobre a Q9:** recomenda a (a). **Sobre a LB-22 e a LB-34:** podem sair da §6, com as condições de volta escritas, com as suítes da 7.1 verdes e com o A9 corrigido
+- **Achados:**
+  - **A1** · AS-12 · média · confirmado · `SEGURANCA.md:356-357` · o tempo da recusa separa e-mail com conta de e-mail sem conta · critério: antes da
+    primeira conta, a diferença não separa, medida pelo `tempos.painel.ts`, ou aceite do Gabriel na §6
+  - **A2** · AS-10 com AS-12 · média · confirmado · `0019:85-97,109` · cerca de 10.000 chamadas com resumos inventados apagam as tentativas recentes e zeram o
+    limite de uma vítima; o teste do teto só enche com linhas de 2 e 23 horas · critério: não apagam o que está na janela, com teste de enchimento
+    recente, ou aceite do Gabriel; o limite do próprio serviço de contas conferido
+  - **A3** · AS-12 · média · hipótese · `endereco-de-quem-visita.ts:6-7,37` · endereço inventado, se a hospedagem repassar o cabeçalho do visitante · critério:
+    na prévia, um pedido forjado conta como o endereço real; sem a prova, o painel não é ligado
+  - **A4** · AS-12 · baixa · confirmado · `0019:78` · 30 erros trancam um e-mail por 15 minutos, e se repete · critério: resolvido ou aceito antes da primeira conta
+  - **A5** · AS-12 · baixa · provável · `design.md:18`, `tests/painel/apoio.ts:55-61` · o serviço de contas aceita 150 entradas a cada 5 minutos por endereço, e
+    as do portal saem todas pelo endereço do servidor: alguém com 8 redes esgota a cota, e a diretoria inteira vê "indisponível" · critério: o limite na §3, e a
+    cota conferida e decidida no painel do Supabase antes da primeira conta
+  - **A6** · AS-12 · baixa · confirmado · `cookie-da-sessao.ts:19` · um cookie copiado vale depois das 12 horas · critério: a validade da sessão conferida antes da
+    primeira conta, com prazo próprio ou aceite
+  - **A7** · AS-12 · baixa · confirmado · `acoes.ts:50`, `sessao.ts:99-117` · "Sair" com o serviço fora não avisa que os outros aparelhos continuam · critério: a
+    tela avisa, com teste, ou aceite antes da primeira conta
+  - **A8** · AS-12 · baixa · confirmado · `renovar-sessao.ts:35` · abrir `/painel/entrar` apaga o cookie sem encerrar a sessão no serviço · critério: o limite na
+    §3, ou a sessão encerrada, com teste
+  - **A9** · AS-01 (LB-22) · baixa · confirmado · PLANO:157, `tasks.md:107-109` · o mesmo A2 do `revisor` · critério: o passo no item 2 das duas listas, com quem o
+    faz, e a saída sem a credencial
+  - **A10** · AS-08 · informativa · confirmado · `SEGURANCA.md:1321` · os números da LB-27 mudaram, e dois críticos não têm nome na §6 · critério: levados ao Gabriel
+  - **A11** · AS-11 · informativa · confirmado · `SEGURANCA.md:336-337` · o mesmo A5 do `revisor`
+  - **A12** · AS-09 · informativa · confirmado · `SEGURANCA.md:343-346` · a soma das partes do CI está citada como AS-08, e é AS-09
+  - **A13** · AS-10 · informativa · confirmado · `SEGURANCA.md:1358` · a LB-10 ainda põe o valor de prova no job `Verificacoes`; agora é no `Conferencias`
+  - **A14** · AS-10 · informativa · confirmado · `0019:37-39` · as travas e o resumo são calculados antes de a forma do texto ser conferida; efeito não medido
+  - **A15** · AS-12 · informativa · confirmado · `tempos.painel.ts:6-8` · o teste do tempo não tem limiar · critério: ganha um, se o A1 for corrigido
+  - **A16** · RP-14 · informativa · confirmado · `SEGURANCA.md:1408-1409` · a aprovação do Gabriel para os 10 prints está pendente
+- **Não verificado por ele:** o resultado das suítes; o CI no GitHub; os cabeçalhos na hospedagem; o painel do Supabase; os 10 prints
+- **Riscos aceitos pelo Gabriel:** nenhum
+
+## Tarefa 7.1 · a conferência final, 26/12/2026
+
+| Comando | Código | Contadores |
+| --- | --- | --- |
+| `npm run build` e `npm run verificar`, com o valor de prova no lugar da chave | 0 | 512 arquivos varridos, 34 deles do navegador, 0 com a chave |
+| `npm test -- --maxWorkers=8` | 0 | 4084 testes |
+| `npx playwright test --trace off --workers=8`, uma execução só | 0 | 933 verdes, 28 pulados, 0 vermelhos, 10,3 min |
+| `npm run test:painel:local` | 0 | 48 testes, 37 contas criadas, 0 sobraram |
+| `npm run test:painel` (projeto de teste) | 0 | 48 testes, 37 contas criadas, 0 sobraram |
+| `npm run test:banco:local` | 0 | 627 testes |
+| `npm run test:banco` (projeto de teste) | 0 | 627 testes, 13 contas criadas, 0 sobraram |
+| `npm run banco:rls` (projeto de teste) | 0 | 465 fatos, iguais aos da lista |
+| `R2_PUBLICADA=true npm run test:desempenho` | 0 | 100, 100 e 100 nas 6 páginas da R1, em `/` com a R2 ligada, em `/noticias` e em `/eventos`, 3 vezes cada; iguais às de antes |
+| `npx --no-install openspec validate --all --strict`, depois do archive | 0 | 20 de 20 |
+
+A de ponta a ponta, o `verificar` e o desempenho rodaram depois do archive, e `npm test` se repetiu depois dele. As de banco e do painel rodaram
+antes: o archive só mexe em `openspec/`.
+
+**Um vermelho antes, por tempo.** Com 10 trabalhadores, a mesma suíte deu 882 verdes e 1 vermelho, e os 50 em série não rodaram. Foi o
+`navegadores.spec.ts:203` no WebKit de 390, que percorre todas as páginas num teste só e passou dos 30 s; já tinha acontecido uma vez na 5.1. Sozinho,
+ele leva de 17 a 22 s. O teste e as páginas públicas não mudaram nesta change, fora o `Campo`. O prazo não foi aumentado, porque seria mudança
+depois da última rodada: vai com as ressalvas da Q13.
+
+**Depois das passagens finais do `revisor` e do `guardiao-appsec`:** a lista de arquivos mudados igual à de antes; índice vazio; HEAD `191503d`; 228
+commits; conferência do ambiente com código 0. Depois delas, o archive escreveu as specs, e o líder técnico, o propósito da `entrada-no-painel`:
+nenhum agente leu esse trecho.
 
 ## Líder técnico — conferência de escopo
 
@@ -296,6 +411,8 @@ qual teste era. Repetido em seguida, 4057 verdes. Causa não descoberta; a 7.1 g
   `/noticias`.
 - (b) A própria página responde o 404, sem a reescrita · custo: o corpo passa a trazer o nome das pastas do painel, o que mostra mais.
 - Recomendo (a), porque o endereço não é segredo e a proteção é a guarda, e não o nome escondido.
+- Com a (a), o cenário "O endereço direto com o site publicado e o painel desligado" da spec `publicacao-do-site` precisa dizer: "o mesmo status e a
+  mesma página; só os dois cabeçalhos que o Next escreve ao trocar a página são diferentes, como em `/noticias` desligada".
 
 ### Os vermelhos por tempo do `npm test`
 
@@ -316,6 +433,30 @@ do mesmo tipo, sem prova.
 - Recomendo (a), porque o rótulo já diz o que digitar, e o exemplo que some ao digitar confunde quem tem dificuldade de memória ou de visão.
 
 Até a resposta, o código segue como está, e a linha da §7 diz que a decisão está pendente.
+
+### As perguntas da auditoria de segurança
+
+**Q11. Onde se resolvem a diferença de tempo da recusa (A1), a contagem que se apaga por enchimento (A2) e o e-mail trancado de propósito (A3)?**
+
+- (a) Na `recuperar-a-senha`, a próxima e última do grupo, com teste de cada um · custo: ela cresce. A `0019` não foi a produção, mas já está
+  no projeto de teste, e editá-la não a reaplica lá: a correção do A2 é uma `0020`, que entra no mesmo passo do Gabriel em produção.
+- (b) O Gabriel aceita os três por escrito, com linha na §6 · custo: quem ataca pode descobrir quem é da diretoria e atrapalhar a entrada.
+- Recomendo (a), porque ela já exige tempo igual com e sem conta, usa a mesma função do banco. O link por e-mail não resolve o A3 sozinho:
+  o pedido de recuperação também se tranca, em 3 por e-mail em 1 hora. O desenho disso fica para a proposta dela.
+
+**Q12. O `npm audit` tem hoje 41 avisos, 3 deles críticos; a LB-27 foi aceita com 34, 20 altos.** Nenhum veio desta change, e os críticos estão em
+ferramentas de desenvolvimento, fora do site: o `vite`, que a LB-16 já cobre como risco baixo, o `cross-spawn` e o `@fission-ai/openspec`.
+
+- (a) Uma change curta de atualização, antes do lançamento da R1 · custo: um ciclo a mais e a suíte inteira.
+- (b) Esperar a `lancamento-r1`, como a LB-27 já manda · custo: as ferramentas da máquina do líder técnico e do CI seguem com avisos críticos.
+- Recomendo (a), porque a linha que o Gabriel aceitou não fala de nenhum crítico.
+
+**Q13. As ressalvas das passagens finais.** Os dois agentes já usaram as duas rodadas, e corrigir qualquer texto agora pede a terceira de cada um.
+
+- (a) Vão para a primeira tarefa da `recuperar-a-senha`, como foi com as da `seguranca-do-painel` · custo: até lá, o README e o `dev-dados.md` contradizem o
+  PLANO na ordem da migração. Nenhum passo em produção acontece nesse intervalo.
+- (b) Corrijo agora, e os dois rodam a terceira vez · custo: mais uma rodada, só por texto.
+- Recomendo (a), porque nenhuma impede este portão, e a `recuperar-a-senha` fecha o grupo e passa pelos dois agentes de novo.
 
 **Depois do `dev-frontend` (5.1) e do `guardiao-visual` (4.3):** só arquivos do escopo de cada um; índice vazio; HEAD e branch remota `2e754dc`; 227
 commits; `main` remota `03a0b61`; conjunto `21128245` ativo, 0 dispensas, 4 regras; conferência do ambiente com código 0. O líder técnico leu o
@@ -426,6 +567,8 @@ commits; `main` remota `03a0b61`; conjunto `21128245` ativo, 0 dispensas, 4 regr
 > 3. No fim, o Portão 2 local na ponte, com o sha e a suíte inteira na máquina. Para. O briefing da `recuperar-a-senha` vem por mim.
 
 ## Tarefa 1.2 · os documentos, 24/12/2026
+
+Os números de linha desta tabela são os do commit `b815202`; as tarefas seguintes deslocaram o README e o `SEGURANCA.md`.
 
 | Ressalva da `seguranca-do-painel` | Onde ficou resolvida |
 | --- | --- |

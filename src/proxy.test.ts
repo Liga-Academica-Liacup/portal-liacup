@@ -156,7 +156,7 @@ describe('o interruptor do painel', () => {
     vi.stubEnv('PAINEL_PUBLICADO', valor)
     for (const endereco of ENDERECOS_DO_PAINEL) {
       expect(await decisaoPara(endereco), endereco).toBe('sem página (404)')
-      /* Nada na resposta denuncia que o endereço existe. */
+      /* As duas proibições só existem com o painel no ar: aqui, denunciariam o endereço. */
       expect(proibicoes(await pedir(endereco)), endereco).toEqual([null, null])
       conferidos += 1
     }

@@ -49,8 +49,9 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  * PAINEL_PUBLICADO, com a mesma regra (src/lib/utils/painel-publicado.ts). Com o painel no ar, e so
  * nos enderecos dele, este arquivo faz mais duas coisas: renova a sessao de quem entrou
  * (src/lib/supabase/renovar-sessao.ts) e poe na resposta a proibicao de guardar e de indexar.
- * Desligado, a resposta e igual a de um endereco que nao existe, sem nada que o denuncie. Quem
- * decide se a pessoa pode ver a pagina e a guarda, em cada pagina e acao, e nao este arquivo.
+ * Desligado, a resposta tem o status e a pagina de um endereco que nao existe. So dois cabecalhos
+ * que o proprio Next escreve ao trocar a pagina a distinguem, como em /noticias desligada
+ * (tests/e2e/painel-desligado.spec.ts). Quem decide se a pessoa pode ver a pagina e a guarda, em cada pagina e acao, e nao este arquivo.
  *
  * As duas linhas de /robots.txt e /sitemap.xml sao as duas excecoes por
  * endereco EXATO da preparar-lancamento (Q3 (a) do gestor; design.md, D5):

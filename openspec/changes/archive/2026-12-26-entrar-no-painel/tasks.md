@@ -84,11 +84,11 @@ CI não é afrouxado. No máximo 2 rodadas por agente; a 3ª vai ao gestor antes
 
 ## 7. Conferência
 
-- [ ] 7.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
+- [x] 7.1 **Líder técnico:** a conferência final. Verificar: `npm run verificar`, `npm test`, `npx playwright test`,
       `npm run test:painel:local`, `npm run test:painel`, `npm run test:banco`, `npm run test:banco:local`, `npm run banco:rls`,
       `npm run test:desempenho` e `npx --no-install openspec validate --all --strict` com código 0 e os contadores; as notas das páginas
       públicas ao lado das de antes.
-- [ ] 7.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. O `revisor` lê também o
+- [x] 7.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. O `revisor` lê também o
       requisito da `equipe-de-agentes` que foi dividido depois da última rodada da `seguranca-do-painel`. Verificar: o veredito de cada um,
       com a contagem por severidade; nenhum BLOQUEADO aberto; a LB-22 e a LB-34 ditas saídas da §6.
 

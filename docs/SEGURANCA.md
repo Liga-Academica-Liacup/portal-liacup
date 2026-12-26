@@ -331,7 +331,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **a sessão** num cookie `HttpOnly`, `Secure`, `SameSite=Lax`, preso ao caminho `/painel`, de 12 horas sem uso, pelo `@supabase/ssr`
     (AS-12). O código do navegador não conversa com o serviço de contas, e um teste reprova se passar a conversar. As respostas do painel levam
     `private, no-store` e `noindex`. "Sair" encerra a sessão em todos os aparelhos;
-  - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e ao banco qual é o papel.
+  - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e lê o papel nessa mesma resposta.
     Conta banida, apagada ou sem papel perde o acesso no pedido seguinte. O teste da AS-11 cobra a guarda também de cada página do painel, e as
     exceções são **três, com nome**: a rota da imagem, a página de entrada e a ação `entrar`, que não têm como pedir sessão e começam pelo
     interruptor;
@@ -355,8 +355,13 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
 - **Limites declarados do login** (`entrar-no-painel`):
   - **o tempo da recusa deixa suspeitar que um e-mail tem conta:** a mediana foi de 119 ms com conta e 35,5 ms sem conta no banco local, e
     de 269,5 e 179 ms no projeto de teste. O limite de tentativas reduz quantos e-mails se testam, e não acaba com a diferença;
-  - 30 erros de propósito, de vários endereços, trancam um e-mail por 15 minutos; e quem encher a contagem com resumos inventados, pela
-    chave pública, enfraquece o limite, sem trancar ninguém;
+  - 30 erros de propósito, de vários endereços, trancam um e-mail por 15 minutos, nem com a senha certa ele entra, e isso pode se repetir;
+  - quem tiver a chave pública pode encher a contagem com resumos inventados e apagar tentativas ainda dentro dos 15 minutos, o que enfraquece
+    o limite sem trancar ninguém. Pode também falar direto com o serviço de contas, sem passar pelo limite do portal: ali só vale o limite
+    do próprio serviço, a conferir no painel do Supabase antes da primeira conta. A chave não vai ao navegador;
+  - as 12 horas são o prazo do cookie, e não da sessão no serviço de contas: um cookie copiado continua valendo depois delas, até alguém
+    sair, ou a conta ser banida ou perder o papel;
+  - se o serviço de contas estiver fora na hora de sair, só aquele aparelho sai, e a pessoa não é avisada de que os outros continuam;
   - o endereço de quem visita é o que a hospedagem informa (`x-vercel-forwarded-for`), e isso se confere na prévia, no PR do grupo. Sem ele,
     todos contam como um visitante só;
   - com o painel desligado, o Next escreve na resposta de `/painel` o cabeçalho `x-middleware-rewrite: /_sem-pagina`, que um endereço que não
@@ -1356,8 +1361,8 @@ linha. A evidência está no relatório da change, na seção citada.
 | LB-12 · AS-10 · média | Um autenticado altera nome, e-mail, texto e `recebida_em` de mensagem de terceiro | 23/12/2026 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, `dev-dados` (tarefas 3.1 e 3.2) e `guardiao-appsec`: a migração `0018` só deixa a diretoria alterar a `situacao`, com as células de recusa vistas falhando antes, no banco local e no projeto de teste. **A evidência de produção vem na entrega final do grupo** (`seguranca-do-painel`, `entrar-no-painel` e `recuperar-a-senha`, um PR só; gestor, 24/12/2026): a migração vai a produção depois do Portão 2 do grupo e antes do merge. **Até lá, a falha continua em produção**, onde não havia conta nem mensagem na contagem de 21/12/2026. A linha volta aos riscos em aberto se o merge acontecer sem a migração, se houver conta em produção antes dela ou se o grupo não for incorporado |
 | LB-32 · AS-03 · informativa | `alterarComVersao` gravava qualquer coluna que recebia | 23/12/2026 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, `dev-dados` (tarefa 4.1) e `guardiao-appsec`: o contrato de `src/lib/supabase/contrato-de-escrita.ts`, com 71 recusas e 0 pedidos ao banco. O código entra na `main` com o PR do grupo; se o grupo não for incorporado, a linha volta aos riscos em aberto |
 | LB-33 · AS-06 · informativa | A mensagem crua do banco voltava ao chamador | 23/12/2026 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, `dev-dados` (tarefa 4.1) e `guardiao-appsec`: a falha devolve um motivo de uma lista fechada, e um teste procura o texto do banco no resultado e no registro. O código entra na `main` com o PR do grupo; se o grupo não for incorporado, a linha volta aos riscos em aberto |
-| LB-22 · AS-01 · baixa | A credencial de demonstração do protótipo podia virar a conta real | 26/12/2026 | `entrar-no-painel` | `openspec/changes/archive/2026-12-26-entrar-no-painel/relatorio.md`, `qa-acessibilidade` (tarefa 4.1) e `guardiao-appsec`: a suíte do painel lê a credencial do protótipo na hora, tenta entrar com ela e é recusada, no banco local e no projeto de teste, e ficou vermelha com um protótipo falso. O teste que a procura fora de `prototipo/` continua. O código entra na `main` com o PR do grupo; se o grupo não for incorporado, ou se houver conta em produção antes disso, a linha volta aos riscos em aberto |
-| LB-34 · AS-15 · informativa | Produção respondia `Access-Control-Allow-Origin: *`, que não pode ir para página com sessão | 26/12/2026 | `entrar-no-painel` | `openspec/changes/archive/2026-12-26-entrar-no-painel/relatorio.md`, `qa-acessibilidade` (tarefa 4.1) e `guardiao-appsec`: nenhuma resposta do painel, com sessão e sem ela, traz o cabeçalho, e a suíte ficou vermelha com ele ligado. **Falta vê-lo na hospedagem:** o P23, no PR do grupo, confere as rotas antigas e as novas. O código entra na `main` com o PR do grupo; se o grupo não for incorporado, ou se houver conta em produção antes disso, a linha volta aos riscos em aberto |
+| LB-22 · AS-01 · baixa | A credencial de demonstração do protótipo podia virar a conta real | 26/12/2026 | `entrar-no-painel` | `openspec/changes/archive/2026-12-26-entrar-no-painel/relatorio.md`, `qa-acessibilidade` (tarefa 4.1) e `guardiao-appsec`: a suíte do painel lê a credencial do protótipo na hora, tenta entrar com ela e é recusada, no banco local e no projeto de teste, e ficou vermelha com um protótipo falso. O teste que a procura fora de `prototipo/` continua. **Falta a recusa na prévia**, que o critério de 20/11/2026 pede, no PR do grupo. O código entra na `main` com esse PR; se a prova na prévia não for feita ou falhar, se o grupo não for incorporado, ou se houver conta em produção antes disso, a linha volta aos riscos em aberto |
+| LB-34 · AS-15 · informativa | Produção respondia `Access-Control-Allow-Origin: *`, que não pode ir para página com sessão | 26/12/2026 | `entrar-no-painel` | `openspec/changes/archive/2026-12-26-entrar-no-painel/relatorio.md`, `qa-acessibilidade` (tarefa 4.1) e `guardiao-appsec`: nenhuma resposta do painel no ar, com sessão e sem ela, traz o cabeçalho, e a suíte ficou vermelha com ele ligado. **Falta vê-lo na hospedagem:** o P23, no PR do grupo, confere as rotas antigas e as novas. O código entra na `main` com o PR do grupo; se o P23 não for feito ou achar o cabeçalho no painel, se o grupo não for incorporado, ou se houver conta em produção antes disso, a linha volta aos riscos em aberto |
 
 ## 7. Origem dos arquivos binários
 
@@ -1410,7 +1415,7 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos` e os 26 da `inicio-com-agenda-e-noticias`. Total: 258
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias` e os 10 da `entrar-no-painel`. Total: 268
 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a

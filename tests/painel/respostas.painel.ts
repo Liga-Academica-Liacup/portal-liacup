@@ -1,4 +1,4 @@
-import type { APIResponse } from '@playwright/test'
+import type { APIRequestContext, APIResponse } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { MENSAGENS_DA_ENTRADA, TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { acaoDoBuild, chamarAcao } from '../acoes-do-painel'
@@ -18,7 +18,7 @@ import {
 } from './apoio'
 
 /*
- * AS RESPOSTAS DO PAINEL COM UMA SESSÃO ABERTA (spec entrada-no-painel, "As respostas do painel são
+ * AS RESPOSTAS DO PAINEL NO AR, COM SESSÃO E SEM ELA (spec entrada-no-painel, "As respostas do painel são
  * só de quem pediu"; LB-34, AS-01). O painel desligado é medido no e2e, em
  * tests/e2e/chave-e-origem-nas-respostas.spec.ts.
  */
@@ -48,26 +48,21 @@ const FORMAS: { nome: string; method: string; headers: Record<string, string>; r
   },
 ]
 
-test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda ou se indexa', async ({
-  page,
-  cenario,
-}) => {
+/** Pede cada endereço do painel de cada forma e anota o que cada resposta tem de errado. */
+async function prepararConferencia(request: APIRequestContext) {
   const prova = lerValorDeProva()
-  const { request } = page
   const noServidor = await request.get(`${NO_AR.origem}/__valor-de-prova`, { maxRedirects: 0 })
   expect(await noServidor.text(), 'o processo do site não tem o valor de prova').toBe(
     '{"igual":true}'
   )
 
   const falhas: string[] = []
-  let respostas = 0
-  let bytes = 0
-  let comAPagina = 0
+  const contagem = { respostas: 0, bytes: 0 }
   const conferir = async (resposta: APIResponse, onde: string) => {
     const corpo = await resposta.text()
     const cabecalhos = resposta.headers()
-    respostas += 1
-    bytes += corpo.length
+    contagem.respostas += 1
+    contagem.bytes += corpo.length
     if (`${JSON.stringify(cabecalhos)}${corpo}`.includes(prova)) falhas.push(`${onde}: a chave`)
     if (cabecalhos['access-control-allow-origin'] !== undefined)
       falhas.push(`${onde}: libera a leitura por outro site`)
@@ -78,22 +73,37 @@ test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda o
     return corpo
   }
 
+  /** Devolve quantas respostas de /painel trazem o texto dado. */
+  const pedirTudo = async (texto: string) => {
+    let comOTexto = 0
+    for (const endereco of [PAINEL, `${PAINEL}/nao-existe`, ENTRADA])
+      for (const { nome, method, headers, rsc } of FORMAS) {
+        const url = NO_AR.origem + endereco
+        const opcoes = { method, headers: { ...DE_OUTRO_SITE, ...headers }, maxRedirects: 0 }
+        let resposta = await request.fetch(url, opcoes)
+        let corpo = await conferir(resposta, `${endereco}, ${nome}`)
+        const destino = resposta.headers()['location']
+        /* O Next devolve o pedido sem o `_rsc` para o mesmo endereço com ele, como o navegador pede. */
+        if (rsc && destino?.includes('_rsc')) {
+          resposta = await request.fetch(new URL(destino, url).href, opcoes)
+          corpo = await conferir(resposta, `${endereco}, ${nome}, com _rsc`)
+        }
+        if (endereco === PAINEL && corpo.includes(texto)) comOTexto += 1
+      }
+    return comOTexto
+  }
+  return { falhas, contagem, conferir, pedirTudo }
+}
+
+test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda ou se indexa', async ({
+  page,
+  cenario,
+}) => {
+  const { request } = page
+  const { falhas, contagem, conferir, pedirTudo } = await prepararConferencia(request)
   const conta = await cenario.novaConta('administrador')
   await entrar(page, conta)
-  for (const endereco of [PAINEL, `${PAINEL}/nao-existe`, ENTRADA])
-    for (const { nome, method, headers, rsc } of FORMAS) {
-      const url = NO_AR.origem + endereco
-      const opcoes = { method, headers: { ...DE_OUTRO_SITE, ...headers }, maxRedirects: 0 }
-      let resposta = await request.fetch(url, opcoes)
-      let corpo = await conferir(resposta, `${endereco}, ${nome}`)
-      const destino = resposta.headers()['location']
-      /* O Next devolve o pedido sem o `_rsc` para o mesmo endereço com ele, como o navegador pede. */
-      if (rsc && destino?.includes('_rsc')) {
-        resposta = await request.fetch(new URL(destino, url).href, opcoes)
-        corpo = await conferir(resposta, `${endereco}, ${nome}, com _rsc`)
-      }
-      if (endereco === PAINEL && corpo.includes(conta.email)) comAPagina += 1
-    }
+  const comAPagina = await pedirTudo(conta.email)
 
   const acao = acaoDoBuild(PASTA_DO_SITE, 'entrar')
   const campos = { email: cenario.emailSemConta(), senha: 'x' }
@@ -106,12 +116,25 @@ test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda o
   }
 
   console.log(
-    `respostas do painel com sessão: ${respostas} · com a página de quem entrou: ${comAPagina} · ` +
-      `bytes ${bytes} · falhas ${falhas.length}`
+    `respostas do painel com sessão: ${contagem.respostas} · com a página de quem entrou: ${comAPagina} · ` +
+      `bytes ${contagem.bytes} · falhas ${falhas.length}`
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   /* Documento e troca de página trazem o conteúdo; a antecipada pode trazer só a moldura. */
   expect(comAPagina, 'respostas com a página de quem entrou').toBeGreaterThanOrEqual(2)
+})
+
+test('sem sessão, o mesmo, e nenhuma resposta traz a página do painel', async ({ request }) => {
+  const { falhas, contagem, pedirTudo } = await prepararConferencia(request)
+  const comAPagina = await pedirTudo(TEXTOS_DA_ENTRADA.entrouComo)
+  console.log(
+    `respostas do painel sem sessão: ${contagem.respostas} · com a página de quem entrou: ` +
+      `${comAPagina} · bytes ${contagem.bytes} · falhas ${falhas.length}`
+  )
+  expect(falhas, falhas.join('\n')).toEqual([])
+  expect(comAPagina, 'respostas com a página de quem entrou').toBe(0)
+  /* Três endereços, de quatro formas cada; as trocas de página podem somar o segundo pedido. */
+  expect(contagem.respostas).toBeGreaterThanOrEqual(12)
 })
 
 test('do erro à saída, o navegador só fala com o site, e a política não barra nada', async ({
