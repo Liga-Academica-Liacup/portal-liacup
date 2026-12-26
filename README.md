@@ -1270,7 +1270,8 @@ a contagem das tentativas, e nada mais.
 1. Na tela de entrada, toque em **"Esqueci minha senha"** e digite o e-mail da conta. A resposta é a mesma para qualquer
    e-mail, de propósito: a tela não conta a ninguém quem tem conta.
 2. Se a conta existir, o link chega em alguns minutos. Procure também no spam. Ele vale **1 hora** e **uma vez só**, e um pedido
-   novo cancela o link anterior.
+   novo cancela o link anterior. Se o link disser que não vale mais logo depois de chegar, alguém pode ter feito outro pedido:
+   use sempre o do último e-mail.
 3. Abra o link e crie uma senha de pelo menos 12 caracteres. Uma frase serve. Os outros aparelhos saem, e este entra.
 
 - **Quem errou muito a senha e ficou trancado** sai por aqui, sem esperar os 15 minutos.

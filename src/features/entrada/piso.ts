@@ -1,5 +1,5 @@
 /*
- * O PISO DO TEMPO (change recuperar-a-senha, D1; AS-05). O serviço de contas demora mais a recusar
+ * O PISO DO TEMPO (change recuperar-a-senha, D1; AS-12). O serviço de contas demora mais a recusar
  * a senha de quem tem conta do que a de quem não tem. Toda resposta que consultou alguém sai depois
  * do mesmo tempo mínimo, e a demora deixa de dizer quem tem conta.
  *

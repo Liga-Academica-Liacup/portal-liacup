@@ -13,6 +13,12 @@ do portal, um de cada vez.
 
 ## Primeira mensagem · antes do PR
 
+### 0. A área de transferência, antes de copiar qualquer coisa
+
+No Windows, em _Configurações › Sistema › Área de transferência_: desligue o **histórico** e o **compartilhamento entre dispositivos**, se
+estiverem ligados. Com o histórico ligado, o Windows guarda o que você copiou, mesmo depois de copiar outra coisa por cima. **Deixe desligado até o
+fim da segunda mensagem.**
+
 ### 1. A conta dos agentes, o token e a regra da `main`
 
 São as partes 2 e 3 do roteiro da `seguranca-do-painel`
@@ -22,10 +28,6 @@ cancelada. A parte 3 pode ser do gestor, no seu Chrome.
 ### 2. O sal das prévias, com a prova
 
 Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim deste item.
-
-**Antes de copiar qualquer coisa**, no Windows, em _Configurações › Sistema › Área de transferência_: desligue o **histórico** e o
-**compartilhamento entre dispositivos**, se estiverem ligados. Com o histórico ligado, o Windows guarda o que você copiou, mesmo depois de copiar
-outra coisa por cima. Se quiser, religue no fim.
 
 1. Sorteie o sal. Não mostra nada:
 
@@ -92,13 +94,13 @@ construção o tempo todo, e o painel continua desligado.
    git status --short --branch
    ```
 
-3. No Supabase, crie o token do dia, só do projeto de **produção**, como o README ensina em "O token da CLI do Supabase", e cole-o aqui:
+3. Confira que o histórico da área de transferência continua desligado, como no item 0 da primeira mensagem.
+
+4. No Supabase, crie o token do dia, só do projeto de **produção**, como o README ensina em "O token da CLI do Supabase", e cole-o aqui:
 
    ```bash
    read -rsp 'Cole o token de PRODUCAO e tecle Enter: ' SUPABASE_ACCESS_TOKEN; echo; export SUPABASE_ACCESS_TOKEN
    ```
-
-4. Confira de novo que o histórico da área de transferência está desligado, como na primeira mensagem.
 
 
 ### 2. Contar antes
@@ -193,7 +195,7 @@ node scripts/nomes-no-banco.mjs
 unset SAL_DO_RESUMO_DE_ORIGEM SUPABASE_SERVICE_ROLE_KEY SUPABASE_ACCESS_TOKEN; printf %s "limpo" | clip
 ```
 
-Apague o token do dia no painel do Supabase e feche a janela.
+Apague o token do dia no painel do Supabase e feche a janela. Agora pode religar o histórico da área de transferência, se quiser.
 
 ### 7. Aprovar e responder
 

@@ -352,7 +352,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
 
   Desde a `recuperar-a-senha` (26/12/2026), também fora do ar:
   - **a recusa leva o mesmo tempo para todos:** na entrada, nenhuma recusa que consultou a contagem ou o serviço de contas sai antes de 1
-    segundo; no pedido do link, nenhuma resposta (AS-05, AS-12). A entrada que dá certo não espera;
+    segundo; no pedido do link, nenhuma resposta (AS-12). A entrada que dá certo não espera;
   - **a contagem só atende o site** (migrações `0020` e `0021`; Q1 (a)): `contar_tentativa` exige uma prova feita com o sal, e o banco guarda só o
     resumo dela, na tabela `prova_da_contagem`, que ninguém lê pelo site. Quem só tem a chave pública não conta, não tranca nem apaga nada.
     Sem o registro da prova, ninguém entra;
@@ -361,7 +361,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     nunca do pedido;
   - **trocar a senha** (`/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
     hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
-    não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
+    não troca. Trocada a senha, os outros aparelhos saem do portal e este entra (o limite de 1 hora está abaixo). O código do link não vai a tela, registro nosso nem outro site;
   - **o link não se adivinha:** o serviço de contas o calcula a partir do e-mail e de um código numérico, que de fábrica tem 6 dígitos. Aqui ele
     tem **10**, o máximo: com 100 endereços tentando no limite do serviço, 36 mil
     tentativas por hora, a chance é de cerca de 4 em 1 milhão por hora, contra 3,6% com 6 dígitos (guardião, 26/12/2026). O projeto de teste
@@ -380,13 +380,21 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     o link e trocar a senha (Q2 (a)). Quem já gastou o último link espera até 1 hora; e, se o e-mail falhou, a tela não pode dizer;
   - **quem fala direto com o serviço de contas não passa pelo nosso tempo, pela nossa contagem nem pelo papel:** ali só valem os limites do
     próprio serviço, a conferir no painel do Supabase antes da primeira conta. A chave pública não vai ao navegador.
-    Por ali também se descobre se um e-mail tem conta: o segundo pedido de link em menos de 60 segundos é recusado (429) só para quem tem
-    (medido no banco local, 26/12/2026; G5 da `recuperar-a-senha`). Pelo portal, não
-  - **a cota diária de e-mails pode ser gasta de propósito:** o Resend gratuito manda 100 por dia, e cada e-mail de conta aceita até 72 pedidos por dia. Com
-    dois e-mails conhecidos, os links do dia acabam, e quem estiver trancado fica sem saída até o dia seguinte. A tela não tem como dizer (G2 da
-    `recuperar-a-senha`, a resolver ou aceitar pelo Gabriel antes da primeira conta);
+    **Por ali se descobre quem tem conta, já na primeira chamada:** a entrada por código (`/otp`) responde 200 para quem tem e 422 para quem
+    não tem. O segundo pedido de link em menos de 60 segundos também difere (429 só para quem tem). Cadastro, reenvio e senha errada respondem
+    igual. Medido no banco local em 26/12/2026, pelo código da resposta, e não pelo tempo. Pelo portal, não se descobre;
+  - **as cotas de e-mail podem ser gastas de propósito, e basta um e-mail conhecido.** São 30 por hora no projeto todo, no Supabase, e 100 por
+    dia, no Resend gratuito. Pelo portal, cada e-mail de conta aceita 3 pedidos por hora, 72 por dia. Direto no serviço de contas, com a chave
+    pública, é 1 a cada 60 segundos: a cota da hora acaba em cerca de 30 minutos, e a do dia, em pouco mais de 3 horas. Aí ninguém da diretoria recebe
+    o link, e quem estiver trancado fica sem saída até a cota voltar. A tela não tem como dizer;
+  - **um pedido novo cancela o link anterior, e outra pessoa pode fazer esse pedido:** quem sabe o e-mail pode cancelar, a cada 60 segundos, o link que
+    a pessoa acabou de receber, e a tela só diz que ele não vale mais (medido no banco local, 26/12/2026). Este limite e o das cotas se resolvem,
+    ou o Gabriel os aceita por escrito, **antes da primeira conta** (`aceite-da-r3`);
+  - **sair e trocar a senha encerram a sessão no portal, e não no banco:** quem copiou o cookie de um aparelho e tem a chave pública continua lendo e
+    escrevendo direto na API do banco até o token de acesso vencer, em até 1 hora (medido no banco local, 26/12/2026: 3.600 segundos). Banir a conta
+    ou tirar o papel fecha na hora. A `privado.abre_o_banco()` confere a conta, o papel e o banimento, e não a sessão;
   - se o serviço de contas grava a senha nova e a resposta passa de 5 segundos, a tela diz que não foi possível trocar, com a nova já valendo;
-  - o código do link fica no registro de acessos da hospedagem, porque vai no endereço. Ele vale uma vez e por 1 hora;
+  - o código do link fica no registro de acessos da hospedagem, no histórico do navegador e no `Referer` dos pedidos ao próprio portal, porque vai no endereço. Ele vale uma vez e por 1 hora;
   - quem lê a caixa de e-mail da pessoa troca a senha dela. Tirar o papel ou banir a conta vale no pedido seguinte;
   - as 12 horas são o prazo do cookie, e não da sessão no serviço de contas: um cookie copiado continua valendo depois delas, até alguém
     sair, ou a conta ser banida ou perder o papel;

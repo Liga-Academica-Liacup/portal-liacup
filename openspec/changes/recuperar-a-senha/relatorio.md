@@ -396,6 +396,9 @@ local. Leu os quatro diffs (143 arquivos), as 4 specs (15 requisitos), as decis�
 | A10 · baixa | `REFERENCIA-VISUAL.md` §7 sem as telas novas | Linha acrescentada |
 | A11 · informativa | Um teste falhava por acaso, cerca de 1 em 2.000 | Corrigido |
 
+**Rodada 2, 26/12/2026, sobre o `7bcaf5e`: APROVADO, nenhum achado.** Leu os 148 arquivos do diff, os critérios, as specs e os dois roteiros, comando a
+comando. Não abriu os prints e não executou nada; as 6.1, 6.2, 7.1 e 7.2 estavam abertas.
+
 ## guardiao-appsec
 
 **Passagem 1, 26/12/2026, sobre o `ab1dda2`, checklist inteiro: APROVADO COM RESSALVAS** · bloqueante 0 · alta 1 (provável) · média 0 · baixa 2 ·
@@ -418,6 +421,25 @@ teste, e corrigido antes de qualquer envio à `main`. Nada disso é explorável 
 41 avisos, 23 altos e 3 críticos, os mesmos da LB-27. P5, `npm audit --omit=dev`: só `source-map-js`, 1 alto, como na LB-27.
 
 **Riscos aceitos pelo Gabriel:** nenhum.
+
+**Passagem 2, 26/12/2026, sobre o `7bcaf5e`, checklist inteiro: APROVADO COM RESSALVAS** · bloqueante 0 · alta 0 · média 1 · baixa 4 · informativa 2.
+As sete exceções da AS-11 foram conferidas uma a uma, sem achado.
+
+| Achado | O que era | O que foi feito |
+| --- | --- | --- |
+| A1 · AS-13 · média | A cota de e-mails estava subestimada na §3: direto no serviço, basta um e-mail conhecido | §3 e PLANO corrigidos. **O risco segue aberto**, do Gabriel, antes da primeira conta |
+| A2 · AS-12 · baixa | Faltava dizer que o pedido de outra pessoa cancela o link | Medido e confirmado; §3 e README. **Aberto**, junto com o A1 |
+| A3 · AS-12 · baixa | Sair ou trocar a senha não corta, por até 1 hora, quem fala direto com o banco | Medido e confirmado: leu e gravou depois do encerramento. Limite declarado na §3. **Fechar no banco pede migração nova: pergunta ao gestor** |
+| A4 · AS-12 · baixa | Pode haver forma mais direta de descobrir quem tem conta | Medido: o `/otp` responde 200 e 422 já na primeira chamada; §3 |
+| A5 · AS-01 · baixa | O roteiro mandava copiar um token antes de conferir a área de transferência | A conferência vem antes de tudo, nas duas mensagens |
+| A6 · AS-06 · informativa | O código do link também fica no histórico e no `Referer` interno | §3 |
+| A7 · AS-12 · informativa | Citação da AS-05 no lugar da AS-12 | Corrigida em `piso.ts` e na §3 |
+
+**Pedidos de comando:** P1, `git log --all --oneline -S 'sb_secret_'`: 38 commits na lista, sem abrir um por um; a busca de segredo de antes do commit leu os
+commits desta branch, com 0 achados. P2 e P3 (o relatório e os 12 prints, numa busca só): código 1, saída vazia. P4 e P5: valem os da passagem
+1, porque nem o `package.json` nem o lockfile mudaram.
+
+**Riscos aceitos pelo Gabriel:** nenhum. **As correções da passagem 2 ainda não passaram por revisão:** é a terceira rodada, que o gestor precisa autorizar.
 
 ## Líder técnico — conferência de escopo
 
@@ -447,3 +469,10 @@ vale mais. Não é defeito, e fica dita ao gestor.
 
 **Teste que oscilou:** no WebKit, a conferência de acessibilidade acusou uma página sem título em 1 de 6 execuções. A medida agora espera o título
 chegar; se ele não vier, continua vermelha.
+
+**Conferência depois da rodada 2, 26/12/2026:** HEAD e remoto `7bcaf5e`, 234 commits, índice vazio e nenhum arquivo mudado pelos dois. `main` remota
+`03a0b61`; sem PR; conjunto ativo, 0 dispensas, 4 regras, igual.
+
+**Suítes no `7bcaf5e` (6.1), todas com código 0:** `verificar`; `npm test` 4236; `playwright` 961 passaram e 28 pulados; `test:painel:local` 92;
+`test:painel` 89 e 3 pulados com nome; `test:banco:local` e `test:banco` 640; `banco:rls` 469 fatos; `openspec validate --all --strict` 21 de 21;
+`test:desempenho` 100, 100 e 100 nas páginas publicadas. Depois dele só mudaram documentos e um comentário de `piso.ts`.
