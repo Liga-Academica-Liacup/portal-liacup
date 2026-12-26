@@ -5,7 +5,11 @@
  * A confiança vem de perguntar ao serviço de contas a cada pedido, nunca do cookie. A mensagem
  * dele não sai daqui: quem chama recebe uma situação de lista fechada, e o registro também.
  */
-import { isAuthApiError, isAuthSessionMissingError } from '@supabase/supabase-js'
+import {
+  isAuthApiError,
+  isAuthSessionMissingError,
+  isAuthWeakPasswordError,
+} from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { abrirPote, apagarDe, comOServicoDeContas, cookiesDaSessao } from './cookie-da-sessao'
 import { banidaOuApagada, contaQueAbreOPainel, type ContaDaDiretoria } from './papel-da-diretoria'
@@ -33,13 +37,14 @@ export type ResultadoDaEntrada =
    dizer "senha incorreta" a todos esconderia o defeito. */
 const RECUSAS: readonly number[] = [400, 403, 404, 422]
 
-const recusou = (erro: unknown) =>
+/** Se o serviço de contas recusou a pessoa, e não falhou. */
+export const recusou = (erro: unknown) =>
   isAuthSessionMissingError(erro) || (isAuthApiError(erro) && RECUSAS.includes(erro.status))
 
 /** Registra a falha, só com a categoria e o código HTTP. */
-function indisponivel(motivo: unknown): { readonly situacao: 'indisponivel' } {
+export function indisponivel(motivo: unknown): { readonly situacao: 'indisponivel' } {
   if (motivo instanceof FalhaDeLeitura) registrar('painel', motivo)
-  else if (isAuthApiError(motivo))
+  else if (isAuthApiError(motivo) || isAuthWeakPasswordError(motivo))
     registrar('painel', new FalhaDeLeitura('resposta do banco', motivo.status))
   else registrar('painel', new FalhaDeLeitura('rede'))
   return { situacao: 'indisponivel' }
@@ -55,6 +60,9 @@ export async function perguntarQuemPede(): Promise<QuemPede> {
       { podeRenovar: false },
       (contas) => contas.getUser()
     )
+    /* Só o `semRenovar` responde isto aqui: o token venceu, e o src/proxy.ts, que o renovaria antes,
+       não conseguiu falar com o serviço (e já registrou). Recusado, ele teria apagado o cookie. */
+    if (error?.code === 'refresh_token_not_found') return { situacao: 'indisponivel' }
     if (error) return recusou(error) ? { situacao: 'sem-sessao' } : indisponivel(error)
     const conta = contaQueAbreOPainel(data.user)
     return conta ? { situacao: 'pode', conta } : { situacao: 'sem-acesso' }

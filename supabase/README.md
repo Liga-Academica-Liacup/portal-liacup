@@ -19,6 +19,7 @@ a próxima migração.
 | `migrations/`          | Esquema e políticas, em arquivos numerados. Rodam em ordem, uma vez cada                                                                                                  |
 | `dados-de-exemplo.sql` | Dados de exemplo. Texto real onde a liga aprovou; espaço reservado marcado onde não. Os eventos ficam 30 dias antes e 30 dias depois do dia da carga, no fuso de Brasília |
 | `config.toml`          | O banco local dos testes. Não configura os projetos hospedados                                                                                                            |
+| `modelos/`             | O e-mail da troca de senha. O banco local o usa, com a captura em http://127.0.0.1:54324; em produção, ele se cola no painel                                              |
 | `verificacoes/`        | Consultas que só leem o catálogo, e a retirada dos exemplos antigos do teste                                                                                              |
 
 Os comandos, sempre com o projeto por extenso, e o token da CLI estão no [README](../README.md#o-banco-de-dados).

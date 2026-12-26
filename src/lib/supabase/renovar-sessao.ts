@@ -6,13 +6,16 @@
  *     de quem a guarda recusou numa página, porque página não apaga cookie. A entrada nunca leva
  *     sozinha ao painel, então não há laço. Consequência: dentro do painel, um `<Link>` para a
  *     entrada precisa de `prefetch={false}`, senão desconecta quem está usando.
+ *   - Nas duas telas da recuperação da senha, NÃO FAZ NADA, nem ao abrir nem no envio (change
+ *     recuperar-a-senha, D5). Quem troca a senha recebe uma sessão nova, gravada pela ação, e uma
+ *     renovação da antiga aqui disputaria o mesmo cookie. O antigo é trocado inteiro pela ação.
  *   - Nos outros endereços, RENOVA o token vencido e estende as 12 horas.
  *
  * NO ENVIO DE FORMULÁRIO (POST) só se grava o token que mudou. A ação também escreve este cookie
  * (entrar cria, sair apaga), e as duas escritas disputariam a mesma resposta.
  */
 import type { NextRequest, NextResponse } from 'next/server'
-import { ehAEntradaDoPainel } from '../utils/painel-publicado'
+import { ehAEntradaDoPainel, ehDaRecuperacao } from '../utils/painel-publicado'
 import { abrirPote, apagarDe, comOServicoDeContas, cookiesDaSessao } from './cookie-da-sessao'
 import { FalhaDeLeitura, registrar } from './pedido-ao-banco'
 
@@ -25,6 +28,7 @@ const NADA: GravarNaResposta = () => {}
  * token novo, e devolve o que falta gravar na resposta. Nunca rejeita.
  */
 export async function cuidarDaSessao(pedido: NextRequest): Promise<GravarNaResposta> {
+  if (ehDaRecuperacao(pedido.nextUrl.pathname)) return NADA
   const daSessao = cookiesDaSessao(pedido.cookies.getAll())
   if (daSessao.length === 0) return NADA
   const envio = pedido.method === 'POST'

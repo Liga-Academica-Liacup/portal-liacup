@@ -30,6 +30,7 @@ const PROIBIDOS = [
   'src/lib/supabase/cookie-da-sessao.ts',
   'src/lib/supabase/renovar-sessao.ts',
   'src/lib/supabase/sessao.ts',
+  'src/lib/supabase/recuperar-senha.ts',
   'src/lib/supabase/guarda-do-painel.ts',
   '@supabase/ssr',
 ]

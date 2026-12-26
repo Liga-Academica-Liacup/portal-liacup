@@ -261,9 +261,11 @@ describe('a configuração do passo e a do banco', () => {
     expect(secao('auth')).toContain('\nenable_anonymous_sign_ins = false\n')
     expect(secao('auth.email')).toContain('\nenable_signup = true\n')
     expect(secao('db')).toContain('\nmajor_version = 17\n')
-    for (const fora of ['db.seed', 'realtime', 'storage', 'studio', 'local_smtp', 'analytics']) {
+    for (const fora of ['db.seed', 'realtime', 'storage', 'studio', 'analytics']) {
       expect(secao(fora)).toContain('\nenabled = false\n')
     }
+    /* A captura de e-mail, da recuperar-a-senha (D9). O resto do e-mail: email-da-troca.test.mjs. */
+    expect(secao('local_smtp')).toContain('\nenabled = true\n')
   })
 })
 

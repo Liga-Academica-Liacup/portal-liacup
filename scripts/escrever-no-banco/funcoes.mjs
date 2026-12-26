@@ -8,7 +8,7 @@
  * falta, semear em produção, e endereço do `.env` que não é o do projeto pedido (os dois
  * blocos trocados). Só depois a pasta é criada e a CLI, chamada.
  */
-import { ultimasLinhas } from '../cli-do-supabase/funcoes.mjs'
+import { ARQUIVOS_DA_CONFIG, ultimasLinhas } from '../cli-do-supabase/funcoes.mjs'
 import {
   criarImpressora,
   lerOpcoes,
@@ -18,11 +18,10 @@ import {
 
 export const SAIDA = { EXECUTADO: 0, FALHOU: 1, NAO_EXECUTADO: 2 }
 
-const CONFIG = 'supabase/config.toml'
 export const ACOES = {
   semear: {
     projetos: ['teste'],
-    arquivos: [CONFIG, 'supabase/dados-de-exemplo.sql'],
+    arquivos: [...ARQUIVOS_DA_CONFIG, 'supabase/dados-de-exemplo.sql'],
     // O caminho é relativo à pasta de trabalho.
     argumentos: (ref) => [
       ...['db', 'query', '--linked', '--project-ref', ref],
@@ -31,7 +30,7 @@ export const ACOES = {
   },
   migrar: {
     projetos: NOMES_DOS_PROJETOS,
-    arquivos: [CONFIG, 'supabase/migrations'],
+    arquivos: [...ARQUIVOS_DA_CONFIG, 'supabase/migrations'],
     // O `--yes` responde à pergunta da CLI: quem roda já disse o projeto por extenso.
     argumentos: (ref) => ['db', 'push', '--linked', '--project-ref', ref, '--yes'],
   },

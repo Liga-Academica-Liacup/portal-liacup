@@ -11,8 +11,9 @@
  * `src/` e fica vermelho, com o nome do arquivo, se uma delas não fizer isso.
  *
  * AS EXCEÇÕES (entrar-no-painel, D3) têm nome, uma a uma. A rota da imagem não tem guarda, porque é
- * igual para todos. A ação e a página de entrar trocam de guarda: quem entra ainda não tem sessão, e
- * as duas começam por `await exigirPainelNoAr()`, com as mesmas exigências.
+ * igual para todos. As ações e as páginas de entrar, de pedir o link e de trocar a senha
+ * (recuperar-a-senha, D5) trocam de guarda: quem as usa ainda não tem sessão, e as seis começam por
+ * `await exigirPainelNoAr()`, com as mesmas exigências.
  *
  * A MOLDURA NÃO CONTA: o layout do painel não protege a página dentro dele, porque o Next não o roda
  * de novo na troca de página. A guarda tem de estar em cada página.
@@ -83,6 +84,30 @@ const EXCECOES = [
     pagina: 'default',
     guarda: GUARDA_DA_ENTRADA,
     motivo: 'a tela de quem ainda não tem sessão: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/features/entrada/acoes-da-recuperacao.ts',
+    acao: 'pedirLink',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'quem esqueceu a senha não tem sessão: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/features/entrada/acoes-da-recuperacao.ts',
+    acao: 'trocarSenha',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'quem prova quem é, aqui, é o código do link: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/app/(painel)/painel/recuperar-senha/page.tsx',
+    pagina: 'default',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'a tela de quem esqueceu a senha: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/app/(painel)/painel/nova-senha/page.tsx',
+    pagina: 'default',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'a tela de quem abriu o link do e-mail: confere só os interruptores',
   },
 ]
 
@@ -376,7 +401,7 @@ function problemasDe(texto, arquivo = 'src/features/x/acoes.ts') {
 }
 
 describe('toda ação, toda rota e toda página do painel começam pela guarda única', () => {
-  it('o repositório: nenhuma sem a guarda, e três exceções nomeadas', () => {
+  it('o repositório: nenhuma sem a guarda, e sete exceções nomeadas', () => {
     const r = conferir(RAIZ)
     relatar('repositório', r)
     expect(r.problemas).toEqual([])
@@ -386,7 +411,7 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     expect(r.paginas).toBeGreaterThanOrEqual(2)
     expect(r.excecoes).toHaveLength(EXCECOES.length)
     expect(new Set(r.excecoes)).toEqual(new Set(EXCECOES))
-    expect(EXCECOES).toHaveLength(3)
+    expect(EXCECOES).toHaveLength(7)
   }, 30_000)
 
   it('a guarda correta passa: ação no topo, dentro de função, e rota', () => {
@@ -548,6 +573,41 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
       expect(
         problemas(`'use server'\nasync function ${GUARDA_DA_ENTRADA}() {}\n${entrar}`)[0]
       ).toContain('não vem do arquivo único da guarda')
+    })
+  })
+
+  describe('as exceções da recuperação da senha', () => {
+    const DUAS = {
+      'src/lib/guarda.ts': `${DONO['src/lib/guarda.ts']}export async function ${GUARDA_DA_ENTRADA}() {}\n`,
+    }
+    const IMPORTA = `import { ${GUARDA}, ${GUARDA_DA_ENTRADA} } from '@/lib/guarda'\n`
+    const NO_AR = `await ${GUARDA_DA_ENTRADA}()`
+    const novas = EXCECOES.slice(3)
+    /** Uma ação ou uma página com aquele nome, que começa pelo `corpo`. */
+    const escrever = ({ acao }, corpo) =>
+      acao
+        ? `'use server'\n${IMPORTA}export async function ${acao}() { ${corpo} }`
+        : `${IMPORTA}export default async function P() { ${corpo}; return null }`
+
+    it.each(novas)('$arquivo $acao: passa com a conferência, e sem ela reprova', (excecao) => {
+      const ver = (corpo, arquivo = excecao.arquivo) =>
+        plantar({ ...DUAS, [arquivo]: escrever(excecao, corpo) })
+      expect(ver(NO_AR)).toMatchObject({ excecoes: [excecao], problemas: [] })
+      for (const corpo of ['await ler()', `await ler(); ${NO_AR}`, `${GUARDA_DA_ENTRADA}()`]) {
+        const { problemas } = ver(corpo)
+        expect(problemas).toHaveLength(1)
+        expect(problemas[0]).toContain(`não começa por await ${GUARDA_DA_ENTRADA}(...)`)
+      }
+      /* A exceção é daquele arquivo: noutro, a mesma conferência não basta. */
+      const outro = excecao.arquivo.replace(/[^/]+\/([^/]+)$/, 'outra/$1')
+      expect(ver(NO_AR, outro).problemas[0]).toContain(SEM)
+    })
+
+    it('RP-12: outra ação no mesmo arquivo não herda a exceção', () => {
+      const [{ arquivo }] = novas
+      const { problemas } = plantar({ ...DUAS, [arquivo]: escrever({ acao: 'apagar' }, NO_AR) })
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0]).toContain(SEM)
     })
   })
 

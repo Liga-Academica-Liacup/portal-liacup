@@ -9,6 +9,7 @@
  * que projeto respondeu. FALHA (1): leu, e o banco difere da lista nominal. VERIFICADO
  * (0): leu, e é igual. Só o último é verde, e todos dizem quanto foi lido.
  */
+import { ARQUIVOS_DA_CONFIG } from '../cli-do-supabase/funcoes.mjs'
 import { lerProjetos, lerOpcoes } from '../projetos-do-banco/funcoes.mjs'
 import {
   ABERTOS_A_API_POR_DECISAO,
@@ -337,8 +338,7 @@ export const argumentosDaCli = (alvo) => [
 ]
 
 // Só o que a CLI precisa na pasta temporária. O banco local se acha pelo config.toml.
-export const arquivosDaCli = (alvo) =>
-  alvo.local ? ['supabase/config.toml', CONSULTA] : [CONSULTA]
+export const arquivosDaCli = (alvo) => (alvo.local ? [...ARQUIVOS_DA_CONFIG, CONSULTA] : [CONSULTA])
 
 /*
  * Roda a conferência. `consultar(alvo)` chama a CLI e devolve { falhou, texto, consultado }:

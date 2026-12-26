@@ -403,5 +403,11 @@ describe('a chamada da CLI', () => {
     const argumentos = argumentosDaCli({ local: true })
     expect(argumentos).toContain('--local')
     expect(argumentos.join(' ')).not.toMatch(/--linked|--project-ref/)
+    /* A CLI lê a configuração inteira, com o modelo do e-mail que ela cita. */
+    expect(arquivosDaCli({ local: true })).toEqual([
+      'supabase/config.toml',
+      'supabase/modelos',
+      'supabase/verificacoes/catalogo-de-acesso.sql',
+    ])
   })
 })

@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   apagarPasta,
+  ARQUIVOS_DA_CONFIG,
   criarPasta,
   montarAmbiente,
   NOMES_DO_SISTEMA,
@@ -144,6 +145,7 @@ describe('o que chega à CLI', () => {
       expect(r.pastas.criadas).toEqual([
         [
           'supabase/config.toml',
+          'supabase/modelos',
           `supabase/${acao === 'semear' ? 'dados-de-exemplo.sql' : 'migrations'}`,
         ],
       ])
@@ -199,7 +201,7 @@ describe('a pasta de trabalho e o ambiente da CLI', () => {
 describe('o script de verdade, como processo, com a CLI e a rede falsas', () => {
   const pasta = mkdtempSync(join(tmpdir(), 'escrever-no-banco-'))
   afterAll(() => rmSync(pasta, { recursive: true, force: true }))
-  for (const caminho of ['scripts', 'supabase/config.toml', 'supabase/dados-de-exemplo.sql']) {
+  for (const caminho of ['scripts', ...ARQUIVOS_DA_CONFIG, 'supabase/dados-de-exemplo.sql']) {
     cpSync(join(RAIZ, caminho), join(pasta, caminho), { recursive: true })
   }
   const marca = join(pasta, 'chamada.json')

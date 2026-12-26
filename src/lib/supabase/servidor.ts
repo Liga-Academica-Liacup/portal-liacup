@@ -50,6 +50,24 @@ export function criarClienteDeServidor() {
 }
 
 /**
+ * Cliente do servico de contas SEM SESSAO: nao le nem grava cookie, e nao renova nada. Serve so
+ * para pedir o link de troca da senha (change recuperar-a-senha, D4). Para o pedido no `sinal`.
+ */
+export function criarClienteSemSessao(sinal: AbortSignal) {
+  const url = exigir('NEXT_PUBLIC_SUPABASE_URL', process.env.NEXT_PUBLIC_SUPABASE_URL)
+  const chavePublica = exigir(
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  )
+  return createClient<Database>(url, chavePublica, {
+    auth: { persistSession: false, autoRefreshToken: false, flowType: 'implicit' },
+    global: {
+      fetch: (endereco, opcoes) => fetch(endereco, { ...opcoes, cache: 'no-store', signal: sinal }),
+    },
+  })
+}
+
+/**
  * Cliente de leitura publica, com a chave publicavel.
  *
  * QUEM GUARDA A RESPOSTA NAO E ELE: e a camada da leitura, em `resposta-guardada.ts`

@@ -397,6 +397,18 @@ describe('a sessão no src/proxy.ts', () => {
     expect(servico.pedidos).toEqual([])
   })
 
+  it.each(['GET', 'POST'])(
+    'nas duas telas da recuperação não faz nada (%s), com a sessão válida ou vencida',
+    async (metodo) => {
+      for (const validade of [3600, -10]) {
+        comSessaoDe('ana', validade)
+        for (const endereco of ['/painel/recuperar-senha', '/painel/nova-senha?codigo=x'])
+          expect(doisLados(await pedir(endereco, metodo))).toEqual([])
+      }
+      expect(servico.pedidos).toEqual([])
+    }
+  )
+
   it('fora do painel, ou com ele desligado, não toca na sessão', async () => {
     comSessaoDe('ana', -10)
     for (const endereco of ['/', '/sobre', '/painelx'])

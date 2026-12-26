@@ -15,3 +15,21 @@ export type Tentativa =
 
 /** O que a contagem disse. `indisponivel` também impede de seguir. */
 export type RespostaDaContagem = 'pode' | 'limite' | 'indisponivel'
+
+/** O que a ação do pedido do link devolve à tela. */
+export type EstadoDoPedido = {
+  /** `pedido`: a resposta única, com ou sem conta, limite ou falha no envio. */
+  readonly situacao: 'inicio' | 'pedido' | 'indisponivel'
+  /** O e-mail digitado, para continuar no campo. */
+  readonly email: string
+  /** O erro do campo, ou `null`. */
+  readonly erro: string | null
+}
+
+/** O que a ação da troca devolve à tela quando a senha não mudou. Nunca traz a senha nem o código. */
+export type EstadoDaTroca = {
+  /** `vencido`: a tela troca o formulário por "Este link não vale mais" e o caminho para pedir outro. */
+  readonly situacao: 'inicio' | 'vencido' | 'sem-acesso' | 'limite' | 'indisponivel'
+  /** O erro do campo da senha, ou `null`. */
+  readonly erro: string | null
+}

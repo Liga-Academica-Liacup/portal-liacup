@@ -13,18 +13,9 @@ import { cuidarDaSessao } from '@/lib/supabase/renovar-sessao'
 import { criarSessao, encerrarSessoesDaConta } from '@/lib/supabase/sessao'
 import { exigir } from '../politicas/ambiente'
 import { clienteDeServico } from '../politicas/clientes'
+import { navegador } from './navegador-falso'
 
-let aparelho = new Map<string, string>()
-
-vi.mock('next/headers', () => ({
-  cookies: async () => ({
-    getAll: () => [...aparelho].map(([name, value]) => ({ name, value })),
-    set: (nome: string, valor: string, { maxAge }: { maxAge: number }) => {
-      if (maxAge === 0) aparelho.delete(nome)
-      else aparelho.set(nome, valor)
-    },
-  }),
-}))
+vi.mock('next/headers', async () => (await import('./navegador-falso')).cabecalhosDoNext)
 vi.mock('next/server', async (original) => ({
   ...(await original<typeof import('next/server')>()),
   connection: async () => {},
@@ -65,7 +56,7 @@ async function mudar(pedido: PromiseLike<{ error: unknown }>) {
 }
 
 beforeEach(() => {
-  aparelho = new Map()
+  navegador.aparelho = new Map()
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', exigir('SUPABASE_TESTE_URL'))
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', exigir('SUPABASE_TESTE_ANON_KEY'))
   vi.stubEnv('SITE_PUBLICADO', 'true')
@@ -107,13 +98,13 @@ describe('a sessão do painel, no serviço de contas de verdade', () => {
       await criarSessao(apagada.email, apagada.senha),
     ]
     for (const resposta of respostas) expect(resposta).toEqual({ situacao: 'recusada' })
-    expect(aparelho.size).toBe(0)
+    expect(navegador.aparelho.size).toBe(0)
   })
 
   it.each([undefined, 'colaborador'])('papel %s: sem acesso, e nenhum cookie', async (papel) => {
     const conta = await novaConta(papel)
     expect(await criarSessao(conta.email, conta.senha)).toEqual({ situacao: 'sem-acesso' })
-    expect(aparelho.size).toBe(0)
+    expect(navegador.aparelho.size).toBe(0)
   })
 
   it.each([
@@ -131,46 +122,52 @@ describe('a sessão do painel, no serviço de contas de verdade', () => {
   it('apagada com o papel devolvido: a recusa se mantém (D3)', async () => {
     const conta = await novaConta('administrador')
     await criarSessao(conta.email, conta.senha)
-    const antes = new Map(aparelho)
+    const antes = new Map(navegador.aparelho)
     await mudar(admin().deleteUser(conta.id, true))
     const devolvido = await admin().updateUserById(conta.id, {
       app_metadata: { papel: 'administrador' },
     })
     expect(devolvido.error).toBeNull()
     expect(devolvido.data.user?.app_metadata.papel).toBe('administrador')
-    aparelho = antes
+    navegador.aparelho = antes
     expect(await guarda()).toBe('recusada')
   })
 
   it('sair encerra o outro aparelho também', async () => {
     const conta = await novaConta('editor')
     await criarSessao(conta.email, conta.senha)
-    const outro = aparelho
-    aparelho = new Map()
+    const outro = navegador.aparelho
+    navegador.aparelho = new Map()
     await criarSessao(conta.email, conta.senha)
     expect(await encerrarSessoesDaConta()).toBe(true)
-    expect(aparelho.size).toBe(0)
-    aparelho = outro
+    expect(navegador.aparelho.size).toBe(0)
+    navegador.aparelho = outro
     expect(await guarda()).toBe('recusada')
   })
 
   it('o token vencido é renovado no proxy, e o novo vale', async () => {
     const conta = await novaConta('editor')
     await criarSessao(conta.email, conta.senha)
-    const [nome, valor] = [...aparelho][0]!
+    const [nome, valor] = [...navegador.aparelho][0]!
     const sessao = JSON.parse(Buffer.from(valor.slice('base64-'.length), 'base64url').toString())
     sessao.expires_at = 1
-    aparelho.set(nome, `base64-${Buffer.from(JSON.stringify(sessao)).toString('base64url')}`)
+    navegador.aparelho.set(
+      nome,
+      `base64-${Buffer.from(JSON.stringify(sessao)).toString('base64url')}`
+    )
     expect(await guarda()).toBe('recusada')
 
-    aparelho.set(nome, `base64-${Buffer.from(JSON.stringify(sessao)).toString('base64url')}`)
+    navegador.aparelho.set(
+      nome,
+      `base64-${Buffer.from(JSON.stringify(sessao)).toString('base64url')}`
+    )
     const pedido = new NextRequest('http://localhost:3000/painel', {
-      headers: { cookie: [...aparelho].map(([n, v]) => `${n}=${v}`).join('; ') },
+      headers: { cookie: [...navegador.aparelho].map(([n, v]) => `${n}=${v}`).join('; ') },
     })
     await cuidarDaSessao(pedido)
-    aparelho = new Map(pedido.cookies.getAll().map((c) => [c.name, c.value]))
+    navegador.aparelho = new Map(pedido.cookies.getAll().map((c) => [c.name, c.value]))
     const nova = JSON.parse(
-      Buffer.from(aparelho.get(nome)!.slice('base64-'.length), 'base64url').toString()
+      Buffer.from(navegador.aparelho.get(nome)!.slice('base64-'.length), 'base64url').toString()
     )
     /* Comparados aqui, e não por `expect`, para um token nunca sair na mensagem de falha. */
     expect(nova.refresh_token !== sessao.refresh_token).toBe(true)

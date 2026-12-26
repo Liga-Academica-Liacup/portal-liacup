@@ -11,9 +11,11 @@ import {
   MARCA_DO_SERVICO,
   servicoDeContasFalso,
 } from '../../../tests/servico-de-contas-falso'
+import { medir } from '../../../tests/relogio-falso'
 import { provaDaContagem } from '@/lib/utils/prova-da-contagem'
 import { entrar, sair } from './acoes'
 import { MENSAGENS_DA_ENTRADA } from './conteudo'
+import { PISO_EM_MILISSEGUNDOS } from './piso'
 import { ENTRADA_VAZIA } from './regras'
 
 const aparelho = new Map<string, string>()
@@ -45,6 +47,9 @@ const conta = (nome: string, resto: object = {}) => ({
 let servico: ReturnType<typeof servicoDeContasFalso>
 let registro: string[]
 let semPergunta = 0
+/** Quanto demorou a última tentativa, no relógio falso. */
+let duracao = 0
+const recusasComPiso: number[] = []
 
 beforeEach(() => {
   servico = servicoDeContasFalso([
@@ -91,11 +96,19 @@ async function resultado(acao: Promise<unknown>) {
   }
 }
 
-function tentar(email: string, senha: string, extras: Record<string, string> = {}) {
+async function tentar(email: string, senha: string, extras: Record<string, string> = {}) {
   const formulario = new FormData()
   for (const [nome, valor] of Object.entries({ email, senha, ...extras }))
     formulario.set(nome, valor)
-  return resultado(entrar(ENTRADA_VAZIA, formulario))
+  const antes = servico.contagens.length
+  const medida = await medir(() => resultado(entrar(ENTRADA_VAZIA, formulario)))
+  duracao = medida.duracao
+  /* Em todo caso deste arquivo: quem chegou à contagem e não entrou espera o piso (D1). */
+  if (servico.contagens.length > antes && medida.resposta !== '/painel') {
+    expect(duracao).toBeGreaterThanOrEqual(PISO_EM_MILISSEGUNDOS)
+    recusasComPiso.push(duracao)
+  }
+  return medida.resposta
 }
 const recusa = (email: string, aviso: string) => ({
   email,
@@ -153,7 +166,26 @@ describe('entrar', () => {
       erros: { [campo]: erro },
     })
     expect(servico.pedidos).toEqual([])
+    /* O erro de campo sai na hora. */
+    expect(duracao).toBeLessThan(PISO_EM_MILISSEGUNDOS / 2)
     semPergunta += 1
+  })
+
+  it('o serviço que demora 300 ms com conta e 0 sem conta: as duas recusas saem juntas', async () => {
+    const recusar = () =>
+      Response.json({ error_code: 'invalid_credentials', msg: 'x' }, { status: 400 })
+    const tempos = []
+    for (const demora of [300, 0]) {
+      servico.quebrar(async () => {
+        await new Promise((pronto) => setTimeout(pronto, demora))
+        return recusar()
+      })
+      await tentar('ana@example.com', 'errada')
+      tempos.push(duracao)
+    }
+    const [com = 0, sem = 0] = tempos
+    expect(Math.abs(com - sem)).toBeLessThanOrEqual(50)
+    expect(Math.max(com, sem)).toBeLessThan(PISO_EM_MILISSEGUNDOS + 100)
   })
 
   it('limite atingido: recusa mesmo a senha certa, sem perguntar ao serviço', async () => {
@@ -172,6 +204,7 @@ describe('entrar', () => {
       recusa('ana@example.com', MENSAGENS_DA_ENTRADA.indisponivel)
     )
     expect(servico.pedidos).toEqual([])
+    expect(duracao).toBeGreaterThanOrEqual(PISO_EM_MILISSEGUNDOS)
     expect(registro).toEqual(['[painel] leitura indisponivel: configuração ausente'])
     semPergunta += 1
   })
@@ -193,11 +226,13 @@ describe('entrar', () => {
   })
 
   it('contagem que não responde: para em 5 segundos, e ninguém entra', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     servico.contarCom(() => new Promise(() => {}))
-    const resposta = tentar('ana@example.com', 'senha-de-ana')
-    await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
-    expect(await resposta).toMatchObject({ aviso: MENSAGENS_DA_ENTRADA.indisponivel })
+    expect(await tentar('ana@example.com', 'senha-de-ana')).toMatchObject({
+      aviso: MENSAGENS_DA_ENTRADA.indisponivel,
+    })
+    /* O prazo do pedido, sem somar o piso: ele se conta do início da ação. */
+    expect(duracao).toBeGreaterThanOrEqual(MILISSEGUNDOS_DE_TEMPO_LIMITE)
+    expect(duracao).toBeLessThan(MILISSEGUNDOS_DE_TEMPO_LIMITE + PISO_EM_MILISSEGUNDOS / 2)
     expect(servico.pedidos).toEqual(['rpc/contar_tentativa'])
     semPergunta += 1
   })
@@ -246,11 +281,29 @@ describe('sair', () => {
     expect(aparelho.size).toBe(0)
   })
 
-  it('sem sessão, só leva à entrada; com o serviço fora, apaga o cookie do mesmo jeito', async () => {
+  it('sem sessão, só leva à entrada, sem aviso', async () => {
     expect(await resultado(sair())).toBe('/painel/entrar')
     expect(servico.pedidos).toEqual([])
+  })
+
+  /* O serviço pode cair antes da guarda, entre ela e o encerramento, ou com o token já vencido. */
+  it.each([
+    ['fora desde o começo', 3600, undefined],
+    ['fora só no encerramento', 3600, (pedido: string) => pedido.startsWith('logout')],
+    ['fora, com o token vencido que o proxy não renovou', -10, undefined],
+  ])('serviço %s: apaga o cookie e avisa dos outros aparelhos', async (_caso, validade, quais) => {
+    for (const { name, value } of cookiesPara(servico.abrir(conta('ana'), validade)))
+      aparelho.set(name, value)
+    servico.quebrar(async () => new Response('x', { status: 503 }), quais)
+    expect(await resultado(sair())).toBe('/painel/entrar?aviso=outros-aparelhos')
+    expect(aparelho.size).toBe(0)
+  })
+
+  it('sessão que o serviço não reconhece: já não há o que encerrar, e não avisa', async () => {
     comSessao()
-    servico.quebrar(async () => new Response('x', { status: 503 }))
+    servico.quebrar(async () =>
+      Response.json({ error_code: 'session_not_found', msg: 'x' }, { status: 403 })
+    )
     expect(await resultado(sair())).toBe('/painel/entrar')
     expect(aparelho.size).toBe(0)
   })
@@ -272,6 +325,7 @@ it.each([
 
 afterAll(() => {
   process.stdout.write(
-    `Ações da entrada: 4 recusas iguais · ${semPergunta} pedidos barrados sem consultar o serviço de contas\n`
+    `Ações da entrada: 4 recusas iguais · ${recusasComPiso.length} depois do piso, a menor em ` +
+      `${Math.min(...recusasComPiso)} ms · ${semPergunta} pedidos barrados sem consultar o serviço de contas\n`
   )
 })

@@ -6,8 +6,3 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-
-/* Estica o botão na largura do quadro, como na tela de entrada. */
-.sair {
-  display: grid;
-}

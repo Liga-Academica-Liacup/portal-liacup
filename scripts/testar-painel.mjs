@@ -39,6 +39,7 @@ import { lerArquivos } from './arquivo-de-variaveis/funcoes.mjs'
 import { executar as executarNoBancoLocal } from './banco-local/funcoes.mjs'
 import {
   apagarPasta,
+  ARQUIVOS_DA_CONFIG,
   criarPasta,
   montarAmbiente,
   rodarCli,
@@ -183,7 +184,7 @@ function rodarComBancoLocal() {
     /* O painel não lê dado nenhum do banco: só as contas e a contagem de tentativas. */
     seed: null,
     migracoes: readdirSync(join(RAIZ, 'supabase/migrations')).filter((a) => a.endsWith('.sql')),
-    criarPasta: () => criarPasta(RAIZ, ['supabase/config.toml', 'supabase/migrations']),
+    criarPasta: () => criarPasta(RAIZ, [...ARQUIVOS_DA_CONFIG, 'supabase/migrations']),
     apagarPasta,
     rodarCli: (argumentos, pasta) => rodarCli(RAIZ, argumentos, { pasta, env }),
     rodarDocker: (argumentos, entrada) =>

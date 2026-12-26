@@ -19,6 +19,12 @@ import { dirname, join } from 'node:path'
 
 export const NOME_DO_TOKEN = 'SUPABASE_ACCESS_TOKEN'
 
+/*
+ * O config.toml e o que ele cita: a CLI lê o modelo do e-mail da troca de senha em todo comando que
+ * lê a configuração (change recuperar-a-senha, D9).
+ */
+export const ARQUIVOS_DA_CONFIG = ['supabase/config.toml', 'supabase/modelos']
+
 // O que o sistema, o Docker e o cofre de credenciais da máquina precisam para funcionar.
 export const NOMES_DO_SISTEMA = [
   'PATH',

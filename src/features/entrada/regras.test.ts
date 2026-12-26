@@ -1,8 +1,14 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { MENSAGENS_DA_ENTRADA } from './conteudo'
-import { conferirCampos } from './regras'
+import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO } from './conteudo'
+import {
+  codigoTemForma,
+  conferirCampos,
+  conferirEmail,
+  conferirSenhaNova,
+  temAvisoDosOutrosAparelhos,
+} from './regras'
 
-/* A forma dos dois campos da entrada (change entrar-no-painel, D4). */
+/* A forma dos campos da entrada (change entrar-no-painel, D4) e da recuperação (recuperar-a-senha). */
 const { emailInvalido, semSenha, recusada } = MENSAGENS_DA_ENTRADA
 let recusas = 0
 
@@ -56,5 +62,46 @@ describe('conferirCampos', () => {
 
   afterAll(() => {
     process.stdout.write(`Campos da entrada: ${recusas} recusas conferidas\n`)
+  })
+})
+
+describe('os campos da recuperação da senha', () => {
+  const { senhaCurta, senhaLonga } = MENSAGENS_DA_RECUPERACAO
+
+  it('o e-mail tem a mesma regra da entrada', () => {
+    expect(conferirEmail(' Ana@Example.com ')).toEqual({ digitado: 'Ana@Example.com', erro: null })
+    for (const valor of ['', 'ana', null, new File([], 'a'), `${'a'.repeat(243)}@example.com`])
+      expect(conferirEmail(valor).erro).toBe(emailInvalido)
+    expect(conferirEmail('b'.repeat(5000)).digitado).toHaveLength(254)
+  })
+
+  it.each([
+    ['vazia', '', senhaCurta],
+    ['ausente', null, senhaCurta],
+    ['de 11 letras', 'x'.repeat(11), senhaCurta],
+    ['de 11 letras em 22 bytes', 'ã'.repeat(11), senhaCurta],
+    ['de 6 figuras, que ocupam 12 posições', '\u{1F33F}'.repeat(6), senhaCurta],
+    ['de 73 bytes', 'x'.repeat(73), senhaLonga],
+    ['de 74 bytes em 37 letras', 'ã'.repeat(37), senhaLonga],
+    ['de 12 letras', 'x'.repeat(12), null],
+    ['de 72 bytes', 'x'.repeat(72), null],
+    ['uma frase comum', ' a borboleta azul ', null],
+  ])('senha nova %s', (_caso, valor, erro) => {
+    expect(conferirSenhaNova(valor)).toEqual({ senha: valor ?? '', erro })
+  })
+
+  it('o código do link: só letras, números, `_` e `-`, num tamanho razoável', () => {
+    for (const valor of ['a'.repeat(56), `pkce_${'0'.repeat(56)}`])
+      expect(codigoTemForma(valor), valor).toBe(true)
+    const ruins = ['', 'curto', 'a'.repeat(201), `${'a'.repeat(30)} b`, `${'a'.repeat(30)}\n`]
+    for (const valor of [...ruins, null, undefined, ['a'.repeat(56)], new File([], 'a')])
+      expect(codigoTemForma(valor)).toBe(false)
+  })
+
+  it('RP-12, o aviso: só o valor da lista, e qualquer outro é ignorado', () => {
+    expect(temAvisoDosOutrosAparelhos('outros-aparelhos')).toBe(true)
+    const outros = ['', 'outros', 'OUTROS-APARELHOS', ' outros-aparelhos', '<b>x</b>', 'true']
+    for (const valor of [...outros, undefined, null, ['outros-aparelhos'], 1])
+      expect(temAvisoDosOutrosAparelhos(valor)).toBe(false)
   })
 })

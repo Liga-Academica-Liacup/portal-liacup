@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { Botao } from '@/componentes/ui/Botao'
-import { sair } from '@/features/entrada/acoes'
+import { AvisoDaEntrada } from '@/features/entrada/componentes/AvisoDaEntrada'
+import { FormularioDeSair } from '@/features/entrada/componentes/FormularioDeSair'
 import { QuadroDoPainel } from '@/features/entrada/componentes/QuadroDoPainel'
-import { TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
+import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
+import { temAvisoDosOutrosAparelhos } from '@/features/entrada/regras'
 import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import estilos from './page.module.css'
 
@@ -10,22 +11,29 @@ import estilos from './page.module.css'
  * A primeira página do painel, a mínima: de quem é a conta e "Sair" (change entrar-no-painel, D8).
  * As próximas changes da R3 põem o conteúdo.
  *
+ * O aviso vem depois da troca de senha, quando as outras sessões não foram encerradas. O endereço
+ * só diz qual aviso é, de uma lista fechada: nenhum texto vem dele (change recuperar-a-senha, D6).
+ *
  * Um <Link> daqui para a tela de entrada precisaria de `prefetch={false}`: abri-la apaga a sessão.
  */
 export const metadata: Metadata = { title: TEXTOS_DA_ENTRADA.titulo }
 
-export default async function PaginaDoPainel() {
+type PropsDaPagina = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function PaginaDoPainel({ searchParams }: PropsDaPagina) {
   const { email } = await exigirPapelDaDiretoria()
+  const { aviso } = await searchParams
   return (
     <QuadroDoPainel>
+      {temAvisoDosOutrosAparelhos(aviso) ? (
+        <AvisoDaEntrada aviso={MENSAGENS_DA_RECUPERACAO.trocouMasOutros} />
+      ) : null}
       <p className={estilos.conta}>
         {TEXTOS_DA_ENTRADA.entrouComo} <strong>{email}</strong>
       </p>
-      <form action={sair} className={estilos.sair}>
-        <Botao type="submit" variante="secundario">
-          {TEXTOS_DA_ENTRADA.sair}
-        </Botao>
-      </form>
+      <FormularioDeSair />
     </QuadroDoPainel>
   )
 }

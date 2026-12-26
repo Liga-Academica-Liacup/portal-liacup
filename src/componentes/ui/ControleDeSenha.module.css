@@ -13,6 +13,10 @@
   position: absolute;
   top: 0;
   right: 0;
+
+  /* O realce de toque do navegador é quadrado e passa da ponta redonda da caixa. Quem mostra o
+     toque é o fundo do botão pressionado. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* O texto para antes do botão e do anel de foco dele. Sem JavaScript não há botão, e o texto

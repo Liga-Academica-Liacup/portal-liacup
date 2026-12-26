@@ -5,6 +5,8 @@
  * por qualquer endereço do site, sem passar pela tela: por isso cada uma começa pela própria
  * guarda. Entrar é a exceção nomeada da AS-11, porque quem entra ainda não tem sessão.
  *
+ * Toda recusa que chegou à contagem sai depois do piso do tempo (recuperar-a-senha, D1).
+ *
  * O destino é fixo e nunca vem do pedido. A senha nunca volta à tela nem vai ao registro.
  */
 import { headers } from 'next/headers'
@@ -12,9 +14,14 @@ import { redirect } from 'next/navigation'
 import { exigirPainelNoAr, exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import { criarSessao, encerrarSessoesDaConta } from '@/lib/supabase/sessao'
 import { enderecoDeQuemVisita } from '@/lib/utils/endereco-de-quem-visita'
-import { ENDERECO_DA_ENTRADA, ENDERECO_DO_PAINEL } from '@/lib/utils/painel-publicado'
+import {
+  ENDERECO_DA_ENTRADA,
+  ENDERECO_DO_PAINEL,
+  ENTRADA_COM_AVISO,
+} from '@/lib/utils/painel-publicado'
 import { MENSAGENS_DA_ENTRADA } from './conteudo'
 import { contarTentativa } from './dados'
+import { cumprirOPiso } from './piso'
 import { conferirCampos, ENTRADA_VAZIA } from './regras'
 import type { EstadoDaEntrada } from './tipos'
 
@@ -34,6 +41,7 @@ export async function entrar(
   formulario: FormData
 ): Promise<EstadoDaEntrada> {
   await exigirPainelNoAr()
+  const inicio = performance.now()
   const campos = conferirCampos(formulario.get('email'), formulario.get('senha'))
   if (!campos.valido) return campos.estado
 
@@ -42,12 +50,16 @@ export async function entrar(
   const contagem = await contarTentativa({ tipo: 'entrar', email, endereco })
   const situacao = contagem === 'pode' ? (await criarSessao(email, senha)).situacao : contagem
   if (situacao === 'entrou') redirect(ENDERECO_DO_PAINEL)
+  await cumprirOPiso(inicio)
   return { ...ENTRADA_VAZIA, email: digitado, aviso: FRASES[situacao] }
 }
 
-/** Encerra as sessões da conta em todos os aparelhos e leva à tela de entrada. */
+/**
+ * Encerra as sessões da conta em todos os aparelhos e leva à tela de entrada. Se o serviço de contas
+ * não confirmou, na guarda ou no encerramento, a tela avisa que os outros podem continuar abertos.
+ */
 export async function sair(): Promise<void> {
-  await exigirPapelDaDiretoria()
-  await encerrarSessoesDaConta()
-  redirect(ENDERECO_DA_ENTRADA)
+  await exigirPapelDaDiretoria(ENTRADA_COM_AVISO)
+  const todosSairam = await encerrarSessoesDaConta()
+  redirect(todosSairam ? ENDERECO_DA_ENTRADA : ENTRADA_COM_AVISO)
 }

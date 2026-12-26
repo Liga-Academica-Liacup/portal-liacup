@@ -33,12 +33,12 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
       apagam a contagem de uma vítima; a prova gravada em claro; a tabela lida pelo público e pela diretoria; o script aceitando a
       chave de produção do `.env`. Verificar: `npm run test:banco:local`, `npm run test:banco`, `npm run banco:rls` e `npm test` com código 0,
       com o número de células e de fatos; o diff do `tipos.ts` só com a função e a tabela; 0 linhas gravadas pelas chamadas recusadas.
-- [ ] 2.2 **`dev-dados`:** o piso do tempo em `entrar` (D1), a ação do pedido (D4) e o "Sair" que diz se os outros aparelhos saíram (D6).
+- [x] 2.2 **`dev-dados`:** o piso do tempo em `entrar` (D1), a ação do pedido (D4) e o "Sair" que diz se os outros aparelhos saíram (D6).
       **RP-12:** vistos vermelhos: recusa antes do piso; envio antes da resposta; resposta diferente com o limite estourado e com o envio
       falhando; e-mail no registro; cookie gravado pelo pedido; "Sair" calado com o serviço fora; aviso fora da lista aceito. Verificar:
       `npm test` com código 0; as quatro respostas do pedido iguais, comparadas por teste; 0 envios com campo inválido, limite ou painel
       desligado.
-- [ ] 2.3 **`dev-dados`:** a ação da troca, a sessão neste aparelho, o proxy fora das duas páginas, e o modelo do e-mail com a captura
+- [x] 2.3 **`dev-dados`:** a ação da troca, a sessão neste aparelho, o proxy fora das duas páginas, e o modelo do e-mail com a captura
       ligada no `config.toml` (D5, D9). **RP-12:** vistos vermelhos: senha curta que gasta o código; conta sem papel com a senha trocada ou
       com sessão; frase da conta banida diferente; os outros aparelhos ainda abertos; código no registro. Verificar: `npm test`,
       `npm run verificar` e `npm run test:banco:local` com código 0; cada linha do quadro do D5 com um teste; nenhuma dependência nova.
@@ -48,7 +48,7 @@ plantado entra em commit; o CI não é afrouxado. No máximo 2 rodadas por agent
 - [x] 3.1 **`dev-frontend`:** o campo de senha com o olho, os dois ícones e a vitrine (D7). **RP-12:** vistos vermelhos: o texto digitado
       perdido na troca; o foco tirado do campo pelo mouse; o nome que não muda; o botão sem JavaScript. Verificar: `npm test` e
       `npm run verificar` com código 0; nenhum componente com mais de 150 linhas; 0 tokens existentes alterados.
-- [ ] 3.2 **`dev-frontend`:** "Esqueci minha senha", as duas páginas, os avisos e o "Sair" sem internet (D4 a D6, D8). Verificar:
+- [x] 3.2 **`dev-frontend`:** "Esqueci minha senha", as duas páginas, os avisos e o "Sair" sem internet (D4 a D6, D8). Verificar:
       `npm test`, `npm run build` e `npm run verificar` com código 0; os textos iguais aos do quadro do D8, lidos um a um;
       `git diff 7122eec --stat` sem arquivo de `src/app/(site)/` nem de `src/componentes/layout/`; todo `<Link>` para a entrada com
       `prefetch={false}`.

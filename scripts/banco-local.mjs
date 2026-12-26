@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { executar, SAIDA } from './banco-local/funcoes.mjs'
 import {
   apagarPasta,
+  ARQUIVOS_DA_CONFIG,
   criarPasta,
   montarAmbiente,
   rodarCli,
@@ -42,7 +43,7 @@ try {
     config: readFileSync(join(RAIZ, 'supabase/config.toml'), 'utf8'),
     seed: readFileSync(join(RAIZ, 'supabase/dados-de-exemplo.sql'), 'utf8'),
     migracoes: readdirSync(join(RAIZ, 'supabase/migrations')).filter((a) => a.endsWith('.sql')),
-    criarPasta: () => criarPasta(RAIZ, ['supabase/config.toml', 'supabase/migrations']),
+    criarPasta: () => criarPasta(RAIZ, [...ARQUIVOS_DA_CONFIG, 'supabase/migrations']),
     apagarPasta,
     rodarCli: (argumentos, pasta) => rodarCli(RAIZ, argumentos, { pasta, env }),
     rodarDocker: (argumentos, entrada) =>

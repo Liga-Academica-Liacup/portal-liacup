@@ -1,5 +1,10 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
-import { ehAEntradaDoPainel, painelNoAr, painelPublicado } from './painel-publicado'
+import {
+  ehAEntradaDoPainel,
+  ehDaRecuperacao,
+  painelNoAr,
+  painelPublicado,
+} from './painel-publicado'
 
 /*
  * O interruptor do painel (change entrar-no-painel, D1; spec publicacao-do-site, cenário "Valores
@@ -53,6 +58,18 @@ describe('o interruptor do painel', () => {
       expect(ehAEntradaDoPainel(e), e).toBe(true)
     for (const e of ['/painel', '/painel/entrar/x', '/painel/entrarx', '/entrar'])
       expect(ehAEntradaDoPainel(e), e).toBe(false)
+  })
+
+  it('as duas telas da recuperação são só elas, também em forma codificada', () => {
+    for (const e of [
+      '/painel/recuperar-senha',
+      '/painel/nova-senha',
+      '/painel/nova-senha/',
+      '/painel/nova%2Dsenha',
+    ])
+      expect(ehDaRecuperacao(e), e).toBe(true)
+    for (const e of ['/painel', '/painel/entrar', '/painel/nova-senha/x', '/painel/nova-senhas'])
+      expect(ehDaRecuperacao(e), e).toBe(false)
   })
 
   afterAll(() => {

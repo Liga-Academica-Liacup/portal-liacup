@@ -92,7 +92,7 @@ a tarefa 7.2 acompanham.
 
 ## dev-frontend
 
-**Tarefa 3.1, o campo de senha com o olho.** A 3.2 não começou.
+**Tarefa 3.1, o campo de senha com o olho.**
 
 - **Arquivos:** em `src/componentes/ui/`, `ControleDeSenha.tsx` e `.module.css`, `Campo.tsx`, `Icone.tsx` (`olho` e `olho-riscado`) e os testes
   do `Campo` e do `Icone`; `src/features/entrada/conteudo.ts` ("Mostrar senha" e "Ocultar senha", agora entre os provisórios); na vitrine,
@@ -116,9 +116,33 @@ a tarefa 7.2 acompanham.
   vitrine, a senha visível se vê clicando no olho, porque o `Campo` não tem como nascer com ela à mostra; nenhum leitor de tela nem aparelho
   de verdade foi usado
 
+**Tarefa 3.2, as telas da recuperação, os avisos e o "Sair".**
+
+- **Arquivos:** em `src/app/(painel)/`, as páginas e os `error.tsx` de `painel/recuperar-senha/` e `painel/nova-senha/`, `painel/entrar/`,
+  `painel/page.tsx` e `.module.css`, o README e `paginas-do-painel.test.tsx`; em `src/features/entrada/`, `conteudo.ts` e, em `componentes/`,
+  `FormularioDoPainel`, `FormularioDoPedido`, `FormularioDaTroca`, `FormularioDeSair`, `LinkVencido`, `FalhaDoEnvio` e `Texto` (novos),
+  `FormularioDeEntrada`, que passa a usar o primeiro, e dois arquivos de teste · **tokens:** nenhum novo, nenhum alterado
+- **Defeito da 3.1 corrigido:** o realce de toque quadrado, só no botão do olho (`ControleDeSenha.module.css`)
+- **Decisões:** a resposta do pedido recebe o foco, e o link vencido leva o foco a "Pedir outro link"; esse link também aparece quando a troca
+  fica indisponível, porque a frase manda pedir outro; o "Sair" só trata o `TypeError`, que é como o `fetch` avisa que não houve rede; todos
+  os links entre estas telas levam `prefetch={false}`; os avisos usam a linha de erro que já existia
+- **Medidas**, em `next dev`, com as ações de verdade e o sal vazio, para nada chegar ao banco: 18 estados em 320, 390 e 1280, no Chromium e no
+  WebKit. Rolagem 0; 275 alvos, nenhum abaixo de 44 px; axe 0 (só no Chromium). O código não aparece no texto da tela. Sem JavaScript, pedir,
+  trocar e sair respondem na mesma página ou levam à entrada, nos dois navegadores
+- **Textos:** as 24 frases do D8 que são da tela, iguais letra por letra, conferidas por programa. As do e-mail são do `dev-dados`
+- **Defeitos plantados, vistos vermelhos e desfeitos:** "Sair" que trata qualquer erro (2 falhas); resposta do pedido sem o foco (1); aviso
+  com qualquer valor no endereço (2)
+- **Comandos:** `npm run build` 0 · `verificar` 0 · `npm test` 0, 4232 de 4232, em 99 arquivos. Antes dessa, duas rodadas deram 1, com uma falha cada, em
+  arquivos do `dev-dados`: um estouro de 5 s em `chave-de-producao.test.mjs` e o caso "serviço fora" do `sair`, em `acoes.test.ts`
+- **Melhorias de UI ou UX propostas:** depois de "sem acesso", o link já se gastou e o formulário continua na tela; poderia sair, como no link
+  vencido
+- **Incompleto:** as situações `pedido`, `limite`, `sem-acesso` e `vencido` foram vistas trocando a resposta do servidor no navegador, e não com
+  conta de verdade; `/painel` foi visto numa página temporária com os mesmos componentes, já apagada, porque a guarda pede sessão. O caminho
+  inteiro é da 4.1. Nenhum leitor de tela nem aparelho de verdade; a suíte do Playwright não foi rodada
+
 ## dev-dados
 
-**Tarefa 2.1, a contagem que só atende o site.** A 2.2 e a 2.3 não começaram.
+**Tarefa 2.1, a contagem que só atende o site.** A 2.2 e a 2.3 estão abaixo.
 
 - **Migrações:** `0020` e **`0021`, que a proposta não previa** · **tabelas:** `prova_da_contagem`, nova (rótulo, sha256 da prova, momento);
   `controle_de_origem`, sem mudança de esquema. As duas migrações estão no banco local e no projeto de teste; em produção, nada, nem leitura
@@ -149,6 +173,44 @@ a tarefa 7.2 acompanham.
 - **Incompleto:** `test:painel` no projeto de teste não foi rodado, porque não foi pedido; o e2e também não. O `test:painel:local` só fica
   verde depois do ajuste do `qa-acessibilidade`. A contagem de produção, rodada antes da `0020` chegar lá, termina com código 2, porque a
   tabela nova ainda não existe. Suíte do painel e suíte de políticas não podem rodar juntas no projeto de teste: a conta das provas muda
+
+**Tarefa 2.2, o piso do tempo, o pedido do link e o "Sair".**
+
+- **Arquivos novos:** `src/features/entrada/piso.ts` e `acoes-da-recuperacao.ts` (`pedirLink`); `src/lib/supabase/recuperar-senha.ts`
+  (`mandarLinkDeTroca`) · **mudados:** `acoes.ts`, `regras.ts`, `tipos.ts`, `sessao.ts`, `guarda-do-painel.ts`, `servidor.ts` (cliente sem
+  sessão) e `painel-publicado.ts` · **testes:** `acoes*.test.ts`, `regras.test.ts`, `tests/relogio-falso.ts`, `tests/servico-de-contas-falso.ts`
+- **O "Sair" calado tinha três caminhos**, e não um: o serviço cai no encerramento; cai antes, e a guarda já levava à entrada sem aviso; ou o
+  token venceu e o proxy não conseguiu renovar. A guarda ganhou um parâmetro, um endereço fixo do código, que só `sair` usa
+- **Medido:** as quatro respostas do pedido iguais, a no máximo 50 ms uma da outra no relógio falso; 0 envios com campo inválido, limite,
+  contagem fora ou painel desligado. No banco local, pela tela: 1090 ms com conta e 1083 ms sem conta, um pedido de cada
+- **RP-12, vistos vermelhos e desfeitos:** recusa da entrada antes do piso (12 falhas) e do pedido (2); envio antes da resposta (1); resposta
+  diferente com o limite (1) e com o envio falhando (5); e-mail no registro (7); cookie gravado pelo pedido (4); "Sair" calado, nos três
+  caminhos (1, 2 e 1); aviso fora da lista aceito (1)
+
+**Tarefa 2.3, a troca, o proxy e o e-mail.** Sem migração nem tabela nova.
+
+- **Arquivos:** `trocarSenha`, `trocarSenhaPeloLink`, `renovar-sessao.ts`, `src/proxy.ts` (só o comentário), `supabase/config.toml` e
+  `supabase/modelos/troca-de-senha.html`; em `scripts/`, quem chama a CLI com o `config.toml` passa a copiar o modelo, inclusive o
+  `banco:migrar`; `tests/banco/recuperar-senha.test.ts` e `tests/barreiras/email-da-troca.test.mjs`, novos; a AS-11 com 7 exceções
+- **Decisões:** cada passo da troca tem o próprio prazo de 5 s, para a demora em encerrar os outros aparelhos não dizer que a senha não
+  mudou; o cookie antigo é trocado inteiro, inclusive os pedaços; no banco local, 60 s entre dois links da mesma conta, como na hospedagem
+- **Testes existentes mudados:** o `banco-local.test.mjs` exigia a captura de e-mail desligada, e agora a exige ligada (D9). O
+  `sessao-do-painel.test.ts` passou a usar o mesmo navegador imitado do teste novo, porque a suíte do banco não isola os arquivos: na
+  primeira execução inteira, 2 testes novos falharam por isso
+- **Vista uma vez no banco local**, por script temporário fora do repositório, 18 conferências e 0 falhas: pedido, e-mail capturado, link
+  aberto 4 vezes, senha curta, troca, outro aparelho fora, link de novo recusado, senha antiga fora, link de 61 minutos vencido e de 59
+  aceito (sem JavaScript), conta sem papel, "Sair" com o serviço pausado, e o registro do site sem e-mail, senha, código nem sal
+- **RP-12, vistos vermelhos e desfeitos:** senha curta que gasta o código (3); conta sem papel com a senha trocada (3) e com sessão (3);
+  frase da banida diferente (1); outros aparelhos abertos (4); código no registro (3). A mais: cookie antes da troca (4); sessão aberta quando
+  a troca falha (3); proxy cuidando da sessão nas duas telas (2); ação sem a guarda (1). O sha256 dos 7 arquivos, igual antes e depois. A
+  falha passageira de `acoes.test.ts` que o `dev-frontend` registrou é, provavelmente, um destes, plantado enquanto a suíte dele rodava
+- **Comandos:** `test:banco:local` 0, 639 testes, 903 células (266 de permissão e **637 de recusa**), 469 fatos · `verificar` 0 ·
+  `npm test -- --maxWorkers=6` 0, 4232 testes · dependência nova: nenhuma
+- **Barreira do Git:** recusou dois comandos meus, nenhum de escrita: um texto longo com aspas sem par, que trazia também uma consulta fora
+  da lista de leitura, retirada; e este relatório, que cita a palavra. Os textos foram gravados pelas ferramentas de escrita
+- **Incompleto:** `test:painel`, `test:painel:local`, o e2e e o `test:banco` no projeto de teste não foram rodados. O `testar-painel.mjs`
+  mudou e não foi rodado depois disso. O serviço que cai no meio da troca só foi visto no serviço falso. O limiar de 50 ms com muitos
+  pedidos, no serviço de verdade, é da 4.2
 
 ## guardiao-visual
 

@@ -2,7 +2,8 @@
  * AS DUAS GUARDAS DO PAINEL (change entrar-no-painel, D3; AS-11).
  *
  * Toda página, ação e rota do painel começa por `await exigirPapelDaDiretoria()`. Só as exceções
- * nomeadas, a página e a ação de entrar, começam por `await exigirPainelNoAr()`. Conferir na
+ * nomeadas, as páginas e as ações de entrar, de pedir o link e de trocar a senha, começam por
+ * `await exigirPainelNoAr()`. Conferir na
  * moldura (layout) não protege a página, e uma ação pode ser chamada por qualquer endereço do
  * site: por isso cada uma confere os dois interruptores, e não só o src/proxy.ts.
  *
@@ -11,7 +12,7 @@
  */
 import { notFound, redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import { ENDERECO_DA_ENTRADA, painelNoAr } from '../utils/painel-publicado'
+import { ENDERECO_DA_ENTRADA, ENTRADA_COM_AVISO, painelNoAr } from '../utils/painel-publicado'
 import type { ContaDaDiretoria } from './papel-da-diretoria'
 import { apagarCookieDaSessao, perguntarQuemPede } from './sessao'
 
@@ -26,11 +27,16 @@ export async function exigirPainelNoAr(): Promise<void> {
 /**
  * Devolve a conta de quem pede, se ela pode usar o painel. Senão, interrompe: 404 com o painel
  * fora do ar, sem perguntar nada; nos outros casos, leva à tela de entrada e apaga o cookie.
+ *
+ * `semResposta` é para onde ir quando o serviço de contas não respondeu. Só "Sair" o usa, porque
+ * aí as sessões dos outros aparelhos continuam abertas. É sempre um endereço fixo do código.
  */
-export async function exigirPapelDaDiretoria(): Promise<ContaDaDiretoria> {
+export async function exigirPapelDaDiretoria(
+  semResposta: typeof ENDERECO_DA_ENTRADA | typeof ENTRADA_COM_AVISO = ENDERECO_DA_ENTRADA
+): Promise<ContaDaDiretoria> {
   await exigirPainelNoAr()
   const quem = await perguntarQuemPede()
   if (quem.situacao === 'pode') return quem.conta
   await apagarCookieDaSessao()
-  redirect(ENDERECO_DA_ENTRADA)
+  redirect(quem.situacao === 'indisponivel' ? semResposta : ENDERECO_DA_ENTRADA)
 }

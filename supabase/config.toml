@@ -30,21 +30,42 @@ enabled = false
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:3000"
+# Entra no link do e-mail da troca de senha, sem barra no fim. É o endereço do `npm run dev`.
+site_url = "http://localhost:3000"
 # Cadastro público e login anônimo desligados, como em produção. A conta de teste nasce
 # pela administração, com a chave de serviço, que não depende do cadastro público.
 enable_signup = false
 enable_anonymous_sign_ins = false
+# A mesma regra da senha nova no site (src/features/entrada/regras.ts).
+minimum_password_length = 12
 
 [auth.email]
 # Aqui `enable_signup` liga o e-mail e senha como forma de ENTRAR; quem fecha o cadastro é
 # o `enable_signup` de [auth], acima.
 enable_signup = true
 enable_confirmations = false
+# O link da troca de senha vale 1 hora, e a mesma conta só recebe outro depois de 60 segundos, como
+# na hospedagem (change recuperar-a-senha, D3 e D5).
+otp_expiry = 3600
+max_frequency = "60s"
+
+# O e-mail da troca de senha. O caminho é a partir da pasta que contém `supabase/`, e quem chama a
+# CLI copia o modelo junto deste arquivo (scripts/cli-do-supabase/funcoes.mjs).
+[auth.email.template.recovery]
+subject = "Troca de senha do painel LIACUP"
+content_path = "./supabase/modelos/troca-de-senha.html"
 
 [auth.rate_limit]
 # A suíte entra com várias contas em sequência, do mesmo endereço.
 sign_in_sign_ups = 150
+# E gasta vários links de troca.
+token_verifications = 150
+
+# A captura de e-mail, só do banco local: guarda o que o serviço de contas mandaria, e nada sai da
+# máquina. As mensagens se leem em http://127.0.0.1:54324.
+[local_smtp]
+enabled = true
+port = 54324
 
 # O que a suíte não usa.
 [realtime]
@@ -54,9 +75,6 @@ enabled = false
 enabled = false
 
 [studio]
-enabled = false
-
-[local_smtp]
 enabled = false
 
 [edge_runtime]
