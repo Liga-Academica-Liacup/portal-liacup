@@ -748,9 +748,9 @@ o navegador de propósito, e é só isso que impede qualquer pessoa de ler e esc
 > parece configurada. O `npm run banco:rls` mostra as duas colunas por isso — e falha quando encontra
 > política sem concessão.
 
-**Migração vai para produção depois do merge, nunca antes.** Durante o desenvolvimento, aplique só no
-projeto de teste — é lá que ela deve quebrar. O ADR-0005 explica por quê e registra a única exceção
-já aberta.
+**Migração vai para produção depois do Portão 2 do grupo de changes e antes do merge**, num passo do Gabriel (Q4 (a) da
+`entrar-no-painel`, gestor, 24/12/2026). Assim, o job "Tipos do banco", que roda no merge, já encontra produção migrada.
+Durante o desenvolvimento, aplique só no banco local e no projeto de teste: é lá que ela deve quebrar.
 
 ## Quando o site fica esquisito num domingo
 

@@ -1,0 +1,12 @@
+# Diferenças decididas da change recuperar-a-senha, contra a main.
+# Só o líder técnico escreve este arquivo (docs/SEGURANCA.md §5, "A conferência do ambiente local").
+# Formato: arquivo <caminho> <sha256 do disco, ou "ausente">  # decisão
+#          exclude <regra do .git/info/exclude>  # decisão
+#          chave SUPABASE_SERVICE_ROLE_KEY .env  # decisão
+arquivo .claude/settings.local.json e2fa3cba0e8f63113191147a218142cece58a259e39eae0497e76719a296f33c  # Q6 (a) da proposta da autonomia-dos-agentes, aprovada pelo gestor no Portão 1, 16/12/2026: só permissions.additionalDirectories com a ponte, copiado pelo Gabriel com o aceite escrito de 16/12/2026; conteúdo igual ao registrado na banco-sempre-acordado
+arquivo scripts/arquivo-de-variaveis/funcoes.mjs ba209df77d05384af1eac93e4ff500f4ddd204b749f9f02015763fa4177e1c08  # tarefa 2.1 (design D1): Portão 1 aprovado pelo gestor e Q11, 23/12/2026; diff lido pelo líder técnico
+arquivo scripts/conferir-ambiente-local.mjs 304a27ea67262b75d9c32b8a8b403b954ae8f4b15744019a95f1ca5ad78de1f3  # a mesma decisão
+arquivo scripts/conferir-ambiente-local/funcoes.mjs 7b1319b582c743b679de31a88187eb5ea2ae80e4b1f7ca6c4fd016df62410f6c  # a mesma decisão
+arquivo CLAUDE.md 385b0c6193a7187b44994c8f6f3ccf3fdc4b572d5b6d55d5fbf0854f8c4bcc7f  # tarefas 1.2 e 6.1 da entrar-no-painel, escrito pelo líder técnico: um PR por grupo (Q14 (a) da seguranca-do-painel, gestor), aprovada no Portão 1 de 24/12/2026; e o que a seguranca-do-painel já tinha mudado, com a decisão registrada nela
+chave SUPABASE_SERVICE_ROLE_KEY .env  # risco aceito pelo Gabriel, 23/12/2026 21:15: "eu aceito essa vulnerabilidade"; vale até a primeira entrega em produção para a liga, quando o gestor pergunta de novo; literal no relatorio.md da seguranca-do-painel, "a chave de produção fica"
+arquivo .claude/agents/dev-dados.md 8ede3a399cb39c59d1d928019d9f8448e891d06dfe9917a7098cc3c915855f92  # tarefa 1.1 da recuperar-a-senha, escrito pelo líder técnico: a ordem das migrações em produção (Q4 (a) e Q13 (a) da entrar-no-painel, gestor, 24 e 26/12/2026)
