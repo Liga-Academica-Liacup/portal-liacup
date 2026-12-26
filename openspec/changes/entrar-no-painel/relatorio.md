@@ -59,6 +59,41 @@
   - Nenhum teste cobra `prefetch={false}`: hoje não há `<Link>` do painel para a entrada.
   - Zoom de 200% e a suíte com contas de verdade são da 4.1 e da 4.2.
 
+### Tarefa 5.1
+
+- **Arquivos:** `.github/workflows/ci.yml`; novos: `scripts/conferir-partes-do-ci.mjs`, `scripts/partes-do-ci/funcoes.mjs`,
+  `scripts/construir-com-banco-falso.mjs` e `tests/barreiras/partes-do-ci.test.mjs`; mudados: `valor-de-prova-no-ci.test.mjs`,
+  `banco-local.test.mjs` e o nome do job no comentário de três scripts. `playwright.config.ts` e `package.json` não mudaram.
+- **Passo de antes → job de agora**, comparados sem os comentários. Checkout, Node e `npm ci` se repetem, iguais, nos sete:
+
+  | Passo de antes | Job de agora |
+  | --- | --- |
+  | Artefatos, ações, specs, tipos, lint, formatação, tokens, unidade, Build, valor de prova | Conferencias, iguais |
+  | Políticas e verificador num banco local | Banco e painel, igual; depois dele, a suíte do painel, **nova** no CI |
+  | Instalar o navegador | os dois motores em Banco e painel e em série; só o Chromium nas larguras e no Desempenho |
+  | Testes de ponta a ponta | larguras A (360, 430, 768, 1280), larguras B (390, 480, 1024), em série (WebKit; depois os três, `--no-deps --workers=1`) |
+  | Prints, guardar os prints, Lighthouse | Desempenho, iguais; o build, que era o do Playwright, é um passo novo |
+  | Guardar relatórios na falha | três do ponta a ponta (`playwright-report/`) e Desempenho (`.lighthouseci/`), com nomes diferentes |
+  | (não havia) | `Verificacoes`: os outros seis em sucesso, a lista da suíte inteira e a soma |
+
+  Os três jobs da `main` e o começo do arquivo (gatilhos e permissões) ficaram iguais; mudaram dois comentários.
+- **A soma, com relatórios de verdade das quatro execuções na máquina:** A 497 + 15 pulados, B 368 + 13, em série 68 (18 do WebKit e 50) =
+  **961 casos, 933 passaram, 28 pulados; suíte inteira: 961**, 12 projetos.
+- **RP-12, vistos vermelhos.** No `ci.yml` de verdade, com o sha256 igual depois de cada um: projeto sem job; em dois jobs; job fora do que o
+  final confere; final sem `always()`; segredo num job de PR. Na soma, com as contagens de verdade alteradas: uma parte faltando ("a soma das
+  partes é 580, e a suíte inteira tem 961"); um pulado a mais ("pulados: 29, e o número versionado é 28"); job pulado e cancelado.
+- **Comandos:** `verificar:acoes` 0 (29 referências), `lint` 0, `formatar:check` 0, tipos, specs, artefatos e tokens 0 ·
+  `test:banco:local` 0 e, em seguida, `test:painel:local` 0, 47 testes · build com o banco falso 0, `prints:site` 0, 12 prints,
+  `test:desempenho` 0, 10 medições de página.
+- **`npm test`: 5 execuções, 2 vermelhas.** As três últimas, 0, com 4084 testes. As duas primeiras, 1, só por tempo esgotado em testes que não
+  mudei e que abrem processos: `chave-de-producao` ("com outro nome, comentada…") e `lint-do-ambiente` ("a desestruturação"); depois,
+  `chaves-do-banco` ("os três códigos de saída"). Repetidos sozinhos, os dois primeiros passam. Suspeito da carga da máquina, sem prova.
+- **Decisões minhas:** a chave do job Conferencias continua `verificar`, porque `tests/valor-de-prova.mjs` lê dali; a contagem viaja como saída
+  do job, só com nomes de projeto e números, e não como anexo; o `Verificacoes` também relê o desenho do `ci.yml`.
+- **Um caso instável:** `navegadores.spec.ts:203`, no `webkit-390`, esgotou os 30 s e passou na segunda tentativa. Conta como passou, como antes.
+- **Uma recusa da barreira:** um comando longo com aspas sem par. Não escrevia no Git. Fiz as mudanças com as ferramentas de edição.
+- **Não medido:** o tempo real e o desenho rodando no GitHub (saídas dos jobs, `always()`, job cancelado): só no PR.
+
 ## dev-dados
 
 ### Tarefas 2.1 e 2.2
@@ -132,11 +167,26 @@
 
 ## guardiao-visual
 
-- **Comparado:** <n> páginas × <larguras> · lado a lado em `openspec/changes/<change>/prints/`
-- **Diferenças:** <n> — <n> adaptação aprovada · <n> correção obrigatória · <n> melhoria a
-  aprovar · <n> defeito
-- **Cada diferença, uma linha:** <onde · o que mudou · caso>
-- **Não comparado:** <qual página e por quê, ou "nada">
+- **Comparado:** 1 página (`/painel/entrar`) × 390 e 1280 · lado a lado em `openspec/changes/entrar-no-painel/prints/`. Mais 8 prints só do
+  site: erro dos campos, recusada, enviando e `/painel` com sessão.
+- **Método:** cópia do site compilada em `out/` e apagada no fim; `next start` com valores de mentira e `tests/servico-de-contas-falso.ts`
+  servido em 127.0.0.1; Chromium, escala 1, movimento reduzido, 390 × 844 e 1280 × 800. Protótipo aberto do disco, sem rede. Script temporário,
+  fora do repositório.
+- **Credencial:** a caixa foi escondida no DOM antes da captura, e os campos estavam vazios. Os 10 prints foram abertos: nenhum a mostra.
+- **Diferenças:** 13 — 1 correção obrigatória (§6 e §7) · 6 adaptações de acessibilidade · 1 regra do degrau · 2 no estado recusada (texto
+  provisório) · 0 melhoria a aprovar · **3 não explicadas**, que são a Q10
+- **Não explicadas:** 390 e 1280, os campos não têm os textos de exemplo "voce@liacup.org" e "Sua senha" · 390, rótulos dos campos com 12 px,
+  contra 13 px · 390 e 1280, linha de aviso vazia com 20,9 px, contra 16,2 px, com o motivo só no comentário do CSS
+- **Correção obrigatória:** caixa da credencial fora.
+- **Acessibilidade:** controles com 44 px em 1280 (36 a 42,8) · campos com letra de 16 px em 1280 (14) · botão primário `#82558f` · "Voltar ao
+  site" `#683f74` · borda dos campos e do "Mostrar" `#82796a` · rótulos `#645c50`.
+- **Regra do degrau:** quadro 39,6/39,6/35,2 px (40/40/34) e, em 390, 22 px (22/20), com 346 px de largura (350); moldura 39,6/22 px (40/20);
+  vãos de 17,6 px (16).
+- **Estado recusada:** frase provisória, sem a parte que cita a credencial · erro em `#683f74` com "!", contra `#9c2f2f` (ADR-0003 §4.2).
+- **Consequência:** quadro com 463,7 px de altura em 1280 (427,0) e 432,9 em 390 (424,5).
+- **Não comparado:** erro dos campos e "Entrando", que o protótipo não tem; `/painel`, que no protótipo é um painel completo e aqui é a página
+  mínima do D8. Sem print: limite, sem acesso, indisponível e senha visível.
+- **Pendente:** a Q10 e a aprovação do Gabriel (RP-14).
 
 ## qa-acessibilidade
 
@@ -231,12 +281,46 @@ caminho reservado `/_sem-pagina`, que não diz de quem é, só com o site public
 destino só do painel (`/_painel-desligado`) plantado no `src/proxy.ts`, 1 vermelho e 3 verdes; desfeito, com o sha256 igual ao de antes.
 **A escolha é do gestor**, na Q9.
 
+**A 4.2 fechada pelo líder técnico, 26/12/2026.** A suíte de ponta a ponta, com o teste reescrito: 961 testes, 933 verdes, 28 pulados e 0
+vermelhos, **em duas execuções**: 883 verdes e 28 pulados nas sete larguras e no WebKit, e 50 verdes nos três projetos em série, com
+`--no-deps` e código 0. A execução única foi interrompida duas vezes de fora, sem teste vermelho; ela se repete inteira na 7.1.
+
+**Um vermelho sem nome:** `npm test` deu 1 falha em 4057 enquanto a suíte de ponta a ponta rodava ao lado. A saída foi cortada e não disse
+qual teste era. Repetido em seguida, 4057 verdes. Causa não descoberta; a 7.1 guarda a saída inteira.
+
+**Commit parcial `2e754dc`**, enviado depois das três conferências (0, 0 e 1). O `.env.example` ficou fora: quem o adiciona é o Gabriel.
+
 **Q9. O cabeçalho que mostra que `/painel` está desligado, e não que não existe.** Status, corpo e os outros cabeçalhos são iguais.
 
 - (a) Fica como está, com o teste que fixa a diferença · custo: quem lê os cabeçalhos sabe que o endereço está reservado, como já sabe de
   `/noticias`.
 - (b) A própria página responde o 404, sem a reescrita · custo: o corpo passa a trazer o nome das pastas do painel, o que mostra mais.
 - Recomendo (a), porque o endereço não é segredo e a proteção é a guarda, e não o nome escondido.
+
+### Os vermelhos por tempo do `npm test`
+
+Quatro testes diferentes, em três execuções, estouraram o prazo; nenhum por conferência errada. Três pararam nos 5 s do Vitest, embora
+o próprio teste dê 30 s a cada processo que abre, e um, o `lint-do-ambiente`, nos 60 s dele. A máquina estava ocupada com outros programas.
+**Correção do líder técnico:** 30 s em três testes, em `chaves-do-banco`, `escrever-no-banco` e `chave-de-producao`, sem mudar nenhuma
+conferência. Depois, com 8 trabalhadores, `npm test` 0, 4084 testes, 53 s. O `lint-do-ambiente` não mudou. O "vermelho sem nome" de antes é, provavelmente,
+do mesmo tipo, sem prova.
+
+### As três diferenças que o `guardiao-visual` não explicou
+
+**Q10. A tela de entrada tem três diferenças do protótipo sem decisão registrada.**
+
+- (a) Ficam as três, registradas na §7 da `REFERENCIA-VISUAL.md` · custo: nenhum texto de exemplo nos campos, rótulo 1 px menor no celular e
+  4,7 px a mais entre a senha e o botão.
+- (b) Voltam ao protótipo · custo: o exemplo "voce@liacup.org" mostra um domínio que não é o da liga; o rótulo sai do padrão dos campos do site; e
+  o botão pula quando o aviso aparece.
+- Recomendo (a), porque o rótulo já diz o que digitar, e o exemplo que some ao digitar confunde quem tem dificuldade de memória ou de visão.
+
+Até a resposta, o código segue como está, e a linha da §7 diz que a decisão está pendente.
+
+**Depois do `dev-frontend` (5.1) e do `guardiao-visual` (4.3):** só arquivos do escopo de cada um; índice vazio; HEAD e branch remota `2e754dc`; 227
+commits; `main` remota `03a0b61`; conjunto `21128245` ativo, 0 dispensas, 4 regras; conferência do ambiente com código 0. O líder técnico leu o
+`ci.yml` job a job e abriu os dois prints lado a lado. **6.1 pelo líder técnico:** os documentos da tarefa e, no `CLAUDE.md`, no
+`EQUIPE-DE-AGENTES.md` e no PLANO, "nos quatro jobs" trocado por "em todos os jobs", porque o CI passou a ter dez.
 
 ## Questões do Portão 1, como foram ao gestor
 

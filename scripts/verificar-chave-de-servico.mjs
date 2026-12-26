@@ -27,7 +27,7 @@
  * caminho, como "nao lido por inteiro". Arquivo que nem abre entra na mesma
  * contagem, com o motivo.
  *
- * NO CI (Q1 (a) do Portao 1): o job Verificacoes compila com um valor de prova,
+ * NO CI (Q1 (a) do Portao 1): o job Conferencias compila com um valor de prova,
  * sem segredo, no lugar da chave, e roda esta barreira com o mesmo valor. Assim
  * a busca procura um valor que de fato estava no ambiente do build. O job Chave
  * fora do pacote roda com a chave real sobre um build feito sem ela.

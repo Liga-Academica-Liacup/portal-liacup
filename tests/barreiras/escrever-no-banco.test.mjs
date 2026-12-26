@@ -240,6 +240,7 @@ describe('o script de verdade, como processo, com a CLI e a rede falsas', () => 
   const certo = montarEnv({ ...IDENTIFICADORES, producao: IDENTIFICADOR_DE_PRODUCAO })
   const trocado = montarEnv({ teste: IDENTIFICADOR_DE_PRODUCAO, producao: IDENTIFICADORES.teste })
 
+  /* 30 s, o prazo que o teste já dá a cada processo: com a máquina ocupada, 5 s não bastam. */
   it('cada recusa termina com 2, sem CLI e sem rede', () => {
     for (const [argumentos, env] of [
       [['semear', '--projeto', 'producao'], certo],
@@ -254,7 +255,7 @@ describe('o script de verdade, como processo, com a CLI e a rede falsas', () => 
       expect([argumentos, r.status, r.chamada]).toEqual([argumentos, 2, null])
       recusas += 1
     }
-  })
+  }, 30_000)
   it('semear no teste chama a CLI uma vez, na pasta temporária, que some', () => {
     const r = processo(['semear', '--projeto', 'teste'], certo)
     expect(r.status).toBe(0)

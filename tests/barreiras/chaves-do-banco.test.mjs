@@ -533,6 +533,7 @@ describe('o script de verdade, como processo, com um .env falso', () => {
     conferirSaida([r.stdout, r.stderr])
     return r
   }
+  /* 30 s, o prazo que o teste já dá a cada processo: com a máquina ocupada, 5 s não bastam. */
   it('os três códigos de saída', () => {
     const aceita = processo('200', ANTES)
     expect([aceita.status, aceita.stderr]).toEqual([0, ''])
@@ -544,7 +545,7 @@ describe('o script de verdade, como processo, com um .env falso', () => {
     const imprevisto = processo('imprevisto', ANTES)
     expect(imprevisto.status).toBe(2)
     expect(imprevisto.stdout).toContain('um erro que ela não previu')
-  })
+  }, 30_000)
   it('o comando real usa a constante: outro projeto de produção é recusado', () => {
     usarProducao(IDENTIFICADOR_DE_PRODUCAO)
     const r = processo('200', ANTES)

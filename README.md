@@ -320,12 +320,26 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
    GitHub não se lê de volta. Um ambiente por segredo é decisão do Gabriel (Q1 (c) da
    `completar-ci-do-novo-fluxo`, 23/11/2026): o job que recebe um não recebe o outro.
 
-> **O CI tem quatro jobs, e só um é exigido.** `Verificacoes` roda em toda alteração proposta e em
-> todo push para a `main`, **sem nenhum segredo**, e é a verificação que a proteção exige: qualquer
-> passo vermelho derruba o check inteiro, por isso a lista do passo 3 tem um nome só. Ele também
-> valida as specs do OpenSpec, anexa à execução os prints das páginas, por 7 dias, e roda a suíte de
-> banco num banco local ([O banco local](#o-banco-local)).
-> Os outros três rodam **só no push para a `main`**, depois do merge:
+> **O CI tem dez jobs, e só um é exigido: `Verificacoes`.** Em toda alteração proposta e em todo push para a
+> `main`, seis jobs rodam ao mesmo tempo, **sem nenhum segredo**, e o `Verificacoes` confere os seis no fim:
+>
+> | Job                         | O que confere                                                                      |
+> | --------------------------- | ---------------------------------------------------------------------------------- |
+> | `Conferencias`              | Specs do OpenSpec, tipos, análise, formatação, tokens, testes de unidade e o build |
+> | `Banco e painel`            | A suíte de banco e a do login, num [banco local](#o-banco-local)                   |
+> | `Ponta a ponta, larguras A` | O site em 360, 430, 768 e 1280 px                                                  |
+> | `Ponta a ponta, larguras B` | O site em 390, 480 e 1024 px                                                       |
+> | `Ponta a ponta, em serie`   | O motor do iPhone e os estados das páginas da R2                                   |
+> | `Desempenho`                | O Lighthouse e os prints das páginas, anexados por 7 dias                          |
+>
+> **O `Verificacoes` ficou vermelho?** Se outro job também está vermelho, abra esse outro: é ele que diz o que quebrou. Se só o
+> `Verificacoes` está vermelho, a conta não fechou: ele soma os testes das três partes de ponta a ponta e compara com a suíte
+> inteira, para nenhum teste sumir na divisão. A mensagem dele diz a parte ou o projeto que falta.
+>
+> **Ao mexer na divisão:** job novo entra na lista `needs` do `Verificacoes`; projeto novo do Playwright entra em um job só; e o
+> número de testes pulados de propósito fica em `scripts/partes-do-ci/funcoes.mjs`, e muda junto com o teste que o muda.
+>
+> Os três restantes rodam **só no push para a `main`**, depois do merge:
 > `Build para a barreira da chave`, sem segredo, compila o site e anexa o resultado;
 > `Tipos do banco`, no ambiente `segredos-da-main`, confere os tipos do banco contra o esquema; e
 > `Chave fora do pacote`, no ambiente `chave-de-servico-da-main`, baixa o build anexado, sem

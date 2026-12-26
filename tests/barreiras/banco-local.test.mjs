@@ -237,14 +237,22 @@ describe('rodou e falhou: código 1', () => {
 
 describe('a configuração do passo e a do banco', () => {
   const fluxo = ler('.github/workflows/ci.yml').replaceAll('\r\n', '\n')
-  const job = /\n {2}verificar:\n([\s\S]*?)\n {2}[a-z][a-z-]*:\n/.exec(fluxo)?.[1] ?? ''
-  it('o job Verificacoes tem o passo, sem segredo e sem deixar passar', () => {
-    expect(job).toContain('    name: Verificacoes\n')
+  const job = /\n {2}banco-e-painel:\n([\s\S]*?)\n {2}[a-z][a-z-]*:\n/.exec(fluxo)?.[1] ?? ''
+  it('o job Banco e painel tem o passo, sem segredo e sem deixar passar', () => {
+    expect(job).toContain('    name: Banco e painel\n')
     expect(job).toContain('        run: npm run test:banco:local\n')
     expect(job).toContain('\n    timeout-minutes: 30\n')
     expect(job).not.toMatch(/secrets\.|continue-on-error|environment:/)
     const { scripts } = JSON.parse(ler('package.json'))
     expect(scripts['test:banco:local']).toBe('node scripts/banco-local.mjs')
+    expect(scripts['test:painel:local']).toBe('node scripts/testar-painel.mjs --local')
+  })
+  /* O banco local é um só; e o repositório é público: o que a suíte do painel digita não sai dali. */
+  it('a suíte do painel vem depois, no mesmo job, e nada dele vai a anexo', () => {
+    const [antes, depois] = job.split('        run: npm run test:banco:local\n')
+    expect(antes).not.toContain('test:painel')
+    expect(depois).toContain('\n        run: npm run test:painel:local')
+    expect(job).not.toContain('upload-artifact')
   })
   it('o config.toml: cadastro público e anônimo desligados, Postgres 17', () => {
     const config = `\n${CONFIG.replaceAll('\r\n', '\n')}`

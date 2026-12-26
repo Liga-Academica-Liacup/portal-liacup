@@ -1,17 +1,31 @@
 # Verificacao automatica de toda alteracao proposta (FR-016).
 #
 # Nenhuma etapa avisa e deixa passar: etapa assim e decoracao. Cada etapa tem
-# nome proprio, porque a protecao do ramo principal e configurada selecionando
-# essas verificacoes pelo nome — ver README.md. O ruleset exige so o job
-# Verificacoes: o que precisa barrar o merge e passo dele.
+# nome proprio, para a falha dizer onde foi. O ruleset da main exige um check
+# so, pelo nome — ver README.md: o job Verificacoes. O que precisa barrar o
+# merge e passo dele ou de um job que ele confere.
 #
-# QUATRO JOBS, e a divisao e o ponto (change completar-ci-do-novo-fluxo, D1):
-#   - Verificacoes roda em todo PR e em todo push, e nao recebe segredo nenhum.
-#     Ele roda codigo do PR e das dependencias, e qualquer passo dele pode
-#     escrever no ambiente dos passos seguintes do mesmo job. Por isso o segredo
-#     nao vai para outro passo: vai para outro job.
-#   - Os outros tres rodam so no push para a main, ou seja, sobre codigo ja
-#     revisado. No PR, aparecem pulados.
+# O DESENHO (change entrar-no-painel, D7; autorizado pelo Gabriel em 24/12/2026).
+# Os testes que rodavam em fila num job so rodam em partes, ao mesmo tempo:
+#   - Conferencias: tudo o que se verifica sem navegador, os testes de unidade, o
+#     build com o valor de prova e a busca dele.
+#   - Banco e painel: as politicas no banco local e a suite do painel.
+#   - Ponta a ponta, larguras A e B; e Ponta a ponta, em serie: cada projeto do
+#     playwright.config.ts em exatamente um deles.
+#   - Desempenho: os prints das paginas e o Lighthouse.
+#   - Verificacoes: espera todos os de cima e confere. Roda sempre, e so fica
+#     verde com cada um deles em sucesso: job pulado contaria como verde na regra
+#     da main. Tambem soma os casos das partes e compara com a suite inteira.
+# Job novo de PR entra no `needs` do Verificacoes, ou ele fica vermelho. As
+# regras estao em scripts/partes-do-ci/funcoes.mjs, e o teste, em
+# tests/barreiras/partes-do-ci.test.mjs.
+#
+# SEGREDO SO NA MAIN (change completar-ci-do-novo-fluxo, D1). Os jobs de cima
+# rodam em todo PR e em todo push, e nenhum recebe segredo nem ambiente. Eles
+# rodam codigo do PR e das dependencias, e qualquer passo pode escrever no
+# ambiente dos passos seguintes do mesmo job. Por isso o segredo nao vai para
+# outro passo: vai para outro job. Sao tres, que rodam so no push para a main, ou
+# seja, sobre codigo ja revisado. No PR, aparecem pulados.
 #       Build para a barreira da chave: sem segredo e sem ambiente. Compila e
 #         entrega o .next como anexo da execucao.
 #       Tipos do banco: no ambiente segredos-da-main, que guarda so o token.
@@ -55,8 +69,10 @@ permissions:
   contents: read
 
 jobs:
+  # A chave deste job continua `verificar`: e dele que tests/valor-de-prova.mjs le
+  # o valor de prova, para o e2e, a suite do painel e o .env.example.
   verificar:
-    name: Verificacoes
+    name: Conferencias
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -122,22 +138,13 @@ jobs:
       - name: Testes de unidade
         run: npm test
 
-      # Um banco criado aqui mesmo, com as migracoes e os dados de exemplo do
-      # repositorio: a
-      # suite de politicas e o verificador de acesso barram o merge (LB-09). Nenhum
-      # segredo entra, e o script recusa endereco que nao seja o da propria maquina.
-      # As imagens do banco sao baixadas pela CLI do Supabase, na versao que ela
-      # fixa, e nao por sha. Vem antes do build e do e2e para falhar cedo.
-      - name: Politicas e verificador num banco local
-        run: npm run test:banco:local
-
       # O VALOR DE PROVA DA BARREIRA 3 (papeis-da-diretoria-no-banco-3, D2; Q1 (a)
       # do Portao 1). O build recebe, no lugar da chave de servico, um texto que
       # NAO E SEGREDO, escrito aqui mesmo, e o passo seguinte procura esse texto
       # em todo arquivo do build. Uma pagina que passe a chave por prop leva o
       # texto para o pacote, e a barreira fica vermelha em todo PR. O literal e o
       # mesmo nos dois passos, e o teste tests/barreiras/valor-de-prova-no-ci.test.mjs
-      # exige isso, e que nenhum segredo seja citado neste job. No e2e, os servidores do
+      # exige isso, e que nenhum job de PR cite segredo. No e2e, os servidores do
       # site recebem o mesmo texto pelo playwright.config.ts; o dos prints roda sem ele.
       # Pagina feita a cada pedido nao passa pelo build: quem a confere e o e2e, que
       # procura o texto nas respostas do site (seguranca-do-painel, D7).
@@ -154,28 +161,247 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: valor-de-prova-da-barreira-3-nao-e-segredo-liacup-ci-7d41c9a2e86f
         run: node scripts/verificar-chave-de-servico.mjs
 
+  # Os dois passos que usam o Docker, um depois do outro: o banco local e o mesmo.
+  banco-e-painel:
+    name: Banco e painel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Um banco criado aqui mesmo, com as migracoes e os dados de exemplo do
+      # repositorio: a
+      # suite de politicas e o verificador de acesso barram o merge (LB-09). Nenhum
+      # segredo entra, e o script recusa endereco que nao seja o da propria maquina.
+      # As imagens do banco sao baixadas pela CLI do Supabase, na versao que ela
+      # fixa, e nao por sha. Vem antes do navegador e do painel para falhar cedo.
+      - name: Politicas e verificador num banco local
+        run: npm run test:banco:local
+
       # A maquina do CI vem sem navegador. Esquecer este passo e a causa mais
       # comum de primeiro CI vermelho, com erro que nao tem nada a ver com o codigo.
-      # Dois motores no mesmo passo: o Chromium, para as sete larguras, e o
+      # Dois motores no mesmo passo: o Chromium e o WebKit, o motor de todo
+      # navegador do iPhone, em que a suite tambem confere a tela de entrada.
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium webkit
+
+      # Entrar, errar a senha, sair e ser recusado, com contas de verdade num banco
+      # criado aqui e apagado no fim (entrar-no-painel, D6). Compila a propria copia
+      # do site. Nenhum segredo entra: as contas e as senhas sao sorteadas na hora.
+      # NADA DESTE JOB VAI A ANEXO: o repositorio e publico, e o que a suite digita
+      # nao sai da maquina.
+      - name: Suite do painel num banco local
+        run: npm run test:painel:local
+
+  # O PONTA A PONTA, EM TRES JOBS. Cada um compila o site e sobe os proprios
+  # servidores e o proprio banco falso, pelo playwright.config.ts. A divisao e pela
+  # duracao medida de cada projeto. Nao se usa `--shard`: projeto com dependencia
+  # rodaria inteiro em cada parte.
+  #
+  # O relatorio `json` fica na maquina: so a contagem por projeto sai do job, como
+  # saida dele, e o Verificacoes a soma. Sem ela, o Verificacoes fica vermelho.
+  ponta-a-ponta-larguras-a:
+    name: Ponta a ponta, larguras A
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      contagem: ${{ steps.contar.outputs.contagem }}
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # A maquina do CI vem sem navegador.
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes de ponta a ponta
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: out/partes-do-ci/larguras-a.json
+        run: npx playwright test --project=largura-360 --project=largura-430 --project=largura-768 --project=largura-1280 --reporter=github,html,json
+
+      - name: Contar os casos
+        id: contar
+        run: node scripts/conferir-partes-do-ci.mjs contar out/partes-do-ci/larguras-a.json
+
+      - name: Guardar relatorios quando algo falha
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorios-ponta-a-ponta-larguras-a
+          path: playwright-report/
+          include-hidden-files: true
+          retention-days: 7
+
+  ponta-a-ponta-larguras-b:
+    name: Ponta a ponta, larguras B
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      contagem: ${{ steps.contar.outputs.contagem }}
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # A maquina do CI vem sem navegador.
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes de ponta a ponta
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: out/partes-do-ci/larguras-b.json
+        run: npx playwright test --project=largura-390 --project=largura-480 --project=largura-1024 --reporter=github,html,json
+
+      - name: Contar os casos
+        id: contar
+        run: node scripts/conferir-partes-do-ci.mjs contar out/partes-do-ci/larguras-b.json
+
+      - name: Guardar relatorios quando algo falha
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorios-ponta-a-ponta-larguras-b
+          path: playwright-report/
+          include-hidden-files: true
+          retention-days: 7
+
+  # Os tres projetos dos estados trocam o modo do banco falso, que e um so. Rodam
+  # num comando so deles, com um trabalhador, na ordem do playwright.config.ts. Com
+  # `--no-deps` porque as larguras, de que eles dependem na execucao inteira, aqui
+  # tem outro banco falso, em outra maquina. O WebKit le o banco no modo normal: por
+  # isso vem antes, num comando a parte.
+  ponta-a-ponta-em-serie:
+    name: Ponta a ponta, em serie
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      contagem: ${{ steps.contar.outputs.contagem }}
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # A maquina do CI vem sem navegador. Esquecer este passo e a causa mais
+      # comum de primeiro CI vermelho, com erro que nao tem nada a ver com o codigo.
+      # Dois motores no mesmo passo: o Chromium, para os projetos em serie, e o
       # WebKit, o motor de todo navegador do iPhone, para os projetos webkit-390
       # e webkit-1280 (homologacao-r1, Q1 (c), design.md D4). O nome do passo
       # fica, para nao mudar o que ja se le nos tempos das execucoes anteriores.
       - name: Instalar o navegador do Playwright
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Testes de ponta a ponta
-        run: npx playwright test
+      - name: Testes no motor do iPhone
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: out/partes-do-ci/webkit.json
+        run: npx playwright test --project=webkit-390 --project=webkit-1280 --reporter=github,html,json
+
+      - name: Testes de ponta a ponta em serie
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: out/partes-do-ci/em-serie.json
+        run: npx playwright test --project=noticias-estados --project=eventos-estados --project=banco-com-falha --no-deps --workers=1 --reporter=github,html,json
+
+      - name: Contar os casos
+        id: contar
+        run: node scripts/conferir-partes-do-ci.mjs contar out/partes-do-ci/webkit.json out/partes-do-ci/em-serie.json
+
+      - name: Guardar relatorios quando algo falha
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorios-ponta-a-ponta-em-serie
+          path: playwright-report/
+          include-hidden-files: true
+          retention-days: 7
+
+  desempenho:
+    name: Desempenho
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # A maquina do CI vem sem navegador.
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      # O mesmo build que o Playwright faz para o e2e, com o banco apontado para o
+      # banco falso: e o que os dois passos seguintes medem.
+      - name: Build com o banco falso
+        run: node scripts/construir-com-banco-falso.mjs
 
       # Um print de pagina inteira de cada pagina da lista unica, com o site
-      # publicado, em 390 e 1280 px (D5). Vem DEPOIS do e2e porque o
-      # `playwright test` limpa o test-results/ ao comecar. Pagina que nao
-      # responde 200 deixa o job vermelho.
+      # publicado, em 390 e 1280 px (D5). Pagina que nao responde 200 deixa o job
+      # vermelho.
       - name: Prints das paginas
         run: npm run prints:site
 
-      # So roda com todos os passos anteriores verdes. O repositorio e publico:
-      # o anexo pode ser baixado por qualquer conta enquanto nao expira, e mostra
-      # o site publicado, cujos textos ja estao no repositorio.
+      # So roda com todos os passos anteriores deste job verdes. O repositorio e
+      # publico: o anexo pode ser baixado por qualquer conta enquanto nao expira, e
+      # mostra o site publicado, cujos textos ja estao no repositorio.
       - name: Guardar os prints das paginas
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -185,9 +411,7 @@ jobs:
           retention-days: 7
 
       # Roda contra a versao compilada, nunca contra o servidor de desenvolvimento:
-      # medir desempenho em modo dev produz numero sem sentido. O build medido e o
-      # ultimo feito no job, o do passo de ponta a ponta (o Playwright compila de novo,
-      # com o banco apontado para o banco falso do e2e), e nao o do passo Build.
+      # medir desempenho em modo dev produz numero sem sentido.
       # Duas configuracoes (pagina-noticias, D11): as paginas da R1 e o site nao
       # publicado com a R2 DESLIGADA, como antes desta change e como vai a producao; e,
       # com R2_PUBLICADA=true aqui, um modo a mais, com a R2 LIGADA: a inicial e as paginas
@@ -205,12 +429,62 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: relatorios
-          path: |
-            playwright-report/
-            .lighthouseci/
+          name: relatorios-desempenho
+          path: .lighthouseci/
           include-hidden-files: true
           retention-days: 7
+
+  # O UNICO CHECK QUE A REGRA DA MAIN EXIGE: o nome nao muda. `if: always()` porque,
+  # sem ele, um job vermelho faria este ser pulado, e pulado conta como verde na
+  # regra. O `needs` leva todos os outros jobs de PR; o primeiro passo le este
+  # arquivo e fica vermelho se faltar um.
+  verificacoes:
+    name: Verificacoes
+    if: always()
+    needs:
+      - verificar
+      - banco-e-painel
+      - ponta-a-ponta-larguras-a
+      - ponta-a-ponta-larguras-b
+      - ponta-a-ponta-em-serie
+      - desempenho
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Antes de instalar, para dizer logo qual job caiu. Falha, cancelado, pulado e
+      # tempo esgotado sao vermelho do mesmo jeito.
+      - name: Todos os outros jobs em sucesso
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/conferir-partes-do-ci.mjs jobs
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # So lista, sem rodar: nao sobe servidor nem pede navegador.
+      - name: Listar a suite inteira
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: out/partes-do-ci/suite-inteira.json
+        run: npx playwright test --list --reporter=json
+
+      # O total contra a lista desta execucao, e os pulados contra o numero
+      # versionado em scripts/partes-do-ci/funcoes.mjs.
+      - name: A soma das partes e a suite inteira
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/conferir-partes-do-ci.mjs somar out/partes-do-ci/suite-inteira.json
 
   # O `if:` dos tres jobs abaixo e do EVENTO, e nao da presenca do segredo, e a
   # diferenca importa. Ele tira os tres do PR, onde aparecem pulados. Na main,
@@ -218,7 +492,7 @@ jobs:
   # VERMELHOS dizendo que NAO VERIFICARAM, em vez de verdes por omissao.
 
   # Sem ambiente e sem segredo: e o unico lugar do push em que o build roda
-  # fora do Verificacoes. Antes do build so ha o checkout, o Node e a instalacao
+  # fora do que o Verificacoes confere. Antes do build so ha o checkout, o Node e a instalacao
   # sem scripts, e nao o lint, os testes e o e2e (Q2 (b)). O .next/cache fica
   # fora do anexo: a barreira da chave nao precisa dele.
   build-para-a-chave:
@@ -352,7 +626,7 @@ jobs:
       # passe por prop recebe vazio, e aqui nada aparece. Este job pega a chave
       # real que chegou ao pacote por outro caminho, como escrita no codigo. O
       # caso da prop e do passo "Valor de prova fora do pacote compilado", no
-      # Verificacoes, em todo PR.
+      # Conferencias, em todo PR.
       - name: Chave de servico fora do pacote compilado
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

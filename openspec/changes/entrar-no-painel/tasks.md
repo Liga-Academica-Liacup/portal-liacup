@@ -57,7 +57,7 @@ CI não é afrouxado. No máximo 2 rodadas por agente; a 3ª vai ao gestor antes
       usada em conta nenhuma, pela `fundacao-e-ci`); a LB-34, com o cabeçalho ligado.
       Verificar: `npm run test:painel:local` e `npm run test:painel` com código 0 e o mesmo número de testes; o projeto de teste com o mesmo
       número de contas antes e depois; o endereço de produção recusado com 0 pedidos; nenhum rastro nem print gravado.
-- [ ] 4.2 **`qa-acessibilidade`:** a regra A, a AS-11 estendida às páginas e a medição das telas (D3, D6). **RP-12:** vistos vermelhos: ação
+- [x] 4.2 **`qa-acessibilidade`:** a regra A, a AS-11 estendida às páginas e a medição das telas (D3, D6). **RP-12:** vistos vermelhos: ação
       chamada em `/` com o painel desligado e a guarda tirada; página do painel sem a guarda, ou com ela só na moldura; exceção sem
       `exigirPainelNoAr`. Verificar: `npx playwright test` e `npm test` com código 0, com o número de endereços, de ações e de servidores;
       exceções: 3; axe 0 e rolagem 0 nas telas novas, com alvos e focos contados; os tempos do D4 registrados;
@@ -69,14 +69,14 @@ CI não é afrouxado. No máximo 2 rodadas por agente; a 3ª vai ao gestor antes
 
 ## 5. CI
 
-- [ ] 5.1 **`dev-frontend`:** os jobs paralelos e o `Verificacoes` final (D7), com o teste que exige cada projeto do Playwright em exatamente um
+- [x] 5.1 **`dev-frontend`:** os jobs paralelos e o `Verificacoes` final (D7), com o teste que exige cada projeto do Playwright em exatamente um
       job. **RP-12:** vistos vermelhos: projeto sem job, projeto em dois jobs, job fora do que o final confere, o final sem rodar sempre, uma parte faltando na soma dos casos e um pulado a mais.
       Verificar: `npm test` e `npm run verificar:acoes` com código 0; a soma dos testes de cada job igual à da execução inteira na máquina;
       nenhum limiar, teste ou passo a menos no diff do `ci.yml`, lido passo a passo. O tempo real só se mede no PR do grupo.
 
 ## 6. Documentos
 
-- [ ] 6.1 **Líder técnico:** `SEGURANCA.md` (§3 da R3, §5 com o inventário e a §7, com versão nova), `DADOS-PESSOAIS.md` (o resumo das
+- [x] 6.1 **Líder técnico:** `SEGURANCA.md` (§3 da R3, §5 com o inventário e a §7, com versão nova), `DADOS-PESSOAIS.md` (o resumo das
       tentativas), `REFERENCIA-VISUAL.md` §7 (a tela de entrada), README (o interruptor, o sal, a suíte do painel e os jobs do CI) e
       `.env.example`, este com o `git add .env.example` do **Gabriel**. A lista dos textos provisórios vai ao gestor na entrega. Verificar:
       `npm run formatar:check` e `npm test` com código 0; as linhas do inventário da §5 conferidas com `grep -n`; cada variável nova no README

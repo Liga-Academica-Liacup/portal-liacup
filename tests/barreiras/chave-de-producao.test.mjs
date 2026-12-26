@@ -433,6 +433,7 @@ describe('conferir-ambiente-local, com a chave de volta a um arquivo de variáve
     // O resto da conferência continua a ser feito e dito.
     expect(r.saida).toContain('arquivos comparados:')
   })
+  /* 30 s, o prazo que o teste já dá a cada processo: com a máquina ocupada, 5 s não bastam. */
   it('com outro nome, comentada, ou em cada um dos outros arquivos: código 1', () => {
     const outroNome = conferir({ '.env': montarEnv({ GUARDADA: DO_ARQUIVO }) })
     expect(outroNome.codigo).toBe(1)
@@ -443,7 +444,7 @@ describe('conferir-ambiente-local, com a chave de volta a um arquivo de variáve
       expect(r.codigo).toBe(1)
       expect(r.saida).toContain(`X, no ${arquivo},`)
     }
-  })
+  }, 30_000)
   it('o que para antes de rodar o Git não esconde a chave', () => {
     writeFileSync(join(raiz, '.git/config'), '[alias]\n\tx = y\n')
     const r = conferir({ '.env': `X=${DO_ARQUIVO}` })
