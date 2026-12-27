@@ -85,10 +85,13 @@ gestor antes de rodar.
       lado do da base: `npm audit`, `npm run verificar`, `npm test`, `npm run build`, `npx playwright test`, `npm run test:painel:local`,
       `npm run test:painel`, `npm run test:banco:local`, `npm run test:banco`, `npm run banco:rls`,
       `R2_PUBLICADA=true npm run test:desempenho` e `npx --no-install openspec validate --all --strict`; e o critério 6 da proposta, pelo `git diff 49378ac --stat`.
-- [ ] 6.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de cada um, com a
+- [x] 6.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. Verificar: o veredito de cada um, com a
       contagem por severidade; nenhum BLOQUEADO aberto; a LB-27 e a LB-16 ditas resolvidas ou não.
+- [x] 6.3 **Líder técnico:** a correção da Q8 (a), depois da 1ª auditoria: a opção no `next.config.ts` e os textos do guardião e do revisor. Verificar: numa
+      cópia, o `next dev` não cria o `AGENTS.md`, visto criando antes; `npm run build`, `npm run verificar`, `npm test` e `npx playwright test` com
+      código 0 e os números da 6.1; e o `revisor` (3ª rodada) e o `guardiao-appsec` (2ª), no diff desde o `5ff1450`, sem BLOQUEADO.
 
-**Depois da 6.2, líder técnico:** o archive; as três conferências de antes do commit; o commit e o push, **sem PR**; e o **Portão 2 local** na ponte,
+**Depois da 6.3, líder técnico:** o archive; as três conferências de antes do commit; o commit e o push, **sem PR**; e o **Portão 2 local** na ponte,
 onde ele para. A `painel-em-subdominio` parte do sha aprovado.
 
 ## Workflow follow-up
@@ -96,7 +99,8 @@ onde ele para. A `painel-em-subdominio` parte do sha aprovado.
 **Obrigações do fim do segundo grupo**, copiadas para o PLANO na 5.1. A change que fecha o grupo as copia para o próprio `tasks.md`:
 
 1. **No PR, gestor:** a execução da agenda da Vercel, que só se vê no painel dela. O líder técnico registra o que ele viu.
-2. **No PR, líder técnico:** a versão do Node no log do CI, 22.22.2 ou mais nova (o que o `jsdom` pede), e as notas do Lighthouse 13 de lá.
-3. **No PR, líder técnico:** a LB-27 passada às resolvidas no `SEGURANCA.md`, com a contagem lida de novo no dia. O aceite acaba no merge.
+2. **No PR, líder técnico:** a versão do Node no log do CI, 22.22.2 ou mais nova (o que o `jsdom` pede), e as notas do Lighthouse 13 de lá; e, no
+   mesmo log, a origem, a versão e a revisão dos navegadores novos do Playwright.
+3. **No PR, líder técnico:** a LB-16 e a LB-27 passadas às resolvidas no `SEGURANCA.md`, com a contagem lida de novo no dia. O aceite acaba no merge.
 4. **Depois do merge, líder técnico:** o job "Tipos do banco" verde na `main`, com a ferramenta nova.
 5. **No passo do Gabriel do grupo:** o DNS e o domínio da Vercel do subdomínio, se a `painel-em-subdominio` confirmar que podem esperar o merge.

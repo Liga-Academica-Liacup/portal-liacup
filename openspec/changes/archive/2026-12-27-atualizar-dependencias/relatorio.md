@@ -445,6 +445,23 @@ A partir de um `npm ci` limpo, um comando de cada vez, com o jogo fechado. Todos
 - **Não conseguiu conferir:** `git diff`, `git status` e sha256, sem terminal; os prints; as duas gerações dos tipos; as skills da Q5; as medições de antes da
   6.1; o lado do GitHub, o CI e o `settings.local.json`
 
+### Passagem 3, 27/12/2026, só no diff desde o `5ff1450`
+
+- **Veredito:** aprovado com ressalva. Nada impede o Portão 2 local. A opção funciona e faz o que o gestor decidiu
+- **Conferiu:** 8 de 8 arquivos do diff · 9 pedidos do gestor, 8 cumpridos e 1 em parte (o achado 1, no comentário do `next.config.ts`) · o código do Next 16.5.3,
+  comparado com o do 16.4.6: só três opções escrevem no `AGENTS.md`
+- **Achados, nenhum corrigido:** corrigir o comentário pede uma quarta rodada
+  - R5 · baixa · `next.config.ts:55` · "nova no Next 16.5" é falso: a opção existe desde a 16.4.0, e o novo na 16.5 é escrever no `AGENTS.md` a cada `next dev`
+  - R6 · baixa · `next.config.ts:48-49` · "sempre que detecta um na sessão" deixou de valer: a 16.5.3 escreve sempre. O `.gitignore` já diz certo
+  - R7 · baixa · `next.config.ts:51-55` · o comentário não dá o nome `experimental.agentFeedback`, e chama de "terceira" a opção que no `.gitignore` é a segunda
+  - R8 · informativa · `tasks.md:3` e `proposal.md:3` · os dois ainda dizem 15 tarefas, que é o limite. Com a 6.3, são 16. **Desvio declarado:** a 6.3 nasceu da Q8 (a),
+    depois do Portão 1
+  - R9 · informativa · `next.config.ts:55-58` · nenhum texto diz que o `false` desliga também o lembrete de atualização de segurança do Next no `next dev` e no
+    `next build`. O `npm audit` cobre o mesmo risco
+- **Não conseguiu conferir:** a suíte de ponta a ponta, que ainda rodava; o código de saída do `npm test`; a hora do `formatar:check`; `git diff`, `git status` e
+  sha256, sem terminal; o lado do GitHub, o CI e o `settings.local.json`. **O líder técnico completa:** o `npm test` saiu com 0 e rodou depois das mudanças em
+  `next.config.ts`, `.gitignore`, `docs/` e README; a ponta a ponta está na tarefa 6.3
+
 ## guardiao-appsec
 
 O guardião não escreve: o líder técnico registra o relatório em uma tela por passagem, com a lista
@@ -485,6 +502,62 @@ Q8. O Next 16.5.3 escreve um `AGENTS.md` a cada `npm run dev`, por uma opção n
 - (b) Deixar para a `painel-em-subdominio`. · custo: até lá, cada `npm run dev` cria o arquivo, com instrução a agentes, e a conferência do ambiente para
 - Recomendo (a), porque o problema nasce nesta atualização, e a correção já foi provada na cópia.
 
+**Decisões do gestor, 27/12/2026 03:40,** pela ponte, literais:
+
+- "**Q8 (a).** Desligue o `experimental.agentUpgrade` no `next.config.ts`, com uma linha de comentário dizendo por quê (o `next dev` gravaria um `AGENTS.md` com instruções a agentes). Corrija junto os textos do achado 1, o aviso do achado 2 (histórico da área de transferência do Windows antes de copiar o sal, no README, como no roteiro), a anotação da LB-16 e o R1 a R3 do revisor. Autorizo a 3ª rodada do revisor e a 2ª do guardião, só no diff desde o `5ff1450`. Depois, build, testes e ponta a ponta de novo, e a prova de que o `next dev` não cria mais o arquivo. O resto da regra C continua valendo."
+- "**Q7 (a).** As skills da 2.4.2 vão numa change própria, mais adiante, com o pacote preparado para o Gabriel copiar. Copiar o pacote de `.claude/` é decisão dele, e eu levo quando a change chegar. Até lá, as skills da 2.1.0 seguem com a ferramenta 2.4.2, como o README já diz. Registre no PLANO, depois do segundo grupo."
+- "**Desvios aceitos:** a contagem de dependências diretas corrigida para 24; o commit e o push parciais antes do archive; o Node mínimo 22.22.2 pelo `jsdom`, já no PLANO; a troca do ESLint registrada sem change marcada (fica para quando os plugins aceitarem o 10, pela Q3 (a))."
+- "**A segunda cópia global do OpenSpec 2.1.0** em `AppData\Roaming\npm`: fica onde está. Se o Gabriel tiver de rodar o OpenSpec, o README já diz para conferir `openspec --version`."
+
+### A correção da Q8 (a), 27/12/2026
+
+- **`next.config.ts`:** `experimental: { agentUpgrade: false }`, com o motivo no comentário. **`.gitignore`:** só o comentário, com as três opções
+- **`SEGURANCA.md`:** o AS-17 com as três opções e o bloqueio da nova (achado 1); a LB-16 resolvida na branch (achado 6); o que o `openspec --version` mostra (R1 e
+  achado 5); a leitura da origem dos navegadores no CI, agora também no PLANO (R2); e a linha do WebKit antigo (R3)
+- **README:** o aviso do histórico antes de copiar o sal (achado 2) e a troca das skills em change própria (Q7). **PLANO:** a change das skills, depois do segundo grupo
+- **Prova:** numa cópia sem `.env`, com o `next.config.ts` igual byte a byte ao do repositório, o `next dev` 16.5.3 subiu, a página respondeu 200, e o `AGENTS.md` não
+  foi criado. Antes da linha, na mesma cópia, era criado (acima)
+- **Achados 3 e 4:** só registro. Os dois "extraneous" são os citados, sem um terceiro; o ESLint fica como o gestor aceitou
+
+**A conferência depois da correção,** 27/12/2026, das 03:39 às 03:50, pelo líder técnico, todos os comandos com código 0, com os números da 6.1:
+
+| Comando | Resultado |
+| --- | --- |
+| `npm test` | 4238 passaram, em 100 arquivos |
+| `npm run build` · `npm run verificar` | 1296 rastreados (os 1290 e os 6 da pasta da change), 0 ocorrências da chave, 21 specs |
+| `npx playwright test` | 961 passaram e 28 pulados; os 989 casos, comparados um a um com a 6.1, iguais |
+| `npm audit` · `npm audit --omit=dev` | 0 · 0 |
+
+Não rodados de novo: painel, banco e Lighthouse. A opção só age no `next dev` e no lembrete do `next build`, e o gestor pediu build, testes e ponta a ponta.
+
+### Passagem 2, 27/12/2026, só no diff desde o `5ff1450`
+
+- **Veredito:** APROVADO COM RESSALVAS · bloqueante 0 · alta 0 · média 0 · baixa 1 · informativa 4 · conferência completa. Nenhum achado bloqueia, e nenhum foi corrigido
+- **Achados:**
+  1. AS-08 · baixa · provável · `next.config.ts:59` · o lembrete do Next era o único aviso de falha de segurança que chegaria sozinho a quem mantém o site. Não há
+     `npm audit` nem Dependabot no CI, e nenhum documento diz quem confere os avisos quando não há change aberta. A falta de rotina já existia · critério: estar
+     escrito quem confere, com que frequência e como, valendo depois da entrega final, com a primeira conferência registrada. Pode ser em outra change; religar a
+     opção não é a saída
+  2. AS-17 · informativa · confirmado · `docs/SEGURANCA.md:500-502` · a regra pede olhar cada versão nova do Next, mas o gatilho do modo diff não inclui a mudança só
+     de versão · critério: dizer que mudar a versão do `next` aciona o AS-17, mesmo sem tocar o `next.config.*`
+  3. AS-17 com AS-09 · informativa · provável · `next/dist/cli/next-upgrade.js:362` e `:553`, `next/dist/lib/upgrade/setup-ci.js` · o `npx next upgrade --ci` cria branch,
+     fluxo e PR por dentro, e o `--agent` abre outra sessão de agente e religa a opção. Nada no projeto os chama · critério: a §5 ou o AS-17 dizer que agente não
+     roda `next upgrade` sem decisão registrada
+  4. AS-17 · informativa · confirmado · `next.config.ts:48-58` · as mesmas três imprecisões do comentário (R5 a R7 do revisor), sem consequência direta
+  5. AS-01 · informativa · hipótese · as saídas do `next dev` trazem o endereço de rede da máquina, que não pode ir ao repositório nem à ponte · **conferido pelo líder
+     técnico:** o endereço não está em nenhum dos dois
+- **As quatro perguntas:** a opção fecha o caminho no `next dev`, e `build`, `start` e `typegen` não escrevem o arquivo; a perda do lembrete é pequena e é o achado 1; o
+  bloqueio novo do AS-17 é mais rígido que o de antes; e o comentário não tem consequência direta de segurança
+- **Pedidos de comando:** P1 · AS-01 · `git check-ignore -v -- 'openspec/changes/atualizar-dependencias/relatorio.md'` · saída vazia, código 1. Com ele, o arquivo no
+  `git status` e a busca de segredo com código 0, o AS-01 do relatório fica sem achado, pela §5
+- **Não verificado:** os cabeçalhos na prévia, que são do PR do grupo; os alertas do painel do GitHub; e o que ainda rodava, a ponta a ponta, que está na tarefa 6.3
+
+Q9. A revisão e a auditoria da correção deixaram pontos pequenos de texto e uma rotina que falta. Quando se resolvem?
+
+- (a) Na `painel-em-subdominio`, a próxima do grupo: o comentário do `next.config.ts`, o gatilho do AS-17 por versão do Next e o `next upgrade` fora do alcance de agente. A rotina de conferir os avisos de segurança fica no PLANO, para antes da entrega final. · custo: por uma change, o comentário fica impreciso na branch
+- (b) Agora, com a quarta rodada do revisor e a terceira do guardião. · custo: mais uma rodada inteira e a ponta a ponta de novo, por texto que não muda o que o site faz
+- Recomendo (a), porque nada disso chega à `main` antes do PR do grupo.
+
 ## Líder técnico — conferência de escopo
 
 Escopo de escrita é instrução, não trava: depois de cada passagem, o `git status` só pode mostrar
@@ -493,4 +566,5 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
 `qa-acessibilidade` `tests/` · `revisor` nenhum · `guardiao-appsec` nenhum.
 
 - **Arquivos fora do escopo, por agente:** nenhum, nas passagens da 1.2 à 6.2 (27/12/2026). Depois de cada uma: índice vazio, HEAD `49378ac`, 242
-  commits, `main` remota igual, branch fora do remoto, conjunto `21128245` sem mudança e a conferência do ambiente com código 0
+  commits, `main` remota igual, branch fora do remoto, conjunto `21128245` sem mudança e a conferência do ambiente com código 0. Nas duas da 6.3, também nenhum:
+  tudo igual, com o HEAD e a branch remota em `5ff1450`, 243 commits, e 21 chaves no `.git/config`, 0 fora da lista (as 2 novas são do envio da branch)

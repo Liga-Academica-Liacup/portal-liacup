@@ -1,6 +1,7 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.25 · 27 de dezembro de 2026** · change `atualizar-dependencias`: na §6, a LB-27 resolvida na branch, com o aceite
+**Versão 3.25 · 27 de dezembro de 2026** · change `atualizar-dependencias`: na §4, a terceira opção do Next que escreve
+instrução a agentes; na §5, o que o `openspec --version` mostra; na §6, a LB-16 e a LB-27 resolvidas na branch, com o aceite da LB-27
 estendido até o merge do grupo; na §7, os navegadores novos do Playwright. A versão 3.24, de 26/12, veio da change `recuperar-a-senha`: na §3, a recuperação da senha, o tempo igual da recusa, a contagem
 que só o site usa e os limites do login que mudaram; na §5, as linhas do inventário que mudaram, a `main` sem aprovação exigida e a forma
 nova do segredo da Vercel; na §6, os aceites da LB-27 e do token dos agentes; na §7, os prints da change. A versão
@@ -494,9 +495,10 @@ sentido. Todo relatório do guardião cita os achados por código.
   `CLAUDE.md`, `CLAUDE.local.md` e `AGENTS.md` em qualquer pasta, `GEMINI.md`, `.cursorrules`,
   `.cursor/`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md` e
   `.github/instructions/`. Ferramenta nova com arquivo próprio ganha linha por change. Contam também
-  as duas opções do `next.config.*` que fazem o Next escrever instrução a agentes no `AGENTS.md`:
-  `agentRules`, que fica `false`, e `experimental.agentFeedback`, que fica desligado. No modo diff,
-  vale quando o diff toca um desses caminhos, inclusive com arquivo não rastreado; no modo base,
+  as três opções do `next.config.*` que fazem o Next escrever instrução a agentes no `AGENTS.md`:
+  `agentRules` e `experimental.agentUpgrade`, que ficam `false`, porque o Next as liga por padrão, e
+  `experimental.agentFeedback`, que fica desligado. Toda versão nova do Next pede olhar se surgiu
+  outra. No modo diff, vale quando o diff toca um desses caminhos, inclusive com arquivo não rastreado; no modo base,
   vale sempre. Bloqueia:
   - agente ou skill que ganha ferramenta de escrita ou de terminal sem decisão registrada. A
     ferramenta de skill (`allowed-tools`) conta como a de agente (`tools`);
@@ -511,8 +513,8 @@ sentido. Todo relatório do guardião cita os achados por código.
     versão antes e depois, e trouxer a saída de `openspec --version`. Sem isso, BLOQUEADO. Limite
     conhecido: a regra não prova a origem, e uma alteração à mão feita junto com um update
     verdadeiro passaria. Por isso o conteúdo da skill é auditado como configuração em todo caso;
-  - `agentRules` posto como verdadeiro ou tirado do `next.config.*`, ou `experimental.agentFeedback`
-    ligado;
+  - `agentRules` ou `experimental.agentUpgrade` com valor diferente de `false` ou tirado do
+    `next.config.*`, ou `experimental.agentFeedback` ligado;
   - arquivo de instrução a agentes da lista acima que aparece no diff, rastreado ou não, inclusive
     gerado por ferramenta (o `AGENTS.md` do `next dev`, por exemplo).
 
@@ -690,7 +692,7 @@ relatório.
 | `npm ls --depth=0` | Dependências diretas instaladas |
 | `npm audit --audit-level=high` | Vulnerabilidade alta ou crítica conhecida (AS-08) |
 | `npm audit --omit=dev` | Os avisos que chegam à produção, sem as dependências de desenvolvimento (AS-08) |
-| `openspec --version` | A versão do OpenSpec que gerou as skills (AS-17) |
+| `openspec --version` | A versão do OpenSpec instalada (AS-17). Não prova qual gerou as skills: desde a `atualizar-dependencias`, a instalada é a 2.4.2, e as skills versionadas são da 2.1.0 |
 | `curl -q -sS -I --max-time 20 --proto =https '<endereço>'` | Cabeçalhos que o site devolve (AS-15); o `-q`, primeiro, ignora o `.curlrc` |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=<sha>'` | Os deployments de um commit, para achar o da prévia (AS-15; desde a `autonomia-dos-agentes`) |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/<id>/statuses'` | Os status de um deployment, com o `environment_url` e quem o criou (AS-15) |
@@ -1395,7 +1397,7 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 | --- | --- | --- | --- | --- |
 | LB-04 · AS-13 · alta | O anônimo insere em `mensagens` direto pela API, sem limite, e escolhe `situacao` e `recebida_em` | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-13 · AS-16 · média | A purga é manual e os textos divergem sobre a frequência, contra um prazo de 24 h; o script mira produção por padrão | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-16 · AS-08 · baixa | `vite` e `vitest` vulneráveis, exploráveis só com servidor local do vite ouvindo | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
+| LB-16 · AS-08 · baixa | `vite` e `vitest` vulneráveis, exploráveis só com servidor local do vite ouvindo. **Resolvida na branch em 27/12/2026, pela `atualizar-dependencias`** (`vite` 8.4.6 e `vitest` 4.1.12, 0 avisos). Sai da lista no merge do segundo grupo, junto com a LB-27 | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-18 · AS-02 · baixa | Com o site publicado, `/vitrine` fica no ar com campos que não enviam nada | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-23 · AS-13 · baixa | A confirmação por e-mail divide a cota do Resend com a recuperação de senha, sem limite global | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-27 · AS-08 · informativa | 34 avisos do `npm audit`, 20 altos, um deles de produção (`source-map-js`), sem cenário concreto. **Contados de novo em 26/12/2026:** 41, sendo 23 altos e 3 críticos (`cross-spawn`, `@fission-ai/openspec` e `vite`), os três só de desenvolvimento; em produção continua só o `source-map-js`. O aceite de 20/11/2026 não os citava. **Os 41, com os 3 críticos, estão aceitos pelo Gabriel até a `atualizar-dependencias`**, a primeira do próximo grupo, que corrige os críticos antes (Q12 (a) da `entrar-no-painel`, gestor, 26/12/2026). O gestor disse antes: "A verificação de pacotes aponta 41 avisos, 3 deles críticos. Você tinha aceitado 34, sem nenhum crítico. Os três críticos estão em ferramentas que só rodam no desenvolvimento [...] Recomendo aceitar até lá.", e perguntou, em 26/12/2026 17:30: "Você aprova os 12 prints e aceita os avisos das dependências até a change de atualização?" Resposta do Gabriel, 26/12/2026 17:31, literal: "aprovo". **Resolvida na branch em 27/12/2026, pela `atualizar-dependencias`:** `npm audit` com 0 avisos, no total e em produção. Até o merge, a `main` continua com os 41. **O aceite dura até o merge do segundo grupo** (Q4 (a), gestor, 27/12/2026). Pergunta do gestor (26/12/2026 23:24, repetida em 27/12): "Você aceita que os 41 avisos de dependências continuem aceitos até o merge do segundo grupo, e não só até o fim desta change?" Resposta do Gabriel, 27/12/2026, literal: "sim" | Merge do segundo grupo | `atualizar-dependencias` | `openspec/changes/archive/2026-12-27-atualizar-dependencias/relatorio.md`, "A resposta do Gabriel à Q4", 27/12/2026. Antes, `openspec/changes/archive/2026-12-26-recuperar-a-senha/relatorio.md`, "Portão 2 local", 26/12/2026. Antes, `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
@@ -1507,7 +1509,7 @@ acima, mas rodam na máquina e no CI:
 
 | Binário | Onde fica | Origem |
 | --- | --- | --- |
-| WebKit 27.2 do Playwright (revisão `2413`) | A mesma pasta da linha do WebKit 26.5, em `webkit-2413` | Baixado pelo Playwright 1.66.1 com `npx --no-install playwright install chromium webkit`, de `https://cdn.playwright.dev/`, em 27/12/2026, na `atualizar-dependencias`, aprovada pelo gestor no Portão 1. No CI, a origem com esta versão ainda não foi lida: é do PR do grupo |
+| WebKit 27.2 do Playwright (revisão `2413`) | A mesma pasta da linha do WebKit 26.5, em `webkit-2413` | Baixado pelo Playwright 1.66.1 com `npx --no-install playwright install chromium webkit`, de `https://cdn.playwright.dev/`, em 27/12/2026, na `atualizar-dependencias`, aprovada pelo gestor no Portão 1. No CI, a origem com esta versão ainda não foi lida: é do PR do grupo, na lista do `PLANO-DE-DESENVOLVIMENTO.md` |
 | Chromium 161.0.8219.4 do Playwright (Chrome for Testing e Headless Shell, revisão `1260`) e FFmpeg (revisão `1013`) | A mesma pasta | Baixados no mesmo comando, do mesmo endereço, em 27/12/2026 |
-| WebKit 26.5 do Playwright (revisão `2336`), **o de antes da `atualizar-dependencias`** | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelos passos "Instalar o navegador do Playwright" e "Instalar os navegadores do Playwright", a cada execução (a origem no CI conferida em 18/12/2026, no log da execução `50207014266`: `https://cdn.playwright.dev/`, WebKit 26.5, revisão `2336`). Muda de revisão quando o `@playwright/test` muda de versão |
+| WebKit 26.5 do Playwright (revisão `2336`), **o de antes da `atualizar-dependencias`** | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json` até a `atualizar-dependencias`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelos passos "Instalar o navegador do Playwright" e "Instalar os navegadores do Playwright", a cada execução (a origem no CI conferida em 18/12/2026, no log da execução `50207014266`: `https://cdn.playwright.dev/`, WebKit 26.5, revisão `2336`). Muda de revisão quando o `@playwright/test` muda de versão |
 | Chromium do Playwright, **o de antes** (revisão `1234`) | A mesma pasta | Baixado pelo Playwright do mesmo jeito, desde a F00. Registrado aqui junto com o WebKit, sem data de origem conhecida na máquina |

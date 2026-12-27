@@ -478,8 +478,8 @@ delas — e esse resultado só vale contra a mesma versão do CLI. Numa versão 
 `git status` sujo diria "alguém editou à mão" quando, na verdade, a ferramenta mudou.
 
 **Hoje é esse o caso:** as skills versionadas são as da 2.1.0, e a 2.4.2 gera um texto diferente
-(`atualizar-dependencias`, 27/12/2026). Até o gestor decidir a troca, a demonstração se faz com a 2.1.0,
-numa cópia fora do repositório.
+(`atualizar-dependencias`, 27/12/2026). A troca vem numa change própria, depois do segundo grupo, e copiar
+o pacote é decisão do Gabriel. Até lá, a demonstração se faz com a 2.1.0, numa cópia fora do repositório.
 
 ### A barreira do Git
 
@@ -1262,6 +1262,10 @@ comando é `node`. Confira só o tamanho, que precisa ser 43:
 ```bash
 echo "tamanho: ${#SAL_DO_RESUMO_DE_ORIGEM}"
 ```
+
+**Antes de copiar,** desligue o **histórico** e o **compartilhamento entre dispositivos** em _Configurações › Sistema › Área de
+transferência_ do Windows. Com o histórico ligado, o Windows guarda o que você copiou, mesmo depois de copiar outra coisa por cima; com o
+compartilhamento, o sal pode ir a outro aparelho. Só religue depois de limpar, no fim.
 
 Ponha-o na área de transferência e cole na Vercel:
 

@@ -53,6 +53,9 @@ O `@supabase/ssr` 0.12.7 e o `supabase-js` 2.121.0 já são os últimos. **Nenhu
 **A ordem serve para saber a causa de uma diferença.** Os prints saem antes, depois das etapas 1 e 2 com o navegador de hoje, e depois da etapa
 3. Diferença na primeira comparação é do site; na segunda, do navegador.
 
+**Uma opção no `next.config.ts`** (Q8 (a), gestor, 27/12/2026, depois do Portão 1): `experimental: { agentUpgrade: false }`. Sem ela, o Next 16.5.3
+grava um `AGENTS.md`, com instruções a agentes, a cada `next dev`. É a única linha de configuração do site que a change muda.
+
 **Documentos:** a LB-27, o README, o PLANO, `node.exe` nos roteiros com a conferência do tamanho do sal, e o merge e as saídas de
 produção no `relatorio.md` da `recuperar-a-senha`.
 
@@ -138,5 +141,6 @@ Nenhuma nova nem modificada (`skip_specs: true`): nenhum comportamento observáv
 
 - **Pacotes:** `package.json` e `package-lock.json`. No ensaio, 53 pacotes entram, 113 saem e 209 mudam de versão, todos do registro oficial do
   npm e sem script de instalação novo.
+- **Configuração:** `next.config.ts` (Q8) e um comentário do `.gitignore`.
 - **Documentos:** `SEGURANCA.md`, PLANO, README, um comentário do `ci.yml`, e o roteiro e o relatório arquivados da `recuperar-a-senha`.
 - **Guardião:** checklist inteiro, porque o diff traz `package.json` (`SEGURANCA.md` §5, passo 1 da conferência proporcional).

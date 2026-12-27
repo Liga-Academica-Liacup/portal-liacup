@@ -164,14 +164,16 @@ Login com recuperação de senha (Supabase Auth com Resend), painel com listar, 
 **Obrigações do fim do segundo grupo**, `atualizar-dependencias`, `painel-em-subdominio` e `painel-de-noticias` (Q4 (a) da `atualizar-dependencias`, gestor, 27/12/2026). A change que fecha o grupo as copia para o próprio `tasks.md`:
 
 1. **No PR, gestor:** a execução da agenda da Vercel, que só se vê no painel dela. O líder técnico registra o que ele viu.
-2. **No PR, líder técnico:** a versão do Node no log do CI, 22.22.2 ou mais nova, que é o que o `jsdom` pede (o OpenSpec pede 22.20, e o `@lhci/cli`, 22.19), e as notas do Lighthouse 13 de lá.
-3. **No PR, líder técnico:** a LB-27 passada às resolvidas no `SEGURANCA.md`, com a contagem lida de novo no dia. O aceite acaba no merge.
+2. **No PR, líder técnico:** a versão do Node no log do CI, 22.22.2 ou mais nova, que é o que o `jsdom` pede (o OpenSpec pede 22.20, e o `@lhci/cli`, 22.19), e as notas do Lighthouse 13 de lá; e, no mesmo log, a origem, a versão e a revisão dos navegadores novos do Playwright, para a §7 do `SEGURANCA.md`.
+3. **No PR, líder técnico:** a LB-16 e a LB-27 passadas às resolvidas no `SEGURANCA.md`, com a contagem lida de novo no dia. O aceite acaba no merge.
 4. **Depois do merge, líder técnico:** o job "Tipos do banco" verde na `main`, com a ferramenta nova.
 5. **No passo do Gabriel do grupo:** o DNS e o domínio da Vercel do subdomínio, se a `painel-em-subdominio` confirmar que podem esperar o merge.
 
 **Na `painel-em-subdominio`, também:** o `npm run prints:site` com a R2 ligada sai com código 1 e 15 prints, porque o logo do rodapé da inicial em 390 px só carrega rolando (gestor, 27/12/2026).
 
 **Versões que ficaram para depois** (Q2 (a) e Q3 (a) da `atualizar-dependencias`, gestor, 26/12/2026): o ESLint 10, quando o `eslint-plugin-import` e o `eslint-plugin-jsx-a11y` o aceitarem, e também o `eslint-plugin-react`, que vem com o `eslint-config-next`; e a saída da exceção da `skills` no `package.json`. **O motivo da exceção:** o OpenSpec 2.4.2 prende a `skills` na 1.10.1, que depende de um `tar` com aviso de segurança. Ela sai quando o OpenSpec pedir a 1.12.2 ou mais nova, conferida a cada atualização dele.
+
+**Depois do segundo grupo, uma change própria para as skills do OpenSpec** (Q7 (a) da `atualizar-dependencias`, gestor, 27/12/2026): a 2.4.2 gera textos diferentes dos versionados, que são da 2.1.0, e uma skill nova. O líder técnico prepara o pacote fora do repositório, e o guardião o audita como configuração de agente. Copiar o pacote para `.claude/` é decisão e passo do Gabriel, e o gestor a leva a ele quando a change chegar.
 
 **Antes da primeira conta em produção:** as migrações da `0018` à `0022` lá, com a prova do sal registrada; o Resend pronto, pelo `roteiro-do-resend.md` da `recuperar-a-senha`; e a resposta literal do Gabriel à pergunta do gestor sobre a chave (`SEGURANCA.md` §6). Pela auditoria da `entrar-no-painel` (26/12/2026), também: resolvidos na `recuperar-a-senha` (Q11 (a) dela, gestor, 26/12/2026) ou aceitos por escrito pelo Gabriel a diferença de tempo da recusa, a contagem que se apaga por enchimento e o e-mail trancado de propósito; a prova, no PR do grupo, de que o visitante não consegue inventar o próprio endereço, sem a qual o painel não é ligado; e, no painel do Supabase, o cadastro público fechado, o limite do serviço de contas, o código do link com 10 dígitos, a validade da sessão, a _Site URL_ com o endereço definitivo do painel, a lista _Redirect URLs_ vazia, o modelo "Magic Link" sem link, a troca segura de senha e de e-mail e o segundo fator conferidos pelo Gabriel.
 

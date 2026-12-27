@@ -52,6 +52,11 @@ const nextConfig: NextConfig = {
   // arquivo, fica fora deste config, desligada. Voltar este valor a verdadeiro, tirá-lo ou ligar
   // aquela é decisão do Gabriel (AS-17).
   agentRules: false,
+  // A terceira opção que escreve no AGENTS.md, nova no Next 16.5 e ligada por padrão: sem esta
+  // linha, todo `next dev` grava ali instruções a agentes para seguirem os lembretes de atualização
+  // do Next, mesmo com `agentRules: false` (Q8 (a) da atualizar-dependencias, AS-17). Tirá-la ou
+  // ligá-la também é decisão do Gabriel.
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       { source: '/:path*', headers: CABECALHOS_DE_SEGURANCA },
