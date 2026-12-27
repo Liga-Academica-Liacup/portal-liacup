@@ -27,10 +27,16 @@ Por decisão do Gabriel (26/12/2026 18:03), não haverá conta dos agentes, e a 
 
 Feche as sessões do Claude Code. Use a **mesma janela** do Git Bash até o fim deste item.
 
-1. Sorteie o sal. Não mostra nada:
+1. Sorteie o sal. Não mostra nada. É `node.exe`, porque no Git Bash o `node` dentro de `$( )` falha com "stdout is not a tty":
 
    ```bash
-   export SAL_DO_RESUMO_DE_ORIGEM="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
+   export SAL_DO_RESUMO_DE_ORIGEM="$(node.exe -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
+   ```
+
+   Confira só o tamanho. **Esperado:** `tamanho: 43`. Se der outro número, pare e avise.
+
+   ```bash
+   echo "tamanho: ${#SAL_DO_RESUMO_DE_ORIGEM}"
    ```
 
 2. Ponha-o na área de transferência. Não mostra nada:
@@ -160,10 +166,16 @@ unset SUPABASE_ACCESS_TOKEN
 export SUPABASE_SERVICE_ROLE_KEY="$(sed -n 's/^SUPABASE_SERVICE_ROLE_KEY=//p' .env | grep -oE 'sb_secret_[A-Za-z0-9_-]+')"
 ```
 
-O sal é **novo**, diferente do das prévias:
+O sal é **novo**, diferente do das prévias (`node.exe`, pelo mesmo motivo):
 
 ```bash
-export SAL_DO_RESUMO_DE_ORIGEM="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
+export SAL_DO_RESUMO_DE_ORIGEM="$(node.exe -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
+```
+
+Confira só o tamanho. **Esperado:** `tamanho: 43`. Se der outro número, pare e avise.
+
+```bash
+echo "tamanho: ${#SAL_DO_RESUMO_DE_ORIGEM}"
 ```
 
 ```bash

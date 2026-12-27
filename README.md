@@ -456,13 +456,19 @@ na seção 9 de [`docs/PLANO-DE-DESENVOLVIMENTO.md`](docs/PLANO-DE-DESENVOLVIMEN
 
 ### A versão do OpenSpec importa
 
-São **duas instalações na mesma versão, a 2.1.0**. A global, instalada com
-`npm install -g @fission-ai/openspec@2.1.0`, é a que os `/opsx:*` usam; confira com
+São **duas instalações na mesma versão, a 2.4.2**. A global, instalada com
+`npm install -g @fission-ai/openspec@2.4.2`, é a que os `/opsx:*` usam; confira com
 `openspec --version`. A do projeto é `devDependency` exata no `package.json` desde a
 `completar-ci-do-novo-fluxo` (Q3 (a) do Gabriel, 23/11/2026), e é a que o `npm run verificar:specs`
 e o CI usam, sempre com a telemetria e a checagem de versão desligadas (`scripts/validar-specs.mjs`).
 Trocar de versão é uma change que muda as duas: a proposta traz a versão de antes e a de depois e a
 saída de `openspec --version`, porque a ferramenta nova roda em todo `/opsx:*`.
+
+**Uma exceção no `package.json`:** `"overrides": { "skills": "1.12.2" }`. O OpenSpec 2.4.2 prende a
+`skills` na 1.10.1, que depende de um `tar` com aviso de segurança, e esta linha a troca pela 1.12.2, sem
+aviso. Ela sai quando o OpenSpec pedir a `skills` 1.12.2 ou mais nova: confira a cada atualização dele. A
+exceção não alcança a instalação global, que fica com a `skills` 1.10.1. Os `/opsx:*` não a usam; o
+`openspec init` e a instalação de skills, sim.
 
 Está escrito aqui por um motivo mecânico, não informativo. As seis skills de
 `.claude/skills/openspec-*` são geradas pela ferramenta e ficam versionadas, o que é uma exceção
@@ -470,6 +476,10 @@ ao RP-13 de [`docs/PADROES-DE-CODIGO.md`](docs/PADROES-DE-CODIGO.md). A exceçã
 rodando `openspec update --force` e exigindo que `git status --porcelain` não acuse nenhuma
 delas — e esse resultado só vale contra a mesma versão do CLI. Numa versão diferente, um
 `git status` sujo diria "alguém editou à mão" quando, na verdade, a ferramenta mudou.
+
+**Hoje é esse o caso:** as skills versionadas são as da 2.1.0, e a 2.4.2 gera um texto diferente
+(`atualizar-dependencias`, 27/12/2026). Até o gestor decidir a troca, a demonstração se faz com a 2.1.0,
+numa cópia fora do repositório.
 
 ### A barreira do Git
 
@@ -1240,10 +1250,29 @@ endereço, e 10 trocas de senha por endereço. O banco guarda só resumos, e est
 desfazê-los ([docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md), seções 1.3 e 1.4).
 
 **É segredo.** Sem prefixo `NEXT_PUBLIC_`, um valor diferente em cada ambiente, nunca no repositório. Para sortear um, na hora
-de colar na Vercel:
+de colar na Vercel, sem mostrá-lo na tela:
 
 ```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+export SAL_DO_RESUMO_DE_ORIGEM="$(node.exe -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
+```
+
+É `node.exe` porque, no Git Bash do Windows, o `node` dentro de `$( )` falha com "stdout is not a tty". Fora do Windows, o
+comando é `node`. Confira só o tamanho, que precisa ser 43:
+
+```bash
+echo "tamanho: ${#SAL_DO_RESUMO_DE_ORIGEM}"
+```
+
+Ponha-o na área de transferência e cole na Vercel:
+
+```bash
+printf %s "$SAL_DO_RESUMO_DE_ORIGEM" | clip
+```
+
+Depois de registrar a prova, abaixo, limpe a janela e a área de transferência:
+
+```bash
+unset SAL_DO_RESUMO_DE_ORIGEM; printf %s "limpo" | clip
 ```
 
 **Sem o sal, ninguém entra:** a tela diz "Não foi possível entrar agora. Tente de novo em alguns minutos.". É de propósito:
@@ -1292,9 +1321,9 @@ prepara os testes de política, só carrega do `.env` os três nomes do projeto 
 
 ## Dependencias
 
-O projeto tem **23 dependencias diretas** — 4 de execucao e 19 de desenvolvimento —, contadas no
-`package.json` em 23/11/2026. A ultima a entrar, `@fission-ai/openspec`, esta justificada na
-proposta da `completar-ci-do-novo-fluxo` (Q3 (a)); a origem de cada uma das outras nao foi
+O projeto tem **24 dependencias diretas** — 5 de execucao e 19 de desenvolvimento —, contadas no
+`package.json` em 27/12/2026. A ultima a entrar, `@supabase/ssr`, esta justificada na proposta da
+`entrar-no-painel`, e a anterior, `@fission-ai/openspec`, na da `completar-ci-do-novo-fluxo` (Q3 (a)); a origem de cada uma das outras nao foi
 reconferida nessa change. As da fundacao estao justificadas em
 [`docs/historico/specs/001-fundacao-tecnica/plan.md`](docs/historico/specs/001-fundacao-tecnica/plan.md).
 

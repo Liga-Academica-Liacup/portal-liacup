@@ -564,7 +564,7 @@ jobs:
       # Instala sem rodar nenhum script de instalacao de dependencia. A CLI do
       # Supabase nao precisa deles: o binario vem pela dependencia opcional da
       # plataforma. O lockfile mostra que nem o `supabase` nem nenhum dos 8
-      # pacotes de plataforma `@supabase/cli-*` 2.115.0 tem script de
+      # pacotes de plataforma `@supabase/cli-*` 2.122.1 tem script de
       # instalacao.
       - name: Instalar dependencias sem scripts de instalacao
         run: npm ci --ignore-scripts
