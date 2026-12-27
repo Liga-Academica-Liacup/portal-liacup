@@ -1,11 +1,13 @@
 /*
- * Os onze estados do Campo. É o componente com mais superfície de
+ * Os doze estados do Campo. É o componente com mais superfície de
  * acessibilidade do conjunto, e os casos de borda da spec vivem aqui: erro
  * combinado com desabilitado, rótulo escondido, e dois campos com o mesmo
  * rótulo — se não aparecem, ninguém nunca os vê.
  */
 import { Campo } from '@/componentes/ui/Campo'
 import { Amostra, Secao } from './Secao'
+
+const ROTULOS_DA_SENHA = { mostrar: 'Mostrar senha', ocultar: 'Ocultar senha' }
 
 export function CampoDemo() {
   return (
@@ -39,6 +41,35 @@ export function CampoDemo() {
       <Amostra rotulo="Dois campos com o mesmo rótulo — identificadores distintos">
         <Campo rotulo="Telefone" />
         <Campo rotulo="Telefone" />
+      </Amostra>
+
+      <Amostra rotulo="Senha — o olho mostra e esconde o que se digita">
+        <Campo rotulo="Sua senha" tipo="senha" rotulosDaSenha={ROTULOS_DA_SENHA} />
+        <Campo
+          rotulo="Sua senha, já preenchida"
+          tipo="senha"
+          rotulosDaSenha={ROTULOS_DA_SENHA}
+          valorInicial="um texto de exemplo, comprido, para ver que ele para antes do olho"
+        />
+      </Amostra>
+
+      <Amostra rotulo="Senha com erro">
+        <Campo
+          rotulo="Sua senha"
+          tipo="senha"
+          rotulosDaSenha={ROTULOS_DA_SENHA}
+          erro="Digite a senha."
+        />
+      </Amostra>
+
+      <Amostra rotulo="Senha desabilitada">
+        <Campo
+          rotulo="Sua senha"
+          tipo="senha"
+          rotulosDaSenha={ROTULOS_DA_SENHA}
+          valorInicial="um texto de exemplo"
+          desabilitado
+        />
       </Amostra>
     </Secao>
   )

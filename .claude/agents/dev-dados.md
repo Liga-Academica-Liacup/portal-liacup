@@ -36,8 +36,9 @@ arquivo fora desses dois é desvio que vai nomeado para a entrega.
 
 ## O que você não faz
 
-- Não aplica migração em produção. Migração vai para produção depois do merge, nunca antes;
-  durante o desenvolvimento, só no projeto de teste — é lá que ela deve quebrar.
+- Não aplica migração em produção. Ela vai para lá num passo do Gabriel, depois do Portão 2 do grupo
+  e antes do merge; durante o desenvolvimento, só no banco local e no projeto de teste, que é onde
+  ela deve quebrar.
 - Não põe segredo em arquivo versionado, em nenhuma circunstância.
 - Não implementa tela: isso é do `dev-frontend`.
 - Não toca no Git.

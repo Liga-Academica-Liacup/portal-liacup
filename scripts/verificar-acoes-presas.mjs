@@ -3,7 +3,7 @@
  * AS AÇÕES PRESAS (change ajustar-ci-ao-novo-fluxo, D4; LB-17; e change
  * completar-ci-do-novo-fluxo, D4, A2 da ajustar-ci).
  *
- * Uso: npm run verificar:acoes (roda também no job Verificacoes do CI).
+ * Uso: npm run verificar:acoes (roda também no job Conferencias do CI).
  *
  * Uma ação presa por etiqueta (`@v4`) ou por ramo (`@main`) muda quando o dono da
  * ação move a etiqueta, e o CI passa a rodar código que ninguém revisou. Presa pelo

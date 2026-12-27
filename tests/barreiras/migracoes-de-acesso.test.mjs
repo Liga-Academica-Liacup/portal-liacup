@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   COLECOES,
+  COLUNAS_DA_DIRETORIA,
   COLUNAS_DO_PUBLICO,
   LISTA_NOMINAL,
 } from '../../scripts/verificar-rls/lista-nominal.mjs'
@@ -53,8 +54,8 @@ describe('as concessões por coluna, da 0016 em diante', () => {
     ]
   }
 
-  it('são 13 tabelas, e as 11 coleções são as que têm autor_id', () => {
-    expect(Object.keys(TABELAS)).toHaveLength(13)
+  it('são 14 tabelas, e as 11 coleções são as que têm autor_id', () => {
+    expect(Object.keys(TABELAS)).toHaveLength(14)
     const comAutor = Object.keys(TABELAS).filter((t) => TABELAS[t].includes('autor_id'))
     expect(comAutor).toHaveLength(11)
     expect(comAutor.sort()).toEqual([...COLECOES].sort())
@@ -66,6 +67,58 @@ describe('as concessões por coluna, da 0016 em diante', () => {
       expect([...COLUNAS_DO_PUBLICO[tabela]].sort()).toEqual(esperadas)
     })
   }
+})
+
+describe('as colunas que a diretoria grava, da 0018 em diante', () => {
+  // A 0018 tira o INSERT e o UPDATE da tabela e concede coluna a coluna; as seguintes só
+  // acrescentam. As quatro colunas do banco não são concedidas em tabela nenhuma.
+  const DO_BANCO = ['id', 'criado_em', 'alterado_em', 'autor_id']
+  const desdeA0018 = readdirSync(PASTA)
+    .filter((nome) => nome.endsWith('.sql') && nome >= '0018')
+    .sort()
+    .map(ler)
+    .join('\n')
+  const gravadas = {}
+  const daTabelaInteira = []
+  for (const [, oQue, alvos] of desdeA0018.matchAll(
+    /grant\s+([^;]+?)\s+on\s+([^;]+?)\s+to\s+[^;]*\bauthenticated\b[^;]*;/g
+  )) {
+    for (const [, tabela] of alvos.matchAll(/public\.(\w+)/g)) {
+      gravadas[tabela] ??= { insert: [], update: [] }
+      for (const [, operacao, colunas] of oQue.matchAll(/(insert|update)\s*(?:\(([^)]+)\))?/g)) {
+        if (colunas === undefined) daTabelaInteira.push(`${tabela}: ${operacao}`)
+        else gravadas[tabela][operacao].push(...colunas.split(',').map((c) => c.trim()))
+      }
+    }
+  }
+
+  it('a 0018 tira o INSERT e o UPDATE das 12 tabelas, e nada os devolve inteiros', () => {
+    const retirada = /revoke insert, update on([^;]+)from authenticated;/.exec(desdeA0018)?.[1]
+    const tabelas = [...(retirada ?? '').matchAll(/public\.(\w+)/g)].map(([, tabela]) => tabela)
+    expect(tabelas.sort()).toEqual([...COLECOES, 'mensagens'].sort())
+    expect(daTabelaInteira).toEqual([])
+    expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens'].sort())
+  })
+  for (const tabela of COLECOES) {
+    it(`${tabela}: a diretoria grava todas as colunas menos as quatro do banco`, () => {
+      const esperadas = TABELAS[tabela].filter((coluna) => !DO_BANCO.includes(coluna)).sort()
+      expect(TABELAS[tabela]).toHaveLength(esperadas.length + DO_BANCO.length)
+      expect(gravadas[tabela].insert.sort()).toEqual(esperadas)
+      expect(gravadas[tabela].update.sort()).toEqual(esperadas)
+      expect([...COLUNAS_DA_DIRETORIA[tabela]].sort()).toEqual(esperadas)
+    })
+  }
+  it('mensagens: só a situação, e nada na criação', () => {
+    expect(gravadas.mensagens).toEqual({ insert: [], update: ['situacao'] })
+  })
+  it('a autoria das 11 coleções é a conta que cria', () => {
+    const comPadrao = [
+      ...desdeA0018.matchAll(
+        /alter table public\.(\w+) alter column autor_id set default auth\.uid\(\);/g
+      ),
+    ].map(([, tabela]) => tabela)
+    expect(comPadrao.sort()).toEqual([...COLECOES].sort())
+  })
 })
 
 describe('a 0015, os endereços', () => {
@@ -103,6 +156,119 @@ describe('a 0014, o papel', () => {
   })
 })
 
+describe('a 0018, a conta banida ou apagada', () => {
+  const conta = ler('0018_conta_autoria_e_tamanhos.sql')
+
+  it('a função continua com o poder do dono, o search_path fixo e o papel de app_metadata', () => {
+    expect(conta).toMatch(/security definer\s+set search_path = ''/)
+    expect(conta).toContain("raw_app_meta_data ->> 'papel') in ('administrador', 'editor')")
+    expect(conta).not.toContain('raw_user_meta_data')
+  })
+  it('exige a conta sem marca de apagada e sem banimento em vigor', () => {
+    expect(conta).toContain('and conta.deleted_at is null')
+    expect(conta).toContain('and (conta.banned_until is null or conta.banned_until <= now())')
+  })
+})
+
+describe('a 0019, a contagem de tentativas', () => {
+  const contagem = ler('0019_contagem_de_tentativas.sql')
+
+  it('roda com o poder do dono, com search_path fixo, e só o anônimo a executa', () => {
+    expect(contagem).toMatch(/security definer\s+set search_path = ''/)
+    expect(contagem).toMatch(
+      /revoke all on function public\.contar_tentativa\(text, text, text\)\s+from public, anon, authenticated, service_role;/
+    )
+    const concessoes = [...contagem.matchAll(/^grant .* to ([^;]+);$/gm)].map(([, quem]) => quem)
+    expect(concessoes).toEqual(['anon'])
+  })
+  it('não cria tabela nem política', () => {
+    expect(contagem).not.toMatch(/create (table|policy)/)
+  })
+})
+
+describe('a 0020, a prova da contagem', () => {
+  const prova = ler('0020_prova_da_contagem.sql')
+
+  it('a função antiga sai antes de a nova entrar, e só o anônimo executa a nova', () => {
+    const saida = prova.indexOf('drop function public.contar_tentativa(text, text, text);')
+    expect(saida).toBeGreaterThan(-1)
+    expect(prova.indexOf('create function public.contar_tentativa(')).toBeGreaterThan(saida)
+    expect(prova).toMatch(/security definer\s+set search_path = ''/)
+    expect(prova).toMatch(
+      /revoke all on function public\.contar_tentativa\(text, text, text, text\)\s+from public, anon, authenticated, service_role;/
+    )
+    const deFuncao = [...prova.matchAll(/^grant (.*) on function .* to ([^;]+);$/gm)]
+    expect(deFuncao.map(([, oQue, quem]) => [oQue, quem])).toEqual([['execute', 'anon']])
+  })
+  it('a tabela nasce com o controle por linha, sem política, e só a chave de serviço a alcança', () => {
+    expect(prova).toContain('alter table public.prova_da_contagem enable row level security;')
+    expect(prova).not.toMatch(/create policy/)
+    expect(prova).toContain(
+      'revoke all on table public.prova_da_contagem from public, anon, authenticated, service_role;'
+    )
+    const deTabela = [...prova.matchAll(/^grant (.*) on table (\S+) to ([^;]+);$/gm)]
+    expect(deTabela.map(([, ...resto]) => resto)).toEqual([
+      ['select, insert, delete', 'public.prova_da_contagem', 'service_role'],
+    ])
+  })
+  it.each(['0020_prova_da_contagem.sql', '0021_limpeza_da_contagem.sql'])(
+    '%s, a ordem na função: a forma, a prova, e só então travar, resumir, apagar e gravar',
+    (nome) => {
+      const corpo = /as \$\$([\s\S]*?)\$\$;/.exec(ler(nome))?.[1] ?? ''
+      const passos = [
+        "raise exception 'tentativa fora da forma'",
+        'from public.prova_da_contagem',
+        "raise exception 'tentativa sem a prova do site'",
+        'hashtextextended(',
+        'pg_advisory_xact_lock(',
+        'delete from public.controle_de_origem',
+        'insert into public.controle_de_origem',
+      ].map((trecho) => corpo.indexOf(trecho))
+      expect(passos).not.toContain(-1)
+      expect(passos).toEqual([...passos].sort((a, b) => a - b))
+    }
+  )
+})
+
+describe('a 0021, a limpeza da contagem', () => {
+  const limpeza = ler('0021_limpeza_da_contagem.sql')
+
+  it('só troca o corpo: a mesma assinatura da 0020, o poder do dono e o search_path fixo', () => {
+    const assinatura = /function (public\.contar_tentativa\([^)]*\))/
+    const da0020 = ler('0020_prova_da_contagem.sql').split('create function ')[1]?.split('\n')[0]
+    expect(assinatura.exec(limpeza)?.[1]).toBe(da0020)
+    expect(limpeza).toMatch(/security definer\s+set search_path = ''/)
+    expect(limpeza.match(/^(create|alter|drop|grant|revoke)\b.*/gm)).toHaveLength(1)
+  })
+  it('nenhuma limpeza relê a tabela para cada linha', () => {
+    expect(limpeza).not.toMatch(/\bin \(\s*select antiga/)
+  })
+})
+
+describe('a 0022, a sessão encerrada', () => {
+  const sessao = ler('0022_sessao_encerrada.sql')
+  const da0018 = ler('0018_conta_autoria_e_tamanhos.sql')
+
+  it('só troca o corpo: o cabeçalho da função é o da 0018, e nada mais muda no banco', () => {
+    const cabecalho = /function privado\.abre_o_banco\(\)\nreturns[\s\S]*?as \$\$/
+    expect(cabecalho.exec(da0018)?.[0]).toMatch(/security definer\s+set search_path = ''/)
+    expect(cabecalho.exec(sessao)?.[0]).toBe(cabecalho.exec(da0018)?.[0])
+    expect(sessao.match(/^(create|alter|drop|grant|revoke|comment)\b.*/gm)).toEqual([
+      'create or replace function privado.abre_o_banco()',
+      'comment on function privado.abre_o_banco() is',
+    ])
+  })
+  /* O resto do corpo, igual ao da 0018, é o papel, a conta apagada e o banimento, com o teste dela. */
+  it('o corpo é o da 0018 mais a sessão, que é a do token e é daquela conta', () => {
+    const corpo = (sql) => (/as \$\$([\s\S]*?)\$\$;/.exec(sql)?.[1] ?? '').replace(/\s+/g, ' ')
+    const daSessao =
+      ' and exists ( select 1 from auth.sessions as sessao' +
+      " where sessao.id = (auth.jwt() ->> 'session_id')::uuid and sessao.user_id = conta.id )"
+    expect(corpo(sessao)).toContain(daSessao)
+    expect(corpo(sessao).replace(daSessao, '')).toBe(corpo(da0018))
+  })
+})
+
 describe('o corpo das funções', () => {
   // Sem tirar os comentários: os de dentro do corpo também vão para o banco.
   const inteiras = readdirSync(PASTA)
@@ -110,13 +276,21 @@ describe('o corpo das funções', () => {
     .sort()
     .map((nome) => readFileSync(new URL(nome, PASTA), 'utf8').replaceAll('\r\n', '\n'))
     .join('\n')
-  // A última definição vale: é ela que fica no banco.
+  /*
+   * A última definição vale: é ela que fica no banco. O nome é o que o catálogo escreve, sem o
+   * `default` do parâmetro. A função apagada sai: `drop function` só com os tipos (0020).
+   */
+  const semPadrao = (nome) => nome.replace(/ default [^,)]+/g, '')
+  const soOsTipos = (nome) => nome.replace(/\w+ (\w+)(?=[,)])/g, '$1')
+  const apagadas = [...inteiras.matchAll(/^drop function ([\w.]+\([^)]*\));$/gm)].map(([, n]) => n)
   const corpos = Object.fromEntries(
     [
       ...inteiras.matchAll(
         /^create (?:or replace )?function ([\w.]+\([^)]*\))\n[\s\S]*?^as \$\$([\s\S]*?)\$\$;/gm
       ),
-    ].map(([, nome, corpo]) => [nome, createHash('md5').update(corpo).digest('hex')])
+    ]
+      .map(([, nome, corpo]) => [semPadrao(nome), createHash('md5').update(corpo).digest('hex')])
+      .filter(([nome]) => !apagadas.includes(soOsTipos(nome)))
   )
   // A do graphql_public é da plataforma e não vem de migração: o corpo dela foi medido no
   // banco local e no projeto de teste (M2 da papeis-da-diretoria-no-banco-3), e é conferido
@@ -127,8 +301,9 @@ describe('o corpo das funções', () => {
     ).map(({ objeto, detalhe }) => [objeto, /, corpo md5 ([0-9a-f]{32})$/.exec(detalhe)?.[1]])
   )
 
-  it('são 3 funções, e o resumo de cada uma na lista é o da migração', () => {
-    expect(Object.keys(corpos)).toHaveLength(3)
+  it('são 4 funções, com a antiga apagada, e o resumo de cada uma na lista é o da migração', () => {
+    expect(apagadas).toEqual(['public.contar_tentativa(text, text, text)'])
+    expect(Object.keys(corpos)).toHaveLength(4)
     expect(daLista).toEqual(corpos)
   })
 })

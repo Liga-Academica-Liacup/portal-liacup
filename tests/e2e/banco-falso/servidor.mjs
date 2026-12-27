@@ -19,6 +19,8 @@
  *   Filtro, operador, coluna, ordem ou limite que ele não conhece: 400, contado como
  *   consulta desconhecida. Ele nunca responde ignorando uma parte do pedido.
  *   Chave errada no cabeçalho `apikey`: 401, contado como recusado.
+ *   O serviço de contas (/auth/v1/...) e a contagem de tentativas de entrar: 404, contado só em
+ *   `contas`. Com o painel desligado, esse número é sempre 0 (painel-desligado.spec.ts).
  *
  * OS MODOS, para os estados das páginas (noticias-estados.spec.ts, eventos-estados.spec.ts e
  * inicial-estados.ts):
@@ -263,6 +265,7 @@ const estado = {
   consultas: 0,
   recusadas: 0,
   desconhecidas: 0,
+  contas: 0,
   porTabela: { noticias: 0, eventos: 0 },
   terminadas: { noticias: 0, eventos: 0 },
   canceladas: { noticias: 0, eventos: 0 },
@@ -387,6 +390,12 @@ const servidor = createServer((pedido, resposta) => {
     }
     estado.modo = modo
     responder(resposta, 200, estado)
+    return
+  }
+
+  if (/^\/(?:auth\/v1|rest\/v1\/rpc\/contar_tentativa)\b/.test(url.pathname)) {
+    estado.contas += 1
+    responder(resposta, 404, { message: 'o banco falso não tem contas' })
     return
   }
 

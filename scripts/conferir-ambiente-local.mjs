@@ -23,11 +23,20 @@
  *    para alcançar o que o `.gitignore` e o exclude escondem. Entre os vigiados estão
  *    este arquivo e o ./conferir-ambiente-local/funcoes.mjs (change
  *    completar-ci-do-novo-fluxo, D7, Q7 (b)): a conferência compara a si mesma.
+ * 3. A chave secreta num arquivo de variáveis (change seguranca-do-painel, D1): no `.env` e
+ *    nos outros que o site lê, só pode haver a do projeto de teste, na linha dela.
+ *    Qualquer outra para, com o nome e o arquivo. A única exceção é a que o Gabriel
+ *    aceitou: SUPABASE_SERVICE_ROLE_KEY, no `.env`, uma vez só, e com a linha `chave` no
+ *    registro da change; ela sai como ACEITA em toda passagem. Arquivo que não existe não
+ *    é erro; o que existe e não se lê, é. É lida antes do Git e dita sempre, também quando
+ *    o passo 1 para. LIMITE: a de produção colada na linha da de teste tem a mesma forma, e
+ *    não é vista.
  *
  * NUNCA IMPRIME VALOR: do `.git/config` sai só a seção e a chave, com a subseção
  * trocada por `<subseção>`. Da diferença de arquivo sai o sha256 do conteúdo do
  * disco, que é o que o líder técnico copia para o registro sem citar o caminho num
- * comando (a barreira recusa comando que cite .claude/settings ou .claude/ganchos).
+ * comando (a barreira recusa comando que cite .claude/settings ou .claude/ganchos). Da
+ * chave num arquivo de variáveis sai o nome da variável, ou o número da linha.
  *
  * DIFERENÇA DECIDIDA: com `--change`, o registro
  * `openspec/changes/<change>/ambiente-decidido.txt`, ou, depois do archive, o da
@@ -36,6 +45,7 @@
  *
  *   arquivo <caminho> <sha256 do conteúdo no disco, ou "ausente">  # decisão
  *   exclude <regra do .git/info/exclude>  # decisão
+ *   chave SUPABASE_SERVICE_ROLE_KEY .env  # decisão (só este nome e este arquivo)
  *
  * SEMPRE CONFERE: não há teste de "fui chamado direto?" (achado 2 do revisor); as
  * funções que o teste usa estão em ./conferir-ambiente-local/funcoes.mjs. Sai com 0
@@ -169,12 +179,38 @@ function lerRegistroDaChange(f, change, paradas) {
   return registro.entradas
 }
 
+const dizerSemUso = (e) => console.log(`AVISO · linha do registro sem diferença: ${e.linha}`)
+
+// As chaves secretas nos arquivos de variáveis: diz cada uma, e devolve quantas de cada.
+function conferirChaves(f, v, entradas) {
+  const arquivos = [v.ARQUIVO, ...v.OUTROS_ARQUIVOS]
+    .map((arquivo) => ({ arquivo, texto: lerSeExiste(join(RAIZ, arquivo)) }))
+    .filter(({ texto }) => texto !== null)
+  const achadas = v.chavesForaDoLugar(arquivos)
+  const { aceitas, naoAceitas, semUso } = f.aplicarRegistroDasChaves(achadas, entradas)
+  aceitas.forEach((c) => console.log(`ACEITA · ${f.descrever(c)} · ${c.linha}`))
+  semUso.forEach(dizerSemUso)
+  naoAceitas.forEach((c) => console.log(`PARA · ${v.descreverForaDoLugar(c)}`))
+  console.log(
+    `arquivos de variáveis lidos: ${arquivos.length} · chaves secretas fora do lugar: ${naoAceitas.length}`
+  )
+  return { chavesAceitas: aceitas.length, foraDoLugar: naoAceitas.length }
+}
+
 async function principal() {
   const f = await import('./conferir-ambiente-local/funcoes.mjs')
+  const v = await import('./arquivo-de-variaveis/funcoes.mjs')
   const { change } = lerArgumentos(process.argv.slice(2))
-  const { paradas, regras, medidas } = passoSemGit(f)
+  // O registro é só texto: lido antes do Git, para a chave aceita ser dita também na parada.
+  const doRegistro = []
+  const entradas = lerRegistroDaChange(f, change, doRegistro)
+  const { chavesAceitas, foraDoLugar } = conferirChaves(f, v, entradas)
+  const semGit = passoSemGit(f)
+  const { regras } = semGit
+  const medidas = { ...semGit.medidas, chavesAceitas }
+  const paradas = [...semGit.paradas, ...doRegistro]
 
-  if (paradas.length > 0) {
+  if (semGit.paradas.length > 0) {
     paradas.forEach((p) => console.log(`PARA · ${p}`))
     console.log('parou antes de rodar o Git, pelos motivos acima')
     console.log(f.montarResumo({ ...medidas, comparados: 0, iguais: 0, diferentes: 0, aceitos: 0 }))
@@ -183,11 +219,14 @@ async function principal() {
 
   const arvore = passoComGit(f)
   const diferencas = [...arvore.diferencas, ...regras]
-  const entradas = lerRegistroDaChange(f, change, paradas)
-  const { aceitas, naoAceitas, semUso } = f.aplicarRegistro(diferencas, entradas, sha256DoDisco)
+  const { aceitas, naoAceitas, semUso } = f.aplicarRegistro(
+    diferencas,
+    entradas.filter((e) => e.tipo !== 'chave'),
+    sha256DoDisco
+  )
 
   aceitas.forEach((d) => console.log(`ACEITA · ${f.descrever(d)} · ${d.linha}`))
-  semUso.forEach((e) => console.log(`AVISO · linha do registro sem diferença: ${e.linha}`))
+  semUso.forEach(dizerSemUso)
   naoAceitas.forEach((d) => {
     const noDisco = d.tipo === 'arquivo' && d.situacao !== 'só na main'
     console.log(
@@ -204,7 +243,7 @@ async function principal() {
       aceitos: aceitas.length,
     })
   )
-  return naoAceitas.length + paradas.length === 0 ? 0 : 1
+  return naoAceitas.length + paradas.length + foraDoLugar === 0 ? 0 : 1
 }
 
 try {

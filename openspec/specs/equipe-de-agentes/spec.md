@@ -848,8 +848,8 @@ ser recusado.
 
 O líder técnico SHALL incorporar a change só com o CI da alteração proposta verde e o Portão 2
 aprovado pelo gestor na ponte, e, em change de tela, com a conferência dos cabeçalhos da prévia
-registrada e commitada antes. Depois da incorporação, SHALL conferir o CI da versão principal e
-registrá-lo na entrega, e a branch da change SHALL ser apagada, local e remota.
+registrada e commitada antes. A versão principal SHALL exigir
+alteração proposta e CI verde, sem ninguém dispensado, e não exige a aprovação de outra pessoa.
 
 #### Scenario: O Portão 2 foi aprovado e o CI está verde
 
@@ -862,13 +862,18 @@ registrá-lo na entrega, e a branch da change SHALL ser apagada, local e remota.
   tela, a conferência dos cabeçalhos da prévia não está registrada e commitada
 - **THEN** o líder técnico não incorpora, e a entrega diz o que falta
 
-#### Scenario: A proteção da versão principal pede aprovação de revisor
+#### Scenario: Um commit entra depois do Portão 2
 
-- **WHEN** a regra de proteção da versão principal, lida só por consulta de leitura, exige aprovação
-  de revisor para incorporar
-- **THEN** o líder técnico não incorpora e pede ao Gabriel, numa linha própria da entrega
+- **WHEN** a branch recebe um commit novo depois da aprovação do gestor
+- **THEN** a incorporação, presa ao sha aprovado, é recusada pela hospedagem
+- **AND** o líder técnico leva o sha novo ao gestor
 
-#### Scenario: Depois da incorporação
+### Requirement: Depois da incorporação, o CI da versão principal é conferido e a branch, apagada
+
+Depois da incorporação, o líder técnico SHALL conferir o CI da versão principal e registrá-lo na
+entrega, e a branch da change SHALL ser apagada, local e remota.
+
+#### Scenario: O CI da versão principal depois da incorporação
 
 - **WHEN** a alteração proposta é incorporada
 - **THEN** o líder técnico confere, só por leitura, o CI da versão principal em todos os jobs, e
@@ -909,17 +914,23 @@ principal remota e o ramo de homologação remoto SHALL sair vazia, e a saída S
 
 ### Requirement: Os portões são do gestor, e o Gabriel recebe só o que é dele
 
-A proposta de toda change SHALL ser aprovada pelo gestor no Portão 1, e a entrega com a alteração
-proposta aberta e o CI verde, no Portão 2, ambas pela ponte. Nenhuma linha de código SHALL vir antes
-do Portão 1. O que é só do Gabriel (aceitar risco, painéis externos, publicação e domínio,
-configuração que segura a barreira, gasto e decisão de produto) SHALL ir à entrega numa linha que
-pede a ele.
+A proposta de toda change SHALL ser aprovada pelo gestor no Portão 1, e a entrega, no Portão 2, ambas
+pela ponte: um Portão 2 local no fim de cada change e, no fim do grupo, o da alteração proposta
+aberta, com o CI verde. Nenhuma linha de código SHALL vir antes do Portão 1. O que é só do Gabriel
+(aceitar risco, painéis externos, publicação e domínio, configuração que segura a barreira, gasto e
+decisão de produto) SHALL ir à entrega numa linha que pede a ele.
 
 #### Scenario: A proposta fica pronta
 
 - **WHEN** o especificador termina a proposta de uma change
 - **THEN** o líder técnico a grava na ponte e para
 - **AND** nenhuma linha de código é escrita até o gestor aprovar o Portão 1
+
+#### Scenario: Uma change termina no meio do grupo
+
+- **WHEN** uma change que não fecha o grupo termina
+- **THEN** o líder técnico grava na ponte o commit enviado e a evidência da suíte inteira rodada na máquina, sem abrir alteração proposta,
+  e para
 
 #### Scenario: A entrega precisa de algo que só o Gabriel faz
 
@@ -1206,21 +1217,87 @@ administrador SHALL ficar guardada, salvo enquanto o Gabriel a usa.
 
 ### Requirement: A contagem do banco tem dono e momento
 
-O líder técnico SHALL rodar a contagem do banco, e registrar a saída na change, antes da incorporação de toda
-change que crie conta ou grave dado pessoal em produção, e antes de cada release. Contagem não medida, ou
-diferente da esperada, SHALL parar o ciclo e ir ao gestor.
+O Gabriel SHALL rodar a contagem do banco, com a chave no terminal dele, e o líder técnico SHALL registrar a saída na
+change, antes da incorporação de toda change que crie conta ou grave dado pessoal em produção, e antes de cada
+release. Contagem não medida, ou diferente da esperada, SHALL parar o ciclo e ir ao gestor.
 
 #### Scenario: Uma change vai gravar dado pessoal em produção
 
 - **WHEN** uma change que cria conta ou grava dado pessoal em produção está pronta para ser incorporada
-- **THEN** o líder técnico roda a contagem antes, e a saída fica no registro da change
+- **THEN** o líder técnico pede a contagem ao Gabriel antes, e a saída fica no registro da change
 
 #### Scenario: Uma release vai ao ar
 
 - **WHEN** uma release está para ir ao ar
-- **THEN** o líder técnico roda a contagem e registra a saída, junto com a conferência da lista de dispensa
+- **THEN** o Gabriel roda a contagem, e o líder técnico registra a saída, junto com a conferência da lista de
+  dispensa
 
 #### Scenario: A contagem não sai como esperado
 
 - **WHEN** a contagem não é medida, ou dá um número diferente do esperado
 - **THEN** o líder técnico não incorpora nem publica, e leva a saída ao gestor
+
+### Requirement: A chave secreta de produção só é usada pelo Gabriel, no terminal dele
+
+Os comandos de produção SHALL usar a chave secreta só do terminal, e nunca a de um arquivo. Nenhum agente SHALL passá-la do arquivo
+para o terminal.
+
+#### Scenario: O Gabriel precisa contar, conferir ou purgar em produção
+
+- **WHEN** ele passa a chave para o terminal dele, com as sessões de agente fechadas
+- **THEN** o comando roda com ela, sem mostrá-la
+
+#### Scenario: A chave aceita está no arquivo
+
+- **WHEN** um comando de produção roda com a chave só no arquivo em que o aceite a permite
+- **THEN** ele não a usa, termina como não executado e nenhum pedido é feito
+
+#### Scenario: Uma chave está em outro lugar
+
+- **WHEN** um comando de produção encontra uma chave secreta em outro nome ou em outro arquivo
+- **THEN** ele termina como não executado, sem nenhum pedido ao banco, e nomeia a variável e o arquivo, sem o valor
+
+### Requirement: Só a chave de produção aceita pelo Gabriel fica na máquina dos agentes
+
+Uma chave secreta que não é a do projeto de teste SHALL parar o ciclo, a não ser a que o Gabriel aceitou por escrito, num único nome e
+num único arquivo, com a linha no registro da change. Em cada entrega em produção, o gestor SHALL perguntar a ele se ela fica até a
+seguinte.
+
+#### Scenario: A conferência encontra a chave aceita
+
+- **WHEN** a chave está no nome e no arquivo do aceite, uma vez só, e o registro da change cita o aceite
+- **THEN** a conferência do ambiente local a mostra como aceita, sem o valor, e segue
+
+#### Scenario: A conferência encontra uma chave sem aceite
+
+- **WHEN** uma chave secreta aparece em outro nome, em outro arquivo, repetida, ou sem a linha no registro da change
+- **THEN** a conferência termina com erro e nomeia a variável e o arquivo, sem o valor
+- **AND** o próximo agente não é chamado
+
+#### Scenario: Uma entrega vai a produção
+
+- **WHEN** uma entrega em produção é preparada
+- **THEN** o gestor pergunta ao Gabriel se a chave fica até a entrega seguinte, e a resposta literal é registrada
+- **AND** na entrega final a chave é excluída no painel do banco
+
+### Requirement: Um grupo de changes vai à versão principal numa alteração proposta só
+
+Changes seguidas SHALL ficar na mesma branch e ser incorporadas juntas. Cada uma SHALL continuar com proposta, revisão, auditoria e Portão 2
+local próprios, e a seguinte SHALL partir do commit aprovado nele. O grupo SHALL fechar com três changes, ou antes, quando um passo em
+produção não puder esperar ou um portão precisar do CI ou da prévia.
+
+#### Scenario: A proposta diz o lugar da change no grupo
+
+- **WHEN** a proposta de uma change vai ao Portão 1
+- **THEN** ela diz se a change entra no grupo aberto ou o fecha
+
+#### Scenario: O grupo fecha
+
+- **WHEN** a última change do grupo é aprovada no Portão 2 local
+- **THEN** o líder técnico abre uma alteração proposta só, com todas as changes do grupo, e o Portão 2 do grupo é no commit final dela, com o CI
+  verde
+
+#### Scenario: Uma obrigação fica para o fim do grupo
+
+- **WHEN** uma change é arquivada com um passo que só acontece no fim do grupo
+- **THEN** o passo fica escrito no plano do projeto, com quem o faz e quando, e a change que fecha o grupo o copia para as próprias tarefas

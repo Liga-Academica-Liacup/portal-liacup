@@ -1,0 +1,169 @@
+## ADDED Requirements
+
+### Requirement: Só conta com papel da diretoria entra no painel
+
+A entrada no painel SHALL ser por e-mail e senha, conferidos pelo serviço de contas do banco, e SHALL abrir só para conta com papel de
+administrador ou de editor, nem banida nem apagada. Os dois campos SHALL ser conferidos no servidor antes de qualquer pergunta a esse
+serviço.
+
+#### Scenario: Uma conta com papel entra
+
+- **WHEN** uma pessoa com conta de administrador ou de editor digita o e-mail e a senha certos
+- **THEN** chega à página do painel, que mostra o e-mail dela e a opção de sair
+
+#### Scenario: Uma conta sem papel
+
+- **WHEN** uma pessoa digita o e-mail e a senha certos de uma conta sem papel, ou com um papel que não abre o painel
+- **THEN** vê que a conta não tem acesso, e nenhuma sessão fica aberta
+
+#### Scenario: Um campo vazio ou fora da forma
+
+- **WHEN** o pedido chega sem senha, com um e-mail malformado ou com um texto acima do tamanho máximo, mesmo sem passar pela tela
+- **THEN** é recusado, com o erro no campo certo
+- **AND** o serviço de contas não é consultado
+
+### Requirement: A recusa da entrada não revela nada sobre a conta
+
+Senha errada, e-mail que não existe, conta banida e conta apagada SHALL receber exatamente a mesma resposta. A mensagem do serviço de
+contas NÃO SHALL chegar à tela nem ao registro do servidor, e o registro NÃO SHALL trazer e-mail, senha nem endereço de quem tentou.
+
+#### Scenario: As quatro recusas
+
+- **WHEN** alguém tenta entrar com senha errada, com um e-mail sem conta, com uma conta banida e com uma conta apagada
+- **THEN** as quatro respostas são iguais, no texto e no código
+
+#### Scenario: O serviço de contas não responde
+
+- **WHEN** o serviço de contas está fora ou demora demais
+- **THEN** a pessoa vê que não foi possível entrar agora, sem detalhe técnico
+- **AND** o registro diz só o motivo, de uma lista fechada
+
+### Requirement: Toda página e toda ação do painel conferem quem pede
+
+Toda página e toda ação do painel, fora a de entrar, SHALL conferir no servidor, a cada pedido, a sessão, o banimento, a exclusão e o papel,
+perguntando ao serviço de contas, e nunca confiando só no que o navegador traz. Pedido recusado SHALL parar ali e levar à tela de entrada.
+
+#### Scenario: Alguém abre o painel sem ter entrado
+
+- **WHEN** uma pessoa sem sessão, ou com uma sessão inventada ou alterada, abre uma página do painel
+- **THEN** é levada à tela de entrada, e a resposta não traz nada da página
+
+#### Scenario: Uma ação chamada sem passar pela tela
+
+- **WHEN** alguém sem sessão manda direto o pedido de uma ação do painel, em qualquer endereço do site
+- **THEN** a ação não acontece
+
+#### Scenario: A conta perde o acesso com a sessão aberta
+
+- **WHEN** uma conta com a sessão aberta é banida, apagada ou perde o papel
+- **THEN** o pedido seguinte dela é recusado, sem esperar a sessão vencer
+
+### Requirement: A sessão fica fora do alcance dos scripts e vence sem uso
+
+A sessão SHALL ficar num cookie que nenhum script da página lê, enviado só por conexão segura e só aos endereços do painel. Ela SHALL vencer
+depois de 12 horas sem uso. O navegador NÃO SHALL falar direto com o serviço de contas.
+
+#### Scenario: O cookie da sessão
+
+- **WHEN** uma pessoa entra no painel
+- **THEN** o cookie da sessão não é lido por script, exige conexão segura e não acompanha pedido vindo de formulário de outro site
+- **AND** as páginas públicas do site não o recebem
+
+#### Scenario: Doze horas sem uso
+
+- **WHEN** a pessoa volta ao painel mais de 12 horas depois da última visita
+- **THEN** precisa entrar de novo
+
+### Requirement: Sair encerra a sessão
+
+Sair SHALL encerrar todas as sessões da conta, em todos os aparelhos, apagar o cookie e levar à tela de entrada. Se o serviço de contas não
+responder, o cookie SHALL ser apagado do mesmo jeito.
+
+#### Scenario: A pessoa sai
+
+- **WHEN** a pessoa escolhe sair
+- **THEN** chega à tela de entrada, e voltar pelo botão do navegador não mostra o painel
+
+#### Scenario: Havia outro aparelho aberto
+
+- **WHEN** a mesma conta estava aberta em outro aparelho
+- **THEN** o pedido seguinte desse aparelho é levado à tela de entrada
+
+### Requirement: As tentativas de entrar têm limite por e-mail e por endereço
+
+Em 15 minutos, a entrada SHALL aceitar no máximo 5 tentativas do mesmo e-mail vindas do mesmo endereço, 20 do mesmo endereço e 30 do mesmo
+e-mail. Passado o limite, a tentativa SHALL ser recusada sem consultar o serviço de contas. Se a contagem não puder ser feita, ninguém SHALL
+entrar.
+
+#### Scenario: A sexta tentativa
+
+- **WHEN** alguém erra a senha cinco vezes e tenta a sexta, do mesmo endereço, em menos de 15 minutos
+- **THEN** é recusado e vê quanto tempo esperar, mesmo com a senha certa
+- **AND** a resposta é a mesma quando o e-mail não tem conta
+
+#### Scenario: Muitos pedidos ao mesmo tempo
+
+- **WHEN** dez tentativas do mesmo e-mail e do mesmo endereço chegam juntas
+- **THEN** no máximo cinco são conferidas
+
+#### Scenario: O prazo passa
+
+- **WHEN** passam 15 minutos da tentativa mais antiga que conta
+- **THEN** a pessoa pode tentar de novo
+
+#### Scenario: A contagem não funciona
+
+- **WHEN** falta a configuração da contagem, ou ela não responde
+- **THEN** ninguém entra, e a tela diz que não foi possível entrar agora
+
+### Requirement: As respostas do painel são só de quem pediu
+
+Nenhuma resposta do painel SHALL trazer a chave de serviço, liberar a leitura por outro site ou poder ser guardada por navegador ou
+intermediário, e toda ela SHALL dizer ao buscador que não a indexe. Isso SHALL ser conferido a cada alteração com uma sessão aberta.
+
+#### Scenario: A página com sessão
+
+- **WHEN** os testes abrem a página do painel com uma sessão aberta, como documento e na forma da troca de página
+- **THEN** nenhuma resposta traz o `Access-Control-Allow-Origin` nem o valor de prova da chave de serviço
+- **AND** todas proíbem a guarda e a indexação, e a saída diz quantas respostas leu
+
+### Requirement: A credencial de demonstração do protótipo não entra
+
+Um teste de ponta a ponta SHALL tentar entrar com a credencial de demonstração, lida do protótipo na hora, e SHALL ver a recusa. O valor NÃO
+SHALL aparecer na saída, em rastro, em imagem nem em anexo do CI.
+
+#### Scenario: A tentativa com a credencial
+
+- **WHEN** o teste digita a credencial de demonstração na tela de entrada
+- **THEN** ela é recusada
+- **AND** na mesma execução uma conta de teste com papel entra
+
+#### Scenario: A credencial lida entra
+
+- **WHEN** a credencial que o teste leu abre o painel
+- **THEN** o teste fica vermelho, sem mostrar o valor
+
+#### Scenario: A credencial não foi encontrada
+
+- **WHEN** o teste não acha a credencial no protótipo
+- **THEN** fica vermelho e diz que nada foi conferido
+
+### Requirement: As telas do painel cumprem as medidas das páginas públicas
+
+A tela de entrada e a página do painel SHALL ter zero violações de acessibilidade e zero rolagem horizontal nas sete larguras, em 320 px e
+com o zoom de 200%, SHALL funcionar só pelo teclado e SHALL anunciar o erro ao leitor de tela. A entrada SHALL funcionar sem JavaScript.
+
+#### Scenario: A medição
+
+- **WHEN** os testes abrem as duas telas em cada largura, com a entrada vazia, com erro e enviando
+- **THEN** não há violação nem rolagem, e a saída diz quantas telas, estados e larguras mediu
+
+#### Scenario: O erro
+
+- **WHEN** a entrada é recusada
+- **THEN** a mensagem aparece e é anunciada, o e-mail digitado continua no campo, e a senha não
+
+#### Scenario: Mostrar a senha
+
+- **WHEN** a pessoa escolhe mostrar a senha, pelo toque ou pelo teclado
+- **THEN** o texto aparece no campo, o controle passa a oferecer ocultar, e o leitor de tela sabe o estado

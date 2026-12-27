@@ -1,0 +1,236 @@
+## ADDED Requirements
+
+### Requirement: Pedir o link de troca não revela quem tem conta
+
+A tela de entrada SHALL oferecer a recuperação da senha, por um link mandado ao e-mail da conta. O pedido SHALL receber a mesma resposta, no
+mesmo tempo, com e sem conta, com o limite estourado e com o envio falhando. O endereço do link NÃO SHALL vir do pedido.
+
+#### Scenario: Com e sem conta
+
+- **WHEN** alguém pede o link para um e-mail que tem conta e para um que não tem
+- **THEN** as duas respostas são iguais no texto e no código, nenhuma sai antes de 1 segundo, e as medianas diferem em no máximo 50 ms
+- **AND** só o e-mail que tem conta recebe o link
+
+#### Scenario: O limite estourado ou o envio falhando
+
+- **WHEN** o pedido passa do limite, ou o e-mail não pode ser enviado
+- **THEN** a tela mostra a mesma resposta de sempre
+- **AND** o registro do servidor não traz o e-mail nem o link
+
+#### Scenario: O pedido não pode ser contado
+
+- **WHEN** falta a configuração da contagem, ou ela não responde
+- **THEN** a tela diz que não foi possível pedir o link agora, seja qual for o e-mail, e nada é enviado
+
+#### Scenario: Um e-mail fora da forma
+
+- **WHEN** o pedido chega sem e-mail ou com um malformado
+- **THEN** é recusado, com o erro no campo, sem contar tentativa nem consultar o serviço de contas
+
+### Requirement: O link de troca vale uma vez e por uma hora
+
+O link SHALL valer por 1 hora e para uma troca só. Abrir o link NÃO SHALL gastá-lo; só o envio da senha nova SHALL gastar. O código do link
+NÃO SHALL ir a outro site nem ao registro que o portal escreve.
+
+#### Scenario: O link aberto por um robô de e-mail
+
+- **WHEN** o link é aberto uma ou mais vezes sem que a senha nova seja enviada
+- **THEN** ele continua valendo para a pessoa
+
+#### Scenario: O link usado pela segunda vez
+
+- **WHEN** alguém envia uma senha nova com um link que já trocou a senha
+- **THEN** vê que o link não vale mais e como pedir outro, e a senha não muda
+
+#### Scenario: Link vencido, inventado ou de conta que não pode entrar
+
+- **WHEN** o link passou de 1 hora, foi inventado, ou é de uma conta banida ou apagada
+- **THEN** a resposta é a mesma do link já usado
+
+#### Scenario: Endereço sem código
+
+- **WHEN** alguém abre a página da troca sem código, ou com um fora da forma
+- **THEN** vê como pedir outro link, e o serviço de contas não é consultado
+
+#### Scenario: Saída para outro site
+
+- **WHEN** a pessoa sai da página da troca para outro site
+- **THEN** o outro site não recebe o código
+
+### Requirement: Trocar a senha fecha os outros aparelhos e abre este
+
+Trocada a senha, as outras sessões da conta SHALL ser encerradas, e a pessoa SHALL entrar no painel neste aparelho, sem passar pela tela de
+entrada. Só conta com papel da diretoria SHALL trocar a senha.
+
+#### Scenario: A troca
+
+- **WHEN** uma pessoa com papel envia uma senha nova com um link que vale
+- **THEN** chega ao painel já dentro
+- **AND** o pedido seguinte de outro aparelho que estava aberto é levado à tela de entrada
+- **AND** a senha antiga deixa de entrar, e a nova entra
+
+#### Scenario: Conta sem papel
+
+- **WHEN** o link é de uma conta sem papel
+- **THEN** a pessoa vê que a conta não tem acesso, a senha não muda, e nenhuma sessão fica aberta
+
+#### Scenario: A senha nova é igual à antiga
+
+- **WHEN** a pessoa envia a senha que já usava
+- **THEN** o resultado é o mesmo de uma troca
+
+#### Scenario: O serviço cai no meio
+
+- **WHEN** o serviço de contas para de responder antes de a senha ser trocada
+- **THEN** a pessoa vê que não foi possível trocar agora e que pode pedir outro link, sem detalhe técnico, e nenhuma sessão fica aberta
+
+#### Scenario: Os outros aparelhos não foram encerrados
+
+- **WHEN** a senha é trocada, mas o serviço não confirma o fim das outras sessões
+- **THEN** a pessoa entra e vê que os outros aparelhos podem continuar abertos
+
+### Requirement: A senha nova é longa, e nada mais se exige dela
+
+A senha nova SHALL ter de 12 caracteres a 72 bytes, conferidos no servidor, sem exigência de símbolo, número ou maiúscula. Colar SHALL ser
+permitido.
+
+#### Scenario: Senha curta ou longa demais
+
+- **WHEN** a senha nova tem menos de 12 caracteres ou mais de 72 bytes, mesmo sem passar pela tela
+- **THEN** é recusada, com o erro no campo, e o link continua valendo
+
+#### Scenario: Uma frase comum
+
+- **WHEN** a senha nova é uma frase de 12 caracteres ou mais, só com letras e espaços
+- **THEN** é aceita como foi digitada
+
+### Requirement: Quem foi trancado por erros de outra pessoa consegue entrar
+
+Erros de senha no nome de um e-mail NÃO SHALL impedir a pessoa dona dele de entrar pela recuperação da senha. O limite por e-mail da entrada
+SHALL continuar valendo.
+
+#### Scenario: Trinta erros de propósito
+
+- **WHEN** alguém erra 30 vezes a senha de um e-mail, de vários endereços, e a dona do e-mail pede o link e troca a senha
+- **THEN** ela entra no painel, com o limite da entrada ainda fechado
+
+#### Scenario: Os pedidos de link também foram gastos
+
+- **WHEN** quem ataca também gastou os pedidos de link daquele e-mail na última hora
+- **THEN** o link do último pedido, que já está na caixa da pessoa, ainda troca a senha e a deixa entrar
+
+### Requirement: Pedir o link e trocar a senha têm limite próprio
+
+Em 1 hora, o portal SHALL aceitar no máximo 3 pedidos de link para o mesmo e-mail, 10 do mesmo endereço e 10 envios de senha nova do mesmo
+endereço. Tentar entrar NÃO SHALL gastar esses limites.
+
+#### Scenario: O quarto pedido de link
+
+- **WHEN** chega o quarto pedido para o mesmo e-mail em menos de 1 hora
+- **THEN** nada é enviado, e a tela mostra a mesma resposta
+
+#### Scenario: Muitos links inventados
+
+- **WHEN** o mesmo endereço envia a décima primeira senha nova em menos de 1 hora
+- **THEN** é recusado e vê quanto tempo esperar, sem consulta ao serviço de contas
+
+## MODIFIED Requirements
+
+### Requirement: A recusa da entrada não revela nada sobre a conta
+
+Senha errada, e-mail que não existe, conta banida e conta apagada SHALL receber exatamente a mesma resposta, no mesmo tempo: toda tentativa
+contada que não entra SHALL ser respondida depois de pelo menos 1 segundo. A mensagem do serviço de contas NÃO SHALL chegar à tela nem ao
+registro do servidor, e o registro NÃO SHALL trazer e-mail, senha nem endereço de quem tentou.
+
+#### Scenario: As quatro recusas
+
+- **WHEN** alguém tenta entrar com senha errada, com um e-mail sem conta, com uma conta banida e com uma conta apagada
+- **THEN** as quatro respostas são iguais, no texto e no código
+
+#### Scenario: O tempo da recusa
+
+- **WHEN** os testes medem a recusa de um e-mail com conta e a de um sem conta, com o serviço de contas respondendo em menos de 1 segundo
+- **THEN** nenhuma sai antes de 1 segundo, e as duas medianas diferem em no máximo 50 ms
+- **AND** a saída diz quantos pedidos mediu, as medianas e a menor resposta
+
+#### Scenario: O serviço de contas não responde
+
+- **WHEN** o serviço de contas está fora ou demora demais
+- **THEN** a pessoa vê que não foi possível entrar agora, sem detalhe técnico
+- **AND** o registro diz só o motivo, de uma lista fechada
+
+### Requirement: Toda página e toda ação do painel conferem quem pede
+
+Toda página e toda ação do painel, fora as de entrar, de pedir o link e de trocar a senha, SHALL conferir no servidor, a cada pedido, a
+sessão, o banimento, a exclusão e o papel, perguntando ao serviço de contas, e nunca confiando só no que o navegador traz. Pedido recusado
+SHALL parar ali e levar à tela de entrada.
+
+#### Scenario: Alguém abre o painel sem ter entrado
+
+- **WHEN** uma pessoa sem sessão, ou com uma sessão inventada ou alterada, abre uma página do painel
+- **THEN** é levada à tela de entrada, e a resposta não traz nada da página
+
+#### Scenario: Uma ação chamada sem passar pela tela
+
+- **WHEN** alguém sem sessão manda direto o pedido de uma ação do painel que exige sessão, em qualquer endereço do site
+- **THEN** a ação não acontece
+
+#### Scenario: A conta perde o acesso com a sessão aberta
+
+- **WHEN** uma conta com a sessão aberta é banida, apagada ou perde o papel
+- **THEN** o pedido seguinte dela é recusado, sem esperar a sessão vencer
+
+### Requirement: Sair encerra a sessão
+
+Sair SHALL encerrar todas as sessões da conta, em todos os aparelhos, apagar o cookie e levar à tela de entrada. Se o serviço de contas não
+responder, o cookie SHALL ser apagado do mesmo jeito, e a pessoa SHALL ser avisada de que os outros aparelhos podem continuar abertos.
+
+#### Scenario: A pessoa sai
+
+- **WHEN** a pessoa escolhe sair
+- **THEN** chega à tela de entrada, e voltar pelo botão do navegador não mostra o painel
+
+#### Scenario: Havia outro aparelho aberto
+
+- **WHEN** a mesma conta estava aberta em outro aparelho
+- **THEN** o pedido seguinte desse aparelho é levado à tela de entrada
+
+#### Scenario: O serviço de contas não responde ao sair
+
+- **WHEN** a pessoa escolhe sair e o serviço de contas está fora
+- **THEN** sai neste aparelho, e a tela de entrada avisa que os outros podem continuar abertos
+
+#### Scenario: Sair sem internet
+
+- **WHEN** a pessoa escolhe sair, com JavaScript, e o aparelho está sem internet
+- **THEN** a tela diz, em português, que ela ainda não saiu, e o botão de sair continua ali
+
+### Requirement: As telas do painel cumprem as medidas das páginas públicas
+
+A tela de entrada, a do pedido do link, a da troca da senha e a página do painel SHALL ter zero violações de acessibilidade e zero rolagem
+horizontal nas sete larguras, em 320 px e com o zoom de 200%, SHALL funcionar só pelo teclado e SHALL anunciar o erro ao leitor de tela.
+Entrar, pedir o link e trocar a senha SHALL funcionar sem JavaScript.
+
+#### Scenario: A medição
+
+- **WHEN** os testes abrem as quatro telas em cada largura, com os formulários vazios, com erro e enviando
+- **THEN** não há violação nem rolagem, e a saída diz quantas telas, estados e larguras mediu
+
+#### Scenario: O erro
+
+- **WHEN** a entrada é recusada
+- **THEN** a mensagem aparece e é anunciada, o e-mail digitado continua no campo, e a senha não
+
+#### Scenario: Mostrar a senha
+
+- **WHEN** a pessoa escolhe mostrar a senha, pelo toque ou pelo teclado
+- **THEN** o texto aparece no campo, o controle passa a oferecer ocultar, e o leitor de tela sabe o estado
+- **AND** o que foi digitado continua no campo, e o foco fica onde estava
+
+#### Scenario: O campo de senha
+
+- **WHEN** a pessoa olha o campo de senha, na entrada ou na troca
+- **THEN** ele tem a mesma largura do campo de e-mail, com um só botão dentro, de pelo menos 44 px: um olho aberto com a senha escondida e
+  um olho riscado com ela visível
+- **AND** o texto digitado não passa por baixo do botão
+- **AND** sem JavaScript, o botão não aparece

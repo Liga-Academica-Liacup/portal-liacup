@@ -22,7 +22,15 @@ import {
   type Cliente,
 } from './clientes'
 import { MARCA } from './colecoes'
-import { contagem, naoAlterou, naoCria, permitiu, recusouCom } from './matriz'
+import {
+  contagem,
+  linhaMarcada,
+  naoAlterou,
+  naoCria,
+  ninguemGravou,
+  permitiu,
+  recusouCom,
+} from './matriz'
 import { limpar } from './preparo'
 
 const CODIGOS = ['liga', 'paliativos'] as const
@@ -120,7 +128,8 @@ describe('noticias.categoria e noticias.fonte — o público não grava', () => 
       servico,
       'noticias',
       { titulo: MARCA, categoria: 'liga', fonte: FONTE },
-      'noticias: anonimo insere com categoria e fonte'
+      'noticias: anonimo insere com categoria e fonte',
+      'concessao'
     )
   })
 
@@ -160,25 +169,14 @@ describe('noticias.categoria e noticias.fonte — o público não grava', () => 
 })
 
 describe('noticias.categoria — só os dois códigos, e obrigatória', () => {
-  const gravar = (quem: Cliente, id: string, extra: Record<string, unknown>) =>
-    semTipos(quem)
-      .from('noticias')
-      .insert({ titulo: MARCA, id, ...extra })
-
-  const ninguemGravou = async (id: string, oQue: string) => {
-    const depois = await semTipos(servico).from('noticias').select('id').eq('id', id)
-    expect(depois.error, `a testemunha não leu: ${oQue}`).toBeNull()
-    expect(depois.data, `gravou: ${oQue}`).toHaveLength(0)
-  }
-
   it.each(FORA_DOS_CODIGOS)('recusa "%s", à diretoria e à chave de serviço', async (valor) => {
     for (const [nome, quem] of [
       ['diretoria', diretoria],
       ['servico', servico],
     ] as const) {
-      const id = randomUUID()
-      const r = await gravar(quem, id, { categoria: valor })
-      await ninguemGravou(id, `${nome} grava a categoria "${valor}"`)
+      const { linha, achar } = linhaMarcada('noticias', { categoria: valor })
+      const r = await semTipos(quem).from('noticias').insert(linha)
+      await ninguemGravou(achar, servico, `${nome} grava a categoria "${valor}"`)
       recusouCom(r, RESTRICAO_DA_TABELA, `noticias: ${nome} grava a categoria "${valor}"`)
     }
   })
@@ -199,14 +197,15 @@ describe('noticias.categoria — só os dois códigos, e obrigatória', () => {
   })
 
   it('recusa notícia sem categoria: o padrão não ficou na coluna', async () => {
-    const id = randomUUID()
-    const r = await gravar(diretoria, id, {})
-    await ninguemGravou(id, 'diretoria grava sem categoria')
+    const { linha, achar } = linhaMarcada('noticias', {})
+    const r = await semTipos(diretoria).from('noticias').insert(linha)
+    await ninguemGravou(achar, servico, 'diretoria grava sem categoria')
     recusouCom(r, SEM_VALOR_OBRIGATORIO, 'noticias: diretoria grava sem categoria')
   })
 
   it.each(CODIGOS)('aceita %s, gravado pela diretoria', async (codigo) => {
-    const r = await gravar(diretoria, randomUUID(), { categoria: codigo, fonte: FONTE })
+    const { linha } = linhaMarcada('noticias', { categoria: codigo, fonte: FONTE })
+    const r = await semTipos(diretoria).from('noticias').insert(linha)
     permitiu(r, `noticias: diretoria grava a categoria ${codigo}`)
   })
 })
@@ -214,12 +213,9 @@ describe('noticias.categoria — só os dois códigos, e obrigatória', () => {
 describe('noticias.fonte — opcional e curta', () => {
   it(`recusa fonte vazia e acima de ${LIMITE_DA_FONTE} caracteres`, async () => {
     for (const fonte of ['', 'x'.repeat(LIMITE_DA_FONTE + 1)]) {
-      const id = randomUUID()
-      const r = await semTipos(diretoria)
-        .from('noticias')
-        .insert({ id, titulo: MARCA, categoria: 'liga', fonte })
-      const depois = await semTipos(servico).from('noticias').select('id').eq('id', id)
-      expect(depois.data, `gravou a fonte de ${fonte.length} caracteres`).toHaveLength(0)
+      const { linha, achar } = linhaMarcada('noticias', { categoria: 'liga', fonte })
+      const r = await semTipos(diretoria).from('noticias').insert(linha)
+      await ninguemGravou(achar, servico, `a fonte de ${fonte.length} caracteres`)
       recusouCom(r, RESTRICAO_DA_TABELA, `noticias: fonte de ${fonte.length} caracteres`)
     }
   })
@@ -228,7 +224,7 @@ describe('noticias.fonte — opcional e curta', () => {
     for (const fonte of [null, 'x'.repeat(LIMITE_DA_FONTE)]) {
       const r = await semTipos(diretoria)
         .from('noticias')
-        .insert({ id: randomUUID(), titulo: MARCA, categoria: 'liga', fonte })
+        .insert({ titulo: MARCA, categoria: 'liga', fonte })
       permitiu(r, `noticias: fonte ${fonte === null ? 'ausente' : `de ${fonte.length}`}`)
     }
   })

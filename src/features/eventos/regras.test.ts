@@ -1,5 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { conferirAlteracao } from '@/lib/supabase/contrato-de-escrita'
 import {
+  dataDoEventoParaGravar,
   enderecoDoLado,
   inicioDoDiaEmBrasilia,
   ladoDaBusca,
@@ -204,5 +206,73 @@ describe('a data e a hora do cartão, em Brasília', () => {
 
   it('data que não é um instante devolve nulo, sem lançar', () => {
     expect(quandoDoEvento('infinity', AGORA)).toBeNull()
+  })
+})
+
+/* A data a gravar (change seguranca-do-painel, D7), lida de volta por `quandoDoEvento`. */
+describe('a data do evento a gravar', () => {
+  let idasEVoltas = 0
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+  afterAll(() => {
+    process.stdout.write(`Datas de evento conferidas, ida e volta: ${idasEVoltas}\n`)
+  })
+
+  const FUSOS = ['America/Sao_Paulo', 'UTC', 'Asia/Tokyo', 'Pacific/Honolulu']
+  const DATAS: [string, string | null, string][] = [
+    ['2027-08-22', '19:00', '2027-08-22T22:00:00.000Z'],
+    ['2027-08-22', '22:30', '2027-08-23T01:30:00.000Z'],
+    ['2027-08-22', null, '2027-08-22T03:00:00.000Z'],
+    ['2028-02-29', '00:01', '2028-02-29T03:01:00.000Z'],
+    ['2026-12-31', '23:59', '2027-01-01T02:59:00.000Z'],
+    /* Horário de verão, UTC−2: com −3 fixo, uma hora de diferença. */
+    ['2018-12-01', '19:00', '2018-12-01T21:00:00.000Z'],
+    ['2018-12-01', null, '2018-12-01T02:00:00.000Z'],
+    /* A véspera, o dia e o dia seguinte do começo dele, em 04/11/2018. */
+    ['2018-11-03', '23:59', '2018-11-04T02:59:00.000Z'],
+    ['2018-11-04', '01:00', '2018-11-04T03:00:00.000Z'],
+    ['2018-11-05', null, '2018-11-05T02:00:00.000Z'],
+    /* Às 24h00 de 16/02/2019 o relógio voltou para 23h00: 23h30 aconteceu duas vezes. */
+    ['2019-02-16', '23:30', '2019-02-17T01:30:00.000Z'],
+    ['2019-02-17', null, '2019-02-17T03:00:00.000Z'],
+  ]
+
+  describe.each(FUSOS)('com o servidor em %s', (fuso) => {
+    it.each(DATAS)('%s, %s', (dia, hora, esperado) => {
+      vi.stubEnv('TZ', fuso)
+      const gravada = dataDoEventoParaGravar(dia, hora)
+      expect(gravada).toBe(esperado)
+      expect(quandoDoEvento(esperado, AGORA)).toMatchObject({
+        dataIso: dia,
+        hora: hora && hora.replace(':', 'h'),
+      })
+      expect(conferirAlteracao('eventos', { data_evento: gravada }).aceito).toBe(true)
+      idasEVoltas += 1
+    })
+  })
+
+  it('00h00 digitada é gravada como "sem hora"', () => {
+    expect(dataDoEventoParaGravar('2027-08-22', '00:00')).toBe(
+      dataDoEventoParaGravar('2027-08-22', null)
+    )
+  })
+
+  it.each([
+    ['2027-02-30', null],
+    ['2027-02-29', '19:00'],
+    ['2027-13-01', null],
+    ['2027-00-10', null],
+    ['2027-08-22', '24:00'],
+    ['2027-08-22', '19:60'],
+    ['2027-08-22', '9:00'],
+    ['2027-08-22', ''],
+    ['22/08/2027', null],
+    ['', null],
+    /* O relógio pulou de 23h59 para 01h00: a meia-noite e 00h30 não existiram nesse dia. */
+    ['2018-11-04', '00:30'],
+    ['2018-11-04', null],
+  ])('%j, %j não existe: nulo', (dia, hora) => {
+    expect(dataDoEventoParaGravar(dia, hora)).toBeNull()
   })
 })

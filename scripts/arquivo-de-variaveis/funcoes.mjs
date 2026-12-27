@@ -24,6 +24,12 @@
  * o valor. Quando o valor vem do ambiente do processo, nenhum arquivo é lido: no site o
  * ambiente também vence todos os arquivos.
  *
+ * A CHAVE SECRETA FORA DO LUGAR (change seguranca-do-painel, D1). Num arquivo de variáveis
+ * fica a chave secreta do projeto de teste, e chavesForaDoLugar() acha qualquer outra.
+ * Destas, separarAceita() tira a única que o Gabriel aceitou manter: a CHAVE_ACEITA, uma vez
+ * só. Servem aos comandos de produção, que a ignoram, e ao conferir-ambiente-local, que só a
+ * aceita com a linha dela no registro da change.
+ *
  * Só `node:fs` e `node:path`. Nenhuma função imprime: quem chama diz o resultado.
  */
 import { readFileSync } from 'node:fs'
@@ -97,6 +103,86 @@ export function valorDoArquivo({ textoDoEnv, outros = [], nome }) {
   }
   return { valor, falta: null }
 }
+
+// O nome da chave secreta do projeto de teste, que fica no arquivo sem precisar de aceite.
+export const CHAVE_DE_TESTE = 'SUPABASE_TESTE_SERVICE_ROLE_KEY'
+
+// A de produção, no único nome e no único arquivo do aceite do Gabriel (design D1).
+export const CHAVE_ACEITA = { nome: 'SUPABASE_SERVICE_ROLE_KEY', arquivo: ARQUIVO }
+
+// O miolo de um JWT (papel e projeto), ou null. Serve só para comparar; nunca é impresso.
+export function mioloDoJwt(chave) {
+  const miolo = /^eyJ[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(chave)?.[1]
+  if (miolo === undefined) return null
+  try {
+    const lido = JSON.parse(Buffer.from(miolo, 'base64url').toString('utf8'))
+    return typeof lido === 'object' ? lido : null
+  } catch {
+    return null
+  }
+}
+
+/*
+ * As duas formas de chave secreta, e o nome em que cada uma pode ficar: a nova, e a de
+ * serviço antiga, que é um JWT com o papel de serviço (a pública antiga tem outro papel).
+ */
+const FORMAS_DE_SECRETA = [
+  { expressao: /sb_secret_[A-Za-z0-9_-]{10,}/g, vale: () => true, podeEm: CHAVE_DE_TESTE },
+  {
+    expressao: /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
+    vale: (trecho) => mioloDoJwt(trecho)?.role === 'service_role',
+    podeEm: `${CHAVE_DE_TESTE}_ANTIGA`,
+  },
+]
+const secretasEm = (texto, { expressao, vale }) =>
+  [...texto.matchAll(expressao)].filter(([t]) => vale(t))
+
+// O nome da linha, comentada ou não. Sem nome, ou com uma chave no lugar dele: o número.
+function nomeDaLinha(linha, numero) {
+  const nome = /^[\s#\uFEFF]*(?:export\s+)?([A-Za-z_][\w.-]*)\s*[=:]/.exec(linha)?.[1]
+  const temChave = FORMAS_DE_SECRETA.some((forma) => secretasEm(nome ?? '', forma).length > 0)
+  return nome === undefined || temChave ? `linha ${numero}` : nome
+}
+
+/*
+ * As chaves secretas de `arquivos` ([{ arquivo, texto }]) que não são a de teste no lugar
+ * dela, uma por chave, como [{ nome, arquivo }], sem o valor. Lê o texto cru, linha por
+ * linha, e não os valores: a linha comentada, a repetida e a chave no meio de outro texto
+ * também a deixam na máquina.
+ * LIMITE: a de produção colada na linha da de teste tem a mesma forma, e não é vista.
+ */
+export function chavesForaDoLugar(arquivos) {
+  const achadas = []
+  for (const { arquivo, texto } of arquivos) {
+    texto.split(/\r\n?|\n/).forEach((linha, posicao) => {
+      const nome = nomeDaLinha(linha, posicao + 1)
+      for (const forma of FORMAS_DE_SECRETA) {
+        const podem = nome === forma.podeEm ? 1 : 0
+        secretasEm(linha, forma)
+          .slice(podem)
+          .forEach(() => achadas.push({ nome, arquivo }))
+      }
+    })
+  }
+  return achadas
+}
+
+/*
+ * Separa das `achadas` a do aceite. Devolve { aceita, fora }: `aceita` é null quando ela não
+ * está lá, e também quando aparece mais de uma vez, porque o aceite é de uma chave só.
+ */
+export function separarAceita(achadas) {
+  const noLugar = achadas.filter(
+    ({ nome, arquivo }) => nome === CHAVE_ACEITA.nome && arquivo === CHAVE_ACEITA.arquivo
+  )
+  if (noLugar.length !== 1) return { aceita: null, fora: achadas }
+  return { aceita: noLugar[0], fora: achadas.filter((achada) => achada !== noLugar[0]) }
+}
+
+export const descreverForaDoLugar = ({ nome, arquivo }) =>
+  `${nome}, no ${arquivo}, tem forma de chave secreta. Num arquivo de variáveis só ficam a ` +
+  `do projeto de teste, na linha dela, e a ${CHAVE_ACEITA.nome}, no ${CHAVE_ACEITA.arquivo}, ` +
+  'uma vez só e com o aceite no registro da change.'
 
 // O texto de um arquivo, ou null quando ele não existe ou não se lê.
 function lerTexto(caminho) {

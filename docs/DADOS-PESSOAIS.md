@@ -14,8 +14,8 @@ Ele descreve o que o **banco de dados** guarda (seções 1 a 5) e os **nomes que
 
 ## 1. O que o banco de dados guarda
 
-De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. O nome das pessoas da
-liga não fica no banco: ver a seção 6.3.
+De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. De quem tenta entrar no
+painel, um resumo que dura um dia (seção 1.4). O nome das pessoas da liga não fica no banco: ver a seção 6.3.
 
 ### 1.1 A mensagem
 
@@ -31,7 +31,13 @@ liga não fica no banco: ver a seção 6.3.
 **Não há campo de endereço de IP na tabela de mensagens** — nem em claro, nem resumido. Isso mantém
 verdadeira, ao pé da letra, a frase do ADR-0001 §3.
 
-### 1.2 O controle de origem
+### 1.2 A fonte da notícia não é dado pessoal, e tem de continuar assim
+
+O campo `fonte` de uma notícia é público. Ele diz o **setor ou o veículo** que publicou ("Comunicação da UnB"),
+e **nunca o nome de uma pessoa**. O banco não consegue conferir se um texto é nome de gente: quem barra é o
+aviso no campo do painel e quem publica. Nome que entrar ali por engano se troca no painel, na hora.
+
+### 1.3 O controle de origem
 
 Guarda um **resumo irreversível** do endereço de quem enviou, e o momento. Serve para uma coisa só:
 responder "esta mensagem veio da mesma origem da anterior?", que é o que permite conter alguém
@@ -47,6 +53,22 @@ isso em minutos montando a tabela inversa completa. Não existe resumo forte o b
 espaço desse tamanho — **o que protege é o segredo**. Trocar o sal invalida todos os resumos
 anteriores de uma vez, que é exatamente o que se espera de uma rotação.
 
+### 1.4 As tentativas no painel: entrar, pedir o link e trocar a senha
+
+Desde a change `entrar-no-painel`, a mesma tabela do controle de origem guarda, a cada tentativa de entrar no
+painel, **três resumos irreversíveis** e o momento: o do e-mail digitado, o do endereço de quem tenta e o dos dois
+juntos. Eles usam o mesmo sal secreto da seção 1.3. Servem para uma coisa só: contar quantas vezes alguém
+tentou, e fazer esperar quem insiste. **O e-mail, o endereço e a senha não ficam nessa tabela.**
+
+Desde a change `recuperar-a-senha`, a mesma tabela guarda também as tentativas de **pedir o link** de troca, com os mesmos três
+resumos, e as de **trocar a senha**, só com o resumo do endereço. O código do link e a senha nova não ficam nela. O e-mail digitado
+segue para o serviço de contas, que só manda o link se a conta existir.
+
+Quem tenta recebe só "pode" ou "espere", e ninguém lê a tabela pelo site, nem a diretoria. Resumo com sal ainda é
+dado pessoal, porque quem tem o sal consegue conferir um e-mail contra ele. Por isso ele tem prazo e está aqui.
+
+O painel ainda não está no ar, e em produção nada disto é guardado.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -55,8 +77,10 @@ anteriores de uma vez, que é exatamente o que se espera de uma rotação.
 | --- | --- |
 | **Finalidade declarada** | Receber e responder contatos de quem procura a liga |
 | **Base legal** | Legítimo interesse na comunicação institucional |
+| **Finalidade das tentativas no painel** | Conter quem tenta adivinhar a senha de alguém da diretoria ou encher a caixa dela de links |
+| **Base legal das tentativas** | Legítimo interesse em proteger as contas do painel. **Esta escolha não passou por revisão jurídica** |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
-| **Prazo do controle de origem** | **24 horas** a partir do registro |
+| **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |
 | **Automação da purga** | **F25** — adiamento registrado, ver seção 4 |
 
@@ -84,7 +108,7 @@ Vale notar o contraste com o resto do portal. Para o conteúdo — notícias, ev
 **apagar arquiva**, e a remoção definitiva é recusada até para a diretoria, por duas camadas
 independentes no banco. Só **duas** operações removem de verdade, e as duas são de dado pessoal: a purga
 desta seção e a retirada dos nomes do banco (seção 6.3). Elas rodam com a credencial de serviço, fora do
-alcance de qualquer tela. O `npm run banco:semear` também apaga, mas só as próprias linhas de exemplo, pelos
+alcance de qualquer tela, e a de produção só no terminal do Gabriel, na hora de usar. O `npm run banco:semear` também apaga, mas só as próprias linhas de exemplo, pelos
 identificadores fixos delas, e é recusado em produção: não é caminho para remover dado pessoal.
 
 ---
@@ -104,6 +128,9 @@ O adiamento está registrado em três lugares, para não evaporar:
 
 **Enquanto a F25 não chega, o prazo depende de alguém rodar o comando.** Isto é o que está
 efetivamente no ar hoje, e é assim que deve ser lido.
+
+**A exceção são as tentativas no painel:** cada tentativa nova apaga, na mesma tabela, tudo o que passou
+de 24 horas. Se ninguém mais tentar, o que sobrou espera a tentativa seguinte ou o comando da seção 3.
 
 ---
 
@@ -162,7 +189,7 @@ pessoa é dado pessoal, e por isso saiu em definitivo, em vez de ser arquivado.
 a política e a concessão de leitura (`supabase/migrations/0009_politicas_conteudo.sql`, linhas 35 a 37, e
 `0012_concessoes_de_tabela.sql`, linha 43): uma linha publicada ali seria lida por quem tem a chave pública,
 mesmo sem página. Um teste fica vermelho se o `supabase/dados-de-exemplo.sql` (o `seed.sql` até a `leitura-de-noticias-e-eventos`) voltar a preenchê-las, e
-`node scripts/nomes-no-banco.mjs` conta as linhas dos dois projetos, sem mostrar nome nenhum.
+`node scripts/nomes-no-banco.mjs`, que o Gabriel roda com a chave de produção no terminal dele, conta as linhas dos dois projetos, sem mostrar nome nenhum.
 
 **Quem pede a retirada do próprio nome** precisa dela nos lugares do passo "Trocar a diretoria" do
 [README](../README.md), que traz também a conferência do banco. Se a contagem não der 0, a retirada é pelo

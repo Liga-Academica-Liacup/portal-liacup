@@ -21,10 +21,16 @@
  * todo mundo, inclusive a diretoria, por ausencia de politica E de concessao
  * (migracoes 0009, 0010 e 0012). A purga e a unica coisa que remove.
  *
+ * A CHAVE DE PRODUCAO VEM SO DO TERMINAL, na variavel SUPABASE_SERVICE_ROLE_KEY. A linha com
+ * esse nome no .env e ignorada, com um aviso. Se faltar no terminal, ou se houver chave
+ * secreta em outro nome, em outro arquivo ou repetida, nada e pedido ao banco (change
+ * seguranca-do-painel, D1). A do projeto de teste continua no .env.
+ *
  * NENHUM VALOR DE CHAVE NEM DADO PESSOAL SAI DAQUI. O relatorio traz contagens.
  */
 import { createClient } from '@supabase/supabase-js'
-import { doAmbienteOuDoArquivo } from './arquivo-de-variaveis/funcoes.mjs'
+import { doAmbienteOuDoArquivo, lerArquivos } from './arquivo-de-variaveis/funcoes.mjs'
+import { criarImpressora, lerChavesDeProducao } from './projetos-do-banco/funcoes.mjs'
 
 const TESTE = process.argv.includes('--teste')
 const SIMULAR = process.argv.includes('--simular')
@@ -32,19 +38,21 @@ const SIMULAR = process.argv.includes('--simular')
 const MESES_DE_MENSAGEM = 24
 const HORAS_DE_ORIGEM = 24
 
+function pararSemPedido(faltas) {
+  console.error('\n=== NAO EXECUTADA ===\n')
+  console.error('  registros apagados: 0\n')
+  for (const falta of faltas) console.error(`  ${falta}\n`)
+  console.error('  Nenhum pedido foi feito ao banco. Ver README, secao "Apagar dado pessoal".\n')
+  process.exit(1)
+}
+
 /*
  * Ambiente primeiro, .env depois, pelo leitor único (LB-21). O nome também no .env.local,
  * ou a linha ambígua, param a purga antes de qualquer pedido, sem mostrar valor.
  */
 function exigir(nome) {
   const { valor, falta } = doAmbienteOuDoArquivo(nome, { raiz: process.cwd() })
-  if (falta !== null) {
-    console.error('\n=== NAO EXECUTADA ===\n')
-    console.error('  registros apagados: 0\n')
-    console.error(`  ${falta}\n`)
-    console.error('  Nenhum pedido foi feito ao banco. Ver README, secao "Apagar dado pessoal".\n')
-    process.exit(1)
-  }
+  if (falta !== null) pararSemPedido([falta])
   if (!valor) {
     console.error(`\nFalta a variavel ${nome}. Ver README, secao "Apagar dado pessoal".\n`)
     process.exit(1)
@@ -52,8 +60,20 @@ function exigir(nome) {
   return valor
 }
 
+function exigirChaveDeProducao() {
+  const { textoDoEnv, outros } = lerArquivos(process.cwd())
+  const { lidas, faltas, avisos } = lerChavesDeProducao({
+    textoDoEnv,
+    outrosArquivos: outros,
+    ambiente: process.env,
+  })
+  for (const aviso of avisos) console.error(`\n${aviso}`)
+  if (faltas.length > 0) pararSemPedido(faltas)
+  return lidas.servico
+}
+
 const url = exigir(TESTE ? 'SUPABASE_TESTE_URL' : 'NEXT_PUBLIC_SUPABASE_URL')
-const chave = exigir(TESTE ? 'SUPABASE_TESTE_SERVICE_ROLE_KEY' : 'SUPABASE_SERVICE_ROLE_KEY')
+const chave = TESTE ? exigir('SUPABASE_TESTE_SERVICE_ROLE_KEY') : exigirChaveDeProducao()
 const banco = createClient(url, chave, { auth: { persistSession: false } })
 
 const agora = new Date()
@@ -115,7 +135,8 @@ try {
 } catch (erro) {
   console.error('\n=== NAO EXECUTADA ===\n')
   console.error(`  registros apagados: 0\n`)
-  console.error(`  ${erro.message}\n`)
+  // A mensagem vem da biblioteca, e poderia citar a chave: sai mascarada.
+  criarImpressora((linha) => console.error(linha), [chave])(`  ${erro.message}\n`)
   console.error('  A purga NAO rodou. Isto nao e "nada havia para apagar": e nao ter')
   console.error('  conseguido olhar. Os dois se parecem no relatorio se ninguem disser qual foi.\n')
   process.exit(1)

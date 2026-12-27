@@ -53,6 +53,19 @@ export const COLUNAS_DO_PUBLICO = {
 export const COLECOES = Object.keys(COLUNAS_DO_PUBLICO)
 
 /*
+ * As colunas que a diretoria grava em cada coleção, ao criar e ao alterar: as que o público
+ * lê, menos as que o banco preenche (seguranca-do-painel, D3, 0018). `autor_id`, a quarta
+ * coluna do banco, já não está na lista do público.
+ */
+const DO_BANCO = ['id', 'criado_em', 'alterado_em']
+export const COLUNAS_DA_DIRETORIA = Object.fromEntries(
+  COLECOES.map((tabela) => [
+    tabela,
+    COLUNAS_DO_PUBLICO[tabela].filter((coluna) => !DO_BANCO.includes(coluna)),
+  ])
+)
+
+/*
  * Tabela sem política precisa estar aqui, com o motivo. Sem esta lista, o verificador
  * teria de aceitar qualquer tabela sem política.
  */
@@ -60,6 +73,11 @@ export const SEM_POLITICA_POR_DECISAO = new Map([
   [
     'public.controle_de_origem',
     'so a chave de servico escreve e le; nem a diretoria ve (FR-026, migracao 0011)',
+  ],
+  [
+    'public.prova_da_contagem',
+    'so a contagem de tentativas a le, e so a chave de servico a escreve; guarda o resumo da ' +
+      'prova de cada ambiente do site (recuperar-a-senha, migracao 0020)',
   ],
 ])
 
@@ -78,11 +96,24 @@ export const SEM_EXIGIR_PAPEL_POR_DECISAO = new Map()
  * dono que eles executam. A chave é o objeto, como o catálogo o escreve. Constar na lista
  * nominal não basta.
  *
- * Nasce vazio. A função graphql_public.graphql(...) da plataforma não entra: nos dois
+ * A primeira é a contagem de tentativas (entrar-no-painel, D5; Q4 (a)): o site a chama com a
+ * chave pública, e as tabelas que ela usa não têm política nenhuma. Desde a recuperar-a-senha
+ * (Q1 (a), migração 0020), ela só atende quem manda a prova de que é o site.
+ *
+ * A função graphql_public.graphql(...) da plataforma não entra: nos dois
  * bancos medidos (local e teste, M2 da -3) ela roda com os direitos de quem chama, então a
  * Q6 do Portão 1 caiu.
  */
-export const ABERTOS_A_API_POR_DECISAO = new Map()
+const CONTAR_TENTATIVA =
+  'public.contar_tentativa(prova text, tipo text, endereco_resumido text, email_resumido text)'
+export const ABERTOS_A_API_POR_DECISAO = new Map([
+  [
+    CONTAR_TENTATIVA,
+    'o site conta as tentativas de entrar, recuperar e trocar a senha com a chave publica; sem a ' +
+      'prova derivada do sal ela recusa antes de contar, e so responde se pode (Q4 (a) da ' +
+      'entrar-no-painel, Q1 (a) da recuperar-a-senha, migracao 0020)',
+  ],
+])
 
 const fato = (tipo, objeto, papel, detalhe) => ({ tipo, objeto, papel, detalhe })
 const privilegios = (objeto, papel, nomes) =>
@@ -109,7 +140,7 @@ const TUDO = [
   'TRIGGER',
   'MAINTAIN',
 ]
-const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem']
+const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem', 'prova_da_contagem']
 const FUNCOES_DE_GATILHO = [
   'public.tocar_alterado_em()',
   'public.descer_arquivamento_para_as_fotos()',
@@ -126,7 +157,8 @@ const FUNCOES_DE_GATILHO = [
 const CORPO = {
   'public.tocar_alterado_em()': 'c8105891d95007743618cfd335f62262',
   'public.descer_arquivamento_para_as_fotos()': 'da29858727d54a98dea3511d347aa77c',
-  'privado.abre_o_banco()': 'ad593d0d763bbb456b80c19adde8f337',
+  [CONTAR_TENTATIVA]: 'f503eb0570ad1824e41e75ccb3278004',
+  'privado.abre_o_banco()': '6b48e7bfefdd0fefd6c9cec53faae975',
 }
 const funcao = (nome, poder) =>
   fato('funcao', nome, '', `${poder}, search_path="", corpo md5 ${CORPO[nome]}`)
@@ -149,6 +181,7 @@ export const LISTA_NOMINAL = [
 
   ...FUNCOES_DE_GATILHO.map((nome) => funcao(nome, 'security invoker')),
   funcao('privado.abre_o_banco()', 'security definer'),
+  funcao(CONTAR_TENTATIVA, 'security definer'),
   fato(
     'funcao',
     FUNCAO_DO_GRAPHQL,
@@ -173,12 +206,25 @@ export const LISTA_NOMINAL = [
   ),
   ...privilegios('public.mensagens', 'anon', ['INSERT']),
   ...[...COLECOES, 'mensagens'].flatMap((tabela) =>
-    privilegios(`public.${tabela}`, 'authenticated', ['SELECT', 'INSERT', 'UPDATE'])
+    privilegios(`public.${tabela}`, 'authenticated', ['SELECT'])
   ),
-  ...TABELAS.flatMap((tabela) => privilegios(`public.${tabela}`, 'service_role', TUDO)),
+  ...COLECOES.flatMap((tabela) =>
+    COLUNAS_DA_DIRETORIA[tabela].flatMap((coluna) =>
+      privilegios(`public.${tabela}.${coluna}`, 'authenticated', ['INSERT', 'UPDATE'])
+    )
+  ),
+  // Da mensagem recebida, só a situação muda.
+  ...privilegios('public.mensagens.situacao', 'authenticated', ['UPDATE']),
+  ...TABELAS.filter((tabela) => tabela !== 'prova_da_contagem').flatMap((tabela) =>
+    privilegios(`public.${tabela}`, 'service_role', TUDO)
+  ),
+  // A da prova nasceu com o mínimo: o script lê, registra e apaga, e nunca altera.
+  ...privilegios('public.prova_da_contagem', 'service_role', ['SELECT', 'INSERT', 'DELETE']),
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),
   ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),
+  // Só a chave pública, sem sessão: nem a diretoria nem a chave de serviço a chamam.
+  ...privilegios(CONTAR_TENTATIVA, 'anon', ['EXECUTE']),
   // A da plataforma: executável pela API, e inofensiva enquanto o GraphQL está desligado.
   ...['anon', 'authenticated', 'service_role'].flatMap((papel) =>
     privilegios(FUNCAO_DO_GRAPHQL, papel, ['EXECUTE'])

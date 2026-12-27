@@ -3,7 +3,7 @@
  * A SUÍTE DE BANCO NUM BANCO LOCAL, CRIADO NA HORA (change papeis-da-diretoria-no-banco-2,
  * D8; LB-09).
  *
- * Uso: npm run test:banco:local (roda também no job Verificacoes do CI). Pede o Docker
+ * Uso: npm run test:banco:local (roda também no job Banco e painel do CI). Pede o Docker
  * ligado. Na primeira vez, a CLI do Supabase baixa as imagens, na versão que ela fixa.
  *
  * O que faz, nesta ordem: apaga o banco local de uma execução anterior e sobe um novo, com
@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { executar, SAIDA } from './banco-local/funcoes.mjs'
 import {
   apagarPasta,
+  ARQUIVOS_DA_CONFIG,
   criarPasta,
   montarAmbiente,
   rodarCli,
@@ -42,7 +43,7 @@ try {
     config: readFileSync(join(RAIZ, 'supabase/config.toml'), 'utf8'),
     seed: readFileSync(join(RAIZ, 'supabase/dados-de-exemplo.sql'), 'utf8'),
     migracoes: readdirSync(join(RAIZ, 'supabase/migrations')).filter((a) => a.endsWith('.sql')),
-    criarPasta: () => criarPasta(RAIZ, ['supabase/config.toml', 'supabase/migrations']),
+    criarPasta: () => criarPasta(RAIZ, [...ARQUIVOS_DA_CONFIG, 'supabase/migrations']),
     apagarPasta,
     rodarCli: (argumentos, pasta) => rodarCli(RAIZ, argumentos, { pasta, env }),
     rodarDocker: (argumentos, entrada) =>

@@ -63,6 +63,20 @@ const argumentosDoPsql = (conteiner) => [
 ]
 
 /*
+ * O que o `npm run test:banco:local` roda no banco, e as palavras dele. A suíte do painel (change
+ * entrar-no-painel, D6) usa este mesmo script e passa as dela em `etapas` e `palavras`.
+ */
+const ETAPAS_DO_BANCO = ({ rodarSuite, rodarVerificador }, variaveis) => [
+  ['a suíte de banco', () => rodarSuite(variaveis)],
+  ['o verificador de acesso', rodarVerificador],
+]
+const PALAVRAS_DO_BANCO = {
+  titulo: 'banco local',
+  semProva: 'nada foi provado sobre as políticas',
+  passou: 'migrações, seed, suíte e verificador',
+}
+
+/*
  * O comando inteiro. Devolve o código de saída. O banco é apagado e a pasta some em todo
  * caminho, inclusive quando uma das funções lança.
  */
@@ -87,13 +101,14 @@ export function executar(opcoes) {
 }
 
 function conferir(opcoes) {
-  const { config, seed, migracoes, cli, rodarDocker, rodarSuite, rodarVerificador } = opcoes
+  const { config, seed, migracoes, cli, rodarDocker } = opcoes
+  const { etapas: montarEtapas = ETAPAS_DO_BANCO, palavras = PALAVRAS_DO_BANCO } = opcoes
   let dizer = criarImpressora(opcoes.imprimir)
   const naoExecutado = (motivo, erro = '') => {
     ultimasLinhas(erro, LINHAS_DO_ERRO).forEach((linha) => dizer(`    ${linha}`))
-    dizer('=== NAO EXECUTADO — banco local ===')
+    dizer(`=== NAO EXECUTADO — ${palavras.titulo} ===`)
     dizer(`  ${motivo}`)
-    dizer('  A suíte NÃO rodou: nada foi provado sobre as políticas.')
+    dizer(`  A suíte NÃO rodou: ${palavras.semProva}.`)
     return SAIDA.NAO_EXECUTADO
   }
 
@@ -127,8 +142,10 @@ function conferir(opcoes) {
   }
   dizer(`  migrações aplicadas: ${migracoes.length}`)
 
+  /* `null`, e só ele, é de quem não usa os dados do seed, como a suíte do painel. */
+  if (seed === null) dizer('  seed: não carregado, porque esta suíte não o usa')
   const contagens = []
-  for (const vez of ['primeira', 'segunda']) {
+  for (const vez of seed === null ? [] : ['primeira', 'segunda']) {
     const carga = psql(seed)
     if (carga.codigo !== 0) return naoExecutado(`O seed falhou na ${vez} carga.`, carga.erro)
     const contagem = psql(CONTAR_LINHAS)
@@ -141,24 +158,19 @@ function conferir(opcoes) {
     dizer(`  linhas depois da ${vez} carga do seed: ${soma}`)
     contagens.push(linhas)
   }
-  const diferentes = contagens[0].filter((linha, posicao) => linha !== contagens[1][posicao])
+  const [umaCarga = [], duasCargas = []] = contagens
+  const diferentes = umaCarga.filter((linha, posicao) => linha !== duasCargas[posicao])
 
   const falhas = []
   if (diferentes.length > 0) {
     falhas.push(`o seed não é repetível: ${diferentes.map((l) => l.split('|')[0]).join(', ')}`)
   }
-  const etapas = [
-    [
-      'a suíte de banco',
-      () =>
-        rodarSuite({
-          SUPABASE_TESTE_URL: estado.endereco,
-          SUPABASE_TESTE_ANON_KEY: estado.publica,
-          SUPABASE_TESTE_SERVICE_ROLE_KEY: estado.secreta,
-        }),
-    ],
-    ['o verificador de acesso', rodarVerificador],
-  ]
+  const etapas = montarEtapas(opcoes, {
+    SUPABASE_TESTE_URL: estado.endereco,
+    SUPABASE_TESTE_ANON_KEY: estado.publica,
+    SUPABASE_TESTE_SERVICE_ROLE_KEY: estado.secreta,
+  })
+  if (etapas.length === 0) return naoExecutado('Não há nenhuma etapa para rodar no banco.')
   // O verificador roda mesmo com a suíte vermelha: ele nomeia a tabela e a política.
   for (const [nome, rodar] of etapas) {
     const r = rodar()
@@ -166,10 +178,10 @@ function conferir(opcoes) {
     if (r.codigo !== 0) falhas.push(`${nome} terminou com erro (código ${r.codigo ?? 'nenhum'})`)
   }
   if (falhas.length > 0) {
-    dizer('=== FALHOU — banco local ===')
+    dizer(`=== FALHOU — ${palavras.titulo} ===`)
     falhas.forEach((falha) => dizer(`  ${falha}`))
     return SAIDA.FALHOU
   }
-  dizer('=== PASSOU — banco local: migrações, seed, suíte e verificador ===')
+  dizer(`=== PASSOU — ${palavras.titulo}: ${palavras.passou} ===`)
   return SAIDA.PASSOU
 }

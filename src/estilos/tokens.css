@@ -649,4 +649,15 @@
   /* O --color-fundo-hover (.btn-secondary:hover, 7% da cor do texto), com a cor clara no
      lugar da escura, como o --color-fundo-pressionado-sobre-escuro. */
   --color-fundo-hover-sobre-escuro: color-mix(in srgb, var(--color-bg) 7%, transparent);
+
+  /* ── Tokens da change entrar-no-painel (R3, 24/12/2026) ─────────────────────
+     Nenhum token existente foi alterado, e nenhuma cor nova. "Protótipo" é
+     prototipo/Portal-LIACUP.html, na tela de entrada do painel: o valor é o do estilo do
+     elemento citado. O raio do quadro usa o token do cartão da faixa da inicial, que o
+     protótipo escreve igual. Como nas changes anteriores, onde o protótipo usa um
+     preenchimento, margem ou vão a 2 px ou menos de um degrau --space-* (ou de uma soma de
+     dois), o componente usa o degrau, e não um token novo. */
+  --largura-do-quadro-do-painel: 430px; /* protótipo: max-width do cartão central */
+  --font-size-subtitulo-do-painel: 12px; /* protótipo: "Acesso restrito à diretoria" */
+  --font-size-aviso-do-painel: 13.5px; /* protótipo: a linha de erro, acima do botão */
 }

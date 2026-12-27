@@ -112,7 +112,7 @@ describe('a comparação com a lista nominal', () => {
     expect(codigo).toBe(0)
     expect(saida).toContain(`VERIFICADO — TESTE — projeto ${TESTE}`)
     expect(saida).toMatch(
-      /tabelas: 13 · visoes: 0 · funcoes: 4 · politicas: 47 · privilegios: \d{3}\b/
+      /tabelas: 14 · visoes: 0 · funcoes: 5 · politicas: 47 · privilegios: \d{3}\b/
     )
     expect(saida).toContain(`lista nominal: ${LISTA_NOMINAL.length} · sobram: 0 · faltam: 0`)
   })
@@ -403,5 +403,11 @@ describe('a chamada da CLI', () => {
     const argumentos = argumentosDaCli({ local: true })
     expect(argumentos).toContain('--local')
     expect(argumentos.join(' ')).not.toMatch(/--linked|--project-ref/)
+    /* A CLI lê a configuração inteira, com o modelo do e-mail que ela cita. */
+    expect(arquivosDaCli({ local: true })).toEqual([
+      'supabase/config.toml',
+      'supabase/modelos',
+      'supabase/verificacoes/catalogo-de-acesso.sql',
+    ])
   })
 })

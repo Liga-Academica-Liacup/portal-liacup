@@ -74,25 +74,39 @@ portas precisam estar livres: feche o `npm run dev` e qualquer `npm start`. Se u
 das cinco primeiras estiver ocupada, o teste usa o servidor que já está aberto em vez de compilar o site de novo,
 e pode passar testando uma versão antiga do código.
 
+**O login do painel tem a própria suíte**, porque precisa de contas de verdade, e o teste acima usa um banco
+falso, sem contas:
+
+```bash
+npm run test:painel:local
+```
+
+Ela sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
+apaga tudo no fim. `npm run test:painel` faz o mesmo no projeto de **teste**, com as chaves de teste do `.env`; entre duas
+execuções dela, espere um minuto, porque o serviço de contas recusa quem pede demais. As duas recusam o endereço de
+produção antes de qualquer pedido, e nenhuma grava print, vídeo nem o que foi digitado.
+
 ## Todos os comandos
 
-| Comando                    | O que faz                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev`              | Sobe o projeto para trabalhar                                                      |
-| `npm run build`            | Gera a versao de producao                                                          |
-| `npm start`                | Sobe a versao ja compilada                                                         |
-| `npm run verificar`        | As oito: artefatos + acoes + specs + tipos + analise + formatacao + tokens + chave |
-| `npm run verificar:tipos`  | So a verificacao de tipos                                                          |
-| `npm run lint`             | So a analise estatica                                                              |
-| `npm run formatar:check`   | Confere formatacao sem alterar arquivo                                             |
-| `npm run formatar`         | Corrige a formatacao                                                               |
-| `npm run verificar:tokens` | Procura cor e medida escritas a mao                                                |
-| `npm run verificar:specs`  | Valida specs e changes com o OpenSpec do projeto, sem telemetria                   |
-| `npm test`                 | Testes de unidade                                                                  |
-| `npm run test:watch`       | Testes de unidade, reexecutando ao salvar                                          |
-| `npm run test:e2e`         | Ponta a ponta: 7 larguras no Chromium, WebKit em 390 e 1280, janelas de 320 e 640  |
-| `npm run test:desempenho`  | Lighthouse contra a versao compilada                                               |
-| `npm run prints:site`      | Prints das paginas da lista unica em 390 e 1280 px, depois do `build`              |
+| Comando                     | O que faz                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`               | Sobe o projeto para trabalhar                                                      |
+| `npm run build`             | Gera a versao de producao                                                          |
+| `npm start`                 | Sobe a versao ja compilada                                                         |
+| `npm run verificar`         | As oito: artefatos + acoes + specs + tipos + analise + formatacao + tokens + chave |
+| `npm run verificar:tipos`   | So a verificacao de tipos                                                          |
+| `npm run lint`              | So a analise estatica                                                              |
+| `npm run formatar:check`    | Confere formatacao sem alterar arquivo                                             |
+| `npm run formatar`          | Corrige a formatacao                                                               |
+| `npm run verificar:tokens`  | Procura cor e medida escritas a mao                                                |
+| `npm run verificar:specs`   | Valida specs e changes com o OpenSpec do projeto, sem telemetria                   |
+| `npm test`                  | Testes de unidade                                                                  |
+| `npm run test:watch`        | Testes de unidade, reexecutando ao salvar                                          |
+| `npm run test:e2e`          | Ponta a ponta: 7 larguras no Chromium, WebKit em 390 e 1280, janelas de 320 e 640  |
+| `npm run test:painel:local` | O login do painel com contas de verdade, num banco criado na hora. Pede o Docker   |
+| `npm run test:painel`       | O mesmo, no projeto de teste, com as chaves de teste do `.env`                     |
+| `npm run test:desempenho`   | Lighthouse contra a versao compilada                                               |
+| `npm run prints:site`       | Prints das paginas da lista unica em 390 e 1280 px, depois do `build`              |
 
 ---
 
@@ -187,10 +201,11 @@ ar.**
 O fluxo de trabalho, da F01 em diante:
 
 1. crie um branch **a partir da `main`**: `git checkout -b feat/F02-camada-de-dados`;
-2. abra uma alteracao proposta (pull request);
+2. abra uma alteracao proposta (pull request), uma por grupo de ate tres changes;
 3. o CI roda todas as verificacoes automaticamente;
 4. revise pelo endereco de pre-visualizacao;
-5. incorpore. **Com o CI vermelho, o botao de incorporar fica bloqueado.**
+5. com o CI verde e o Portao 2 aprovado pelo gestor, o lider tecnico incorpora. **Com o CI vermelho, o botao de
+   incorporar fica bloqueado.** O Portao 2 nao aparece no GitHub: ele e regra de trabalho, e o botao nao o cobra.
 6. apague a branch depois de incorporada.
 
 **Se o portal quebrar em produção**: branch `fix/` a partir da `main`, a menor correção possível,
@@ -277,7 +292,8 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 2. **Deixar o primeiro CI rodar.** Abra qualquer alteracao proposta e espere terminar.
 3. **Proteger o ramo principal.** No GitHub, _Settings › Rules › Rulesets › New branch ruleset_
    para `main`, exigindo alteracao proposta antes de incorporar e exigindo que as verificacoes
-   passem — selecionando, pelo nome, a verificacao `Verificacoes` que apareceu no passo 2.
+   passem — selecionando, pelo nome, a verificacao `Verificacoes` que apareceu no passo 2. A regra
+   nao pede aprovacao de outra pessoa, por decisao do Gabriel (26/12/2026; `docs/SEGURANCA.md`, secao 6).
 4. **Deixar a lista de dispensa VAZIA.** No ruleset ela se chama _Bypass list_; nas protecoes
    classicas, o equivalente e marcar _Include administrators_. **Este e o passo que decide se a
    protecao vale para quem incorpora**, e e o unico da lista que nao da nenhum sinal quando fica
@@ -304,12 +320,26 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
    GitHub não se lê de volta. Um ambiente por segredo é decisão do Gabriel (Q1 (c) da
    `completar-ci-do-novo-fluxo`, 23/11/2026): o job que recebe um não recebe o outro.
 
-> **O CI tem quatro jobs, e só um é exigido.** `Verificacoes` roda em toda alteração proposta e em
-> todo push para a `main`, **sem nenhum segredo**, e é a verificação que a proteção exige: qualquer
-> passo vermelho derruba o check inteiro, por isso a lista do passo 3 tem um nome só. Ele também
-> valida as specs do OpenSpec, anexa à execução os prints das páginas, por 7 dias, e roda a suíte de
-> banco num banco local ([O banco local](#o-banco-local)).
-> Os outros três rodam **só no push para a `main`**, depois do merge:
+> **O CI tem dez jobs, e só um é exigido: `Verificacoes`.** Em toda alteração proposta e em todo push para a
+> `main`, seis jobs rodam ao mesmo tempo, **sem nenhum segredo**, e o `Verificacoes` confere os seis no fim:
+>
+> | Job                         | O que confere                                                                      |
+> | --------------------------- | ---------------------------------------------------------------------------------- |
+> | `Conferencias`              | Specs do OpenSpec, tipos, análise, formatação, tokens, testes de unidade e o build |
+> | `Banco e painel`            | A suíte de banco e a do login, num [banco local](#o-banco-local)                   |
+> | `Ponta a ponta, larguras A` | O site em 360, 430, 768 e 1280 px                                                  |
+> | `Ponta a ponta, larguras B` | O site em 390, 480 e 1024 px                                                       |
+> | `Ponta a ponta, em serie`   | O motor do iPhone e os estados das páginas da R2                                   |
+> | `Desempenho`                | O Lighthouse e os prints das páginas, anexados por 7 dias                          |
+>
+> **O `Verificacoes` ficou vermelho?** Se outro job também está vermelho, abra esse outro: é ele que diz o que quebrou. Se só o
+> `Verificacoes` está vermelho, a conta não fechou: ele soma os testes das três partes de ponta a ponta e compara com a suíte
+> inteira, para nenhum teste sumir na divisão. A mensagem dele diz a parte ou o projeto que falta.
+>
+> **Ao mexer na divisão:** job novo entra na lista `needs` do `Verificacoes`; projeto novo do Playwright entra em um job só; e o
+> número de testes pulados de propósito fica em `scripts/partes-do-ci/funcoes.mjs`, e muda junto com o teste que o muda.
+>
+> Os três restantes rodam **só no push para a `main`**, depois do merge:
 > `Build para a barreira da chave`, sem segredo, compila o site e anexa o resultado;
 > `Tipos do banco`, no ambiente `segredos-da-main`, confere os tipos do banco contra o esquema; e
 > `Chave fora do pacote`, no ambiente `chave-de-servico-da-main`, baixa o build anexado, sem
@@ -365,8 +395,11 @@ Se der para incorporar com o CI vermelho, a protecao nao esta valendo — e todo
 
 Os agentes usam o GitHub com um token que alcança só o `portal-liacup` e não administra nada: não muda
 regra, ambiente nem segredo. Ele serve ao `gh` e ao `git push`, e vence em 180 dias. Vencido, os dois
-param com erro de autenticação. O de hoje vence em 19/06/2027. Quem renova é o Gabriel, com a conta
-`g-andradd`, que precisa ser membro da organização, e não só colaboradora do repositório:
+param com erro de autenticação.
+
+**O token é da conta `g-andradd`**, a do Gabriel, por decisão dele (26/12/2026): não há conta só dos agentes, e o que eles enviam sai no nome
+dele. A `main` exige alteração proposta e o CI verde, e não a aprovação de outra pessoa. O líder técnico só incorpora depois do Portão 2 do
+gestor. O risco está aceito em `docs/SEGURANCA.md`, seção 6. Quem renova é o Gabriel:
 
 1. Em _Settings › Developer settings › Personal access tokens › Fine-grained tokens_, abra o token e use
    _Regenerate_, com 180 dias. Se criar outro: dona, a organização `Liga-Academica-Liacup`; só o
@@ -408,6 +441,8 @@ comandos e **dois portões**, e os portões são as únicas paradas obrigatória
 | 3     | `openspec apply`   | A implementação acontece, com os testes e a comparação visual                                                   |
 | 4     | `openspec archive` | **Antes do PR**: as specs da change entram em `openspec/specs/` e a change vai para `openspec/changes/archive/` |
 | —     | **Portão 2**       | O PR é conferido contra a definição de pronto, e a prévia da Vercel é olhada antes do merge                     |
+
+Até três changes seguidas vão num PR só: cada uma tem um Portão 2 local, sem PR, e o do grupo é no PR.
 
 O arquivamento vem **antes** do PR porque a `main` é protegida: arquivar depois do merge exigiria
 um segundo PR só para isso. Se o Portão 2 pedir ajuste, a change volta do arquivo antes do merge.
@@ -622,20 +657,55 @@ alteração proposta.
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
 nem o que já está publicado: o conteúdo publicado é lido pelo site sem conta nenhuma. O papel fica num campo que a própria conta não altera (`app_metadata`), e retirá-lo vale na consulta seguinte, mesmo com a sessão
-aberta. Não há conta em produção até a R3, quando o painel entra.
+aberta. Sair e trocar a senha também fecham o banco na hora, em todos os aparelhos, se o serviço de contas responder e a sessão de quem sai ainda valer. Na dúvida, entre e saia de novo, ou troque a senha
+(os limites estão em `docs/SEGURANCA.md`, seção 3, R3). Não há conta em produção até a R3, quando o painel entra. **Antes da primeira**, as migrações `0018` a `0022` e a prova da contagem
+precisam estar em produção; o Resend, pronto; e o Gabriel, ter respondido por
+escrito à pergunta do gestor sobre a chave de produção continuar no `.env` com conta lá. Sem a resposta, não se cria
+(`docs/SEGURANCA.md`, seção 6).
 
-**Quem sai da diretoria perde primeiro o papel.** Só banir a conta no painel do Supabase não fecha na hora uma
-sessão que já esteja aberta.
+**Quem sai da diretoria perde o papel.** Banir ou apagar a conta no painel do Supabase também fecha o banco na
+consulta seguinte, mesmo com a sessão aberta (migração `0018`), mas o papel sai do mesmo jeito: um banimento com prazo
+termina sozinho.
+
+O banco preenche sozinho quem criou, quando e o identificador de cada linha, e recusa quem tentar gravá-los. **Coluna
+nova só é gravada pela diretoria depois de uma concessão na migração**, e o verificador confere a lista.
 
 ### Contar o que há no banco
 
 `node scripts/nomes-no-banco.mjs` diz, nos dois projetos, quantas linhas cada tabela tem e quantas
-contas, baldes e arquivos existem. Só mostra quantidades, não altera nada e não precisa da CLI: usa a
-chave secreta do `.env`. **`ligantes` e `docentes` têm de dar 0**, porque o banco não guarda nome de
-pessoa da liga. O que sair como `NAO MEDIDO` não é zero: não se sabe quanto é.
+contas, baldes e arquivos existem. Só mostra quantidades, não altera nada e não precisa da CLI. **`ligantes` e
+`docentes` têm de dar 0**, porque o banco não guarda nome de pessoa da liga. O que sair como `NAO MEDIDO` não é
+zero: não se sabe quanto é.
 
-O líder técnico roda a contagem **antes de incorporar toda mudança que crie conta ou grave dado pessoal em
-produção, e antes de cada release**, junto com a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa).
+Quem conta é o Gabriel, **antes de incorporar toda mudança que crie conta ou grave dado pessoal em produção, e
+antes de cada release**, junto com a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa). O líder
+técnico registra a saída. A chave de produção só é aceita do terminal, como na seção seguinte.
+
+### A chave secreta de produção
+
+Ela abre o banco inteiro, sem regra nenhuma. Fica na linha `SUPABASE_SERVICE_ROLE_KEY` do `.env` do Gabriel, **como
+risco aceito por ele em 23/12/2026** (`docs/SEGURANCA.md`, seção 6), até a entrega final, quando é excluída no
+painel. A cada entrega em produção, o gestor pergunta se ela continua. Antes de excluí-la, crie outra para o job "Chave
+fora do pacote", a purga e a contagem, que param sem ela.
+
+Os quatro comandos que a usam (`scripts/nomes-no-banco.mjs`, `scripts/conferir-chaves-do-banco.mjs`, a purga e o
+`npm run banco:prova` com `--projeto producao`) **ignoram a linha do `.env`** e só aceitam a chave do terminal, para ninguém falar com produção por engano. Com
+as sessões de agente fechadas, no Git Bash, passe a chave para a janela, rode o comando e limpe:
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY="$(sed -n 's/^SUPABASE_SERVICE_ROLE_KEY=//p' .env | grep -oE 'sb_secret_[A-Za-z0-9_-]+')"
+```
+
+```bash
+node scripts/nomes-no-banco.mjs
+```
+
+```bash
+unset SUPABASE_SERVICE_ROLE_KEY
+```
+
+O primeiro e o último não mostram nada. Sem a chave no terminal, o comando termina como não executado. Chave
+secreta em qualquer outra linha, ou em outro arquivo, também o faz parar, e reprova a conferência do ambiente local.
 
 ### Quando `banco:tipos:check` (ou o job `Tipos do banco`) fica vermelho
 
@@ -678,9 +748,9 @@ o navegador de propósito, e é só isso que impede qualquer pessoa de ler e esc
 > parece configurada. O `npm run banco:rls` mostra as duas colunas por isso — e falha quando encontra
 > política sem concessão.
 
-**Migração vai para produção depois do merge, nunca antes.** Durante o desenvolvimento, aplique só no
-projeto de teste — é lá que ela deve quebrar. O ADR-0005 explica por quê e registra a única exceção
-já aberta.
+**Migração vai para produção depois do Portão 2 do grupo de changes e antes do merge**, num passo do Gabriel (Q4 (a) da
+`entrar-no-painel`, gestor, 24/12/2026). Assim, o job "Tipos do banco", que roda no merge, já encontra produção migrada.
+Durante o desenvolvimento, aplique só no banco local e no projeto de teste: é lá que ela deve quebrar.
 
 ## Quando o site fica esquisito num domingo
 
@@ -827,7 +897,9 @@ contato: **as mensagens**, por **24 meses**, e um **resumo do endereço de quem 
 permite voltar ao endereço —, por **24 horas**. Passado o prazo, esse dado precisa sair do banco. É uma obrigação, não uma faxina.
 
 **Enquanto isso não é automático, depende de alguém rodar um comando.** A automação é da F25.
-Rode isto **uma vez por mês** — anote no calendário da diretoria, junto das outras tarefas fixas:
+Rode isto **uma vez por mês** — anote no calendário da diretoria, junto das outras tarefas fixas. Antes, passe a
+chave para o terminal, e no fim limpe a janela, como em
+[A chave secreta de produção](#a-chave-secreta-de-produção):
 
 ```bash
 npm run purgar:dado-pessoal
@@ -888,7 +960,7 @@ Na mesma change, mudam também:
 **Quem pede a retirada do próprio nome.** O nome de quem é da diretoria mora nos dois lugares acima e
 nos arquivos da lista anterior. O das docentes mora na seção 4.1 do mesmo documento, no campo `docentes` do
 `src/features/equipe/conteudo.ts` e nas specs `pagina-equipe` e `pagina-sobre`. Para achar todos, rode
-`git grep -n "<sobrenome>"`. O banco não guarda nome de pessoa da liga: rode `node scripts/nomes-no-banco.mjs` e confira
+`git grep -n "<sobrenome>"`. O banco não guarda nome de pessoa da liga: [conte o que há no banco](#contar-o-que-há-no-banco) e confira
 `ligantes: 0` e `docentes: 0` nos dois projetos. Se houver linha, pare e avise o líder técnico: o mesmo
 comando apaga as duas tabelas inteiras, sem volta, e só com a quantidade conferida. O
 `npm run banco:semear` **não serve para isso**: ele só mexe nas próprias linhas de exemplo. Se o nome sair também da
@@ -1039,6 +1111,10 @@ cada versão do site, e a versão que já está no ar continua com o valor antig
 implantação: _Deployments_, na versão mais recente do ambiente que você mudou, menu `⋯` ›
 _Redeploy_. Uma alteração nova incorporada na `main` também gera uma nova implantação.
 
+- **Antes de lançar:** a [contagem do banco](#contar-o-que-há-no-banco), pelo Gabriel, com a chave no terminal, e a
+  pergunta do gestor sobre [a chave de produção](#a-chave-secreta-de-produção), que diz se já há conta, dado pessoal ou
+  página no ar lendo o banco de produção. A resposta do Gabriel fica registrada, palavra por palavra; sem ela, não se
+  lança. E a [lista de dispensa](#antes-de-cada-release-a-lista-de-dispensa) vazia. Vale para a R1, a R2 e as seguintes.
 - **Lançar a R1:** em _Production_, criar `SITE_PUBLICADO` com o valor `true` e pedir uma nova
   implantação.
 - **Voltar atrás:** em _Production_, apagar a variável e pedir uma nova implantação.
@@ -1096,6 +1172,10 @@ as notícias ou os eventos, e a inicial, com o mesmo aviso nos dois blocos. Aqui
 
 Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implantação**.
 
+- **Antes de lançar:** o mesmo da R1: a contagem, a pergunta sobre a chave e a lista de dispensa. Na R2, a
+  pergunta diz ao Gabriel que as páginas passam a ler o banco de produção com a chave ainda no `.env`, e, sem a resposta
+  registrada, não se lança (`docs/SEGURANCA.md`, seção 6). E o líder técnico registra a evidência de que produção e
+  prévia têm guardados separados (a trava da seção 3 do mesmo documento), para produção não mostrar os exemplos.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.
@@ -1112,6 +1192,95 @@ páginas de Notícias e de Eventos com o `npm run dev`, acrescente ao seu `.env`
 exemplo, aponte as duas para o projeto de teste.
 Os testes de ponta a ponta da R1 sobem o site com `R2_PUBLICADA=false`, explícito, para a linha do
 seu `.env` não mudar o que eles conferem.
+
+### `PAINEL_PUBLICADO`: o interruptor do painel da diretoria
+
+É o terceiro interruptor, só do painel (`/painel` e a tela de entrada, `/painel/entrar`). Ele existe para que o painel
+entre na `main` sem aparecer para ninguém antes da hora, em dia diferente do lançamento da R2 (change
+`entrar-no-painel`, Q2 (a)). Não é segredo.
+
+**Só o texto exato `true` liga**, como nos outros dois. Qualquer outro valor, ou a variável ausente, deixa o
+painel **desligado**. E o `SITE_PUBLICADO` vence: com o site não publicado, `/painel` leva para a raiz.
+
+| Com o site publicado                  | Painel desligado                                  | Painel ligado (`true`)                                  |
+| ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| `/painel` e o que vem abaixo dele     | Página não encontrada (404)                       | A entrada abre; `/painel` leva para ela quem não entrou |
+| As ações, chamadas de qualquer página | Recusadas, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
+| Menu, rodapé e mapa do site           | Não citam o painel                                | Não citam o painel                                      |
+
+**Desligar o painel não apaga conta nenhuma** nem encerra a sessão de quem já tinha entrado: só fecha a porta. Ligou de
+novo antes de 12 horas, quem estava dentro continua.
+
+**Como fica na Vercel.** Em _Settings › Environment Variables_:
+
+| Ambiente                       | `PAINEL_PUBLICADO`                      | `SAL_DO_RESUMO_DE_ORIGEM`                      |
+| ------------------------------ | --------------------------------------- | ---------------------------------------------- |
+| **Production**                 | **sem** a variável até a `aceite-da-r3` | no passo das migrações, com a prova registrada |
+| **Preview** geral              | `true`                                  | um sal só das prévias                          |
+| **Preview** da `release/1.0.0` | `false`                                 | não precisa                                    |
+
+Quem põe os valores é o Gabriel, no fim do grupo de changes. Onde o painel estiver ligado, o mesmo ambiente precisa também das
+duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0022` e da
+[prova registrada](#sal_do_resumo_de_origem-o-segredo-do-limite-de-tentativas). **Mudar
+a variável só vale depois de uma nova implantação.**
+
+- **Ligar em produção** não é um passo só: antes vêm as condições da primeira conta, escritas no
+  [plano](docs/PLANO-DE-DESENVOLVIMENTO.md), e a resposta do Gabriel sobre [a chave de produção](#a-chave-secreta-de-produção).
+- **Voltar atrás:** em _Production_, apagar `PAINEL_PUBLICADO` e pedir uma nova implantação.
+- **Conferir depois:** abra `/painel/entrar` no endereço. Desligado, aparece a página não encontrada.
+
+**Na sua máquina.** Para ver a tela com o `npm run dev`, acrescente ao seu `.env` a linha `PAINEL_PUBLICADO=true`, e aponte
+as duas variáveis do banco para o projeto de **teste**, nunca para o de produção.
+
+### `SAL_DO_RESUMO_DE_ORIGEM`: o segredo do limite de tentativas
+
+O painel conta as tentativas de entrar para segurar quem tenta adivinhar uma senha: em 15 minutos, 5 com o mesmo e-mail e do
+mesmo endereço, 20 do mesmo endereço e 30 com o mesmo e-mail. Em 1 hora, são 3 pedidos de link por e-mail e 10 por
+endereço, e 10 trocas de senha por endereço. O banco guarda só resumos, e este sal é o que impede alguém de
+desfazê-los ([docs/DADOS-PESSOAIS.md](docs/DADOS-PESSOAIS.md), seções 1.3 e 1.4).
+
+**É segredo.** Sem prefixo `NEXT_PUBLIC_`, um valor diferente em cada ambiente, nunca no repositório. Para sortear um, na hora
+de colar na Vercel:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+**Sem o sal, ninguém entra:** a tela diz "Não foi possível entrar agora. Tente de novo em alguns minutos.". É de propósito:
+entrar sem o limite seria pior.
+
+**Sal novo precisa ter a prova registrada, ou ninguém entra.** O banco só conta para quem prova que tem o sal, e guarda só um
+resumo dessa prova. Assim, quem tem apenas a chave pública não mexe na contagem. O comando lê o sal **do terminal**, com pelo
+menos 32 caracteres, e nunca do `.env`; com `--projeto producao`, pede também [a chave de produção](#a-chave-secreta-de-produção).
+O rótulo é um nome seu para aquele sal:
+
+```bash
+npm run banco:prova -- registrar --projeto teste --rotulo previas
+```
+
+`listar` mostra os rótulos registrados, e `apagar` tira um.
+
+**Para trocar o sal sem trancar ninguém, nesta ordem:** sorteie o novo; registre a prova dele com um rótulo novo; troque o
+valor na Vercel e peça uma nova implantação; entre no painel para conferir; e só então apague o registro antigo. A troca zera
+a contagem das tentativas, e nada mais.
+
+### Quem esqueceu a senha do painel
+
+1. Na tela de entrada, toque em **"Esqueci minha senha"** e digite o e-mail da conta. A resposta é a mesma para qualquer
+   e-mail, de propósito: a tela não conta a ninguém quem tem conta.
+2. Se a conta existir, o link chega em alguns minutos. Procure também no spam. Ele vale **1 hora** e **uma vez só**, e um pedido
+   novo cancela o link anterior. Se o link disser que não vale mais logo depois de chegar, alguém pode ter feito outro pedido:
+   use sempre o do último e-mail.
+3. Abra o link e crie uma senha de pelo menos 12 caracteres. Uma frase serve. Os outros aparelhos saem, e este entra.
+
+- **Quem errou muito a senha e ficou trancado** sai por aqui, sem esperar os 15 minutos.
+- **O link não chegou:** confira se o e-mail é o da conta e se a pessoa ainda tem conta. Depois de 3 pedidos em 1 hora, nada
+  mais é enviado, e vale o link do último e-mail. Se ninguém recebe, o problema é o envio: em produção, ele só funciona com o
+  Resend ligado ao Supabase.
+- **"Esta conta não tem acesso ao painel":** falta o papel ([quem pode escrever no banco](#quem-pode-escrever-no-banco)).
+- **Na sua máquina, nenhum e-mail sai**: ele fica guardado no banco local. No projeto de teste, o Supabase só manda a quem é da
+  equipe do projeto. O texto do e-mail fica em
+  `supabase/modelos/troca-de-senha.html`; mudou ali, mude também no painel do Supabase de produção, que não lê esse arquivo.
 
 ### `VERCEL_AUTOMATION_BYPASS_SECRET`: segredo de uso local do líder técnico
 

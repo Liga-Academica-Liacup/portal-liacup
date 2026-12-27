@@ -1,0 +1,699 @@
+/*
+ * @vitest-environment node
+ *
+ * Toda ação de servidor, toda rota e toda página do painel começam pela guarda única (AS-11; changes
+ * seguranca-do-painel, D7, e entrar-no-painel, D3; spec fundacao-e-ci).
+ *
+ * Para quem não programa: uma ação de servidor (código com 'use server') e uma rota (arquivo
+ * route.ts) podem ser chamadas por qualquer pessoa na internet, mesmo sem passar pela tela. Por
+ * isso a primeira coisa que cada uma faz é chamar `exigirPapelDaDiretoria`, que confere a sessão e
+ * o papel e interrompe o pedido de quem não pode. A página do painel faz o mesmo. Este teste lê
+ * `src/` e fica vermelho, com o nome do arquivo, se uma delas não fizer isso.
+ *
+ * AS EXCEÇÕES (entrar-no-painel, D3) têm nome, uma a uma. A rota da imagem não tem guarda, porque é
+ * igual para todos. As ações e as páginas de entrar, de pedir o link e de trocar a senha
+ * (recuperar-a-senha, D5) trocam de guarda: quem as usa ainda não tem sessão, e as seis começam por
+ * `await exigirPainelNoAr()`, com as mesmas exigências.
+ *
+ * A MOLDURA NÃO CONTA: o layout do painel não protege a página dentro dele, porque o Next não o roda
+ * de novo na troca de página. A guarda tem de estar em cada página.
+ *
+ * O QUE CONTA COMO GUARDA: a primeira instrução do corpo é `await exigirPapelDaDiretoria(...)`,
+ * sozinha ou guardada numa constante, importada com o próprio nome do único arquivo de `src/` que
+ * a exporta. Não vale: sem `await` (o código seguiria sem esperar), dentro de um `try` (o erro
+ * seria engolido), com outra chamada nos argumentos ou no valor padrão de um parâmetro (rodaria
+ * antes), nem uma função de mesmo nome escrita no próprio arquivo.
+ *
+ * O QUE SE LÊ: todo arquivo de código de `src/`, menos os de teste, pela árvore de sintaxe do
+ * TypeScript.
+ *   - 'use server' no topo: cada coisa exportada é uma ação;
+ *   - 'use server' dentro de uma função: aquela função é uma ação;
+ *   - route.*, em src/app: cada método HTTP exportado é uma rota;
+ *   - page.*, em src/app, dentro do grupo (painel) ou com o endereço começando por /painel: a página
+ *     e, se houver, o `generateMetadata`, que roda à parte e também responde a quem pede.
+ * O que não dá para conferir lendo o arquivo (exportar de outro arquivo, `export *`, função
+ * montada por outra função) reprova: escreva a função ali mesmo.
+ *
+ * LIMITES: o teste não confere o que a guarda faz por dentro, nem que ela interrompe o pedido;
+ * isso é dos testes dela. Do painel, só a página é lida: o que um loading, um error ou um layout
+ * mostra aparece para qualquer pessoa. robots.ts e sitemap.ts, que o Next também serve, não são route.* e
+ * ficam fora: a resposta deles é a mesma para todos.
+ */
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+import { afterAll, describe, expect, it } from 'vitest'
+
+const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
+const GUARDA = 'exigirPapelDaDiretoria'
+const GUARDA_DA_ENTRADA = 'exigirPainelNoAr'
+const METODOS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'])
+const CODIGO = /\.[cm]?[jt]sx?$/
+const TESTE = /\.(test|spec)\.[cm]?[jt]sx?$/
+const ROTA = /^src\/app\/(?:.*\/)?route\.[cm]?[jt]sx?$/
+
+const PAGINA = /^src\/app\/(?:.*\/)?page\.[cm]?[jt]sx?$/
+/** O que uma página exporta e roda a cada pedido. */
+const DA_PAGINA = new Set(['default', 'generateMetadata', 'generateViewport', '*'])
+
+/** Se a página é do painel: pelo grupo (painel) ou pelo endereço, sem os grupos e os `@pedaços`. */
+function ehPaginaDoPainel(arquivo) {
+  if (!PAGINA.test(arquivo)) return false
+  const pastas = arquivo.split('/').slice(2, -1)
+  return pastas.includes('(painel)') || pastas.find((p) => !/^[(@]/.test(p)) === 'painel'
+}
+
+/* As exceções, por arquivo e nome do método, da ação ou da página. Uma nova é decisão do gestor. */
+const EXCECOES = [
+  {
+    arquivo: 'src/app/imagem-de-compartilhamento/route.tsx',
+    metodo: 'GET',
+    motivo: 'pública: só devolve a imagem de compartilhamento, gerada na compilação',
+  },
+  {
+    arquivo: 'src/features/entrada/acoes.ts',
+    acao: 'entrar',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'quem entra ainda não tem sessão: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/app/(painel)/painel/entrar/page.tsx',
+    pagina: 'default',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'a tela de quem ainda não tem sessão: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/features/entrada/acoes-da-recuperacao.ts',
+    acao: 'pedirLink',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'quem esqueceu a senha não tem sessão: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/features/entrada/acoes-da-recuperacao.ts',
+    acao: 'trocarSenha',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'quem prova quem é, aqui, é o código do link: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/app/(painel)/painel/recuperar-senha/page.tsx',
+    pagina: 'default',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'a tela de quem esqueceu a senha: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/app/(painel)/painel/nova-senha/page.tsx',
+    pagina: 'default',
+    guarda: GUARDA_DA_ENTRADA,
+    motivo: 'a tela de quem abriu o link do e-mail: confere só os interruptores',
+  },
+]
+
+function arquivosDe(raiz, pasta) {
+  return readdirSync(join(raiz, pasta), { withFileTypes: true }).flatMap((entrada) => {
+    const caminho = `${pasta}/${entrada.name}`
+    if (entrada.isDirectory()) return arquivosDe(raiz, caminho)
+    return CODIGO.test(entrada.name) && !TESTE.test(entrada.name) ? [caminho] : []
+  })
+}
+
+const tem = (no, tipo) => no.modifiers?.some((m) => m.kind === tipo) ?? false
+const exportado = (no) => tem(no, ts.SyntaxKind.ExportKeyword)
+
+/** As diretivas do começo de um arquivo ou de um corpo: 'use server', 'use strict'. */
+function diretivas(instrucoes) {
+  const fim = instrucoes.findIndex(
+    (i) => !ts.isExpressionStatement(i) || !ts.isStringLiteral(i.expression)
+  )
+  return instrucoes.slice(0, fim === -1 ? undefined : fim).map((i) => i.expression.text)
+}
+
+const ehFuncao = (no) =>
+  no !== undefined &&
+  (ts.isFunctionDeclaration(no) || ts.isFunctionExpression(no) || ts.isArrowFunction(no))
+
+/** Tira parênteses, `as` e `satisfies` de volta de uma função. */
+function semEnfeite(no) {
+  let atual = no
+  while (
+    atual &&
+    (ts.isParenthesizedExpression(atual) ||
+      ts.isAsExpression(atual) ||
+      ts.isSatisfiesExpression(atual))
+  )
+    atual = atual.expression
+  return atual
+}
+
+/** O que cada nome do topo do arquivo é: a função, ou o que estiver no lugar dela. */
+function declaracoes(fonte) {
+  const mapa = new Map()
+  for (const instrucao of fonte.statements) {
+    if (ts.isFunctionDeclaration(instrucao) && instrucao.name && instrucao.body)
+      mapa.set(instrucao.name.text, instrucao)
+    if (ts.isVariableStatement(instrucao))
+      for (const { name, initializer } of instrucao.declarationList.declarations)
+        if (ts.isIdentifier(name)) mapa.set(name.text, semEnfeite(initializer))
+  }
+  return mapa
+}
+
+const nomesDoPadrao = (nome) =>
+  ts.isIdentifier(nome)
+    ? [nome.text]
+    : nome.elements.flatMap((e) => (ts.isBindingElement(e) ? nomesDoPadrao(e.name) : []))
+
+/** Tudo o que o arquivo exporta em tempo de execução: { nome, no }. Tipo não conta. */
+function exportacoes(fonte) {
+  const locais = declaracoes(fonte)
+  const lista = []
+  for (const i of fonte.statements) {
+    if (ts.isExportAssignment(i)) {
+      const valor = semEnfeite(i.expression)
+      lista.push({
+        nome: 'default',
+        no: ts.isIdentifier(valor) ? locais.get(valor.text) : valor,
+      })
+    } else if (ts.isExportDeclaration(i)) {
+      if (i.isTypeOnly) continue
+      if (!i.exportClause || ts.isNamespaceExport(i.exportClause))
+        lista.push({ nome: '*', no: undefined })
+      else
+        for (const e of i.exportClause.elements)
+          if (!e.isTypeOnly)
+            lista.push({
+              nome: e.name.text,
+              no: i.moduleSpecifier ? undefined : locais.get((e.propertyName ?? e.name).text),
+            })
+    } else if (exportado(i) && !tem(i, ts.SyntaxKind.DeclareKeyword)) {
+      if (ts.isFunctionDeclaration(i)) {
+        if (i.body)
+          lista.push({
+            nome: tem(i, ts.SyntaxKind.DefaultKeyword) ? 'default' : (i.name?.text ?? 'default'),
+            no: i,
+          })
+      } else if (ts.isVariableStatement(i)) {
+        for (const { name } of i.declarationList.declarations)
+          for (const nome of nomesDoPadrao(name))
+            lista.push({ nome, no: ts.isIdentifier(name) ? locais.get(nome) : undefined })
+      } else if (ts.isClassDeclaration(i) || ts.isEnumDeclaration(i))
+        lista.push({ nome: i.name?.text ?? 'default', no: undefined })
+    }
+  }
+  return lista
+}
+
+/** Se há, dentro do nó, algo que roda: chamada, `new`, `await`, texto marcado, `yield`. */
+function roda(no) {
+  if (
+    ts.isCallExpression(no) ||
+    ts.isNewExpression(no) ||
+    ts.isAwaitExpression(no) ||
+    ts.isTaggedTemplateExpression(no) ||
+    ts.isYieldExpression(no)
+  )
+    return true
+  return ts.forEachChild(no, roda) ?? false
+}
+
+/** O arquivo de `src/` que um import alcança, ou null. */
+function resolver(raiz, origem, alvo) {
+  let base
+  if (alvo.startsWith('@/')) base = `src/${alvo.slice(2)}`
+  else if (alvo.startsWith('.')) base = posix.join(posix.dirname(origem), alvo)
+  else return null
+  const fins = ['.ts', '.tsx', '.mts', '.js', '.jsx', '.mjs', '/index.ts', '/index.tsx', '']
+  const fim = fins.find((f) => CODIGO.test(base + f) && existsSync(join(raiz, base + f)))
+  return fim === undefined ? null : base + fim
+}
+
+/** De onde vem o nome da guarda neste arquivo: o caminho do import, ou null. */
+function origemDaGuarda(raiz, arquivo, fonte, guarda) {
+  for (const i of fonte.statements) {
+    if (!ts.isImportDeclaration(i) || i.importClause?.isTypeOnly) continue
+    const nomeados = i.importClause?.namedBindings
+    if (!nomeados || !ts.isNamedImports(nomeados)) continue
+    const certo = nomeados.elements.some(
+      (e) => !e.isTypeOnly && e.name.text === guarda && (e.propertyName ?? e.name).text === guarda
+    )
+    if (certo) return resolver(raiz, arquivo, i.moduleSpecifier.text)
+  }
+  return null
+}
+
+/** `await <guarda>(...)`, sem nada que rode nos argumentos. */
+function ehAGuarda(expressao, guarda) {
+  if (!expressao || !ts.isAwaitExpression(expressao)) return false
+  const chamada = expressao.expression
+  return (
+    ts.isCallExpression(chamada) &&
+    ts.isIdentifier(chamada.expression) &&
+    chamada.expression.text === guarda &&
+    !chamada.arguments.some(roda)
+  )
+}
+
+/** O que há de errado com a função, ou null. `guardaValida` diz se o import é o da guarda única. */
+function problemaDaFuncao(no, guardaValida, guarda) {
+  if (!no || !no.body || !(ehFuncao(no) || ts.isMethodDeclaration(no)))
+    return 'não dá para conferir: escreva a função neste arquivo'
+  if (!ts.isBlock(no.body)) return `não começa por await ${guarda}(...)`
+  if (no.parameters.some(roda)) return 'o valor padrão de um parâmetro roda antes da guarda'
+  const instrucoes = no.body.statements
+  const primeira = instrucoes[diretivas(instrucoes).length]
+  const daVariavel =
+    primeira && ts.isVariableStatement(primeira) && primeira.declarationList.declarations[0]
+  const expressao =
+    primeira && ts.isExpressionStatement(primeira) ? primeira.expression : daVariavel?.initializer
+  if (!ehAGuarda(expressao, guarda)) return `não começa por await ${guarda}(...)`
+  return guardaValida ? null : `${guarda} não vem do arquivo único da guarda`
+}
+
+/** As funções com 'use server' por dentro, em qualquer profundidade. */
+function acoesPorDentro(fonte) {
+  const lista = []
+  const visitar = (no) => {
+    if (no.body && ts.isBlock(no.body) && diretivas(no.body.statements).includes('use server'))
+      lista.push({
+        nome:
+          no.name?.getText(fonte) ??
+          (ts.isVariableDeclaration(no.parent) ? no.parent.name.getText(fonte) : 'sem nome'),
+        no,
+      })
+    ts.forEachChild(no, visitar)
+  }
+  visitar(fonte)
+  return lista
+}
+
+function conferir(raiz) {
+  const arquivos = arquivosDe(raiz, 'src').map((arquivo) => {
+    const texto = readFileSync(join(raiz, arquivo), 'utf8')
+    /* Todo arquivo lido como TSX ou TS, pela extensão: a árvore serve também para JavaScript. */
+    return { arquivo, fonte: ts.createSourceFile(arquivo, texto, ts.ScriptTarget.Latest, true) }
+  })
+  const donosDe = (guarda) =>
+    arquivos.filter(({ fonte }) => exportacoes(fonte).some(({ nome, no }) => nome === guarda && no))
+  const donos = { [GUARDA]: donosDe(GUARDA), [GUARDA_DA_ENTRADA]: donosDe(GUARDA_DA_ENTRADA) }
+  const r = {
+    arquivos: arquivos.length,
+    acoes: 0,
+    rotas: 0,
+    paginas: 0,
+    excecoes: [],
+    problemas: [],
+  }
+  for (const [guarda, { length }] of Object.entries(donos))
+    if (length > 1)
+      r.problemas.push(`${guarda} exportada por ${length} arquivos: a guarda é uma só`)
+
+  for (const { arquivo, fonte } of arquivos) {
+    const valida = (guarda) =>
+      donos[guarda].length === 1 &&
+      origemDaGuarda(raiz, arquivo, fonte, guarda) === donos[guarda][0].arquivo
+    const linha = (no) =>
+      no ? `:${fonte.getLineAndCharacterOfPosition(no.getStart(fonte)).line + 1}` : ''
+    const julgar = (tipo, { nome, no }, guarda = GUARDA) => {
+      const problema = problemaDaFuncao(no, valida(guarda), guarda)
+      if (problema) r.problemas.push(`${arquivo}${linha(no)} ${tipo} ${nome}: ${problema}`)
+    }
+
+    const doTopo = diretivas(fonte.statements).includes('use server') ? exportacoes(fonte) : []
+    const jaVistas = new Set(doTopo.map(({ no }) => no))
+    const porDentro = acoesPorDentro(fonte).filter(({ no }) => !jaVistas.has(no))
+    r.acoes += doTopo.length + porDentro.length
+    /* A exceção vale só para a ação exportada com aquele nome, no topo daquele arquivo. */
+    for (const acao of doTopo) {
+      const excecao = EXCECOES.find((e) => e.arquivo === arquivo && e.acao === acao.nome)
+      if (excecao) r.excecoes.push(excecao)
+      julgar('ação', acao, excecao?.guarda)
+    }
+    for (const acao of porDentro) julgar('ação', acao)
+
+    if (/^src\/pages\/api\//.test(arquivo))
+      r.problemas.push(`${arquivo}: rota em src/pages/api, que este teste não confere`)
+    if (/^src\/pages\/painel[./]/.test(arquivo))
+      r.problemas.push(`${arquivo}: página em src/pages, que este teste não confere`)
+
+    if (ehPaginaDoPainel(arquivo)) {
+      const daPagina = exportacoes(fonte).filter(({ nome }) => DA_PAGINA.has(nome))
+      r.paginas += 1
+      if (!daPagina.some(({ nome }) => nome === 'default' || nome === '*'))
+        r.problemas.push(`${arquivo}: página sem componente que se possa conferir`)
+      for (const parte of daPagina) {
+        /* Metadados fixos não rodam nada; só a função que os monta precisa da guarda. */
+        const excecao = EXCECOES.find((e) => e.arquivo === arquivo && e.pagina === parte.nome)
+        if (excecao) r.excecoes.push(excecao)
+        julgar('página', parte, excecao?.guarda)
+      }
+    }
+    if (!ROTA.test(arquivo)) continue
+    const rotas = exportacoes(fonte).filter(({ nome }) => METODOS.has(nome) || nome === '*')
+    if (rotas.length === 0) r.problemas.push(`${arquivo}: rota sem método que se possa conferir`)
+    for (const rota of rotas) {
+      r.rotas += 1
+      const excecao = EXCECOES.find((e) => e.arquivo === arquivo && e.metodo === rota.nome)
+      if (excecao) r.excecoes.push(excecao)
+      else julgar('rota', rota)
+    }
+  }
+  return r
+}
+
+const relatar = (rotulo, r) =>
+  process.stdout.write(
+    `${rotulo}: arquivos lidos: ${r.arquivos} · ações: ${r.acoes} · rotas: ${r.rotas} · ` +
+      `páginas do painel: ${r.paginas} · exceções: ${r.excecoes.length} · ` +
+      `problemas: ${r.problemas.length}\n` +
+      r.excecoes
+        .map((e) => `  exceção: ${e.arquivo} ${e.metodo ?? e.acao ?? 'página'}: ${e.motivo}\n`)
+        .join('')
+  )
+
+/* ---------- os exemplos plantados, numa pasta temporária ------------------------------ */
+
+const temporarias = []
+function plantar(arquivos) {
+  const raiz = mkdtempSync(join(tmpdir(), 'acoes-e-rotas-'))
+  temporarias.push(raiz)
+  for (const [caminho, conteudo] of Object.entries(arquivos)) {
+    mkdirSync(dirname(join(raiz, caminho)), { recursive: true })
+    writeFileSync(join(raiz, caminho), conteudo)
+  }
+  return conferir(raiz)
+}
+afterAll(() => temporarias.forEach((raiz) => rmSync(raiz, { recursive: true, force: true })))
+
+const DONO = { 'src/lib/guarda.ts': `export async function ${GUARDA}() {}\n` }
+const IMPORT = `import { ${GUARDA} } from '@/lib/guarda'\n`
+const TOPO = `'use server'\n${IMPORT}`
+const CHAMA = `await ${GUARDA}()`
+const SEM = `não começa por await ${GUARDA}(...)`
+const FORA = `${GUARDA} não vem do arquivo único da guarda`
+const OPACA = 'não dá para conferir: escreva a função neste arquivo'
+
+/** Os problemas de um arquivo só, com a guarda no lugar dela, sem o caminho na frente. */
+function problemasDe(texto, arquivo = 'src/features/x/acoes.ts') {
+  const r = plantar({ ...DONO, [arquivo]: texto })
+  return { ...r, problemas: r.problemas.map((p) => p.replace(arquivo, '')) }
+}
+
+describe('toda ação, toda rota e toda página do painel começam pela guarda única', () => {
+  it('o repositório: nenhuma sem a guarda, e sete exceções nomeadas', () => {
+    const r = conferir(RAIZ)
+    relatar('repositório', r)
+    expect(r.problemas).toEqual([])
+    expect(r.arquivos).toBeGreaterThan(50)
+    expect(r.rotas).toBeGreaterThanOrEqual(1)
+    expect(r.acoes).toBeGreaterThanOrEqual(2)
+    expect(r.paginas).toBeGreaterThanOrEqual(2)
+    expect(r.excecoes).toHaveLength(EXCECOES.length)
+    expect(new Set(r.excecoes)).toEqual(new Set(EXCECOES))
+    expect(EXCECOES).toHaveLength(7)
+  }, 30_000)
+
+  it('a guarda correta passa: ação no topo, dentro de função, e rota', () => {
+    const r = plantar({
+      ...DONO,
+      'src/features/x/acoes.ts':
+        `${TOPO}export async function a() { ${CHAMA}; await gravar() }\n` +
+        `export const b = async (id: string) => { const papel = ${CHAMA}; return gravar(papel, id) }\n` +
+        `async function c() { ${CHAMA} }\nexport { c as d }\nexport type T = string\n` +
+        `export default async function () { ${CHAMA} }\n`,
+      'src/app/p/page.tsx':
+        `${IMPORT}export default function P() {\n` +
+        `  async function enviar() { 'use server'; ${CHAMA}; await gravar() }\n` +
+        `  return <form action={enviar} />\n}\n`,
+      'src/app/api/y/route.ts':
+        `import { ${GUARDA} } from '../../../lib/guarda'\nexport const dynamic = 'force-dynamic'\n` +
+        `export async function GET() { ${CHAMA}; return new Response() }\n`,
+    })
+    relatar('exemplo correto', r)
+    expect(r).toEqual({
+      arquivos: 4,
+      acoes: 5,
+      rotas: 1,
+      paginas: 0,
+      excecoes: [],
+      problemas: [],
+    })
+  })
+
+  it.each([
+    ['sem a guarda', `${TOPO}export async function a() { await gravar() }`, SEM],
+    ['corpo vazio', `${TOPO}export async function a() {}`, SEM],
+    ['depois de outra chamada', `${TOPO}export async function a() { await ler(); ${CHAMA} }`, SEM],
+    ['sem await', `${TOPO}export async function a() { ${GUARDA}(); await gravar() }`, SEM],
+    ['dentro de try', `${TOPO}export async function a() { try { ${CHAMA} } catch {} }`, SEM],
+    ['dentro de if', `${TOPO}export async function a(x) { if (x) ${CHAMA} }`, SEM],
+    [
+      'chamada no argumento',
+      `${TOPO}export async function a() { await ${GUARDA}(await ler()) }`,
+      SEM,
+    ],
+    ['seta sem corpo', `${TOPO}export const a = async () => gravar()`, SEM],
+    [
+      'chamada no valor padrão',
+      `${TOPO}export async function a(x = ler()) { ${CHAMA} }`,
+      'o valor padrão de um parâmetro roda antes da guarda',
+    ],
+    [
+      'função de mesmo nome no arquivo',
+      `'use server'\nasync function ${GUARDA}() {}\nexport async function a() { ${CHAMA} }`,
+      FORA,
+    ],
+    [
+      'outra função com o nome da guarda',
+      `'use server'\nimport { ler as ${GUARDA} } from '@/lib/guarda'\nexport async function a() { ${CHAMA} }`,
+      FORA,
+    ],
+    [
+      'a guarda de um arquivo que não existe',
+      `'use server'\nimport { ${GUARDA} } from '@/lib/outra'\nexport async function a() { ${CHAMA} }`,
+      FORA,
+    ],
+    ['função montada por outra', `${TOPO}export const a = comGuarda(async () => {})`, OPACA],
+    ['exportada de outro arquivo', `${TOPO}export { a } from './b'`, OPACA],
+    ['tudo de outro arquivo', `${TOPO}export * from './b'`, OPACA],
+  ])('RP-12, ação no topo: %s', (_caso, texto, esperado) => {
+    const r = problemasDe(texto)
+    expect(r.acoes).toBe(1)
+    expect(r.problemas).toHaveLength(1)
+    expect(r.problemas[0]).toContain(esperado)
+  })
+
+  it.each([
+    ['função', `${IMPORT}export function P() { async function a() { 'use server'; await g() } }`],
+    [
+      'seta',
+      `${IMPORT}export const P = () => { const a = async () => { 'use server'; ler(); ${CHAMA} } }`,
+    ],
+    ['propriedade', `${IMPORT}export const P = { a: async () => { "use server"; await g() } }`],
+    ['método', `${IMPORT}export const P = { async a() { 'use server'; await g() } }`],
+  ])('RP-12, ação dentro de %s, sem a guarda no começo', (_caso, texto) => {
+    const r = problemasDe(texto, 'src/app/p/page.tsx')
+    expect(r.acoes).toBe(1)
+    expect(r.problemas).toHaveLength(1)
+    expect(r.problemas[0]).toContain(SEM)
+  })
+
+  it('RP-12, rota: cada um dos 7 métodos, sem a guarda e depois de outra chamada', () => {
+    for (const corpo of ['return new Response()', `await ler(); ${CHAMA}`]) {
+      const texto = [...METODOS]
+        .map((m, i) =>
+          i % 2
+            ? `export const ${m} = async () => { ${corpo} }`
+            : `export async function ${m}() { ${corpo} }`
+        )
+        .join('\n')
+      const r = problemasDe(IMPORT + texto, 'src/app/(painel)/z/route.ts')
+      expect(r.rotas).toBe(7)
+      expect(r.problemas).toEqual([...METODOS].map((m, i) => `:${i + 2} rota ${m}: ${SEM}`))
+    }
+  })
+
+  it('RP-12, rota: métodos que vêm de outro lugar, arquivo sem método e src/pages/api', () => {
+    const rota = 'src/app/z/route.js'
+    expect(problemasDe('export const { GET, POST } = montar()', rota).problemas).toEqual([
+      ` rota GET: ${OPACA}`,
+      ` rota POST: ${OPACA}`,
+    ])
+    expect(problemasDe("export * from './outra'", rota).problemas).toEqual([` rota *: ${OPACA}`])
+    expect(problemasDe('export const runtime = 1', rota).problemas).toHaveLength(1)
+    expect(problemasDe('export default 1', 'src/pages/api/a.ts').problemas).toHaveLength(1)
+  })
+
+  it('RP-12: a exceção vale só para o GET da imagem, e a guarda é uma só', () => {
+    const r = plantar({
+      ...DONO,
+      [EXCECOES[0].arquivo]:
+        'export async function GET() { return 1 }\nexport async function POST() { return 1 }\n',
+    })
+    expect(r.excecoes).toHaveLength(1)
+    expect(r.problemas).toEqual([`${EXCECOES[0].arquivo}:2 rota POST: ${SEM}`])
+    const duas = plantar({ ...DONO, 'src/lib/b.ts': `export const ${GUARDA} = async () => {}\n` })
+    expect(duas.problemas).toEqual([`${GUARDA} exportada por 2 arquivos: a guarda é uma só`])
+  })
+
+  describe('a exceção da ação de entrar', () => {
+    const ENTRADA = EXCECOES[1].arquivo
+    const DUAS = {
+      'src/lib/guarda.ts': `${DONO['src/lib/guarda.ts']}export async function ${GUARDA_DA_ENTRADA}() {}\n`,
+    }
+    const IMPORTA = `'use server'\nimport { ${GUARDA}, ${GUARDA_DA_ENTRADA} } from '@/lib/guarda'\n`
+    const NO_AR = `await ${GUARDA_DA_ENTRADA}()`
+    const SEM_NO_AR = `não começa por await ${GUARDA_DA_ENTRADA}(...)`
+    const problemas = (texto, arquivo = ENTRADA) => plantar({ ...DUAS, [arquivo]: texto }).problemas
+
+    it('passa, e sair continua com a guarda do papel', () => {
+      const r = plantar({
+        ...DUAS,
+        [ENTRADA]: `${IMPORTA}export async function entrar() { ${NO_AR} }\nexport async function sair() { ${CHAMA} }`,
+      })
+      expect(r).toMatchObject({ acoes: 2, excecoes: [EXCECOES[1]], problemas: [] })
+    })
+
+    it.each([
+      ['sem nada', 'await gravar()', SEM_NO_AR],
+      ['depois de outra chamada', `await ler(); ${NO_AR}`, SEM_NO_AR],
+      ['sem await', `${GUARDA_DA_ENTRADA}()`, SEM_NO_AR],
+      ['dentro de try', `try { ${NO_AR} } catch {}`, SEM_NO_AR],
+    ])('RP-12, entrar %s: reprova', (_caso, corpo, esperado) => {
+      const achados = problemas(`${IMPORTA}export async function entrar() { ${corpo} }`)
+      expect(achados).toHaveLength(1)
+      expect(achados[0]).toContain(esperado)
+    })
+
+    it('RP-12: a guarda da entrada em outra ação, em outro arquivo ou de outra origem reprova', () => {
+      const entrar = `export async function entrar() { ${NO_AR} }`
+      expect(problemas(`${IMPORTA}export async function sair() { ${NO_AR} }`)[0]).toContain(SEM)
+      expect(problemas(IMPORTA + entrar, 'src/features/x/acoes.ts')[0]).toContain(SEM)
+      expect(
+        problemas(`'use server'\nasync function ${GUARDA_DA_ENTRADA}() {}\n${entrar}`)[0]
+      ).toContain('não vem do arquivo único da guarda')
+    })
+  })
+
+  describe('as exceções da recuperação da senha', () => {
+    const DUAS = {
+      'src/lib/guarda.ts': `${DONO['src/lib/guarda.ts']}export async function ${GUARDA_DA_ENTRADA}() {}\n`,
+    }
+    const IMPORTA = `import { ${GUARDA}, ${GUARDA_DA_ENTRADA} } from '@/lib/guarda'\n`
+    const NO_AR = `await ${GUARDA_DA_ENTRADA}()`
+    const novas = EXCECOES.slice(3)
+    /** Uma ação ou uma página com aquele nome, que começa pelo `corpo`. */
+    const escrever = ({ acao }, corpo) =>
+      acao
+        ? `'use server'\n${IMPORTA}export async function ${acao}() { ${corpo} }`
+        : `${IMPORTA}export default async function P() { ${corpo}; return null }`
+
+    it.each(novas)('$arquivo $acao: passa com a conferência, e sem ela reprova', (excecao) => {
+      const ver = (corpo, arquivo = excecao.arquivo) =>
+        plantar({ ...DUAS, [arquivo]: escrever(excecao, corpo) })
+      expect(ver(NO_AR)).toMatchObject({ excecoes: [excecao], problemas: [] })
+      for (const corpo of ['await ler()', `await ler(); ${NO_AR}`, `${GUARDA_DA_ENTRADA}()`]) {
+        const { problemas } = ver(corpo)
+        expect(problemas).toHaveLength(1)
+        expect(problemas[0]).toContain(`não começa por await ${GUARDA_DA_ENTRADA}(...)`)
+      }
+      /* A exceção é daquele arquivo: noutro, a mesma conferência não basta. */
+      const outro = excecao.arquivo.replace(/[^/]+\/([^/]+)$/, 'outra/$1')
+      expect(ver(NO_AR, outro).problemas[0]).toContain(SEM)
+    })
+
+    it('RP-12: outra ação no mesmo arquivo não herda a exceção', () => {
+      const [{ arquivo }] = novas
+      const { problemas } = plantar({ ...DUAS, [arquivo]: escrever({ acao: 'apagar' }, NO_AR) })
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0]).toContain(SEM)
+    })
+  })
+
+  describe('as páginas do painel', () => {
+    const [ENTRADA, PAINEL] = [EXCECOES[2].arquivo, 'src/app/(painel)/painel/page.tsx']
+    const DUAS = {
+      'src/lib/guarda.ts': `${DONO['src/lib/guarda.ts']}export async function ${GUARDA_DA_ENTRADA}() {}\n`,
+    }
+    const IMPORTA = `import { ${GUARDA}, ${GUARDA_DA_ENTRADA} } from '@/lib/guarda'\n`
+    const NO_AR = `await ${GUARDA_DA_ENTRADA}()`
+    const pagina = (corpo) =>
+      `${IMPORTA}export default async function P() { ${corpo}; return null }`
+    const ver = (arquivos) => plantar({ ...DUAS, ...arquivos })
+
+    it('passam com a guarda, e a de entrar, com a conferência do painel no ar', () => {
+      const r = ver({
+        [PAINEL]:
+          `${IMPORTA}export const metadata = { title: 'x' }\n` +
+          `export async function generateMetadata() { ${CHAMA}; return {} }\n` +
+          `export default async function P() { const { email } = ${CHAMA}; return email }`,
+        [ENTRADA]: pagina(NO_AR),
+        'src/app/sobre/page.tsx': 'export default function P() { return null }',
+        'src/app/(site)/painel-de-fotos/page.tsx': 'export default function P() { return null }',
+      })
+      relatar('páginas corretas', r)
+      expect(r).toMatchObject({ paginas: 2, excecoes: [EXCECOES[2]], problemas: [] })
+    })
+
+    it.each([
+      ['no grupo (painel)', 'src/app/(painel)/outra/page.tsx'],
+      ['no endereço /painel, fora do grupo', 'src/app/painel/noticias/page.tsx'],
+      ['em outro grupo', 'src/app/(x)/painel/page.jsx'],
+      ['num pedaço paralelo', 'src/app/(painel)/painel/@lado/page.tsx'],
+    ])('RP-12, sem a guarda, %s: reprova', (_caso, arquivo) => {
+      const r = ver({ [arquivo]: pagina('await ler()') })
+      expect(r.paginas).toBe(1)
+      expect(r.problemas).toEqual([`${arquivo}:2 página default: ${SEM}`])
+    })
+
+    it('RP-12, com a guarda só na moldura: reprova', () => {
+      const r = ver({
+        'src/app/(painel)/layout.tsx': `${IMPORTA}export default async function L({ children }) { ${CHAMA}; return children }`,
+        [PAINEL]: pagina('await ler()'),
+      })
+      expect(r.problemas).toEqual([`${PAINEL}:2 página default: ${SEM}`])
+    })
+
+    it.each([
+      ['a guarda depois de outra coisa', pagina(`await ler(); ${CHAMA}`), SEM],
+      ['a guarda da entrada no lugar da do papel', pagina(NO_AR), SEM],
+      [
+        'os metadados montados sem a guarda',
+        `${pagina(CHAMA)}\nexport const generateMetadata = async () => { return ler() }`,
+        `página generateMetadata: ${SEM}`,
+      ],
+      ['a página que vem de outro arquivo', "export { default } from './outra'", OPACA],
+      ['tudo de outro arquivo', "export * from './outra'", OPACA],
+      ['sem componente', 'export const metadata = {}', 'página sem componente'],
+    ])('RP-12, %s: reprova', (_caso, texto, esperado) => {
+      const { problemas } = ver({ [PAINEL]: texto })
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0]).toContain(esperado)
+    })
+
+    it('RP-12: a exceção sem a conferência do painel no ar, ou só nos metadados, reprova', () => {
+      const sem = `não começa por await ${GUARDA_DA_ENTRADA}(...)`
+      expect(ver({ [ENTRADA]: pagina('await ler()') }).problemas).toEqual([
+        `${ENTRADA}:2 página default: ${sem}`,
+      ])
+      const metadados = `${pagina(NO_AR)}\nexport async function generateMetadata() { ${NO_AR} }`
+      expect(ver({ [ENTRADA]: metadados }).problemas).toEqual([
+        `${ENTRADA}:3 página generateMetadata: ${SEM}`,
+      ])
+    })
+
+    it('RP-12: uma página do painel em src/pages reprova', () => {
+      expect(ver({ 'src/pages/painel/x.tsx': pagina(CHAMA) }).problemas).toHaveLength(1)
+    })
+  })
+
+  it('arquivo de teste e texto solto que cita a diretiva não contam', () => {
+    const r = plantar({
+      ...DONO,
+      'src/a.test.ts': "'use server'\nexport async function a() {}\n",
+      'src/b.ts': "// 'use server'\nexport const b = 'use server'\n",
+    })
+    expect(r).toMatchObject({ arquivos: 2, acoes: 0, rotas: 0, excecoes: [], problemas: [] })
+  })
+})

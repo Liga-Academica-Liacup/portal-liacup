@@ -9,9 +9,11 @@
  * novas e as antigas têm de ser aceitas; na `depois`, só as novas. Só faz pedidos `HEAD`:
  * nada é escrito, e nenhum conteúdo é pedido.
  *
- * As chaves vêm só do `.env` da raiz, das linhas nomeadas em
- * ./projetos-do-banco/funcoes.mjs; as antigas, das mesmas com `_ANTIGA` no fim do nome.
- * Nenhum valor é mostrado.
+ * As chaves têm os nomes de ./projetos-do-banco/funcoes.mjs; as antigas, os mesmos com
+ * `_ANTIGA` no fim. Vêm do `.env` da raiz, menos a secreta e a de serviço antiga de
+ * PRODUÇÃO, que vêm só do terminal. A linha da secreta no `.env` é ignorada, com um aviso.
+ * Se faltar uma no terminal, ou se houver chave secreta em outro nome, em outro arquivo ou
+ * repetida, nenhum pedido é feito (seguranca-do-painel, D1). Nenhum valor é mostrado.
  *
  * TRÊS CÓDIGOS DE SAÍDA (RP-12): 0, como esperado; 1, alguma medida diferente do
  * esperado; 2, não executada ou alguma medida sem resposta. As medidas e o que cada
@@ -34,6 +36,7 @@ try {
     argumentos: process.argv.slice(2),
     lerEnv: () => arquivos().textoDoEnv,
     lerOutrosArquivos: () => arquivos().outros,
+    ambiente: process.env,
     ler: (endereco, opcoes) => fetch(endereco, opcoes),
     imprimir: (linha) => console.log(linha),
   })

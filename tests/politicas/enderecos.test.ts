@@ -4,8 +4,7 @@
  * Nas 10 colunas, `javascript:` e `http:` sao recusados a diretoria E a chave de servico:
  * a restricao e da tabela, e nao da politica. Sao 40 celulas de recusa e 20 de permissao.
  */
-import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, it } from 'vitest'
 import {
   apagarContas,
   clienteAutenticado,
@@ -14,7 +13,7 @@ import {
   type Cliente,
 } from './clientes'
 import { COLECOES_DE_CONTEUDO, linhaMinima, type ColecaoDeConteudo } from './colecoes'
-import { permitiu, recusouCom } from './matriz'
+import { linhaMarcada, ninguemGravou, permitiu, recusouCom } from './matriz'
 import { limpar, semearAlbum } from './preparo'
 
 const COLUNAS: [ColecaoDeConteudo, string][] = [
@@ -49,27 +48,24 @@ afterAll(async () => {
 }, 120_000)
 
 describe.each(COLUNAS)('%s.%s', (colecao, coluna) => {
-  const gravar = (quem: Cliente, id: string, endereco: string | null) =>
-    semTipos(quem)
-      .from(colecao)
-      .insert({ ...linhaMinima(colecao, { albumId }), id, [coluna]: endereco })
+  const marcada = (endereco: string | null) =>
+    linhaMarcada(colecao, { ...linhaMinima(colecao, { albumId }), [coluna]: endereco })
 
   it.each(PERIGOSOS)('recusa %s, a diretoria e a chave de servico', async (endereco) => {
     for (const [nome, quem] of [
       ['diretoria', diretoria],
       ['servico', servico],
     ] as const) {
-      const id = randomUUID()
-      const r = await gravar(quem, id, endereco)
-      const depois = await semTipos(servico).from(colecao).select('id').eq('id', id)
-      expect(depois.data, `${nome} gravou ${endereco}`).toHaveLength(0)
+      const { linha, achar } = marcada(endereco)
+      const r = await semTipos(quem).from(colecao).insert(linha)
+      await ninguemGravou(achar, servico, `${colecao}.${coluna}: ${nome} grava ${endereco}`)
       recusouCom(r, RESTRICAO_DA_TABELA, `${colecao}.${coluna}: ${nome} grava ${endereco}`)
     }
   })
 
   it('aceita https e vazio', async () => {
     for (const endereco of ['https://example.com/a', null]) {
-      const r = await gravar(diretoria, randomUUID(), endereco)
+      const r = await semTipos(diretoria).from(colecao).insert(marcada(endereco).linha)
       permitiu(r, `${colecao}.${coluna}: diretoria grava ${endereco}`)
     }
   })

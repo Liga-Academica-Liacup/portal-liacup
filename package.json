@@ -27,18 +27,22 @@
     "prints:site": "node scripts/verificar-navegador.mjs && node scripts/prints-do-site.mjs",
     "test:banco": "vitest run --config vitest.banco.config.mts",
     "test:banco:local": "node scripts/banco-local.mjs",
+    "test:painel": "node scripts/testar-painel.mjs",
+    "test:painel:local": "node scripts/testar-painel.mjs --local",
     "test:desempenho": "node scripts/medir-desempenho.mjs",
     "banco:migrar": "node scripts/escrever-no-banco.mjs migrar",
     "banco:semear": "node scripts/escrever-no-banco.mjs semear",
     "banco:tipos": "node scripts/verificar-tipos-do-banco.mjs --gravar",
     "banco:tipos:check": "node scripts/verificar-tipos-do-banco.mjs",
+    "banco:prova": "node scripts/registrar-prova-da-contagem.mjs",
     "banco:rls": "node scripts/verificar-rls.mjs",
     "banco:rls:producao": "node scripts/verificar-rls.mjs --producao",
     "purgar:dado-pessoal": "node scripts/purgar-dado-pessoal.mjs",
     "purgar:dado-pessoal:simular": "node scripts/purgar-dado-pessoal.mjs --simular"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.112.3",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
     "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8"

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { Campo } from './Campo'
 
 describe('Campo', () => {
@@ -99,5 +100,127 @@ describe('Campo', () => {
     render(<Campo rotulo="Nome" valor="" aoMudar={aoMudar} />)
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana' } })
     expect(aoMudar).toHaveBeenCalledWith('Ana')
+  })
+
+  it('comeca com o valor inicial e diz ao navegador o que preencher', () => {
+    render(<Campo rotulo="E-mail" valorInicial="ana@example.com" preenchimento="username" />)
+    const controle = screen.getByLabelText('E-mail')
+    expect(controle).toHaveValue('ana@example.com')
+    expect(controle).toHaveAttribute('autocomplete', 'username')
+    fireEvent.change(controle, { target: { value: 'bia@example.com' } })
+    expect(controle).toHaveValue('bia@example.com')
+  })
+})
+
+/* O tipo `senha` (change recuperar-a-senha, D7; spec entrada-no-painel, "Mostrar a
+   senha" e "O campo de senha"). */
+describe('Campo de senha', () => {
+  const senha = (mais: { erro?: string; desabilitado?: boolean } = {}) => (
+    <Campo
+      rotulo="Senha"
+      tipo="senha"
+      rotulosDaSenha={{ mostrar: 'Mostrar senha', ocultar: 'Ocultar senha' }}
+      preenchimento="current-password"
+      {...mais}
+    />
+  )
+  const caixa = () => screen.getByLabelText('Senha', { selector: 'input' })
+
+  it('nasce escondida, e o botao mostra e esconde sem perder o que se digitou', () => {
+    render(senha())
+    expect(caixa()).toHaveAttribute('type', 'password')
+    fireEvent.change(caixa(), { target: { value: 'qualquer texto' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
+    expect(caixa()).toHaveAttribute('type', 'text')
+    expect(caixa()).toHaveValue('qualquer texto')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }))
+    expect(caixa()).toHaveAttribute('type', 'password')
+    expect(caixa()).toHaveValue('qualquer texto')
+  })
+
+  it('o estado vai no nome do botao, e nao tambem no aria-pressed', () => {
+    render(senha())
+    expect(screen.getByRole('button')).toHaveAccessibleName('Mostrar senha')
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getByRole('button')).toHaveAccessibleName('Ocultar senha')
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('olho aberto com a senha escondida, e riscado com ela a mostra', () => {
+    render(senha())
+    const desenho = () => screen.getByRole('button').querySelector('svg')
+    expect(desenho()).toHaveAttribute('data-icone', 'olho')
+    fireEvent.click(screen.getByRole('button'))
+    expect(desenho()).toHaveAttribute('data-icone', 'olho-riscado')
+  })
+
+  it('o mouse e o toque nao tiram o foco da caixa; pelo teclado, ele fica no botao', () => {
+    render(senha())
+    const botao = screen.getByRole('button')
+    caixa().focus()
+    /* O navegador so move o foco para o botao se ninguem cancelar o mousedown. */
+    if (fireEvent.mouseDown(botao)) botao.focus()
+    fireEvent.click(botao)
+    expect(caixa()).toHaveFocus()
+
+    botao.focus()
+    fireEvent.click(botao)
+    expect(botao).toHaveFocus()
+  })
+
+  it('o cursor volta para onde estava, mesmo com o navegador zerando-o ao medir a caixa', () => {
+    render(senha())
+    fireEvent.change(caixa(), { target: { value: 'qualquer texto' } })
+    const controle = caixa() as HTMLInputElement
+    controle.setSelectionRange(3, 8, 'backward')
+    /* O que o Chromium faz, e o jsdom não: a primeira medida depois da troca zera o cursor. */
+    const medir = vi.spyOn(controle, 'getBoundingClientRect').mockImplementation(() => {
+      controle.setSelectionRange(0, 0)
+      return new DOMRect()
+    })
+    fireEvent.click(screen.getByRole('button'))
+    expect(medir).toHaveBeenCalled()
+    expect([controle.selectionStart, controle.selectionEnd]).toEqual([3, 8])
+    expect(controle.selectionDirection).toBe('backward')
+  })
+
+  it('mostrar nao envia o formulario', () => {
+    const aoEnviar = vi.fn((evento: { preventDefault: () => void }) => evento.preventDefault())
+    render(<form onSubmit={aoEnviar}>{senha()}</form>)
+    fireEvent.click(screen.getByRole('button'))
+    expect(aoEnviar).not.toHaveBeenCalled()
+  })
+
+  it('sem JavaScript, a caixa vai sozinha: o botao nao faria nada', () => {
+    const html = renderToString(senha())
+    expect(html).toContain('type="password"')
+    expect(html).not.toContain('<button')
+  })
+
+  it('o gerenciador de senhas a reconhece, e colar nao e impedido', () => {
+    render(senha())
+    expect(caixa()).toHaveAttribute('autocomplete', 'current-password')
+    expect(fireEvent.paste(caixa())).toBe(true)
+  })
+
+  it('a mostra, a revisao ortografica e as maiusculas automaticas continuam desligadas', () => {
+    render(senha())
+    fireEvent.click(screen.getByRole('button'))
+    expect(caixa()).toHaveAttribute('spellcheck', 'false')
+    expect(caixa()).toHaveAttribute('autocapitalize', 'none')
+  })
+
+  it('o erro e lido junto com a caixa, como nos outros tipos', () => {
+    render(senha({ erro: 'Digite a senha.' }))
+    expect(caixa()).toHaveAttribute('aria-invalid', 'true')
+    expect(caixa()).toHaveAccessibleDescription('Digite a senha.')
+  })
+
+  it('desabilitada, a caixa e o botao ficam desabilitados', () => {
+    render(senha({ desabilitado: true }))
+    expect(caixa()).toBeDisabled()
+    expect(screen.getByRole('button')).toBeDisabled()
   })
 })

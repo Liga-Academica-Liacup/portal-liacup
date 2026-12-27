@@ -38,7 +38,7 @@ let execucoes = 0
  * `trocar` muda a resposta de uma etapa, e recebe a vez dela: `stop`, `start`, `status`,
  * `migracoes`, `seed`, `linhas`, `suite` e `verificador`.
  */
-function rodar({ trocar = {}, config = CONFIG, migracoes = MIGRACOES } = {}) {
+function rodar({ trocar = {}, config = CONFIG, migracoes = MIGRACOES, ...mais } = {}) {
   const etapas = []
   const linhas = []
   const vezes = {}
@@ -78,6 +78,7 @@ function rodar({ trocar = {}, config = CONFIG, migracoes = MIGRACOES } = {}) {
       },
       rodarVerificador: () => responder('verificador', certo('verificadas: 13')),
       imprimir: (linha) => linhas.push(linha),
+      ...mais,
     })
   } catch {
     codigo = 'lançou'
@@ -105,6 +106,39 @@ describe('o caminho certo: código 0', () => {
     })
     expect(r.saida).toContain('células: 10')
     expect(r.saida).toContain(`linhas depois da segunda carga do seed: ${TABELAS.length * 2}`)
+  })
+})
+
+describe('com as etapas de outro comando, como a suíte do painel', () => {
+  const palavras = { titulo: 'outra suíte', semProva: 'nada foi provado', passou: 'tudo' }
+  const outra = (codigo) => ({
+    palavras,
+    etapas: (_opcoes, variaveis) => [
+      ['a outra suíte', () => ({ codigo, saida: Object.keys(variaveis).join(' '), erro: '' })],
+    ],
+  })
+
+  it('roda só as dela, com as chaves do banco, e fala dela', () => {
+    const r = rodar(outra(0))
+    expect(r.codigo).toBe(0)
+    expect(r.etapas).not.toContain('suite')
+    expect(r.saida).toContain('SUPABASE_TESTE_URL SUPABASE_TESTE_ANON_KEY')
+    expect(r.saida).toContain('=== PASSOU — outra suíte: tudo ===')
+  })
+
+  it('sem o seed só quando ela diz, com `null`: faltando, não roda', () => {
+    const sem = rodar({ ...outra(0), seed: null })
+    expect(sem.codigo).toBe(0)
+    expect(sem.etapas).not.toContain('seed')
+    expect(sem.saida).toContain('seed: não carregado')
+    expect(rodar({ ...outra(0), seed: undefined }).codigo).not.toBe(0)
+  })
+
+  it('RP-12: vermelha é 1, e sem etapa nenhuma é 2, nunca 0', () => {
+    expect(rodar(outra(1)).codigo).toBe(1)
+    const r = rodar({ palavras, etapas: () => [] })
+    expect(r.codigo).toBe(2)
+    expect(r.saida).toContain('A suíte NÃO rodou: nada foi provado.')
   })
 })
 
@@ -203,14 +237,22 @@ describe('rodou e falhou: código 1', () => {
 
 describe('a configuração do passo e a do banco', () => {
   const fluxo = ler('.github/workflows/ci.yml').replaceAll('\r\n', '\n')
-  const job = /\n {2}verificar:\n([\s\S]*?)\n {2}[a-z][a-z-]*:\n/.exec(fluxo)?.[1] ?? ''
-  it('o job Verificacoes tem o passo, sem segredo e sem deixar passar', () => {
-    expect(job).toContain('    name: Verificacoes\n')
+  const job = /\n {2}banco-e-painel:\n([\s\S]*?)\n {2}[a-z][a-z-]*:\n/.exec(fluxo)?.[1] ?? ''
+  it('o job Banco e painel tem o passo, sem segredo e sem deixar passar', () => {
+    expect(job).toContain('    name: Banco e painel\n')
     expect(job).toContain('        run: npm run test:banco:local\n')
     expect(job).toContain('\n    timeout-minutes: 30\n')
     expect(job).not.toMatch(/secrets\.|continue-on-error|environment:/)
     const { scripts } = JSON.parse(ler('package.json'))
     expect(scripts['test:banco:local']).toBe('node scripts/banco-local.mjs')
+    expect(scripts['test:painel:local']).toBe('node scripts/testar-painel.mjs --local')
+  })
+  /* O banco local é um só; e o repositório é público: o que a suíte do painel digita não sai dali. */
+  it('a suíte do painel vem depois, no mesmo job, e nada dele vai a anexo', () => {
+    const [antes, depois] = job.split('        run: npm run test:banco:local\n')
+    expect(antes).not.toContain('test:painel')
+    expect(depois).toContain('\n        run: npm run test:painel:local')
+    expect(job).not.toContain('upload-artifact')
   })
   it('o config.toml: cadastro público e anônimo desligados, Postgres 17', () => {
     const config = `\n${CONFIG.replaceAll('\r\n', '\n')}`
@@ -219,9 +261,11 @@ describe('a configuração do passo e a do banco', () => {
     expect(secao('auth')).toContain('\nenable_anonymous_sign_ins = false\n')
     expect(secao('auth.email')).toContain('\nenable_signup = true\n')
     expect(secao('db')).toContain('\nmajor_version = 17\n')
-    for (const fora of ['db.seed', 'realtime', 'storage', 'studio', 'local_smtp', 'analytics']) {
+    for (const fora of ['db.seed', 'realtime', 'storage', 'studio', 'analytics']) {
       expect(secao(fora)).toContain('\nenabled = false\n')
     }
+    /* A captura de e-mail, da recuperar-a-senha (D9). O resto do e-mail: email-da-troca.test.mjs. */
+    expect(secao('local_smtp')).toContain('\nenabled = true\n')
   })
 })
 

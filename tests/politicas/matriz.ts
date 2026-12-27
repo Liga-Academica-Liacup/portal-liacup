@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from 'vitest'
 import { semTipos, type Cliente } from './clientes'
+import { colunaDeTexto, MARCA, type ColecaoDeConteudo } from './colecoes'
 
 export const contagem = { permissoes: 0, recusas: 0 }
 
@@ -121,6 +122,38 @@ export async function naoRemoveu(
  */
 const ERRO_DE_PERMISSAO = '42501'
 
+/*
+ * A politica e a concessao recusam com o MESMO codigo, e so o texto do banco diz qual das
+ * duas portas segurou. Uma celula que prova a politica e recusada pela concessao ficaria
+ * verde com a politica aberta: por isso cada celula diz qual espera (seguranca-do-painel, D4).
+ */
+const PORTA = { politica: /row-level security/, concessao: /permission denied/ } as const
+
+/** Uma linha que so esta tentativa cria: a marca unica vai na coluna de texto da colecao. */
+export function linhaMarcada(
+  colecao: ColecaoDeConteudo,
+  linha: Record<string, unknown>
+): { linha: Record<string, unknown>; achar: (servico: Cliente) => PromiseLike<Achado> } {
+  const coluna = colunaDeTexto(colecao)
+  const marca = `${MARCA} ${randomUUID()}`
+  return {
+    linha: { ...linha, [coluna]: marca },
+    achar: (servico) => semTipos(servico).from(colecao).select('id').eq(coluna, marca),
+  }
+}
+type Achado = { data: { id: string }[] | null; error: { message: string } | null }
+
+/** O servico nao acha a linha marcada: a tentativa nao gravou nada. */
+export async function ninguemGravou(
+  achar: (servico: Cliente) => PromiseLike<Achado>,
+  servico: Cliente,
+  oQue: string
+): Promise<void> {
+  const depois = await achar(servico)
+  expect(depois.error, `a testemunha nao leu: ${oQue}`).toBeNull()
+  expect(depois.data, `gravou o que nao devia: ${oQue}`).toHaveLength(0)
+}
+
 /** A conta nao ve nenhuma das linhas, e o servico ve todas. */
 export async function naoLe(
   conta: Cliente,
@@ -139,23 +172,57 @@ export async function naoLe(
   expect(visto.data, `deveria estar invisivel: ${oQue}`).toHaveLength(0)
 }
 
-/** A conta tenta criar uma linha de identificador conhecido, e o servico nao a acha. */
+/**
+ * A conta tenta criar uma linha, e o servico nao a acha. A linha se acha por uma marca unica
+ * no texto, e nao por um `id` mandado: desde a 0018 a coluna `id` e recusada pela concessao,
+ * e a celula nao provaria mais a politica.
+ */
 export async function naoCria(
   conta: Cliente,
   servico: Cliente,
-  tabela: string,
+  colecao: ColecaoDeConteudo,
   linha: Record<string, unknown>,
+  oQue: string,
+  porta: keyof typeof PORTA = 'politica'
+): Promise<void> {
+  contagem.recusas += 1
+  const { linha: marcada, achar } = linhaMarcada(colecao, linha)
+  const tentativa = await semTipos(conta).from(colecao).insert(marcada)
+  await ninguemGravou(achar, servico, oQue)
+  expect(tentativa.error?.code, `recusou por outro motivo: ${oQue}`).toBe(ERRO_DE_PERMISSAO)
+  expect(tentativa.error?.message, `nao foi a ${porta} que recusou: ${oQue}`).toMatch(PORTA[porta])
+}
+
+/**
+ * A conta COM papel tenta gravar uma coluna que e do banco, numa linha que existe. A politica
+ * a deixa passar, entao quem recusa e a concessao da coluna, e a linha inteira fica igual.
+ */
+export async function naoGravaNaColuna(
+  conta: Cliente,
+  servico: Cliente,
+  tabela: string,
+  id: string,
+  coluna: string,
+  valor: string,
   oQue: string
 ): Promise<void> {
   contagem.recusas += 1
-  const id = randomUUID()
+  const ler = () => semTipos(servico).from(tabela).select('*').eq('id', id)
+  const antes = await ler()
+  expect(antes.error, `a testemunha nao leu: ${oQue}`).toBeNull()
+  expect(antes.data, `preparacao falhou: a linha nem existe (${oQue})`).toHaveLength(1)
+  const linha = (antes.data as Record<string, unknown>[])[0]
+  expect(linha, `preparacao falhou: a coluna nem existe (${oQue})`).toHaveProperty(coluna)
+  expect(linha?.[coluna], `preparacao falhou: o valor ja era o novo (${oQue})`).not.toBe(valor)
+
   const tentativa = await semTipos(conta)
     .from(tabela)
-    .insert({ ...linha, id })
-  const depois = await semTipos(servico).from(tabela).select('id').eq('id', id)
-  expect(depois.error, `a testemunha nao leu: ${oQue}`).toBeNull()
-  expect(depois.data, `criou o que nao devia: ${oQue}`).toHaveLength(0)
+    .update({ [coluna]: valor })
+    .eq('id', id)
+  const depois = await ler()
+  expect(depois.data, `alterou o que nao devia: ${oQue}`).toEqual(antes.data)
   expect(tentativa.error?.code, `recusou por outro motivo: ${oQue}`).toBe(ERRO_DE_PERMISSAO)
+  expect(tentativa.error?.message, `nao foi a concessao: ${oQue}`).toMatch(PORTA.concessao)
 }
 
 /** A conta tenta alterar, e o servico le o mesmo valor antes e depois. */

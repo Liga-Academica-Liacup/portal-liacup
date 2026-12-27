@@ -1,0 +1,21 @@
+<!--
+  O E-MAIL DA TROCA DE SENHA (change recuperar-a-senha, D8 e D9). O banco local usa este arquivo; em
+  produção, ele se cola no painel do Supabase, no modelo "Reset Password", com o assunto que está
+  no config.toml. Texto provisório, à espera da liga.
+
+  O link traz o código e o endereço do site, e não o `ConfirmationURL`: robôs de e-mail abrem os
+  links, e aquele se gasta ao ser aberto. Nenhuma imagem de fora: ela diria a outro site que a
+  pessoa abriu o e-mail.
+-->
+<div lang="pt-BR" style="font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5">
+  <p>
+    Alguém pediu para trocar a senha da sua conta no painel da LIACUP. Para criar uma senha nova,
+    abra o link abaixo. Ele vale por 1 hora e só uma vez. Se não foi você, ignore este e-mail: sua
+    senha continua a mesma.
+  </p>
+  <p>
+    <a href="{{ .SiteURL }}/painel/nova-senha?codigo={{ .TokenHash }}"
+      >{{ .SiteURL }}/painel/nova-senha?codigo={{ .TokenHash }}</a
+    >
+  </p>
+</div>

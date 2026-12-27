@@ -44,6 +44,8 @@ export type EstadoDoBancoFalso = {
   consultas: number
   recusadas: number
   desconhecidas: number
+  /** Os pedidos ao serviço de contas e à contagem de tentativas de entrar. */
+  contas: number
   /** As consultas entendidas ou não, por tabela. */
   porTabela: PorTabela
   /** As consultas que já acabaram: a resposta saiu inteira, ou quem pediu desistiu antes. */

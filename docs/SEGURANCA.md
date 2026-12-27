@@ -1,6 +1,14 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.21 · 23 de dezembro de 2026** · change `banco-sempre-acordado`: na §3, o banco lento ou fora, que deixa de
+**Versão 3.24 · 26 de dezembro de 2026** · change `recuperar-a-senha`: na §3, a recuperação da senha, o tempo igual da recusa, a contagem
+que só o site usa e os limites do login que mudaram; na §5, as linhas do inventário que mudaram, a `main` sem aprovação exigida e a forma
+nova do segredo da Vercel; na §6, os aceites da LB-27 e do token dos agentes; na §7, os prints da change. A versão
+3.23, também de 26/12, veio da change `entrar-no-painel`: na §3, o login, ainda fora do ar, com os limites dele, e o CI em
+partes paralelas; na §5, as linhas do inventário que mudaram; na §6, a LB-22 e a LB-34 fora dos riscos em aberto; na §7, os prints da
+change. A versão 3.22, de 23/12, veio da change `seguranca-do-painel`: na §3, o que ficou fechado antes do login; na §5, a
+chave de produção só no terminal do Gabriel, a chave secreta em arquivo de variáveis na conferência do ambiente, o dono da
+contagem, a aprovação dele exigida na `main` (desfeita em 26/12, na 3.24) e as linhas do inventário que mudaram; na §6, o aceite novo da chave de produção
+e o destino de cada risco com prazo nesta change. A versão 3.21, também de 23/12, veio da change `banco-sempre-acordado`: na §3, o banco lento ou fora, que deixa de
 ocupar o servidor a cada visita, e a agenda da Vercel; na §5, as linhas do inventário que mudaram. A versão 3.20, de
 22/12, veio da change `inicio-com-agenda-e-noticias`: na §3, a inicial como terceira rota que
 lê o banco, a espera menor e a leitura que termina depois da resposta; na §5, as linhas do inventário que mudaram e o
@@ -274,22 +282,22 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   diretoria, ou não retirado de quem saiu (AS-11); tabela nova criada sem a condição do papel (AS-10): o
   verificador acusa a política aberta a conta autenticada, mesmo que ela conste na lista nominal, mas não a
   política dada a outro papel do banco de que essa conta faça parte (hoje não há nenhum), e a suíte só percorre as tabelas que conhece, e tabela nova entra nela à mão; conta banida no painel que ainda tem o papel e
-  uma sessão aberta (AS-11), que se trata na `seguranca-do-painel`, antes da primeira conta em produção; e imagem
+  uma sessão aberta (AS-11), resolvida pela migração `0018` (R3, abaixo), que falta aplicar em produção; e imagem
   adulterada do banco local no CI, que vem por versão e não por sha (AS-09), num job sem segredo e só com leitura;
   esquema exposto só pelo painel da hospedagem, que o banco não guarda e o verificador não vê (AS-10); o
   `graphql_public` de produção, que só o verificador rodado pelo Gabriel antes da release lê (AS-10); a chave lida
   por um nome montado numa variável, pelo módulo ou pela propriedade com o nome montado em texto, ou pelo objeto global
   por apelido, que o lint não pega e só a barreira 3 alcança, se estiver no build (AS-01); e
-  conta com papel que grava como autora outra pessoa, ou altera a autoria de linha existente (AS-11), que se trata
-  na `seguranca-do-painel`; e a prévia da Vercel lendo o projeto de teste, que tem os dados de exemplo, o que os
+  conta com papel que grava como autora outra pessoa, ou altera a autoria de linha existente (AS-11), resolvida
+  pela mesma `0018`; e a prévia da Vercel lendo o projeto de teste, que tem os dados de exemplo, o que os
   mostraria à liga na homologação (acordo §5): conferido pelo gestor no painel em 21/12/2026, nenhum ambiente da Vercel
   lia banco; pela Q2 (a) da `pagina-noticias`, as prévias de branch passam a ler o projeto de teste, e a homologação
   fica com a R2 desligada (a exceção da `release/1.0.0`, conferida pelo líder técnico antes de cada atualização dela, abrindo `/noticias` e `/eventos`, que têm de dar 404, e a
   inicial, que não pode ter os blocos "Próximos eventos" e "O que anda acontecendo");
   a exceção da `release/1.0.0` faltar ou não valer por cima da geral, o que mostraria `/noticias`, `/eventos` e, desde a
   `inicio-com-agenda-e-noticias`, os dois blocos da página inicial, com os dados de exemplo, na homologação
-  (AS-02), e a segunda trava não cobre, porque lê a mesma variável; e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria as páginas e os dois blocos da inicial no ar com a chave
-  secreta de produção ainda no `.env` (§6); e o banco lento ou mudo, que ocupava o servidor a cada visita: resolvido na
+  (AS-02), e a segunda trava não cobre, porque lê a mesma variável; e `R2_PUBLICADA` criada em produção antes do lançamento da R2, o que poria as páginas e os dois blocos da inicial no ar antes da hora, com a chave
+  secreta de produção no `.env`, risco aceito com regra própria (§6: a cada entrega em produção, a pergunta ao Gabriel, que diz se já há conta, dado pessoal ou página no ar lendo o banco de produção); e o banco lento ou mudo, que ocupava o servidor a cada visita: resolvido na
   `banco-sempre-acordado`, para a visita repetida e para as visitas juntas. O que fica: as regras valem por servidor,
   e a Vercel pode abrir mais de um, cada um com os seus pedidos; com o banco mudo, cada servidor ainda se ocupa por até
   5 s a cada 35 s, por lista; e não há limite de pedidos por visitante, então um robô que recarregue a página ainda gasta o servidor, sem
@@ -303,10 +311,129 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
 ### R3 · login e painel
 
 - **Entra:** Supabase Auth, recuperação de senha por e-mail, escrita no banco.
+  Desde a `seguranca-do-painel` (23/12/2026), ainda sem login, conta, rota nem página:
+  - **no banco** (migração `0018`, no banco local e no projeto de teste; em produção, passo do Gabriel depois do Portão 2 do grupo e
+    antes do merge, e até ele nada disto vale lá): a conta banida ou marcada como apagada não lê nem grava nada já na consulta seguinte,
+    mesmo com o papel e a sessão aberta; `id`, `criado_em`, `alterado_em` e `autor_id` ficam fora do alcance de quem escreve,
+    por permissão de coluna, nas onze coleções, e o banco preenche os quatro; nas mensagens, a diretoria só altera a
+    `situacao` (LB-12); e a descrição e o local do evento têm limite (AS-03, AS-10, AS-11);
+  - **no servidor** (na `main`, só com o PR do grupo, que a `recuperar-a-senha` fecha; nenhuma tela chama ainda):
+    `src/lib/supabase/contrato-de-escrita.ts` diz que campo se grava em notícias e eventos, de que tipo e até
+    que tamanho, e recusa a alteração inteira antes de qualquer pedido (LB-32); a falha devolve um motivo de uma lista
+    fechada, e o texto do banco não vai ao resultado nem ao registro (LB-33) (AS-03, AS-06);
+  - **nos testes:** toda ação de servidor e toda rota precisam chamar primeiro a guarda única, `exigirPapelDaDiretoria`, que
+    nasce com o login (AS-11); o cadastro público e o login anônimo desligados no `config.toml` (AS-12); a credencial de
+    demonstração do protótipo não pode aparecer fora de `prototipo/` (LB-22); e nenhuma resposta do site traz o valor de prova
+    no lugar da chave de serviço, inclusive a página feita a cada pedido, que a barreira 3 não alcança (AS-01), nem o
+    `Access-Control-Allow-Origin` em página, redirecionamento ou rota (LB-34, AS-15).
+
+  Desde a `entrar-no-painel` (24/12/2026), o login existe no código e **fica fora do ar**, sem conta nenhuma em produção:
+  - **o interruptor** `PAINEL_PUBLICADO`, que só o texto exato `true` liga, e que o `SITE_PUBLICADO` vence. Desligado, `/painel` e o que
+    vem abaixo respondem 404, e **cada ação confere os dois interruptores por conta própria**, porque uma ação pode ser chamada por POST
+    em qualquer endereço do site. Medido nos quatro servidores do e2e: 64 chamadas, 0 com efeito, 0 pedidos ao serviço de contas;
+  - **a sessão** num cookie `HttpOnly`, `Secure`, `SameSite=Lax`, preso ao caminho `/painel`, de 12 horas sem uso, pelo `@supabase/ssr`
+    (AS-12). O código do navegador não conversa com o serviço de contas, e um teste reprova se passar a conversar. As respostas do painel levam
+    `private, no-store` e `noindex`. "Sair" encerra a sessão em todos os aparelhos;
+  - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e lê o papel nessa mesma resposta.
+    Conta banida, apagada ou sem papel perde o acesso no pedido seguinte. O teste da AS-11 cobra a guarda também de cada página do painel, e as
+    exceções são **sete, com nome**: a rota da imagem, que é pública e não é do painel; e as páginas e as ações de entrar, de pedir o link e
+    de trocar a senha, que não têm como pedir sessão e começam pelo interruptor;
+  - **a recusa** é uma frase só para senha errada, e-mail sem conta, conta banida e conta apagada (AS-12), e a mensagem do Supabase nunca vai à
+    tela nem ao registro;
+  - **o limite de tentativas**, no banco (migração `0019`): em 15 minutos, 5 com o mesmo e-mail e endereço, 20 por endereço e 30 por e-mail, só
+    com resumos feitos com sal secreto. Passadas 24 horas, eles saem na tentativa seguinte de qualquer pessoa ou na purga ([`DADOS-PESSOAIS.md`](DADOS-PESSOAIS.md) §1.4). Sem o sal ou sem o banco,
+    ninguém entra. A função `contar_tentativa` é aberta à chave pública, como exceção com nome do verificador (Q4 (a)), e, desde a
+    `recuperar-a-senha`, só atende o site (abaixo);
+  - **o CI em partes paralelas** (Q7 (a), autorizada pelo Gabriel em 24/12/2026): em alteração proposta rodam seis jobs ao mesmo tempo,
+    `Conferencias` (com a barreira 3 pelo valor de prova), `Banco e painel`, três do teste de ponta a ponta e `Desempenho`, e um sétimo,
+    `Verificacoes`, que continua o único exigido na `main`. Ele roda sempre e fica vermelho se outro job falhou, foi pulado ou cancelado, se
+    há job fora da conta dele, ou se a soma dos testes das partes não é a suíte inteira. Nenhum desses jobs cita segredo nem
+    ambiente, e um teste cobra isso de todos (AS-09). A suíte do painel roda ali com contas de um banco criado na hora, e não anexa nada.
+    Os três jobs da `main`, com os segredos, não mudaram. O comportamento no GitHub só se vê no PR do grupo.
+
+  Desde a `recuperar-a-senha` (26/12/2026), também fora do ar:
+  - **a recusa leva o mesmo tempo para todos:** na entrada, nenhuma recusa que consultou a contagem ou o serviço de contas sai antes de 1
+    segundo; no pedido do link, nenhuma resposta (AS-12). A entrada que dá certo não espera;
+  - **a contagem só atende o site** (migrações `0020` e `0021`; Q1 (a)): `contar_tentativa` exige uma prova feita com o sal, e o banco guarda só o
+    resumo dela, na tabela `prova_da_contagem`, que ninguém lê pelo site. Quem só tem a chave pública não conta, não tranca nem apaga nada.
+    Sem o registro da prova, ninguém entra;
+  - **pedir o link** (`/painel/recuperar-senha`): a mesma tela com conta, sem conta, no limite e com o envio falhando, e o envio só começa
+    depois da resposta. São 3 pedidos por e-mail e 10 por endereço em 1 hora. O endereço do link vem da configuração do serviço de contas, e
+    nunca do pedido. O tempo igual foi medido no banco local e no projeto de teste; na prévia da Vercel, em
+    26/12/2026, sem conta (6 pedidos, mediana de 1351 ms) e com conta já no limite (3 pedidos, 1329 ms); um dos seis
+    levou 3944 ms, sem causa conhecida. O pedido com conta que manda o e-mail não foi medido ali: no projeto de teste, nenhum e-mail sai
+    para fora;
+  - **trocar a senha** (`/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
+    hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
+    não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
+  - **o link não se adivinha:** o serviço de contas o calcula a partir do e-mail e de um código numérico, que de fábrica tem 6 dígitos. Aqui ele
+    tem **10**, o máximo: com 100 endereços tentando no limite do serviço, 36 mil
+    tentativas por hora, a chance é de cerca de 4 em 1 milhão por hora, contra 3,6% com 6 dígitos (guardião, 26/12/2026). A chance cresce com o número de endereços e se acumula com o
+    tempo: insistindo por um ano sem ninguém notar, seriam cerca de 3% por conta. O projeto de teste
+    está com 10 desde 26/12/2026. O `config.toml` o fixa no banco local; na hospedagem, é do painel, e se confere antes da primeira conta;
+  - **sair e trocar a senha também fecham o banco** (migração `0022`; Q5 (a) do gestor, 26/12/2026): a `privado.abre_o_banco()` confere se a sessão
+    ainda existe. Antes, o acesso copiado de um aparelho lia e gravava direto na API do banco por até 1 hora depois de a pessoa sair (AS-12);
+  - **"Sair" diz a verdade:** avisa quando a pessoa ainda não saiu, por falta de internet, e quando o serviço de contas não respondeu e os outros aparelhos podem
+    continuar abertos. O caso em que ela não avisa está nos limites, abaixo.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
-  recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03); página feita a
-  cada pedido, que não passa pelo build e que a barreira 3 não alcança (AS-01): a R3 decide como conferir que a
-  chave de serviço não vai a ela (Q1 (a) da `papeis-da-diretoria-no-banco-3`).
+  recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
+- **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
+  na `aceite-da-r3`; a linha que a política esconde não dá erro, e a conta sem papel recebe "conflito" (quem separa os dois
+  é a guarda); se o tempo da escrita acaba, o banco pode ter gravado; o texto da `fonte` não diz se é nome de pessoa; e a
+  chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
+- **Limites declarados do login** (`entrar-no-painel`):
+  - o tempo da recusa é igual enquanto o serviço de contas responde em menos de 1 segundo. Mais lento que isso, a diferença entre quem tem
+    conta e quem não tem volta a aparecer. Antes da `recuperar-a-senha`, a mediana era de 119 ms com conta e 35,5 ms sem, no banco local;
+  - 30 erros de propósito, de vários endereços, trancam um e-mail por 15 minutos, e isso pode se repetir. A saída de quem foi trancado é pedir
+    o link e trocar a senha (Q2 (a)). Quem já gastou o último link espera até 1 hora; e, se o e-mail falhou, a tela não pode dizer;
+  - **os limites por endereço valem para a rede inteira:** quem está no mesmo wi-fi da universidade, ou na mesma saída da operadora, conta junto.
+    Uma pessoa só pode gastar as 20 entradas em 15 minutos, ou os 10 pedidos e as 10 trocas em 1 hora, e ninguém daquela rede entra nem troca a
+    senha até o prazo passar. No pedido do link, a tela é a de sempre, e nada é enviado. A saída é outra rede, como os dados do celular;
+  - **quem fala direto com o serviço de contas não passa pelo nosso tempo, pela nossa contagem nem pelo papel:** ali só valem os limites do
+    próprio serviço, a conferir no painel do Supabase antes da primeira conta. A chave pública não vai ao navegador.
+    **Por ali se descobre quem tem conta, já na primeira chamada:** a entrada por código (`/otp`) responde 200 para quem tem e 422 para quem
+    não tem. O segundo pedido de link em menos de 60 segundos também difere (429 só para quem tem). Cadastro, reenvio e senha errada respondem
+    igual. Medido no banco local em 26/12/2026, pelo código da resposta, e não pelo tempo. Pelo portal, não se descobre;
+  - **por ali também se manda à pessoa um e-mail que não é o nosso:** a entrada por código usa o modelo "Magic Link" do Supabase, com o remetente da
+    liga e um link que se gasta ao abrir e já entra na conta. O endereço de retorno dele só pode ser o _Site URL_ ou um da lista
+    _Redirect URLs_ ([documentação](https://supabase.com/docs/guides/auth/auth-email-passwordless)): um curinga ou um endereço alheio ali
+    entregaria a sessão a quem fez o pedido. O `roteiro-do-resend.md` deixa a lista vazia e tira o link desse modelo;
+  - **quem copiou o acesso de um aparelho pode, direto no serviço de contas, mexer na própria conta:** trocar a senha, pedir a troca do e-mail ou
+    cadastrar um segundo fator, conforme a configuração do painel. De fábrica, uma sessão aberta há menos de 24 horas troca a senha sem outra
+    conferência ([documentação](https://supabase.com/docs/guides/auth/password-security)). O que ligar ali se decide na `aceite-da-r3`;
+  - **as cotas de e-mail podem ser gastas de propósito, e basta um e-mail conhecido.** São 30 por hora no projeto todo, no Supabase, e 100 por
+    dia, no Resend gratuito. Pelo portal, cada e-mail de conta aceita 3 pedidos por hora, 72 por dia. Direto no serviço de contas, com a chave
+    pública, é 1 a cada 60 segundos: a cota da hora acaba em cerca de 30 minutos, e a do dia, em pouco mais de 3 horas. Aí ninguém da diretoria recebe
+    o link, e quem estiver trancado fica sem saída até a cota voltar. A tela não tem como dizer;
+  - **um pedido novo cancela o link anterior, e outra pessoa pode fazer esse pedido:** quem sabe o e-mail pode cancelar, a cada 60 segundos, o link que
+    a pessoa acabou de receber, e a tela só diz que ele não vale mais (medido no banco local, 26/12/2026). Este limite e o das cotas se resolvem,
+    ou o Gabriel os aceita por escrito, **antes da primeira conta** (`aceite-da-r3`);
+  - se o serviço de contas grava a senha nova e a resposta passa de 5 segundos, a tela diz que não foi possível trocar, com a nova já valendo;
+  - o código do link fica no registro de acessos da hospedagem, no histórico do navegador e no `Referer` dos pedidos ao próprio portal, porque vai no endereço. Ele vale uma vez e por 1 hora;
+  - quem lê a caixa de e-mail da pessoa troca a senha dela. Tirar o papel ou banir a conta vale no pedido seguinte;
+  - as 12 horas são o prazo do cookie, e não da sessão no serviço de contas: um cookie copiado continua valendo depois delas, até alguém
+    sair, ou a conta ser banida ou perder o papel;
+  - se o serviço de contas estiver fora na hora de sair, só aquele aparelho sai. A tela diz que os outros podem continuar abertos. Aí, o
+    token de acesso copiado sozinho vale até vencer, em até 1 hora; mas quem copiou o **cookie inteiro** o renova, e continua no portal e no
+    banco **sem prazo**, até a pessoa sair com o serviço de volta ou trocar a senha, ou a conta ser banida ou perder o papel;
+  - **"Sair" só alcança os outros aparelhos se a sessão deste ainda vale.** Se ela já não vale, porque passou das 12 horas ou porque alguém trocou a
+    senha pelo link, a tela de entrada abre sem aviso, e os outros continuam como estavam. Na dúvida, a pessoa entra e sai de novo, ou troca a
+    senha. Pelo mesmo motivo, a biblioteca do Supabase dá por encerrada a sessão que o serviço já não reconhece;
+  - o endereço de quem visita é o que a hospedagem informa (`x-vercel-forwarded-for`), e o endereço que o visitante inventa no
+    pedido não escapa do limite (prévia, 26/12/2026). Sem o cabeçalho, todos contam como um visitante só, e uma pessoa trancaria
+    a diretoria inteira. **A prova não separa** a hospedagem trocar o endereço inventado pelo de verdade de ela não informar nenhum: isso se mede com
+    duas redes diferentes, antes de ligar o painel (`aceite-da-r3`);
+  - o serviço de contas aceita, a cada 5 minutos e por endereço, 150 entradas e renovações, 30 pedidos de link e 30 conferências de link, e
+    vê todas as do portal com o endereço do nosso servidor. Quem usar várias redes pode esgotar essas cotas, e a diretoria inteira vê "Não
+    foi possível entrar agora", ou fica sem o e-mail do link, por alguns minutos. A cota se confere e se decide no painel do Supabase, antes da primeira conta;
+  - três coisas apagam ou trocam o cookie daquele aparelho sem encerrar a sessão no serviço de contas: abrir `/painel/entrar`; entrar ou trocar a
+    senha por cima da sessão de outra conta; e ser recusado pela guarda. Quem tiver uma cópia do cookie antigo continua com o acesso que a
+    conta dele tiver, até alguém sair, ou a conta ser banida ou perder o papel;
+  - com o painel desligado, o Next escreve na resposta de `/painel` dois cabeçalhos que um endereço que não existe não tem,
+    `x-middleware-rewrite: /_sem-pagina` e, no pedido de navegação interna, `x-nextjs-rewritten-path`. Eles dizem que o endereço está
+    reservado, como os de `/noticias` com a R2 desligada, e não de quem é; o código do portal não tem como tirá-los, e um teste fixa essa
+    diferença (Q9 (a) da `entrar-no-painel`, gestor, 26/12/2026);
+  - se o serviço de contas falha ou passa de 5 segundos, quem estava dentro volta para a tela de entrada. É de propósito: na dúvida, fecha.
 
 ### R4 · formulário público e e-mail
 
@@ -574,8 +701,8 @@ relatório.
 | `gh run view <id>` | Os jobs de uma execução do CI e o resultado de cada um (AS-09) |
 | `gh run view <id> --log` | O log de uma execução, que passa pelo mascaramento desta seção antes de ir a qualquer arquivo (AS-09) |
 | `gh run view <id> --log-failed` | Só o log dos passos que falharam, com o mesmo mascaramento (AS-09) |
-| `node scripts/conferir-chaves-do-banco.mjs --fase <antes\|depois>` | Quais chaves os dois projetos do Supabase aceitam, só com `HEAD`, sem valor nem conteúdo (AS-01, AS-10). Precisa das chaves antigas no `.env`, que saem dele depois da troca: sem elas, sai com 2 e não mede nada |
-| `node scripts/nomes-no-banco.mjs` | Quantas linhas, contas, baldes e arquivos há em cada projeto, sem nome nem conteúdo (AS-10, AS-16). **Só sem opção:** com `--retirar`, apaga, e não está na lista |
+| `node scripts/conferir-chaves-do-banco.mjs --fase <antes\|depois>` | Quais chaves os dois projetos do Supabase aceitam, só com `HEAD`, sem valor nem conteúdo (AS-01, AS-10). Precisa das chaves antigas no `.env`, que saem dele depois da troca: sem elas, sai com 2 e não mede nada. Desde a `seguranca-do-painel`, a de produção também só do terminal, com o Gabriel |
+| `node scripts/nomes-no-banco.mjs` | Quantas linhas, contas, baldes e arquivos há em cada projeto, sem nome nem conteúdo (AS-10, AS-16). **Só sem opção:** com `--retirar`, apaga, e não está na lista. Desde a `seguranca-do-painel`, produção só com a chave no terminal: rodado pelo líder técnico, sai com 2 e nenhum pedido, e a contagem vem do Gabriel |
 
 **Quatro formas com o segredo de proteção da Vercel** (change `pagina-processo-seletivo`, decisões do
 Gabriel de 21/11/2026, Q8 (b) e ajuste 2 do Portão 1). Ficam fora da tabela porque têm `|`. A
@@ -601,6 +728,12 @@ barreira libera, cada uma sozinha (`git fetch origin`; `git switch main`; `git p
 gestor. Até a `autonomia-dos-agentes`, isso era pedido ao Gabriel. A terceira forma cobre a árvore
 de trabalho, e a quarta, o índice. O endereço vai entre aspas simples, como nas outras formas da
 tabela.
+
+**A quinta forma, para provas que preenchem formulário na prévia** (autorizada pelo gestor em 26/12/2026 18:58, depois do primeiro uso, no PR do
+grupo do painel): o mesmo `sed` entrega o valor pela entrada padrão a um roteiro fora do repositório. **Só pela entrada padrão, nunca em
+arquivo, log, ponte ou repositório.** O roteiro confere o `<host>`, pela regra abaixo, antes de ler o segredo; só manda o cabeçalho a esse
+host, e barra redirecionamento para outro; não grava rastro, vídeo nem pedido; e, depois do uso, rodam as três buscas pelo valor. No primeiro
+uso, o redirecionamento para outro host não estava barrado, e as buscas deram vazio.
 
 - **Antes da primeira execução** das quatro formas, o líder técnico confere `curl --version`: o
   `-H @-` existe desde a 7.55. Versão anterior: não roda, e o item fica não verificado.
@@ -687,12 +820,12 @@ tabela.
     carregador leem `process.env[nome]` com nome que vem de argumento, mas recusam antes todo nome
     fora da lista do arquivo; e `tests/barreiras/ambiente-dos-testes-de-politica.test.ts`, que
     percorre o ambiente só para salvá-lo e restaurá-lo, sem imprimir; desde a
-    `papeis-da-diretoria-no-banco-3`, o leitor único do `.env`, `scripts/arquivo-de-variaveis/funcoes.mjs:127`
+    `papeis-da-diretoria-no-banco-3`, o leitor único do `.env`, `scripts/arquivo-de-variaveis/funcoes.mjs:213`
     (`doAmbienteOuDoArquivo`), que lê `process.env[nome]` com o nome que o chamador passa, sempre como
     constante, e `tests/barreiras/arquivo-de-variaveis.test.mjs:45` e `:46`, que apagam do ambiente do teste só
     os nomes que o próprio teste carregou;
   - **leitura por nome fixo:** pelo leitor único, desde a `papeis-da-diretoria-no-banco-3`:
-    `scripts/purgar-dado-pessoal.mjs:40`, `scripts/verificar-chave-de-servico.mjs:82` e
+    `scripts/purgar-dado-pessoal.mjs:54` (só o endereço, desde a `seguranca-do-painel`), `scripts/verificar-chave-de-servico.mjs:82` e
     `scripts/verificar-tipos-do-banco.mjs:54` (as funções dele ficam em
     `scripts/verificar-tipos-do-banco/funcoes.mjs`, sem ambiente, disco, rede nem processo); a rotina que
     mantém o banco acordado
@@ -700,12 +833,17 @@ tabela.
     pedido de leitura; a chave nunca é impressa, e o endereço do banco, o host, pode sair na
     mensagem da falha de rede, em `scripts/manter-banco-acordado/funcoes.mjs:191-192`, e não é
     segredo; desde a `banco-acordado-e-tipos`), e a conferência do
-    ambiente local (`scripts/conferir-ambiente-local.mjs:72`) e a busca de segredo antes do envio
+    ambiente local (`scripts/conferir-ambiente-local.mjs:82`) e a busca de segredo antes do envio
     (`scripts/buscar-segredo-antes-do-envio.mjs:59`), que leem `PATH` e `SYSTEMROOT` e só os
     repassam ao Git, com `GIT_CONFIG_NOSYSTEM`; e, desde a `banco-sempre-acordado`, o relógio de teste do e2e
     (`tests/e2e/banco-falso/relogio-de-teste.mjs:34`), que lê só o número da porta em que atende, em `127.0.0.1`; e duas
     leituras de antes desta change, que faltavam aqui: `tests/e2e/regra-a-r1-identica.spec.ts:227`, o motivo de regravar o
     retrato da R1 (`REGRAVAR_RETRATO_R1`), e `tests/e2e/banco-falso/subir.mjs:23`, que só pergunta se a `R2_PUBLICADA` é `true`;
+    desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores); no CI,
+    `scripts/conferir-partes-do-ci.mjs:34` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:45` e `:46` (`GITHUB_OUTPUT`, o arquivo
+    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:36`, `tests/painel/apoio.ts`
+    e `tests/painel/iniciar-site.mjs:15`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
+    `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:82`, ao OpenSpec, com as três variáveis que desligam a
     telemetria e a checagem de versão por cima, sem imprimi-lo; desde a `papeis-da-diretoria-no-banco-3`,
@@ -722,10 +860,11 @@ tabela.
     o `next start` da porta 3005, numa cópia do build em `test-results/`, com `env:` na `:72` (o mesmo ambiente do anterior,
     com outra porta de relógio), que não carrega o `.env` do projeto e cuja saída o teste lê sem imprimir o ambiente; e, registrados na
     `pagina-eventos` (22/12/2026), os cinco processos do `webServer` do `playwright.config.ts`, aos quais o Playwright repassa
-    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:160`) e o da 3003 (`:187`), sem `env`, e
-    os da 3000 (`:168`, que também compila), da 3001 (`:177`) e da 3004 (`:195`, da `pagina-eventos`: não publicado, com a R2
-    ligada), com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA`. O `next start` da 3003
-    também carrega o `.env` do projeto, onde mora a chave secreta de produção (§6), como os outros três servidores do
+    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:190`), sem `env`, o da 3003 (`:227`), e
+    os da 3000 (`:198`, que também compila), da 3001 (`:212`) e da 3004 (`:237`, da `pagina-eventos`: não publicado, com a R2
+    ligada), com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` (linhas conferidas em 26/12/2026). Os quatro do
+    site levam o valor de prova e, desde a `entrar-no-painel`, `PAINEL_PUBLICADO=false` e um sal sorteado na hora. O `next start` da 3003
+    também carrega o `.env` do projeto, onde mora a chave secreta de produção (§6; desde a `seguranca-do-painel`, o valor de prova vence no nome dela), como os outros três servidores do
     site; o banco falso não carrega o `.env`. Nenhum dos cinco imprime o ambiente;
   - **processo filho sem `env:` explícito, que herda o ambiente inteiro de quem roda:**
     - `scripts/verificar-tipos-do-banco.mjs:67`, a CLI do Supabase por `npx`, com `shell: true`
@@ -742,7 +881,7 @@ tabela.
       Chromium e WebKit) e `scripts/verificar-artefatos.mjs:95`, um `node -e` fixo e o
       `git ls-files`;
     - nos testes, os `spawnSync` de `tests/barreiras/acoes-presas.test.mjs:41`,
-      `tests/barreiras/ambiente-local.test.mjs:450`, `tests/barreiras/git-de-escrita.test.mjs:1786` e
+      `tests/barreiras/ambiente-local.test.mjs:474`, `tests/barreiras/git-de-escrita.test.mjs:1786` e
       `:1804` (eram `:243` e `:283` até a `autonomia-dos-agentes`, que reescreveu o arquivo), e, desde
       a `limpeza-do-ci-e-processo-2`, `tests/barreiras/validar-specs.test.mjs:128` e o `spawn` de
       `tests/barreiras/prints-do-site.test.mjs:54`. Todos rodam scripts do próprio projeto; o
@@ -751,15 +890,41 @@ tabela.
 
     Nenhum deles imprime o ambiente.
 
+  - **o que a `seguranca-do-painel` acrescentou** (23/12/2026): o ambiente do terminal entregue inteiro à função que lê a chave de produção,
+    em `scripts/purgar-dado-pessoal.mjs:68`, `scripts/conferir-chaves-do-banco.mjs:39` e `scripts/nomes-no-banco.mjs:41`, da
+    qual ela só lê os nomes das chaves de produção; `tests/barreiras/chave-de-producao.test.mjs:142`, com `env:` na `:147`, e
+    `:359`, com `env:` na `:363`, que rodam os scripts e a conferência com valores inventados;
+    `tests/barreiras/credencial-do-prototipo.test.mjs:69` (era `:78`), a lista de arquivos do repositório, só de leitura e sem `env:`
+    explícito; e o valor de prova, que não é segredo, lido do `ci.yml` por `tests/valor-de-prova.mjs` e posto nos quatro
+    servidores do site do e2e por `playwright.config.ts:85`, com o `NODE_OPTIONS` de quem roda.
+    `tests/e2e/valor-no-servidor.mjs:22`, carregado só ali, responde se o processo tem esse valor, e nunca o valor. Por ele
+    vencer o do `.env`, nenhum desses quatro servidores recebe a chave de produção.
+
+  - **o que a `entrar-no-painel` acrescentou** (26/12/2026):
+    - ambiente repassado inteiro, sem imprimi-lo: `scripts/construir-com-banco-falso.mjs:23`, o `next build` do job `Desempenho`, com
+      `env:` na `:26` (o endereço e a chave de mentira do banco falso, o valor de prova e os três interruptores por cima); e
+      `tests/barreiras/suite-do-painel.test.mjs:354`, com `env:` na `:360`;
+    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:73`, `:123` (com `env:` na `:128`), `:196` e `:201`, e
+      `scripts/testar-painel/construir.mjs:41`; e o Docker chamado de dentro dela e da suíte do banco
+      (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
+      `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
+      **teste**; o endereço de produção é recusado antes de qualquer pedido;
+    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:100`
+      lhe põe o valor de prova no lugar da chave de serviço e esvazia a do projeto de teste, e a cópia do site não tem `.env`.
+
+  - **o que a `recuperar-a-senha` acrescentou** (26/12/2026): o ambiente do terminal entregue inteiro à função, em
+    `scripts/registrar-prova-da-contagem.mjs:44`, da qual ela só lê os nomes das chaves de produção e o `SAL_DO_RESUMO_DE_ORIGEM`, sem
+    imprimi-los; e o cliente sem sessão, em `src/lib/supabase/servidor.ts:57` e `:60`, que lê só as duas variáveis públicas do banco.
+
   - **processo filho com `env:` explícito, que não herda o ambiente** (desde a
     `banco-acordado-e-tipos`):
-    - desde a `papeis-da-diretoria-no-banco-2`, `scripts/cli-do-supabase/funcoes.mjs:83`, sem `shell`, o único lugar por
+    - desde a `papeis-da-diretoria-no-banco-2`, `scripts/cli-do-supabase/funcoes.mjs:89`, sem `shell`, o único lugar por
       onde `verificar-rls.mjs`, `escrever-no-banco.mjs` e `banco-local.mjs` chamam a CLI do Supabase, o Docker e
       a suíte. O processo filho recebe só os nomes de sistema da lista `NOMES_DO_SISTEMA`. O
       `SUPABASE_ACCESS_TOKEN` só vai a quem fala com a hospedagem (`verificar-rls.mjs:61`, menos no modo local, e
-      `escrever-no-banco.mjs:39`); o `banco-local.mjs:33` e `:37` não o repassam, e só a suíte recebe as chaves do
-      banco local, que nascem e morrem na execução. `tests/barreiras/escrever-no-banco.test.mjs:224`, com `env:`
-      na `:231`, confere a lista (eram `:217` e `:224` até a `pagina-eventos`, que conferiu as linhas);
+      `escrever-no-banco.mjs:39`); o `banco-local.mjs:34` e `:38` não o repassam, e só a suíte recebe as chaves do
+      banco local, que nascem e morrem na execução. `tests/barreiras/escrever-no-banco.test.mjs:226`, com `env:`
+      na `:233`, confere a lista (eram `:217` e `:224` até a `pagina-eventos`, que conferiu as linhas);
     - `tests/barreiras/banco-acordado.test.mjs:1092`, com `env:` na `:1096`, um `spawnSync` do
       `node` que carrega `scripts/manter-banco-acordado.mjs` com dois valores falsos e mais nada (um
       endereço fora do formato e uma chave falsa), e com o `fetch` trocado por um que só conta: o
@@ -771,9 +936,9 @@ tabela.
     - `tests/barreiras/tipos-do-banco.test.mjs:931`, com `env:` na `:933`, um `spawnSync` do `node`
       que roda `scripts/verificar-tipos-do-banco.mjs` com um valor só (um endereço fora do formato),
       na pasta temporária do sistema: o script para antes de ler o `.env` e de chamar a CLI;
-    - desde a `papeis-da-diretoria-no-banco`, `tests/barreiras/chaves-do-banco.test.mjs:503`, com `env:` na
-      `:511`, e `tests/barreiras/nomes-no-banco.test.mjs:564`, com `env:` na `:572`: um `spawnSync` do `node`
-      com o `fetch` trocado por um falso, sem nenhuma chave no ambiente;
+    - desde a `papeis-da-diretoria-no-banco`, `tests/barreiras/chaves-do-banco.test.mjs:523`, com `env:` na
+      `:531`, e `tests/barreiras/nomes-no-banco.test.mjs:572`, com `env:` na `:580`: um `spawnSync` do `node`
+      com o `fetch` trocado por um falso, sem nenhuma chave real no ambiente (desde a `seguranca-do-painel`, com chaves inventadas);
     - desde a `papeis-da-diretoria-no-banco-3`, `tests/barreiras/arquivo-de-variaveis.test.mjs:224`, com `env:`
       na `:226`, só com `SYSTEMROOT`: roda os scripts numa pasta temporária, com um `.env` de mentira; e
       `tests/barreiras/banco-acordado.test.mjs:980`, com `env: {}` na `:983`: roda uma cópia da rotina do banco
@@ -793,7 +958,7 @@ tabela.
   (ACI-R3.5), em 14 e 15/12/2026 pela `banco-acordado-e-tipos`, em 16/12/2026 pela
   `autonomia-dos-agentes`, em 18/12/2026 pela `limpeza-do-ci-e-processo-2`, em 19/12/2026 pela
   `papeis-da-diretoria-no-banco` e em 20/12/2026 pela `papeis-da-diretoria-no-banco-2` e pela
-  `papeis-da-diretoria-no-banco-3`.
+  `papeis-da-diretoria-no-banco-3`, e em 23/12/2026 pela `seguranca-do-painel`.
 
 As lacunas:
 
@@ -889,6 +1054,13 @@ qualquer `git` ou `npm` da lista. A conferência:
   copiado pelo Gabriel com o aceite escrito. **Toda change** registra o sha256 dele no
   `ambiente-decidido.txt`, citando a proposta da `autonomia-dos-agentes`; sem a linha, a conferência
   para. Conteúdo diferente desse continua parando, e mudá-lo é passo do Gabriel;
+- **para com uma chave secreta num arquivo de variáveis** (desde a `seguranca-do-painel`): no `.env` e nos outros que o
+  site lê, só pode haver a do projeto de teste, na linha dela. **Única exceção:** a de produção que o Gabriel aceitou
+  (§6), com o nome `SUPABASE_SERVICE_ROLE_KEY`, no `.env`, uma vez só, e só com a linha
+  `chave SUPABASE_SERVICE_ROLE_KEY .env  # <o aceite>` no `ambiente-decidido.txt` da change. Ela sai como `ACEITA` em toda
+  passagem, com o nome e o arquivo, nunca o valor. Cada change escreve a linha de novo enquanto o aceite valer; retirado o
+  aceite, ela não se escreve, e a conferência volta a parar. **Limite conhecido:** a chave de produção colada na linha da
+  de teste tem a mesma forma, e não é vista;
 - **diz quanto mediu:** arquivos comparados, iguais, diferentes e aceitos, regras de exclusão,
   ganchos do Git ativos, chaves do `.git/config` e se os ganchos do Claude Code estão ligados.
 - **Limite conhecido** (A5 do guardião da `endurecer-agentes-e-git-local`): ela lê só a
@@ -1028,8 +1200,9 @@ PowerShell 5.1 sobre um arquivo UTF-8, ou um trecho dentro de binário), inclusi
 byte ímpar.
 
 **A conferência do ambiente confere a si mesma** (Q7 (b) da `completar-ci-do-novo-fluxo`,
-23/11/2026, A3 do guardião da `endurecer-agentes-e-git-local`): `scripts/conferir-ambiente-local.mjs`
-e `scripts/conferir-ambiente-local/funcoes.mjs` são comparados com a `main` como os arquivos do
+23/11/2026, A3 do guardião da `endurecer-agentes-e-git-local`): `scripts/conferir-ambiente-local.mjs`,
+`scripts/conferir-ambiente-local/funcoes.mjs` e, desde a `seguranca-do-painel`, o módulo que ela roda,
+`scripts/arquivo-de-variaveis/funcoes.mjs`, são comparados com a `main` como os arquivos do
 AS-17, e a change que os altera registra o sha256 no `ambiente-decidido.txt`. **Limite conhecido:**
 uma edição que apague a própria comparação passa nela. Contra isso valem o `git status` depois de
 cada passagem e o checklist inteiro do guardião, porque `scripts/` está na lista do gatilho.
@@ -1128,9 +1301,13 @@ incorporar um PR que as cumpra, risco com linha própria na §6.
 granularidade fina do GitHub: só o repositório do portal, 180 dias, escrita em _Contents_, _Pull requests_ e
 _Workflows_, leitura em _Actions_, _Deployments_ e _Commit statuses_, e mais nada. Ele lê o
 conjunto de regras, mas **não muda diretamente** conjunto de regras, ambientes, segredos e variáveis. **Por via
-indireta, alcança os segredos:** a regra da `main` não exige a aprovação de outra pessoa (0 aprovações, lido em
-20/12/2026), e um PR incorporado com esta credencial que altere o `ci.yml` roda na `main`, com os segredos dos
-ambientes. Se isso acontecer sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora. O GitHub Desktop e
+indireta, alcança os segredos:** a regra da `main` pede 0 aprovações, e um PR incorporado com
+esta credencial que altere o `ci.yml` roda na `main`, com os segredos dos ambientes. **Isso continua assim, por decisão do
+Gabriel** (26/12/2026): a conta só dos agentes e a aprovação exigida na `main`, planejadas na `seguranca-do-painel` (Q3 (a) e Q9 (a)), foram desfeitas. A
+aprovação exigida valeu das 17:58 às 18:05 desse dia: foi posta e retirada pelo gestor, no navegador do Gabriel, a pedido dele ("faça pra mim", 17:45)
+e depois da resposta dele das 18:03. O token é da `g-andradd`, e o risco está aceito na §6. O que segura a `main` é a alteração proposta com o CI verde, sem ninguém dispensado, e
+o merge só depois do Portão 2. Se um PR
+entrar mesmo assim, sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora. O GitHub Desktop e
 os editores que entram no GitHub (VS Code e JetBrains) ficam sem conta na máquina em que os agentes trabalham, e a
 CLI do Supabase só tem o token do projeto de teste (parágrafo seguinte); **limite declarado:** enquanto o Gabriel entra num deles, aquela credencial volta a ficar ao
 alcance. Forma da lista fechada recusada por falta de permissão se registra e vai ao gestor, e nunca se contorna
@@ -1142,11 +1319,12 @@ com outra credencial. A renovação está no README.
 contra produção ele recebe 403. **Toda escrita no esquema de produção é do Gabriel**, com um token de produção
 criado no dia, só numa variável do terminal dele, e apagado em seguida; nenhum agente trabalha enquanto ele vale.
 **Limite declarado:** a chave secreta de produção continua no `.env`, ao alcance dos agentes, risco com linha
-própria na §6.
+própria na §6. Desde a `seguranca-do-painel`, os comandos que falam com produção (quatro, com o `banco:prova` da `recuperar-a-senha`) a ignoram ali e só a aceitam do
+terminal, e **nenhum agente a passa do arquivo para o terminal**. Isso evita o uso por engano, e não barra quem a procura.
 
-**A contagem tem dono e momento** (D10 da mesma change). O líder técnico roda `node scripts/nomes-no-banco.mjs`
-antes do merge de toda change que crie conta ou grave dado pessoal em produção, e antes de cada release, e
-registra a saída. É ela que diz se a condição dos dois riscos do banco e do token, na §6, ainda vale.
+**A contagem tem dono e momento** (D10 da mesma change; o dono mudou na `seguranca-do-painel`). O Gabriel roda
+`node scripts/nomes-no-banco.mjs`, com a chave no terminal dele e as sessões de agente fechadas, antes do merge de toda
+change que crie conta ou grave dado pessoal em produção, e antes de cada release; o líder técnico registra a saída.
 
 **A lista de dispensa pode não ser lida** (Q7 (a) e Q8 (a) da mesma change, gestor, 18/12/2026). O token
 novo a leu em 20/12/2026, com 0 dispensas, mas a resposta pode deixar de trazê-la. O líder técnico olha primeiro
@@ -1215,21 +1393,16 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 | Código | Achado | Prazo | Change que resolve | Aceite |
 | --- | --- | --- | --- | --- |
 | LB-04 · AS-13 · alta | O anônimo insere em `mensagens` direto pela API, sem limite, e escolhe `situacao` e `recebida_em` | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-12 · AS-10 · média | Um autenticado altera nome, e-mail, texto e `recebida_em` de mensagem de terceiro | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-13 · AS-16 · média | A purga é manual e os textos divergem sobre a frequência, contra um prazo de 24 h; o script mira produção por padrão | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-16 · AS-08 · baixa | `vite` e `vitest` vulneráveis, exploráveis só com servidor local do vite ouvindo | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-18 · AS-02 · baixa | Com o site publicado, `/vitrine` fica no ar com campos que não enviam nada | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-22 · AS-01 · baixa | O protótipo traz uma credencial de demonstração que não pode virar a conta real | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-23 · AS-13 · baixa | A confirmação por e-mail divide a cota do Resend com a recuperação de senha, sem limite global | R4 | `seguranca-do-formulario` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-27 · AS-08 · informativa | 34 avisos do `npm audit`, 20 altos, um deles de produção (`source-map-js`), sem cenário concreto | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
+| LB-27 · AS-08 · informativa | 34 avisos do `npm audit`, 20 altos, um deles de produção (`source-map-js`), sem cenário concreto. **Contados de novo em 26/12/2026:** 41, sendo 23 altos e 3 críticos (`cross-spawn`, `@fission-ai/openspec` e `vite`), os três só de desenvolvimento; em produção continua só o `source-map-js`. O aceite de 20/11/2026 não os citava. **Os 41, com os 3 críticos, estão aceitos pelo Gabriel até a `atualizar-dependencias`**, a primeira do próximo grupo, que corrige os críticos antes (Q12 (a) da `entrar-no-painel`, gestor, 26/12/2026). O gestor disse antes: "A verificação de pacotes aponta 41 avisos, 3 deles críticos. Você tinha aceitado 34, sem nenhum crítico. Os três críticos estão em ferramentas que só rodam no desenvolvimento [...] Recomendo aceitar até lá.", e perguntou, em 26/12/2026 17:30: "Você aprova os 12 prints e aceita os avisos das dependências até a change de atualização?" Resposta do Gabriel, 26/12/2026 17:31, literal: "aprovo" | `atualizar-dependencias` | `atualizar-dependencias` | `openspec/changes/archive/2026-12-26-recuperar-a-senha/relatorio.md`, "Portão 2 local", 26/12/2026. Antes, `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-28 · AS-02 · informativa | `/_next/static` e imagens passam pelo interruptor; cada arquivo de `public/` precisa estar aprovado | R1 | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-32 · AS-03 · informativa | `alterarComVersao` grava qualquer coluna que recebe | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-33 · AS-06 · informativa | A mensagem crua do banco volta ao chamador | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
-| LB-34 · AS-15 · informativa | Produção responde `Access-Control-Allow-Origin: *`, que não pode ir para página com sessão | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | LB-35 · AS-08 · informativa | O Node 22 do `.nvmrc` sai de suporte em 30/04/2027 | R1 (o Node 22 sai de suporte em 30/04/2027) | `lancamento-r1` | `openspec/changes/archive/2026-11-20-auditoria-de-base-appsec/relatorio.md`, "Aceite do Gabriel", 20/11/2026, em bloco |
 | Achado 3 da passagem 1 do guardião na `limpeza-do-ci-e-processo-2` · AS-17 · baixa | A pasta `.agents/`, com 6 skills que o Codex lê, é ignorada pelo Git e fica fora da lista do AS-17 e da conferência do ambiente: uma instrução plantada ali não aparece em nenhuma leitura. Saída prevista: versionada, apagada ou comparada | `lancamento-r1` | `lancamento-r1` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, "Aceites do Gabriel, 18/12/2026": "aceito a .agents/ fora da conferência até a lancamento-r1", linha redigida pelo gestor, resposta "aceito". Motivo escrito pelo Gabriel: "nao vou mais usar o codex nesse projeto. vou seguir com o claude code até o final" |
-| Achado 1 do guardião na `papeis-da-diretoria-no-banco` · AS-17 com AS-09 · baixa | O token dos agentes não administra o repositório, mas incorpora um PR que cumpra as regras: a da `main` pede o CI verde e 0 aprovações. Uma sessão aninhada do Claude Code pode mudar a `main` sem o Portão 2, e isso só aparece na leitura seguinte, ou incorporar um `ci.yml` que mande para fora os segredos dos ambientes. **Condição:** se o banco de produção ganhar conta ou dado pessoal real antes da `seguranca-do-painel`, o risco volta a bloquear (gestor, Q11 (a), 20/12/2026). Se um PR entrar assim sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Decisão sobre o resíduo do token", 20/12/2026: "aceito", resposta à frase proposta pelo líder técnico, com o motivo "porque o banco de produção ainda não tem dado pessoal real" |
-| Chave secreta de produção no `.env` · AS-01 com AS-10 · média | A chave secreta do projeto de produção fica no `.env` da máquina em que os agentes trabalham, porque a contagem do banco a usa. Quem a lê grava e apaga dados em produção, e nenhuma regra do banco a barra. Dito sem solução pelo gestor no Portão 1 da `papeis-da-diretoria-no-banco-2`. **Condição:** se o banco de produção ganhar conta ou dado pessoal real antes da `seguranca-do-painel`, o risco volta a bloquear. **Ampliação do Gabriel, 20/12/2026 15:38:** "a chave secreta de produção no .env também volta a bloquear antes de ir ao ar a primeira página que lê o banco de produção". **O momento, esclarecido pelo Gabriel, 20/12/2026 23:52:** "pode ser o momento 2", resposta à pergunta do gestor sobre "ir ao ar" valer como a página aparecer em produção, no lançamento da R2 (momento 2), ou como o merge na `main`. Então o merge da `pagina-noticias` não espera a chave sair do `.env`; a chave sai do alcance dos agentes antes do lançamento da R2 ou da `seguranca-do-painel`, o que vier primeiro. O que sustenta essa leitura é a página escondida até a R2 (regra A do briefing da `pagina-noticias`): se ela puder aparecer em produção antes, vai ao gestor | R3 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, aceite do Gabriel, 20/12/2026: "aceito", resposta à frase "Q2 (a), e aceito a chave secreta de produção no .env, ao alcance dos agentes, até a seguranca-do-painel, voltando a bloquear se a produção ganhar conta ou dado pessoal antes". A ampliação está literal em `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, "tarefa 1.1"; o momento, em `openspec/changes/archive/2026-12-21-pagina-noticias/relatorio.md`, "tarefa 1.1" |
+| Achado 1 do guardião na `papeis-da-diretoria-no-banco` · AS-17 com AS-09 · baixa | O token dos agentes não administra o repositório, mas incorpora um PR que cumpra as regras: a da `main` pede o CI verde e 0 aprovações. Uma sessão aninhada do Claude Code pode mudar a `main` sem o Portão 2, e isso só aparece na leitura seguinte, ou incorporar um `ci.yml` que mande para fora os segredos dos ambientes. **Aceito pelo Gabriel em 26/12/2026 18:03**, sem conta dos agentes nem aprovação exigida na `main`. Pergunta do gestor, 18:03: "Você prefere (a) criar a conta dos agentes ou (b) seguir com o seu token e aceitar o risco?" (na (b): "Eu desfaço a exigência de aprovação na `main`, porque com ela o merge travaria [...] Fica registrado que você aceita o risco de o Claude Code juntar código sem o seu clique.") Resposta, literal: "mantem assim, nao quero que seja de outra forma. mantem como se eu tivesse fazer o codigo". **O que é do gestor, e não palavra do Gabriel:** rever a linha na entrega final, junto com a exclusão das chaves. **O que a pergunta não citou:** os segredos do CI. Quem os cobre é o aceite de 20/12/2026, que vale até a R3; depois dela, o risco de um PR expor esses segredos fica sem aceite que o nomeie, e o gestor leva isso ao Gabriel na primeira entrega em produção. Nenhum motivo novo foi dado. A condição de 20/12/2026 (gestor, Q11 (a)), de o risco voltar a bloquear se o banco de produção ganhar conta ou dado pessoal real, não foi citada na pergunta nem na resposta: continua valendo como está (gestor, 26/12/2026 18:58). Se um PR entrar assim sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora | Na entrega final | a da entrega final | `openspec/changes/archive/2026-12-26-recuperar-a-senha/relatorio.md`, "Sem conta dos agentes", 26/12/2026. Antes, `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Decisão sobre o resíduo do token", 20/12/2026: "aceito", resposta à frase proposta pelo líder técnico, com o motivo "porque o banco de produção ainda não tem dado pessoal real" |
+| Chave secreta de produção no `.env` · AS-01 com AS-10 · média | A chave secreta do projeto de produção fica no `.env` da máquina em que os agentes trabalham, por decisão do Gabriel: **"nao, eu acabei de criar chave nova cara. nao quero criar mais. vamos até o final com elas. no final a gnt exclui. eu aceito essa vulnerabilidade. E aí até pelo menos a primeira entrega em produçao ali para a liga, vamos manter essa chave. Nessa entrega vc me pergunta se quero manter ela ou nao até a proxima entrega, e isso até o final quando entregarmos tudo"** (Gabriel, 23/12/2026 21:15). **A regra:** vale pelo menos até a primeira entrega em produção para a liga; em cada entrega em produção, o gestor pergunta ao Gabriel se ela fica até a seguinte; na entrega final, a chave é excluída. Desde a `seguranca-do-painel`, os comandos de produção (quatro, com o `banco:prova` da `recuperar-a-senha`) só usam a chave do terminal e a conferência do ambiente mostra este aceite em toda passagem. Quem a lê grava e apaga dados em produção, e nenhuma regra do banco a barra: o risco alcança toda conta e todo dado pessoal que produção vier a ter, e cresce com eles. **A pergunta em cada entrega é a única trava escrita na regra nova.** **As duas condições que voltavam a bloquear, a de conta ou dado pessoal em produção e a da primeira página que lê o banco, estão suspensas, e não retiradas** (Q15 (a), gestor, 24/12/2026). A suspensão é leitura do gestor (Q13, 23/12/2026 23:40), e não palavra do Gabriel, cuja frase, literal acima, não as cita. Conta, dado pessoal ou página que lê o banco só entram em produção depois da resposta literal do Gabriel a uma pergunta do gestor que nomeie o fato, transcrita com a data; sem a resposta, volta a bloquear. Os momentos são cada lançamento, a primeira conta e o primeiro dado pessoal. **Na entrega final**, produção tem uma chave secreta só: antes de excluí-la, o job "Chave fora do pacote", a purga e a contagem precisam de outra, fora do alcance dos agentes, senão o job procura um valor morto e as outras duas não rodam. **O que segue é só o histórico, até essa data:** ela ficava ali porque a contagem do banco a usava. Dito sem solução pelo gestor no Portão 1 da `papeis-da-diretoria-no-banco-2`. Condição de então: se o banco de produção ganhasse conta ou dado pessoal real antes da `seguranca-do-painel`, o risco voltaria a bloquear. Ampliação do Gabriel, 20/12/2026 15:38: "a chave secreta de produção no .env também volta a bloquear antes de ir ao ar a primeira página que lê o banco de produção". O momento, esclarecido pelo Gabriel, 20/12/2026 23:52: "pode ser o momento 2", resposta à pergunta do gestor sobre "ir ao ar" valer como a página aparecer em produção, no lançamento da R2 (momento 2), ou como o merge na `main`. Por ela, o merge da `pagina-noticias` não esperou a chave sair do `.env`, e a chave sairia do alcance dos agentes antes do lançamento da R2 ou da `seguranca-do-painel`, o que viesse primeiro | A cada entrega em produção, a pergunta; na final, a exclusão | a da entrega final | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, "a chave de produção fica", 23/12/2026, literal. Antes, `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, aceite do Gabriel, 20/12/2026: "aceito", resposta à frase "Q2 (a), e aceito a chave secreta de produção no .env, ao alcance dos agentes, até a seguranca-do-painel, voltando a bloquear se a produção ganhar conta ou dado pessoal antes". A ampliação está literal em `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, "tarefa 1.1"; o momento, em `openspec/changes/archive/2026-12-21-pagina-noticias/relatorio.md`, "tarefa 1.1" |
 
 ### Saíram da lista
 
@@ -1261,9 +1434,14 @@ linha. A evidência está no relatório da change, na seção citada.
 | LB-29 · AS-10 · informativa | Nenhuma tabela usa `FORCE ROW LEVEL SECURITY`, sem decisão registrada | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, por decisão, Q6 (a) do Portão 1, 20/12/2026: não se usa. "tarefa 3.2": o dono das 13 tabelas é `postgres`, que ignora a segurança por linha por atributo próprio, e forçar não acrescentaria proteção. O verificador acusa se uma tabela passar a forçar ou deixar de ter o controle de acesso |
 | LB-30 · AS-02 · informativa | O anônimo lia `autor_id` das linhas publicadas | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2": a migração `0016` concede leitura coluna por coluna, sem a autoria, com 11 células vistas falhando antes. **A evidência de produção vem na entrega final:** a migração vai a produção depois do merge, e, se não acontecer no mesmo dia, esta linha volta aos riscos em aberto (Q7) |
 | LB-31 · AS-10 · informativa | O `verificar-rls` usava `--linked` com `--project-ref` e podia rotular o projeto errado | 20/12/2026 | `papeis-da-diretoria-no-banco-2` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, "tarefa 3.2": medido que o `--project-ref` vence o projeto ligado; e o verificador roda numa pasta sem ligação, compara o projeto que respondeu com o pedido e, sem essa prova, sai como NAO VERIFICADO |
-| LB-10 · AS-10 · média | A barreira 3 procurava a chave de serviço num build que nunca a teve, e dizia VERIFICADO | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-frontend` (tarefas 3.2 e 3.3) e `guardiao-appsec`: um valor de prova sem segredo no passo `Build` do `Verificacoes` e um passo novo que o procura em todo arquivo do build, contando à parte os comprimidos (Q1 (a)); um teste exige o mesmo literal nos dois passos, visto vermelho com valores diferentes; e, só na máquina, uma página que recebia o valor por prop deu FALHA, nomeando os 4 arquivos, e VERIFICADO sem ela. **A evidência do CI vem no Portão 2:** o passo "Valor de prova fora do pacote compilado" verde no CI do PR, no topo aprovado, com os contadores de arquivos lidos e não lidos; se ele não aparecer verde ali, esta linha volta aos riscos em aberto |
+| LB-10 · AS-10 · média | A barreira 3 procurava a chave de serviço num build que nunca a teve, e dizia VERIFICADO | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-frontend` (tarefas 3.2 e 3.3) e `guardiao-appsec`: um valor de prova sem segredo no passo `Build` do `Verificacoes` (desde a `entrar-no-painel`, do job `Conferencias`) e um passo novo que o procura em todo arquivo do build, contando à parte os comprimidos (Q1 (a)); um teste exige o mesmo literal nos dois passos, visto vermelho com valores diferentes; e, só na máquina, uma página que recebia o valor por prop deu FALHA, nomeando os 4 arquivos, e VERIFICADO sem ela. **A evidência do CI vem no Portão 2:** o passo "Valor de prova fora do pacote compilado" verde no CI do PR, no topo aprovado, com os contadores de arquivos lidos e não lidos; se ele não aparecer verde ali, esta linha volta aos riscos em aberto |
 | LB-11 · AS-10 · média | O lint não pegava a chave de serviço lida por desestruturação de `process.env` | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-frontend` (tarefa 3.4) e `guardiao-appsec`: a barreira 2 recusa o nome da chave em texto, também entre crases (guardião, passagem 1, A1); a leitura de membro por nome montado numa variável (`process.env[nome]`) passa, como dito abaixo; fora dela, recusa todo uso de `process.env` e de `process` que não seja leitura de membro por nome, a leitura computada `process['env']`, o módulo `process` ou `node:process` por `import`, `export`, `require()` ou `import()`, e o `process` tirado de `globalThis`, `global`, `window` ou `self`, inclusive por desestruturação; cada forma vista com 0 erros na configuração de antes e recusada na nova (revisor, passagem 1, achado 1). Fica dito: passam no lint a leitura por nome montado numa variável (`process.env[nome]`), o nome do módulo ou da propriedade montado em texto (`require('pro' + 'cess')`, `globalThis['pro' + 'cess']`, `Reflect.get`), o objeto global por apelido (`const g = globalThis; g.process.env.X`) e o código montado em texto e executado (`eval`, `new Function`; desde a `leitura-de-noticias-e-eventos`, Q8 (a) da `-3`); só a barreira 3 os alcança, e só no que entra no build (§3) |
 | LB-21 · AS-10 · baixa | Os scripts liam só o `.env` e tiravam só aspas duplas, e podiam dar VERIFICADO falso | 20/12/2026 | `papeis-da-diretoria-no-banco-3` | `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, `dev-dados` (tarefa 3.1) e `guardiao-appsec`: o leitor único do `.env`, comparado caso a caso com o carregador do Next, 25 de 43 casos vermelhos contra os leitores de antes e 43 de 43 depois; o script para como não verificado se um arquivo que o site lê antes trouxer o mesmo nome (Q2 (c)); o README manda os valores para o `.env`. O cabeçalho do `.env.example` mandava para o `.env.local` até a `leitura-de-noticias-e-eventos`, que o trocou para o `.env` (Q7 (b) da `-3`), com o `git add` feito pelo Gabriel, porque a barreira do Git recusa ao líder técnico caminho com `.env` |
+| LB-12 · AS-10 · média | Um autenticado altera nome, e-mail, texto e `recebida_em` de mensagem de terceiro | 23/12/2026 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, `dev-dados` (tarefas 3.1 e 3.2) e `guardiao-appsec`: a migração `0018` só deixa a diretoria alterar a `situacao`, com as células de recusa vistas falhando antes, no banco local e no projeto de teste. **A evidência de produção vem na entrega final do grupo** (`seguranca-do-painel`, `entrar-no-painel` e `recuperar-a-senha`, um PR só; gestor, 24/12/2026): a migração vai a produção depois do Portão 2 do grupo e antes do merge. **Até lá, a falha continua em produção**, onde não havia conta nem mensagem na contagem de 21/12/2026. A linha volta aos riscos em aberto se o merge acontecer sem a migração, se houver conta em produção antes dela ou se o grupo não for incorporado |
+| LB-32 · AS-03 · informativa | `alterarComVersao` gravava qualquer coluna que recebia | 23/12/2026 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, `dev-dados` (tarefa 4.1) e `guardiao-appsec`: o contrato de `src/lib/supabase/contrato-de-escrita.ts`, com 71 recusas e 0 pedidos ao banco. O código entra na `main` com o PR do grupo; se o grupo não for incorporado, a linha volta aos riscos em aberto |
+| LB-33 · AS-06 · informativa | A mensagem crua do banco voltava ao chamador | 23/12/2026 | `seguranca-do-painel` | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, `dev-dados` (tarefa 4.1) e `guardiao-appsec`: a falha devolve um motivo de uma lista fechada, e um teste procura o texto do banco no resultado e no registro. O código entra na `main` com o PR do grupo; se o grupo não for incorporado, a linha volta aos riscos em aberto |
+| LB-22 · AS-01 · baixa | A credencial de demonstração do protótipo podia virar a conta real | 26/12/2026 | `entrar-no-painel` | `openspec/changes/archive/2026-12-26-entrar-no-painel/relatorio.md`, `qa-acessibilidade` (tarefa 4.1) e `guardiao-appsec`: a suíte do painel lê a credencial do protótipo na hora, tenta entrar com ela e é recusada, no banco local e no projeto de teste, e ficou vermelha com um protótipo falso. O teste que a procura fora de `prototipo/` continua. **Recusada também na prévia** do `d0a78ca`, em 26/12/2026, como o critério de 20/11/2026 pede. O código entra na `main` com o PR do grupo; se ele não for incorporado, ou se houver conta em produção antes disso, a linha volta aos riscos em aberto |
+| LB-34 · AS-15 · informativa | Produção respondia `Access-Control-Allow-Origin: *`, que não pode ir para página com sessão | 26/12/2026 | `entrar-no-painel` | `openspec/changes/archive/2026-12-26-entrar-no-painel/relatorio.md`, `qa-acessibilidade` (tarefa 4.1) e `guardiao-appsec`: nenhuma resposta do painel no ar, com sessão e sem ela, traz o cabeçalho, e a suíte ficou vermelha com ele ligado. **Visto na hospedagem:** o P23 da prévia do `ad54074`, em 26/12/2026, não achou o cabeçalho em nenhuma das 8 rotas, antigas e novas. O código entra na `main` com o PR do grupo; se ele não for incorporado, ou se houver conta em produção antes disso, a linha volta aos riscos em aberto |
 
 ## 7. Origem dos arquivos binários
 
@@ -1306,6 +1484,11 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-22-inicio-com-agenda-e-noticias/prints/{lado-a-lado-inicio,r2-desligada,inicial-vazia}-{390,1280}.png` | 6 | Prints da inicial inteira: com a R2 ligada, ao lado de `prototipo/prints/inicio-*.png`; com a R2 desligada, antes e depois; e sem evento nem notícia. Tirados pelo `guardiao-visual` na tarefa 3.5, sobre o banco falso do e2e, com o método escrito no `relatorio.md` da change (script temporário, não versionado). **Aprovados pelo Gabriel em 22/12/2026 18:59**, resposta literal: "aprovo", à pergunta "Você aprova os 26 prints finais da página inicial?", trazida pelo gestor na ponte das 19:00. São os do commit `53f2958`: `lado-a-lado-inicio-390`, `lado-a-lado-inicio-1280`, `r2-desligada-390`, `r2-desligada-1280`, `inicial-vazia-390`, `inicial-vazia-1280`. Antes do aval, o gestor disse a ele quatro pontos, que valem para as três linhas: (1) a coluna do texto da agenda tem 336 px, com vão de 35, contra 320 e 48 no protótipo, e os cartões ficam 3 px para a direita; (2) em 390 px, com o mouse em cima, o fundo do `@liacup.unb` das notícias cobre parte da linha de cima, e nenhum print mostra isso; (3) o "nada muda" escrito em `antes-e-depois-etiqueta-1280` vale só para a etiqueta; (4) de 1025 a 1249 px, o painel fica embaixo do texto. A coluna igual em todos os estados foi recomendação do gestor, aprovada por ele às 16:03 |
 | `openspec/changes/archive/2026-12-22-inicio-com-agenda-e-noticias/prints/{agenda,ultimos-eventos,noticias,vazios-e-indisponivel,linha-estados,botao-estados}-{390,1280}.png` | 12 | Prints dos blocos por quantidade, dos últimos eventos, dos estados, da linha com inscrição e do botão do bloco escuro, tirados do mesmo modo. **Aprovados pelo Gabriel em 22/12/2026 18:59**, resposta literal: "aprovo", à pergunta "Você aprova os 26 prints finais da página inicial?", trazida pelo gestor na ponte das 19:00. São os do commit `53f2958`: `agenda-390`, `agenda-1280`, `ultimos-eventos-390`, `ultimos-eventos-1280`, `noticias-390`, `noticias-1280`, `vazios-e-indisponivel-390`, `vazios-e-indisponivel-1280`, `linha-estados-390`, `linha-estados-1280`, `botao-estados-390`, `botao-estados-1280`. Mesmo aval e mesmos quatro pontos da linha acima |
 | `openspec/changes/archive/2026-12-22-inicio-com-agenda-e-noticias/prints/{eventos-abas-390,eventos-cartao-390,eventos-cartao-1280,antes-e-depois-frase-1280,antes-e-depois-etiqueta-390,antes-e-depois-etiqueta-1280,antes-e-depois-estados-390,antes-e-depois-estados-1280}.png` | 8 | Prints de antes e depois: as abas e o cartão de `/eventos`, e, na inicial, a frase, a etiqueta e os estados pedidos pelo Gabriel em 22/12/2026, tirados do mesmo modo. **Aprovados pelo Gabriel em 22/12/2026 18:59**, resposta literal: "aprovo", à pergunta "Você aprova os 26 prints finais da página inicial?", trazida pelo gestor na ponte das 19:00. São os do commit `53f2958`: `eventos-abas-390`, `eventos-cartao-390`, `eventos-cartao-1280`, `antes-e-depois-frase-1280`, `antes-e-depois-etiqueta-390`, `antes-e-depois-etiqueta-1280`, `antes-e-depois-estados-390`, `antes-e-depois-estados-1280`. Mesmo aval e mesmos quatro pontos, duas linhas acima |
+| `openspec/changes/archive/2026-12-26-entrar-no-painel/prints/lado-a-lado-entrar-{390,1280}.png` | 2 | Lado a lado de `/painel/entrar` com a tela de entrada do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado). A caixa da credencial de demonstração foi escondida antes da captura, e cada print foi aberto e conferido sem ela. **Aprovados pelo Gabriel em 26/12/2026 02:25, com um ajuste**, resposta literal: "Só quero um ajuste. ao invez do botao mostrar, quero o input inteiro igual o do email e o mostrar ser um icone de um olho de olho aberto e olho fechado", à pergunta "Você aprova os prints da tela de entrada, mantendo as três diferenças?", trazida pelo gestor na ponte. O ajuste entra na `recuperar-a-senha`, com prints novos |
+| `openspec/changes/archive/2026-12-26-entrar-no-painel/prints/{entrar-erro-dos-campos,entrar-recusada,entrar-enviando,painel-com-sessao}-{390,1280}.png` | 8 | Prints só do site: três estados da entrada e o `/painel` com a sessão aberta, com serviço de contas falso na própria máquina e o e-mail fictício `ana@example.com`, tirados pelo `guardiao-visual` do mesmo jeito. **Aprovados pelo Gabriel em 26/12/2026 02:25**, com o mesmo ajuste e a mesma resposta da linha acima |
+| `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/campo-de-senha-{antes-e-depois,de-perto}-{390,1280}.png` | 4 | O campo de senha de `/painel/entrar` antes (`7122eec`) e depois, escondido e visível, e o campo ampliado, com o foco do teclado no olho. Montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina, o e-mail fictício `ana@example.com` e a senha de mentira `senha-de-exemplo`. **Aprovados pelo Gabriel em 26/12/2026 17:31**, resposta literal: "aprovo", à pergunta do gestor, das 17:30, trazida por ele na ponte: "Você aprova os 12 prints e aceita os avisos das dependências até a change de atualização?". São os do commit `f4dd164`: `campo-de-senha-antes-e-depois-390`, `campo-de-senha-antes-e-depois-1280`, `campo-de-senha-de-perto-390` e `campo-de-senha-de-perto-1280` |
+| `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/lado-a-lado-entrar-{390,1280}.png` | 2 | Lado a lado de `/painel/entrar` com a tela de entrada do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, montados do mesmo jeito. A caixa da credencial de demonstração foi escondida antes da captura, e cada print foi aberto e conferido sem ela. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta da linha acima, no commit `f4dd164`: `lado-a-lado-entrar-390` e `lado-a-lado-entrar-1280` |
+| `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/{recuperar,nova-senha,painel-avisos}-{390,1280}.png` | 6 | Folhas só do site: quatro estados de `/painel/recuperar-senha`, quatro de `/painel/nova-senha` e os dois avisos de `/painel`, tirados do mesmo jeito. Cada print foi aberto e conferido sem código de link nem dado real. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta, no commit `f4dd164`: `recuperar-390`, `recuperar-1280`, `nova-senha-390`, `nova-senha-1280`, `painel-avisos-390` e `painel-avisos-1280` |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1314,8 +1497,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos` e os 26 da `inicio-com-agenda-e-noticias`. Total: 258
-arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel` e os 12 da `recuperar-a-senha`.
+Total: 280 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total
@@ -1323,5 +1506,5 @@ acima, mas rodam na máquina e no CI:
 
 | Binário | Onde fica | Origem |
 | --- | --- | --- |
-| WebKit 26.5 do Playwright (revisão `2336`) | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelo passo "Instalar o navegador do Playwright", a cada execução (a origem no CI conferida em 18/12/2026, no log da execução `50207014266`: `https://cdn.playwright.dev/`, WebKit 26.5, revisão `2336`). Muda de revisão quando o `@playwright/test` muda de versão |
+| WebKit 26.5 do Playwright (revisão `2336`) | Pasta de navegadores do Playwright: na máquina do líder técnico, `%LOCALAPPDATA%\ms-playwright\webkit-2336`; no CI, a do executor | Baixado pelo próprio Playwright 1.62.1 (a versão do `@playwright/test` no `package-lock.json`) com `npx playwright install webkit`, de `https://cdn.playwright.dev/`, endereço impresso pelo comando. Na máquina, baixado pelo líder técnico em 10/12/2026 com a autorização do Gabriel; no CI, pelos passos "Instalar o navegador do Playwright" e "Instalar os navegadores do Playwright", a cada execução (a origem no CI conferida em 18/12/2026, no log da execução `50207014266`: `https://cdn.playwright.dev/`, WebKit 26.5, revisão `2336`). Muda de revisão quando o `@playwright/test` muda de versão |
 | Chromium do Playwright | A mesma pasta | Baixado pelo Playwright do mesmo jeito, desde a F00. Registrado aqui junto com o WebKit, sem data de origem conhecida na máquina |

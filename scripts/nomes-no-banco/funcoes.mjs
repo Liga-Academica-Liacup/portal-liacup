@@ -6,7 +6,7 @@
  * por parâmetro, e o teste (tests/barreiras/nomes-no-banco.test.mjs) passa falsos.
  *
  * A CONTAGEM, por projeto, com a chave secreta só no cabeçalho `apikey`:
- *   - linhas das 13 tabelas: `HEAD` com `Prefer: count=exact`; o total vem no cabeçalho
+ *   - linhas das 14 tabelas: `HEAD` com `Prefer: count=exact`; o total vem no cabeçalho
  *     `Content-Range`, e nenhuma linha é pedida;
  *   - contas: a listagem da administração de autenticação, página por página;
  *   - baldes: a listagem do armazenamento, página por página;
@@ -56,7 +56,10 @@ export const TABELAS = [
   'galeria_fotos',
   'mensagens',
   'controle_de_origem',
+  'prova_da_contagem',
 ]
+// A coluna que a contagem cita. Só a prova da contagem (0020) não tem `id`.
+const colunaDe = (tabela) => (tabela === 'prova_da_contagem' ? 'rotulo' : 'id')
 export const TABELAS_COM_NOME = Object.freeze(['ligantes', 'docentes'])
 export const ITENS_POR_PAGINA = 100
 // Acima disto a listagem é dada como não medida, em vez de rodar sem fim.
@@ -91,7 +94,7 @@ async function contarLinhas(acesso, tabela) {
   const resposta = await pedir({
     ...acesso.base,
     metodo: 'HEAD',
-    caminho: `/rest/v1/${tabela}?select=id&limit=1`,
+    caminho: `/rest/v1/${tabela}?select=${colunaDe(tabela)}&limit=1`,
     cabecalhos: { apikey: acesso.chave, Prefer: 'count=exact' },
   })
   if (resposta.causa !== null || ![200, 206].includes(resposta.codigo)) {
@@ -378,14 +381,15 @@ function conferirOpcoes(argumentos) {
 }
 
 /*
- * O comando inteiro. Recebe os argumentos, a função que devolve o texto do `.env`, a de
- * leitura e a que imprime. Devolve o código de saída. `identificadorDeProducao` só é
- * passado pelos testes.
+ * O comando inteiro. Recebe os argumentos, a função que devolve o texto do `.env`, o
+ * ambiente do processo (de onde vem a chave de produção), a função de leitura e a que
+ * imprime. Devolve o código de saída. `identificadorDeProducao` só é passado pelos testes.
  */
 export async function executar({
   argumentos,
   lerEnv,
   lerOutrosArquivos = () => [],
+  ambiente = {},
   ler,
   imprimir,
   tempoLimiteMs,
@@ -402,14 +406,16 @@ export async function executar({
   const { retirada, erros } = conferirOpcoes(argumentos)
   if (erros.length > 0) return naoExecutada([...erros, ...USO.map((uso) => `Uso: ${uso}`)])
 
-  const { projetos, faltas, segredos } = lerProjetos({
+  const { projetos, faltas, avisos, segredos } = lerProjetos({
     textoDoEnv: lerEnv(),
     outrosArquivos: lerOutrosArquivos(),
+    ambiente,
     nomes: retirada === null ? NOMES_DOS_PROJETOS : [retirada.projeto],
     chaves: ['servico'],
     identificadorDeProducao,
   })
   dizer = criarImpressora(imprimir, segredos)
+  avisos.forEach((aviso) => dizer(aviso))
   if (faltas.length > 0) return naoExecutada(faltas)
 
   const acessos = projetos.map(({ rotulo, identificador, chaves }) => ({
