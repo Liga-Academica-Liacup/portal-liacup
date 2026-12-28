@@ -3,10 +3,12 @@
  * guarda trocada por uma falsa:
  * o que ela confere tem o próprio teste (src/lib/supabase/sessao.test.ts).
  */
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exigirPainelNoAr, exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
+import { trocarSenha } from '@/features/entrada/acoes-da-recuperacao'
 import { MENSAGENS_DA_RECUPERACAO } from '@/features/entrada/conteudo'
+import type { Lado } from '@/lib/utils/lado-do-pedido'
 import { TODAS_AS_PAGINAS } from '@/lib/utils/paginas-publicas'
 import LayoutDoPainel, { metadata as metadadosDaMoldura } from './layout'
 import FalhaDaEntrada from './painel/entrar/error'
@@ -30,6 +32,12 @@ vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
   useSearchParams: () => new URLSearchParams({ codigo: CODIGO }),
 }))
+/* O lado do pedido vem do `Host`, que aqui não existe. O destino de cada lado é o de verdade. */
+let lado: Lado = 'painel'
+vi.mock('@/lib/utils/lado-do-pedido', async (original) => ({
+  ...(await original<object>()),
+  ladoDestePedido: async () => lado,
+}))
 
 const RECUSA = new Error('a guarda interrompeu o pedido')
 const EMAIL = 'ana@example.com'
@@ -41,6 +49,7 @@ const busca = (campos: Record<string, string | string[] | undefined> = {}) => ({
 })
 
 beforeEach(() => {
+  lado = 'painel'
   vi.mocked(exigirPainelNoAr).mockReset().mockResolvedValue()
   vi.mocked(exigirPapelDaDiretoria)
     .mockReset()
@@ -74,7 +83,10 @@ describe('/painel/entrar', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Painel LIACUP')
     expect(screen.getByText('Acesso restrito à diretoria')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Entrar no painel' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Voltar ao site' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Voltar ao site' })).toHaveAttribute(
+      'href',
+      'https://liacup.com.br'
+    )
     expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute(
       'href',
       '/painel/recuperar-senha'
@@ -82,6 +94,12 @@ describe('/painel/entrar', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('contentinfo')).toBeNull()
+  })
+
+  it('na prévia, onde os dois lados são o mesmo endereço, a volta ao site leva à raiz dali', async () => {
+    lado = 'junto'
+    render(await PaginaDeEntrada(busca()))
+    expect(screen.getByRole('link', { name: 'Voltar ao site' })).toHaveAttribute('href', '/')
   })
 
   it('se o envio não chega ao servidor, diz isso e leva o foco ao link que recarrega', () => {
@@ -101,6 +119,13 @@ describe.each([
   it('aparece com o valor da lista', async () => {
     render(await Pagina(busca({ aviso: 'outros-aparelhos' })))
     expect(screen.getByText(frase)).toHaveAttribute('role', 'alert')
+  })
+
+  it('sai do endereço ao ser mostrado, para não voltar ao recarregar', async () => {
+    window.history.replaceState(null, '', '?aviso=outros-aparelhos')
+    render(await Pagina(busca({ aviso: 'outros-aparelhos' })))
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(screen.getByText(frase)).toBeVisible()
   })
 
   it.each([{}, { aviso: 'qualquer texto' }, { aviso: ['outros-aparelhos', 'x'] }])(
@@ -133,10 +158,29 @@ describe('/painel/recuperar-senha', () => {
 })
 
 describe('/painel/nova-senha', () => {
+  /* A tela tem saída em todo estado (painel-em-subdominio, D8). */
+  const esperarAVolta = () =>
+    expect(screen.getByRole('link', { name: 'Voltar para a entrada' })).toHaveAttribute(
+      'href',
+      '/painel/entrar'
+    )
+
+  it.each(['sem-acesso', 'vencido'] as const)(
+    'depois do envio, com %s, a volta continua',
+    async (situacao) => {
+      vi.mocked(trocarSenha).mockResolvedValue({ situacao, erro: null })
+      render(await PaginaDaTroca(busca({ codigo: CODIGO })))
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Trocar a senha' })))
+      expect(document.querySelector('form')).toBeNull()
+      esperarAVolta()
+    }
+  )
+
   it('com um código, mostra o formulário', async () => {
     render(await PaginaDaTroca(busca({ codigo: CODIGO })))
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Criar uma senha nova')
     expect(document.querySelector('input[name="codigo"]')).toHaveValue(CODIGO)
+    esperarAVolta()
     expect(document.body).not.toHaveTextContent(CODIGO)
   })
 
@@ -144,6 +188,7 @@ describe('/painel/nova-senha', () => {
     'com %j, mostra o link vencido e como pedir outro',
     async (campos) => {
       render(await PaginaDaTroca(busca(campos)))
+      esperarAVolta()
       expect(screen.getByRole('alert')).toHaveTextContent(MENSAGENS_DA_RECUPERACAO.linkVencido)
       expect(screen.getByRole('link', { name: 'Pedir outro link' })).toBeVisible()
       expect(document.querySelector('form')).toBeNull()
@@ -157,6 +202,7 @@ describe('/painel/nova-senha', () => {
     expect(link).toHaveAttribute('href', `/painel/nova-senha?codigo=${CODIGO}`)
     expect(link).toHaveFocus()
     expect(screen.getByRole('link', { name: 'Pedir outro link' })).toBeVisible()
+    esperarAVolta()
   })
 })
 

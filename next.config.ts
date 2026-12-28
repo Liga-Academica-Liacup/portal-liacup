@@ -46,16 +46,16 @@ const ENDERECOS_FORA_DO_INTERRUPTOR =
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Desligado de propósito (Q4 (c) da endurecer-agentes-e-git-local). Ligado, o `next dev` escreve
-  // um AGENTS.md com instruções a agentes de IA sempre que detecta um na sessão, e esse arquivo é
-  // configuração de agente fora da revisão (AS-17). Com `false`, o Next apaga o bloco dele e o
-  // arquivo, se ficar vazio. A opção experimental de feedback de agente, que escreve no mesmo
-  // arquivo, fica fora deste config, desligada. Voltar este valor a verdadeiro, tirá-lo ou ligar
-  // aquela é decisão do Gabriel (AS-17).
+  // um AGENTS.md com instruções a agentes de IA, na 16.5.3 sempre, com agente na sessão ou não, e
+  // esse arquivo é configuração de agente fora da revisão (AS-17). Com `false`, o Next apaga o bloco
+  // dele e o arquivo, se ficar vazio. O `experimental.agentFeedback`, que escreve no mesmo arquivo,
+  // já vem desligado e fica fora deste config. Voltar este valor a verdadeiro, tirá-lo ou ligar
+  // aquele é decisão do Gabriel (AS-17).
   agentRules: false,
-  // A terceira opção que escreve no AGENTS.md, nova no Next 16.5 e ligada por padrão: sem esta
-  // linha, todo `next dev` grava ali instruções a agentes para seguirem os lembretes de atualização
-  // do Next, mesmo com `agentRules: false` (Q8 (a) da atualizar-dependencias, AS-17). Tirá-la ou
-  // ligá-la também é decisão do Gabriel.
+  // Outra opção que escreve no AGENTS.md, ligada por padrão. Ela existe desde o Next 16.4.0; o novo
+  // na 16.5 é escrever a cada `next dev`: sem esta linha, ele grava ali instruções a agentes para
+  // seguirem os lembretes de atualização do Next, mesmo com `agentRules: false` (Q8 (a) da
+  // atualizar-dependencias, AS-17). Tirá-la ou ligá-la também é decisão do Gabriel.
   experimental: { agentUpgrade: false },
   async headers() {
     return [

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AvisoDaEntrada } from '@/features/entrada/componentes/AvisoDaEntrada'
+import { AvisoDaChegada } from '@/features/entrada/componentes/AvisoDaChegada'
 import { FormularioDeSair } from '@/features/entrada/componentes/FormularioDeSair'
 import { QuadroDoPainel } from '@/features/entrada/componentes/QuadroDoPainel'
 import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
@@ -28,7 +28,10 @@ export default async function PaginaDoPainel({ searchParams }: PropsDaPagina) {
   return (
     <QuadroDoPainel>
       {temAvisoDosOutrosAparelhos(aviso) ? (
-        <AvisoDaEntrada aviso={MENSAGENS_DA_RECUPERACAO.trocouMasOutros} />
+        <AvisoDaChegada
+          aviso={MENSAGENS_DA_RECUPERACAO.trocouMasOutros}
+          chave={crypto.randomUUID()}
+        />
       ) : null}
       <p className={estilos.conta}>
         {TEXTOS_DA_ENTRADA.entrouComo} <strong>{email}</strong>

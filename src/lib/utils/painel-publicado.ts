@@ -11,7 +11,7 @@
  */
 import { sitePublicado } from './site-publicado'
 
-/** O começo de todo endereço do painel. É também o caminho do cookie da sessão. */
+/** O começo de todo endereço do painel. O domínio dele está em lado-do-pedido.ts. */
 export const ENDERECO_DO_PAINEL = '/painel'
 
 /** A tela de entrada: para onde vai quem é recusado. Destino fixo, nunca vindo do pedido. */

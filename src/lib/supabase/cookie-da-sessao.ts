@@ -9,21 +9,27 @@
  *   - ele só regrava o cookie quando o token muda. Quem estende as 12 horas é `gravarEm`.
  */
 import { createServerClient, type CookieMethodsServer } from '@supabase/ssr'
-import { ENDERECO_DO_PAINEL } from '../utils/painel-publicado'
 import { esperarNoMaximo, FalhaDeLeitura } from './pedido-ao-banco'
 import type { Database } from './tipos'
 
-const NOME = 'liacup-painel'
+/**
+ * O começo `__Host-` é uma regra do navegador (change painel-em-subdominio, D5): ele só aceita o
+ * cookie com `Secure`, com `Path=/` e sem `Domain`. Assim, a sessão só vai ao endereço que a criou, e
+ * outro endereço do domínio, como o `www`, não consegue gravar uma falsa no lugar dela. Vale também
+ * para os pedaços (`.0`, `.1`), que começam igual, e para APAGAR: sem as mesmas opções, o navegador
+ * ignora a ordem.
+ */
+const NOME = '__Host-liacup-painel'
 
 /** 12 horas sem uso (Q5 (a)). */
 export const SEGUNDOS_DA_SESSAO = 12 * 60 * 60
 
-/** Fora do alcance de script, só por conexão segura e só nos endereços do painel. */
+/** Fora do alcance de script, só por conexão segura e só no endereço que o criou. Nunca `domain`. */
 export const OPCOES_DO_COOKIE = {
   httpOnly: true,
   secure: true,
   sameSite: 'lax',
-  path: ENDERECO_DO_PAINEL,
+  path: '/',
   maxAge: SEGUNDOS_DA_SESSAO,
 } as const
 

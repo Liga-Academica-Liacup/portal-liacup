@@ -8,6 +8,14 @@ export type EstadoDaEntrada = {
   readonly aviso: string | null
 }
 
+/** O aviso que chega pelo endereço, em /painel e em /painel/entrar. */
+export type Chegada = {
+  /** A frase, da lista fechada. Nunca vem do endereço. */
+  readonly aviso: string
+  /** Diferente a cada resposta do servidor, para a tela não repetir a que já mostrou. */
+  readonly chave: string
+}
+
 /** O que se conta. Quem troca a senha chega por um link, e não diz e-mail nenhum. */
 export type Tentativa =
   | { readonly tipo: 'entrar' | 'recuperar'; readonly email: string; readonly endereco: string }

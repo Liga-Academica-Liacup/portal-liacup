@@ -7,6 +7,7 @@
 import { useSearchParams } from 'next/navigation'
 import { FalhaDoEnvio } from '@/features/entrada/componentes/FalhaDoEnvio'
 import { LinkParaPedirOutro } from '@/features/entrada/componentes/LinkVencido'
+import { VoltarParaEntrada } from '@/features/entrada/componentes/VoltarParaEntrada'
 import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_RECUPERACAO } from '@/features/entrada/conteudo'
 import { ENDERECO_DA_TROCA } from '@/lib/utils/painel-publicado'
 
@@ -19,6 +20,7 @@ export default function FalhaDaTroca() {
       texto={TEXTOS_DA_RECUPERACAO.tituloDaTroca}
     >
       <LinkParaPedirOutro aparencia="fantasma" />
+      <VoltarParaEntrada />
     </FalhaDoEnvio>
   )
 }

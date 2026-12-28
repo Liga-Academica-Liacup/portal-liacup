@@ -13,8 +13,11 @@ import { proxy } from './proxy'
 
 type Decisao = 'passa' | '307 para /' | 'mostra /em-construcao' | 'sem página (404)'
 
+/** Por onde o pedido chega: sem isto, o do site (change painel-em-subdominio). */
+let host = 'localhost:3000'
+
 const pedir = (endereco: string) =>
-  proxy(new NextRequest(new URL(endereco, 'http://localhost:3000')))
+  proxy(new NextRequest(new URL(endereco, 'http://localhost:3000'), { headers: { host } }))
 
 async function decisaoPara(endereco: string): Promise<Decisao> {
   const resposta = await pedir(endereco)
@@ -99,6 +102,7 @@ const TABELA: Linha[] = [
 let linhasConferidas = 0
 
 afterEach(() => {
+  host = 'localhost:3000'
   vi.unstubAllEnvs()
 })
 
@@ -163,11 +167,15 @@ describe('o interruptor do painel', () => {
   })
 
   it('publicado e ligado: passa, sem poder ser guardado nem indexado', async () => {
+    host = 'painel.liacup.com.br'
     vi.stubEnv('SITE_PUBLICADO', 'true')
     vi.stubEnv('PAINEL_PUBLICADO', 'true')
     for (const endereco of ENDERECOS_DO_PAINEL) {
       expect(await decisaoPara(endereco), endereco).toBe('passa')
-      expect(proibicoes(await pedir(endereco)), endereco).toEqual(['private, no-store', 'noindex'])
+      expect(proibicoes(await pedir(endereco)), endereco).toEqual([
+        'private, no-store',
+        'noindex, nofollow',
+      ])
       conferidos += 1
     }
   })

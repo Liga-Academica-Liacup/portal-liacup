@@ -98,7 +98,6 @@ describe('a troca da senha', () => {
   })
 
   it.each([
-    ['sem-acesso', MENSAGENS_DA_ENTRADA.semAcesso, 0],
     ['limite', MENSAGENS.limiteDaTroca, 0],
     ['indisponivel', MENSAGENS.trocaIndisponivel, 1],
   ] as const)(
@@ -122,11 +121,15 @@ describe('a troca da senha', () => {
     expect(document.querySelector('input[name="codigo"]')).toHaveValue(CODIGO)
   })
 
-  it('link vencido: sai o formulário, e o foco vai ao caminho para pedir outro', async () => {
-    responder({ situacao: 'vencido' })
+  it.each([
+    ['vencido', MENSAGENS.linkVencido],
+    ['sem-acesso', MENSAGENS_DA_ENTRADA.semAcesso],
+  ] as const)('%s: sai o formulário, e o foco vai ao caminho para pedir outro', async (...caso) => {
+    const [situacao, frase] = caso
+    responder({ situacao })
     await enviar('Trocar a senha')
     expect(document.querySelector('form')).toBeNull()
-    expect(screen.getByRole('alert')).toHaveTextContent(MENSAGENS.linkVencido)
+    expect(screen.getByRole('alert')).toHaveTextContent(frase)
     const link = screen.getByRole('link', { name: 'Pedir outro link' })
     expect(link).toHaveFocus()
     expect(link).toHaveAttribute('href', '/painel/recuperar-senha')

@@ -69,10 +69,11 @@ const SPEC_DO_BANCO_COM_FALHA = '**/banco-com-falha.spec.ts'
 const SPEC_DO_WEBKIT = '**/navegadores.spec.ts'
 
 /*
- * O painel desligado (change entrar-no-painel, D6). Uma largura basta, porque ele só mede respostas.
+ * O painel desligado (change entrar-no-painel, D6), no endereço do site e no dele (change
+ * painel-em-subdominio, D9): são dois specs. Uma largura basta, porque eles só medem respostas.
  * O painel ligado tem a própria suíte: playwright.painel.config.ts.
  */
-const SPEC_DO_PAINEL_DESLIGADO = '**/painel-desligado.spec.ts'
+const SPEC_DO_PAINEL_DESLIGADO = '**/painel-desligado*.spec.ts'
 const LARGURA_DO_PAINEL_DESLIGADO = 1280
 
 /*

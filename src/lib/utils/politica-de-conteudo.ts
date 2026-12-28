@@ -54,8 +54,15 @@ export function gerarNonce(): string {
  * NODE_ENV: só 'development' acrescenta 'unsafe-eval' ao script e libera o
  * estilo embutido (Q9 (a) do gestor); build, produção e teste, não. Fora do
  * desenvolvimento, o único estilo embutido liberado é o da imagem, pelo hash.
+ *
+ * `doPainel` tira o `data:` das imagens: o painel não usa imagem embutida no
+ * documento (change painel-em-subdominio, D6).
  */
-export function montarPoliticaDeConteudo(nonce: string, ambiente: string | undefined): string {
+export function montarPoliticaDeConteudo(
+  nonce: string,
+  ambiente: string | undefined,
+  { doPainel = false } = {}
+): string {
   const emDesenvolvimento = ambiente === 'development'
 
   const script = [`'self'`, `'nonce-${nonce}'`, `'strict-dynamic'`]
@@ -75,7 +82,7 @@ export function montarPoliticaDeConteudo(nonce: string, ambiente: string | undef
     ['default-src', [`'self'`]],
     ['script-src', script],
     ['style-src', estilo],
-    ['img-src', [`'self'`, 'data:']],
+    ['img-src', doPainel ? [`'self'`] : [`'self'`, 'data:']],
     ['font-src', [`'self'`]],
     ['connect-src', [`'self'`]],
     ['object-src', [`'none'`]],

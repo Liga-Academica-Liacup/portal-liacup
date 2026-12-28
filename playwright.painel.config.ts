@@ -23,9 +23,16 @@ if (!PASTA || !PRIMEIRA_PORTA)
 /** O que os servidores escrevem, para os testes conferirem que nada pessoal foi parar lá. */
 export const registroDe = (nome: string) => join(PASTA, `registro-${nome}.txt`)
 
+/*
+ * OS DOIS ENDEREÇOS (change painel-em-subdominio, D1 e D9): o mesmo servidor é o painel em
+ * `painel.localhost` e o site em `localhost`. O navegador acha os dois sozinho; quem pede de fora dele
+ * passa por tests/pedido-fora-do-navegador.ts.
+ */
 const servidor = (nome: string, posicao: number, variaveis: Record<string, string>) => ({
   nome,
-  origem: `http://localhost:${PRIMEIRA_PORTA + posicao}`,
+  /** O endereço do painel. */
+  origem: `http://painel.localhost:${PRIMEIRA_PORTA + posicao}`,
+  origemDoSite: `http://localhost:${PRIMEIRA_PORTA + posicao}`,
   porta: PRIMEIRA_PORTA + posicao,
   variaveis: {
     SITE_PUBLICADO: 'true',
@@ -49,7 +56,12 @@ export const PORTA_DO_INTERMEDIARIO = PRIMEIRA_PORTA + 4
 export const QUE_CAI = servidor('que-cai', 3, {
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORTA_DO_INTERMEDIARIO}`,
 })
-export const SERVIDORES = [NO_AR, SEM_SAL, NAO_PUBLICADO, QUE_CAI]
+/** Como uma prévia da Vercel, onde o site e o painel têm o mesmo endereço, seja ele qual for. */
+export const PREVIA = {
+  ...servidor('previa', 5, { VERCEL_ENV: 'preview' }),
+  origem: `http://previa.localhost:${PRIMEIRA_PORTA + 5}`,
+}
+export const SERVIDORES = [NO_AR, SEM_SAL, NAO_PUBLICADO, QUE_CAI, PREVIA]
 
 /** Os servidores não recebem a chave de serviço, e sim o valor de prova, que não é segredo. */
 const EM_TODOS = {
@@ -93,10 +105,11 @@ export default defineConfig({
       dependencies: ['painel-chromium', 'painel-webkit-390'],
     },
   ],
-  webServer: SERVIDORES.map(({ nome, origem, porta, variaveis }) => ({
+  webServer: SERVIDORES.map(({ nome, origemDoSite, porta, variaveis }) => ({
     name: nome,
     command: `node tests/painel/iniciar-site.mjs ${nome} ${porta}`,
-    url: `${origem}/robots.txt`,
+    /* Quem pergunta se subiu é o Node, que não acha `painel.localhost` em toda máquina. */
+    url: `${origemDoSite}/robots.txt`,
     env: { ...variaveis, ...EM_TODOS },
     stdout: 'pipe' as const,
     reuseExistingServer: false,

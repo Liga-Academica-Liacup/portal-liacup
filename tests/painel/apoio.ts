@@ -25,12 +25,13 @@ import { NO_AR, registroDe, SERVIDORES } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { enderecoDeQuemVisita } from '../../src/lib/utils/endereco-de-quem-visita'
 import { resumirOrigem } from '../../src/lib/utils/resumo-de-origem'
+import { abrirPedinte, comOsCookiesDe, type Pedinte } from '../pedido-fora-do-navegador'
 import { exigir } from '../politicas/ambiente'
 
 export const PAINEL = '/painel'
 export const ENTRADA = '/painel/entrar'
 export const CABECALHO_DO_ENDERECO = 'x-vercel-forwarded-for'
-export const NOME_DO_COOKIE = 'liacup-painel'
+export const NOME_DO_COOKIE = '__Host-liacup-painel'
 
 export type Conta = { readonly id: string; readonly email: string; readonly senha: string }
 
@@ -307,6 +308,13 @@ export class Cenario {
 
 type DoTeste = {
   cenario: Cenario
+  /**
+   * Quem pede sem navegador, com o cabeçalho do endereço. Não use o `request` do Playwright: ele não
+   * acha `painel.localhost` em toda máquina.
+   */
+  pedinte: Pedinte
+  /** O mesmo, com os cookies do navegador do teste. */
+  pedinteDaPagina: Pedinte
   /** Outro navegador, de outro visitante ou do mesmo, já com o cabeçalho do endereço. */
   abrirOutro: (opcoes?: BrowserContextOptions & { endereco?: string }) => Promise<Page>
 }
@@ -322,6 +330,12 @@ export const test = base.extend<DoTeste>({
   },
   extraHTTPHeaders: async ({ cenario }, usar) => {
     await usar({ [CABECALHO_DO_ENDERECO]: cenario.endereco })
+  },
+  pedinte: async ({ extraHTTPHeaders }, usar) => {
+    await usar(abrirPedinte({ origem: NO_AR.origem, sempre: extraHTTPHeaders ?? {} }))
+  },
+  pedinteDaPagina: async ({ context, pedinte }, usar) => {
+    await usar(comOsCookiesDe(context, pedinte))
   },
   abrirOutro: async ({ browser, cenario, contextOptions }, usar) => {
     const abertos: BrowserContext[] = []
@@ -375,10 +389,10 @@ export async function enviar(
 }
 
 /** Entra pela tela e espera o painel. */
-export async function entrar(page: Page, conta: Conta) {
-  await abrirEntrada(page)
+export async function entrar(page: Page, conta: Conta, origem = '') {
+  await abrirEntrada(page, origem)
   await enviar(page, conta.email, conta.senha)
-  await expect(page, 'a conta certa não chegou ao painel').toHaveURL(PAINEL)
+  await expect(page, 'a conta certa não chegou ao painel').toHaveURL(origem + PAINEL)
   await expect(page.getByText(TEXTOS_DA_ENTRADA.entrouComo)).toBeVisible()
 }
 
@@ -389,9 +403,9 @@ export async function esperarRecusa(page: Page, frase: string) {
   expect(await cookiesDaSessao(page), 'cookies de sessão depois de uma recusa').toEqual([])
 }
 
-/** Os nomes dos cookies da sessão neste navegador. */
-export async function cookiesDaSessao(page: Page): Promise<string[]> {
-  const todos = await page.context().cookies(`${NO_AR.origem}${PAINEL}`)
+/** Os nomes dos cookies da sessão neste navegador que valem num endereço. */
+export async function cookiesDaSessao(page: Page, origem = NO_AR.origem): Promise<string[]> {
+  const todos = await page.context().cookies(`${origem}${PAINEL}`)
   return todos.map(({ name }) => name).filter((nome) => nome.startsWith(NOME_DO_COOKIE))
 }
 

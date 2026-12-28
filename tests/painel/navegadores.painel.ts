@@ -1,8 +1,11 @@
+import { NO_AR } from '../../playwright.painel.config'
 import {
   MENSAGENS_DA_ENTRADA,
   MENSAGENS_DA_RECUPERACAO,
   TEXTOS_DA_ENTRADA,
 } from '../../src/features/entrada/conteudo'
+import { LINK_PARA_A_INICIAL, TITULO_DA_404 } from '../e2e/nao-encontrada'
+import { levarPorFora } from '../pedido-fora-do-navegador'
 import {
   abrirEntrada,
   botaoDeEntrar,
@@ -23,15 +26,12 @@ import { Medicao } from './medir-tela'
 /*
  * O MOTOR DO IPHONE, de onde vem a maioria das visitas: o caminho inteiro e as medidas.
  *
- * QUEM LEVA O COOKIE AQUI É O PLAYWRIGHT. O WebKit guarda o cookie `Secure` e não o manda por http,
- * nem em localhost (o Chromium manda), e a suíte não tem https. Então os pedidos do painel passam
- * pelo Playwright, que o manda. O cookie em si é provado no Chromium (sessao.painel.ts).
+ * QUEM LEVA O COOKIE AQUI É O APOIO. O WebKit guarda o cookie `Secure` e não o manda por http (o
+ * Chromium manda, na própria máquina), e a suíte não tem https. Então os pedidos ao endereço do painel
+ * saem por tests/pedido-fora-do-navegador.ts, que o manda. O cookie em si é provado no Chromium
+ * (sessao.painel.ts).
  */
-test.beforeEach(({ page }) =>
-  page.route('**/painel**', async (rota) =>
-    rota.fulfill({ response: await rota.fetch({ maxRedirects: 0 }) })
-  )
-)
+test.beforeEach(({ page }) => levarPorFora(page, NO_AR.origem))
 
 test('errar, entrar e sair, com as telas medidas', async ({ page, cenario }) => {
   const medicao = new Medicao(page, 'WebKit, 390')
@@ -72,4 +72,16 @@ test('pedir o link e trocar a senha, com as telas medidas', async ({ page, cenar
   console.log(medicao.registro())
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
   expect(medicao.estados).toHaveLength(4)
+})
+
+test('a página não encontrada do painel, com a tela medida', async ({ page }) => {
+  const medicao = new Medicao(page, '404 do painel, WebKit, 390')
+  const resposta = await page.goto('/endereco-que-nao-existe')
+  expect(resposta?.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1, name: TITULO_DA_404 })).toBeVisible()
+  await expect(page.getByRole('link')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: LINK_PARA_A_INICIAL })).toHaveAttribute('href', '/')
+  await medicao.tela('404')
+  console.log(medicao.registro())
+  expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
 })

@@ -5,10 +5,11 @@
  * se confere só o caminho, e abrir a tela troca a mensagem da falha. O scripts/testar-painel.mjs
  * ainda oculta, em toda linha, o que vier depois de `codigo=`.
  */
-import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { ENDERECO_DA_TROCA, ENDERECO_DO_PEDIDO } from '../../src/lib/utils/painel-publicado'
 import { acaoDoBuild, chamarAcao, type FormaDeChamar } from '../acoes-do-painel'
+import { abrirPedinte, type Pedinte, type Resposta } from '../pedido-fora-do-navegador'
 import {
   botaoDeEntrar,
   CABECALHO_DO_ENDERECO,
@@ -47,9 +48,8 @@ export async function abrirTroca(page: Page, codigo: string, origem = '') {
 /** Abre o link como um robô de e-mail: só o pedido, sem navegador. Devolve o código HTTP. */
 export async function abrirComoRobo(codigo: string): Promise<number> {
   try {
-    const resposta = await fetch(`${NO_AR.origem}${TROCA}?codigo=${codigo}`, { redirect: 'manual' })
-    await resposta.arrayBuffer()
-    return resposta.status
+    const resposta = await abrirPedinte().get(`${NO_AR.origem}${TROCA}?codigo=${codigo}`)
+    return resposta.status()
   } catch {
     throw new Error('o link não respondeu (o endereço não é mostrado)')
   }
@@ -71,42 +71,42 @@ export async function esperarNoPainel(page: Page, conta: Conta) {
 type Chamada = { endereco: string; forma?: FormaDeChamar }
 
 const chamar = (
-  request: APIRequestContext,
+  pedinte: Pedinte,
   nome: string,
   tela: string,
   campos: Record<string, string>,
   { endereco, forma = 'com JavaScript' }: Chamada
 ) =>
-  chamarAcao(request, NO_AR.origem + tela, acaoDoBuild(PASTA_DO_SITE, nome), forma, campos, {
+  chamarAcao(pedinte, NO_AR.origem + tela, acaoDoBuild(PASTA_DO_SITE, nome), forma, campos, {
     [CABECALHO_DO_ENDERECO]: endereco,
   })
 
 /** Tenta entrar direto, sem a tela. `naVez` se quem chama já esperou a vez. */
 export async function chamarEntrar(
-  request: APIRequestContext,
+  pedinte: Pedinte,
   campos: { email: string; senha: string },
   { naVez = false, ...chamada }: Chamada & { naVez?: boolean }
 ) {
   if (!naVez) await esperarAVez()
-  return chamar(request, 'entrar', ENTRADA, campos, chamada)
+  return chamar(pedinte, 'entrar', ENTRADA, campos, chamada)
 }
 
 /** Pede o link direto, sem a tela. */
-export const chamarPedido = (request: APIRequestContext, email: string, chamada: Chamada) =>
-  chamar(request, 'pedirLink', PEDIDO, { email }, chamada)
+export const chamarPedido = (pedinte: Pedinte, email: string, chamada: Chamada) =>
+  chamar(pedinte, 'pedirLink', PEDIDO, { email }, chamada)
 
 /** Envia a senha nova direto, sem a tela, e diz o que aconteceu. */
 export async function chamarTroca(
-  request: APIRequestContext,
+  pedinte: Pedinte,
   campos: { codigo?: string; senha?: string },
   { consulta = true, ...chamada }: Chamada & { consulta?: boolean }
 ) {
   if (consulta) await esperarAVez('link')
-  const resposta = await chamar(request, 'trocarSenha', TROCA, campos, chamada)
+  const resposta = await chamar(pedinte, 'trocarSenha', TROCA, campos, chamada)
   return { resposta, ...(await lerTroca(resposta)) }
 }
 
-async function lerTroca(resposta: APIResponse) {
+async function lerTroca(resposta: Resposta) {
   const corpo = await resposta.text()
   const destino = resposta.headers()['x-action-redirect'] ?? resposta.headers()['location']
   const [, situacao = 'outra', erro = 'null'] =

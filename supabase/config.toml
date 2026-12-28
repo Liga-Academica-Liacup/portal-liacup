@@ -30,8 +30,9 @@ enabled = false
 
 [auth]
 enabled = true
-# Entra no link do e-mail da troca de senha, sem barra no fim. É o endereço do `npm run dev`.
-site_url = "http://localhost:3000"
+# Entra no link do e-mail da troca de senha, sem barra no fim. É o endereço do painel no `npm run dev`
+# (change painel-em-subdominio, D7). Nenhum outro endereço é aceito: não há lista de Redirect URLs.
+site_url = "http://painel.localhost:3000"
 # Cadastro público e login anônimo desligados, como em produção. A conta de teste nasce
 # pela administração, com a chave de serviço, que não depende do cadastro público.
 enable_signup = false

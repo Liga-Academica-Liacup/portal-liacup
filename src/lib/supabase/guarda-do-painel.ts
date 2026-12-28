@@ -5,23 +5,25 @@
  * nomeadas, as páginas e as ações de entrar, de pedir o link e de trocar a senha, começam por
  * `await exigirPainelNoAr()`. Conferir na
  * moldura (layout) não protege a página, e uma ação pode ser chamada por qualquer endereço do
- * site: por isso cada uma confere os dois interruptores, e não só o src/proxy.ts.
+ * site: por isso cada uma confere os dois interruptores e o endereço por onde o pedido chegou (change
+ * painel-em-subdominio, D3), e não só o src/proxy.ts. São duas travas: uma não conta com a outra.
  *
  * As duas interrompem o pedido lançando o erro do Next que vira 404 ou redirecionamento: nunca
  * dentro de um `try`.
  */
 import { notFound, redirect } from 'next/navigation'
 import { connection } from 'next/server'
+import { ladoDestePedido } from '../utils/lado-do-pedido'
 import { ENDERECO_DA_ENTRADA, ENTRADA_COM_AVISO, painelNoAr } from '../utils/painel-publicado'
 import type { ContaDaDiretoria } from './papel-da-diretoria'
 import { apagarCookieDaSessao, perguntarQuemPede } from './sessao'
 
-/** Responde 404 se o painel está desligado ou o site não está publicado. */
+/** Responde 404 no endereço do site, com o painel desligado ou com o site não publicado. */
 export async function exigirPainelNoAr(): Promise<void> {
   /* Antes de ler as variáveis: garante que a página roda a cada pedido, e não na compilação,
      quando o 404 seria gravado para sempre. */
   await connection()
-  if (!painelNoAr()) notFound()
+  if ((await ladoDestePedido()) === 'site' || !painelNoAr()) notFound()
 }
 
 /**

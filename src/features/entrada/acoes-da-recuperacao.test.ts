@@ -70,7 +70,7 @@ beforeEach(() => {
   gravacoes = []
   registro = []
   depois = []
-  cabecalhos = { 'x-vercel-forwarded-for': '203.0.113.7' }
+  cabecalhos = { host: 'painel.liacup.com.br', 'x-vercel-forwarded-for': '203.0.113.7' }
   vi.stubGlobal('fetch', servico.buscar)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', ENDERECO_FALSO)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'chave-de-mentira')
@@ -177,6 +177,8 @@ describe('pedir o link', () => {
   })
 
   it('o destino do link não vem do formulário nem do cabeçalho', async () => {
+    /* Na prévia, qualquer `Host` abre o painel: fora dela, a guarda já recusaria este. */
+    vi.stubEnv('VERCEL_ENV', 'preview')
     Object.assign(cabecalhos, {
       host: 'outro.site',
       origin: 'https://outro.site',
@@ -277,8 +279,8 @@ describe('trocar a senha', () => {
     expect(deOutra.user.id).toBe('id-sem')
     expect(gravacoes).toHaveLength(1)
     expect(gravacoes[0]).toMatchObject({
-      nome: 'liacup-painel',
-      opcoes: { httpOnly: true, secure: true, sameSite: 'lax', path: '/painel', maxAge: 43_200 },
+      nome: '__Host-liacup-painel',
+      opcoes: { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 43_200 },
     })
     expect(Object.keys(servico.contagens[0] ?? {})).not.toContain('email_resumido')
     expect(registro).toEqual([])
@@ -290,7 +292,7 @@ describe('trocar a senha', () => {
     expect(aparelho.size).toBeGreaterThan(1)
     servico.darCodigo(conta('ana'), CODIGO)
     expect(await trocar()).toBe('/painel')
-    expect([...aparelho.keys()]).toEqual(['liacup-painel'])
+    expect([...aparelho.keys()]).toEqual(['__Host-liacup-painel'])
   })
 
   it('o código usado de novo não vale mais, e a senha não muda outra vez', async () => {
@@ -448,6 +450,20 @@ it.each([
   expect(depois).toEqual([])
   numeros.semEnvio += 1
 })
+
+it.each(['liacup.com.br', 'www.liacup.com.br', 'outro.site'])(
+  'pelo endereço %s, com o painel ligado: 404 nas duas, sem nenhum pedido',
+  async (host) => {
+    Object.assign(cabecalhos, { host, 'x-forwarded-host': 'painel.liacup.com.br' })
+    servico.darCodigo(conta('ana'), CODIGO)
+    expect((await pedir('ana@example.com')).resposta).toBe('404')
+    expect(await trocar()).toBe('404')
+    expect(servico.pedidos).toEqual([])
+    expect(depois).toEqual([])
+    nadaMudou('ana')
+    numeros.semEnvio += 1
+  }
+)
 
 afterAll(() => {
   process.stdout.write(

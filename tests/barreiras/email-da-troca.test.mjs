@@ -80,7 +80,7 @@ describe('o e-mail da troca de senha', () => {
     /* O link sai do e-mail e deste código: com 6 números, o padrão, dá para testar todos. */
     expect(valor('auth.email', 'otp_length')).toBe('10')
     expect(valor('auth', 'minimum_password_length')).toBe(String(CARACTERES_DA_SENHA_NOVA))
-    expect(valor('auth', 'site_url')).toMatch(/^"http:\/\/localhost:\d+"$/)
+    expect(valor('auth', 'site_url')).toMatch(/^"http:\/\/painel\.localhost:\d+"$/)
     expect(valor('local_smtp', 'enabled')).toBe('true')
     /* Um servidor de e-mail de verdade teria senha, e ela não mora aqui. */
     expect(CONFIG).not.toMatch(/^\s*\[auth\.email\.smtp\]/m)

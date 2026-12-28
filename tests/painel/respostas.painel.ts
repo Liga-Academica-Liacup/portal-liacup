@@ -1,11 +1,19 @@
-import type { APIRequestContext, APIResponse } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
-import { MENSAGENS_DA_ENTRADA, TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import {
+  MENSAGENS_DA_ENTRADA,
+  MENSAGENS_DA_RECUPERACAO,
+  TEXTOS_DA_ENTRADA,
+} from '../../src/features/entrada/conteudo'
 import { acaoDoBuild, chamarAcao } from '../acoes-do-painel'
+import { problemasDosCabecalhos } from '../dois-enderecos'
 import { instalarDetector } from '../e2e/politica'
+import type { Pedinte, Resposta } from '../pedido-fora-do-navegador'
 import { lerValorDeProva } from '../valor-de-prova.mjs'
 import {
   abrirEntrada,
+  botaoDeEntrar,
+  campoDoEmail,
+  digitar,
   entrar,
   ENTRADA,
   enviar,
@@ -16,7 +24,7 @@ import {
   PASTA_DO_SITE,
   test,
 } from './apoio'
-import { PEDIDO, TROCA } from './apoio-da-recuperacao'
+import { abrirTroca, enviarTroca, esperarNoPainel, PEDIDO, TROCA } from './apoio-da-recuperacao'
 
 /*
  * AS RESPOSTAS DO PAINEL NO AR, COM SESSÃO E SEM ELA (spec entrada-no-painel, "As respostas do painel são
@@ -50,16 +58,16 @@ const FORMAS: { nome: string; method: string; headers: Record<string, string>; r
 ]
 
 /** Pede cada endereço do painel de cada forma e anota o que cada resposta tem de errado. */
-async function prepararConferencia(request: APIRequestContext) {
+async function prepararConferencia(pedinte: Pedinte) {
   const prova = lerValorDeProva()
-  const noServidor = await request.get(`${NO_AR.origem}/__valor-de-prova`, { maxRedirects: 0 })
+  const noServidor = await pedinte.get(`${NO_AR.origem}/__valor-de-prova`, { maxRedirects: 0 })
   expect(await noServidor.text(), 'o processo do site não tem o valor de prova').toBe(
     '{"igual":true}'
   )
 
   const falhas: string[] = []
   const contagem = { respostas: 0, bytes: 0 }
-  const conferir = async (resposta: APIResponse, onde: string) => {
+  const conferir = async (resposta: Resposta, onde: string, daAcao = false) => {
     const corpo = await resposta.text()
     const cabecalhos = resposta.headers()
     contagem.respostas += 1
@@ -71,6 +79,11 @@ async function prepararConferencia(request: APIRequestContext) {
       falhas.push(`${onde}: pode ser guardada`)
     if (!cabecalhos['x-robots-tag']?.includes('noindex')) falhas.push(`${onde}: pode ser indexada`)
     for (const nome of DE_SEGURANCA) if (!cabecalhos[nome]) falhas.push(`${onde}: sem ${nome}`)
+    /* Cada um uma vez só, com o valor exato (change painel-em-subdominio, D6). Na resposta de uma
+       ação, é o Next que escreve o Cache-Control, sem `private`: fica a conferência do `no-store`. */
+    const problemas = problemasDosCabecalhos(resposta)
+    for (const problema of problemas)
+      if (!daAcao || !problema.startsWith('cache-control é')) falhas.push(`${onde}: ${problema}`)
     return corpo
   }
 
@@ -80,13 +93,17 @@ async function prepararConferencia(request: APIRequestContext) {
     for (const endereco of [PAINEL, `${PAINEL}/nao-existe`, ENTRADA, PEDIDO, TROCA])
       for (const { nome, method, headers, rsc } of FORMAS) {
         const url = NO_AR.origem + endereco
-        const opcoes = { method, headers: { ...DE_OUTRO_SITE, ...headers }, maxRedirects: 0 }
-        let resposta = await request.fetch(url, opcoes)
+        const opcoes = {
+          method,
+          headers: { ...DE_OUTRO_SITE, ...headers },
+          maxRedirects: 0 as const,
+        }
+        let resposta = await pedinte.fetch(url, opcoes)
         let corpo = await conferir(resposta, `${endereco}, ${nome}`)
         const destino = resposta.headers()['location']
         /* O Next devolve o pedido sem o `_rsc` para o mesmo endereço com ele, como o navegador pede. */
         if (rsc && destino?.includes('_rsc')) {
-          resposta = await request.fetch(new URL(destino, url).href, opcoes)
+          resposta = await pedinte.fetch(new URL(destino, url).href, opcoes)
           corpo = await conferir(resposta, `${endereco}, ${nome}, com _rsc`)
         }
         if (endereco === PAINEL && corpo.includes(texto)) comOTexto += 1
@@ -98,10 +115,10 @@ async function prepararConferencia(request: APIRequestContext) {
 
 test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda ou se indexa', async ({
   page,
+  pedinteDaPagina: pedinte,
   cenario,
 }) => {
-  const { request } = page
-  const { falhas, contagem, conferir, pedirTudo } = await prepararConferencia(request)
+  const { falhas, contagem, conferir, pedirTudo } = await prepararConferencia(pedinte)
   const conta = await cenario.novaConta('administrador')
   await entrar(page, conta)
   const comAPagina = await pedirTudo(conta.email)
@@ -111,8 +128,9 @@ test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda o
   for (const forma of ['com JavaScript', 'pelo formulário'] as const) {
     await esperarAVez()
     await conferir(
-      await chamarAcao(request, NO_AR.origem + ENTRADA, acao, forma, campos),
-      `a recusa, ${forma}`
+      await chamarAcao(pedinte, NO_AR.origem + ENTRADA, acao, forma, campos),
+      `a recusa, ${forma}`,
+      true
     )
   }
 
@@ -125,8 +143,8 @@ test('com sessão, nenhuma resposta traz a chave, libera outro site, se guarda o
   expect(comAPagina, 'respostas com a página de quem entrou').toBeGreaterThanOrEqual(2)
 })
 
-test('sem sessão, o mesmo, e nenhuma resposta traz a página do painel', async ({ request }) => {
-  const { falhas, contagem, pedirTudo } = await prepararConferencia(request)
+test('sem sessão, o mesmo, e nenhuma resposta traz a página do painel', async ({ pedinte }) => {
+  const { falhas, contagem, pedirTudo } = await prepararConferencia(pedinte)
   const comAPagina = await pedirTudo(TEXTOS_DA_ENTRADA.entrouComo)
   console.log(
     `respostas do painel sem sessão: ${contagem.respostas} · com a página de quem entrou: ` +
@@ -164,6 +182,21 @@ test('do erro à saída, o navegador só fala com o site, e a política não bar
   await page.reload()
   await page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair }).click()
   await expect(page).toHaveURL(ENTRADA)
+  await ler()
+
+  /* O pedido do link, a troca, a saída e a página não encontrada (change painel-em-subdominio). */
+  await page.goto(PEDIDO)
+  await digitar(campoDoEmail(page), cenario.emailSemConta())
+  await botaoDeEntrar(page).click()
+  await expect(page.getByText(MENSAGENS_DA_RECUPERACAO.respostaUnica)).toBeFocused()
+  await ler()
+  await abrirTroca(page, await cenario.novoCodigo(conta))
+  await enviarTroca(page, cenario.senhaNova())
+  await esperarNoPainel(page, conta)
+  await ler()
+  await page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair }).click()
+  await expect(page).toHaveURL(ENTRADA)
+  await page.goto('/endereco-que-nao-existe')
   await ler()
   console.log(
     `pedidos do navegador: ${pedidos} · fora do site: ${deFora.length} · violações: ${violacoes.length}`

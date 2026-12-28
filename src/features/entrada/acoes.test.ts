@@ -60,7 +60,7 @@ beforeEach(() => {
   ])
   aparelho.clear()
   registro = []
-  cabecalhos = { 'x-vercel-forwarded-for': '203.0.113.7' }
+  cabecalhos = { host: 'painel.liacup.com.br', 'x-vercel-forwarded-for': '203.0.113.7' }
   vi.stubGlobal('fetch', servico.buscar)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', ENDERECO_FALSO)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'chave-de-mentira')
@@ -248,7 +248,7 @@ describe('entrar', () => {
   it('a contagem recebe só resumos, iguais para a mesma pessoa', async () => {
     await tentar('ana@example.com', 'errada')
     await tentar(' ANA@example.com', 'errada')
-    cabecalhos = { 'x-vercel-forwarded-for': '198.51.100.9' }
+    cabecalhos['x-vercel-forwarded-for'] = '198.51.100.9'
     await tentar('ana@example.com', 'errada')
     /* O que o visitante escreve não muda o endereço. */
     cabecalhos['x-forwarded-for'] = '192.0.2.1'
@@ -322,6 +322,20 @@ it.each([
   expect(aparelho.size).toBe(0)
   semPergunta += 2
 })
+
+it.each(['liacup.com.br', 'www.liacup.com.br', 'outro.site'])(
+  'pelo endereço %s, com o painel ligado: entrar e sair respondem 404, sem nenhum pedido',
+  async (host) => {
+    for (const { name, value } of cookiesPara(servico.abrir(conta('ana'))))
+      aparelho.set(name, value)
+    Object.assign(cabecalhos, { host, 'x-forwarded-host': 'painel.liacup.com.br' })
+    expect(await tentar('ana@example.com', 'senha-de-ana')).toBe('404')
+    expect(await resultado(sair())).toBe('404')
+    expect(servico.pedidos).toEqual([])
+    expect(servico.sessoesAbertas()).toBe(1)
+    expect(aparelho.size).toBe(1)
+  }
+)
 
 afterAll(() => {
   process.stdout.write(

@@ -1,17 +1,27 @@
 import { QUE_CAI } from '../../playwright.painel.config'
 import {
+  MENSAGENS_DA_ENTRADA,
   MENSAGENS_DA_RECUPERACAO,
   TEXTOS_DA_ENTRADA,
   TEXTOS_DA_RECUPERACAO,
 } from '../../src/features/entrada/conteudo'
 import {
+  acoesDoBuild,
+  chamarAcao,
+  FORMAS_DE_CHAMAR,
+  ENDERECOS_SEM_INTERRUPTOR,
+} from '../acoes-do-painel'
+import { NOMES } from '../dois-enderecos'
+import {
   avisoGeral,
   cookiesDaSessao,
   entrar,
   ENTRADA,
+  esperarAVez,
   esperarSemAcesso,
   expect,
   PAINEL,
+  PASTA_DO_SITE,
   test,
 } from './apoio'
 import {
@@ -19,6 +29,7 @@ import {
   enviarTroca,
   esperarNoCaminho,
   esperarNoPainel,
+  PEDIDO,
   TROCA,
 } from './apoio-da-recuperacao'
 import { abrirIntermediario } from './intermediario'
@@ -99,4 +110,87 @@ test('a senha muda, e o fim das outras sessões não se confirma: a pessoa entra
   await esperarNoPainel(page, conta)
   await expect(page.getByText(MENSAGENS_DA_RECUPERACAO.trocouMasOutros)).toBeVisible()
   expect(servico.barrados(), 'pedidos que caíram').toBeGreaterThan(0)
+})
+
+/*
+ * CADA AÇÃO PELO ENDEREÇO DO SITE, COM O PAINEL NO AR (change painel-em-subdominio, D3). Mora aqui
+ * porque é o intermediário que conta os pedidos ao serviço de contas. A conta, a senha, o código do
+ * link e a sessão são de verdade, e o `Origin` é o do próprio nome: se algo deixasse a ação começar,
+ * ela aconteceria.
+ */
+test('cada ação do painel, chamada pelo endereço do site, das duas formas: nenhuma acontece', async ({
+  page,
+  pedinte,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('administrador')
+  await entrar(page, conta)
+  const entrou = await cenario.ultimaEntrada(conta)
+  const sessao = await page.context().cookies(QUE_CAI.origem + PAINEL)
+  const cookie = sessao.map(({ name, value }) => `${name}=${value}`).join('; ')
+  const codigo = await cenario.novoCodigo(conta)
+  const campos = { email: conta.email, senha: cenario.senhaNova(), codigo }
+  const contados = [
+    cenario.resumos(conta.email).doEmail,
+    cenario.resumos(conta.email, cenario.endereco, 'recuperar').doEmail,
+    cenario.resumoDaTroca(),
+  ]
+  const contar = () => Promise.all(contados.map((resumo) => cenario.tentativas(resumo)))
+  const antes = await contar()
+  const pedidosAntes = servico.recebidos()
+
+  const acoes = acoesDoBuild(PASTA_DO_SITE)
+  const nomes = NOMES.site(String(QUE_CAI.porta))
+  const enderecos = ['/', '/sobre', PAINEL, ENTRADA, PEDIDO, TROCA, ...ENDERECOS_SEM_INTERRUPTOR]
+  const frases = [MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO].flatMap((m) => Object.values(m))
+  const falhas: string[] = []
+  let chamadas = 0
+  const todas = nomes.flatMap((host) =>
+    acoes.flatMap((acao) =>
+      enderecos.flatMap((endereco) =>
+        FORMAS_DE_CHAMAR.map((forma) => ({ host, acao, endereco, forma }))
+      )
+    )
+  )
+  for (const { host, acao, endereco, forma } of todas) {
+    /* Com um defeito, cada chamada demora: dez falhas já dizem qual é. */
+    if (falhas.length >= 10) break
+    const headers = { host, Origin: `http://${host}`, ...(cookie && { cookie }) }
+    const url = QUE_CAI.origemDoSite + endereco
+    const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
+    const corpo = await resposta.text()
+    const onde = `${acao.nome} em ${host}${endereco}, ${forma}`
+    chamadas += 1
+    for (const nome of ['set-cookie', 'location', 'x-action-redirect'])
+      if (nome in resposta.headers()) falhas.push(`${onde}: trouxe ${nome}`)
+    if (/"(situacao|erros?|aviso)":/.test(corpo) || frases.some((f) => corpo.includes(f)))
+      falhas.push(`${onde}: a ação respondeu`)
+  }
+  /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
+  await new Promise((pronto) => setTimeout(pronto, 1000))
+  const pedidos = servico.recebidos() - pedidosAntes
+  console.log(
+    `ações pelo endereço do site: ações ${acoes.length} · nomes ${nomes.length} · endereços ` +
+      `${enderecos.length} · formas ${FORMAS_DE_CHAMAR.length} · chamadas ${chamadas} · pedidos ao ` +
+      `serviço de contas ${pedidos} · com efeito ${falhas.length}`
+  )
+  expect(falhas, falhas.join('\n')).toEqual([])
+  expect(pedidos, 'pedidos ao serviço de contas').toBe(0)
+  expect(chamadas).toBe(todas.length)
+  expect(await contar(), 'tentativas contadas').toEqual(antes)
+  expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBe(entrou)
+  await page.goto(PAINEL)
+  await expect(page.getByText(conta.email), 'a sessão caiu').toBeVisible()
+
+  /* O que daria um falso 0: pelo endereço do painel, a mesma chamada entra, e se conta. */
+  const daEntrada = acoes.find(({ nome }) => nome === 'entrar')
+  if (!daEntrada) throw new Error('a ação de entrar não está no build')
+  const certos = { ...campos, senha: conta.senha }
+  for (const [i, forma] of FORMAS_DE_CHAMAR.entries()) {
+    const ate = servico.recebidos()
+    await esperarAVez()
+    const resposta = await chamarAcao(pedinte, QUE_CAI.origem + ENTRADA, daEntrada, forma, certos)
+    expect('set-cookie' in resposta.headers(), `a testemunha não entra, ${forma}`).toBe(true)
+    expect(servico.recebidos() - ate, `a testemunha ${i + 1} não conta`).toBeGreaterThan(0)
+  }
 })

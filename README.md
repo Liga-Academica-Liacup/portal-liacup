@@ -1203,20 +1203,43 @@ exemplo, aponte as duas para o projeto de teste.
 Os testes de ponta a ponta da R1 sobem o site com `R2_PUBLICADA=false`, explícito, para a linha do
 seu `.env` não mudar o que eles conferem.
 
+### O endereço do painel da diretoria
+
+O painel tem endereço próprio, `https://painel.liacup.com.br`, e o site público não o cita em lugar nenhum. É o mesmo programa, no
+mesmo projeto da Vercel: o que muda é por qual endereço a pessoa chegou (change `painel-em-subdominio`, 28/12/2026). O endereço está escrito
+no código, em `src/lib/utils/lado-do-pedido.ts`, e não numa variável.
+
+| Onde           | O site                  | O painel                                                   |
+| -------------- | ----------------------- | ---------------------------------------------------------- |
+| Produção       | `liacup.com.br` e `www` | `painel.liacup.com.br`                                     |
+| Prévia         | o endereço da prévia    | o mesmo endereço, com `/painel` no fim                     |
+| Na sua máquina | `http://localhost:3000` | `http://painel.localhost:3000`, com o `npm run dev` aberto |
+
+- Na sua máquina, `http://localhost:3000/painel` responde "página não encontrada", de propósito. O Chrome, o Edge e o Firefox acham
+  `painel.localhost` sozinhos.
+- **A prévia depende da `VERCEL_ENV`**, uma variável que a Vercel escreve. Se um dia `/painel` parar de abrir nas prévias, confira se as
+  variáveis de sistema estão ligadas no projeto da Vercel. A falta dela só fecha: em produção, nada se abre por isso.
+  **Na sua máquina é o contrário:** não a escreva no `.env`. Com ela, `painel.localhost` deixa de ser o painel.
+- **Limite:** um endereço com barra no fim, como `/painel/`, passa por dois desvios. Primeiro o próprio Next tira a barra (308), e só
+  depois vem a resposta de verdade. É igual no site e no painel, ligado ou desligado.
+
 ### `PAINEL_PUBLICADO`: o interruptor do painel da diretoria
 
-É o terceiro interruptor, só do painel (`/painel` e a tela de entrada, `/painel/entrar`). Ele existe para que o painel
+É o terceiro interruptor, só do painel. Ele existe para que o painel
 entre na `main` sem aparecer para ninguém antes da hora, em dia diferente do lançamento da R2 (change
 `entrar-no-painel`, Q2 (a)). Não é segredo.
 
 **Só o texto exato `true` liga**, como nos outros dois. Qualquer outro valor, ou a variável ausente, deixa o
-painel **desligado**. E o `SITE_PUBLICADO` vence: com o site não publicado, `/painel` leva para a raiz.
+painel **desligado**. E o `SITE_PUBLICADO` vence: com o site não publicado, o painel fica
+desligado, mesmo com `true`.
 
-| Com o site publicado                  | Painel desligado                                  | Painel ligado (`true`)                                  |
-| ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
-| `/painel` e o que vem abaixo dele     | Página não encontrada (404)                       | A entrada abre; `/painel` leva para ela quem não entrou |
-| As ações, chamadas de qualquer página | Recusadas, sem nenhum pedido ao serviço de contas | Funcionam, com o limite de tentativas                   |
-| Menu, rodapé e mapa do site           | Não citam o painel                                | Não citam o painel                                      |
+| Com o site publicado        | Painel desligado                                  | Painel ligado (`true`)                                  |
+| --------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| `painel.liacup.com.br`      | Leva à página inicial do site, por enquanto (307) | A entrada abre; `/painel` leva para ela quem não entrou |
+| `liacup.com.br/painel`      | Página não encontrada (404)                       | Página não encontrada (404)                             |
+| `/painel`, numa prévia      | Página não encontrada (404)                       | A entrada abre                                          |
+| As ações                    | Recusadas, sem nenhum pedido ao serviço de contas | Só pelo endereço do painel, com o limite de tentativas  |
+| Menu, rodapé e mapa do site | Não citam o painel                                | Não citam o painel                                      |
 
 **Desligar o painel não apaga conta nenhuma** nem encerra a sessão de quem já tinha entrado: só fecha a porta. Ligou de
 novo antes de 12 horas, quem estava dentro continua.
@@ -1237,10 +1260,10 @@ a variável só vale depois de uma nova implantação.**
 - **Ligar em produção** não é um passo só: antes vêm as condições da primeira conta, escritas no
   [plano](docs/PLANO-DE-DESENVOLVIMENTO.md), e a resposta do Gabriel sobre [a chave de produção](#a-chave-secreta-de-produção).
 - **Voltar atrás:** em _Production_, apagar `PAINEL_PUBLICADO` e pedir uma nova implantação.
-- **Conferir depois:** abra `/painel/entrar` no endereço. Desligado, aparece a página não encontrada.
+- **Conferir depois:** abra `https://painel.liacup.com.br/painel/entrar`. Desligado, você cai na página inicial do site.
 
 **Na sua máquina.** Para ver a tela com o `npm run dev`, acrescente ao seu `.env` a linha `PAINEL_PUBLICADO=true`, e aponte
-as duas variáveis do banco para o projeto de **teste**, nunca para o de produção.
+as duas variáveis do banco para o projeto de **teste**, nunca para o de produção. Depois, abra `http://painel.localhost:3000`.
 
 ### `SAL_DO_RESUMO_DE_ORIGEM`: o segredo do limite de tentativas
 

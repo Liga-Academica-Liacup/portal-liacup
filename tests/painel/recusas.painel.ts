@@ -1,9 +1,9 @@
-import type { APIResponse } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { BYTES_DA_SENHA, TAMANHO_DO_EMAIL } from '../../src/features/entrada/regras'
 import type { EstadoDaEntrada } from '../../src/features/entrada/tipos'
 import { acaoDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import type { Resposta } from '../pedido-fora-do-navegador'
 import {
   abrirEntrada,
   CABECALHO_DO_ENDERECO,
@@ -44,7 +44,7 @@ async function asQuatro(cenario: Cenario) {
 }
 
 /** A resposta inteira, sem o que muda a cada pedido: o e-mail devolvido, a hora e o nonce. */
-async function semOQueMuda(resposta: APIResponse, email: string) {
+async function semOQueMuda(resposta: Resposta, email: string) {
   const corpo = (await resposta.text()).replaceAll(email, '<e-mail>')
   const cabecalhos = resposta
     .headersArray()
@@ -59,12 +59,12 @@ async function semOQueMuda(resposta: APIResponse, email: string) {
 }
 
 test('as quatro recusas dão a mesma resposta: código, cabeçalhos e corpo, nas duas formas de envio', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const casos = await asQuatro(cenario)
   /* Sem JavaScript, é esta chave que diz ao site em que formulário mostrar a recusa. */
-  const tela = await (await request.get(NO_AR.origem + ENTRADA)).text()
+  const tela = await (await pedinte.get(NO_AR.origem + ENTRADA)).text()
   const chave = /name="\$ACTION_KEY" value="(\w+)"/.exec(tela)?.[1]
   if (!chave) throw new Error('a tela de entrada não traz a chave do formulário')
   let comparadas = 0
@@ -74,7 +74,7 @@ test('as quatro recusas dão a mesma resposta: código, cabeçalhos e corpo, nas
       casos.map(async ({ caso, email, senha }) => {
         await esperarAVez()
         const campos = { email, senha, ...(forma === 'pelo formulário' && { $ACTION_KEY: chave }) }
-        const resposta = await chamarAcao(request, NO_AR.origem + ENTRADA, ACAO, forma, campos)
+        const resposta = await chamarAcao(pedinte, NO_AR.origem + ENTRADA, ACAO, forma, campos)
         return { caso, texto: await semOQueMuda(resposta, email) }
       })
     )
@@ -118,7 +118,7 @@ for (const papel of [undefined, 'colaborador'])
   })
 
 test('campo vazio, malformado ou grande demais: o erro no campo certo, sem contar nem consultar', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const certo = cenario.emailSemConta()
@@ -137,7 +137,7 @@ test('campo vazio, malformado ou grande demais: o erro no campo certo, sem conta
   ]
   for (const [i, { campos, erros }] of casos.entries()) {
     const url = NO_AR.origem + ENTRADA
-    const resposta = await chamarAcao(request, url, ACAO, 'com JavaScript', campos)
+    const resposta = await chamarAcao(pedinte, url, ACAO, 'com JavaScript', campos)
     const lido = /"erros":(\{[^}]*\}),"aviso":(null|"[^"]*")/.exec(await resposta.text())
     expect(JSON.parse(lido?.[1] ?? 'null'), `caso ${i + 1}: os erros`).toEqual(erros)
     expect(lido?.[2], `caso ${i + 1}: o aviso geral`).toBe('null')
@@ -149,7 +149,7 @@ test('campo vazio, malformado ou grande demais: o erro no campo certo, sem conta
 
   /* O que daria um falso 0: com os campos certos, a mesma chamada conta uma. */
   await esperarAVez()
-  await chamarAcao(request, NO_AR.origem + ENTRADA, ACAO, 'com JavaScript', {
+  await chamarAcao(pedinte, NO_AR.origem + ENTRADA, ACAO, 'com JavaScript', {
     email: certo,
     senha: 'x',
   })

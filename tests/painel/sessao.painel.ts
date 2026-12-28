@@ -5,6 +5,7 @@ import {
   cookiesDaSessao,
   entrar,
   esperarAVez,
+  ENTRADA,
   esperarSemAcesso,
   expect,
   NOME_DO_COOKIE,
@@ -45,12 +46,15 @@ test('o cookie: nenhum script o lê, só conexão segura, só no painel, e 12 ho
   await entrar(page, await cenario.novaConta('editor'))
   const cookies = await lerCookies(page)
   expect(cookies.length, 'cookies da sessão').toBeGreaterThan(0)
-  for (const { name, httpOnly, secure, sameSite, path, expires } of cookies) {
+  for (const { name, httpOnly, secure, sameSite, path, domain, expires } of cookies) {
+    expect(name.replace(/\.\d+$/, '')).toBe(NOME_DO_COOKIE)
+    expect(domain, `${name}: vale fora do endereço do painel`).toBe('painel.localhost')
     expect({ httpOnly, secure, sameSite, path }, name).toEqual({
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
-      path: PAINEL,
+      /* O `__Host-` exige a raiz. Quem o segura no painel é não ter `Domain` (o ponto no começo). */
+      path: '/',
     })
     expect(
       Math.abs(expires - agora() - DOZE_HORAS),
@@ -76,7 +80,10 @@ test('as páginas públicas não recebem o cookie, e o formulário de outro site
     pedidos += 1
     if (cookie.includes(NOME_DO_COOKIE)) comCookie.push(`${pedido.method()} ${pedido.url()}`)
   }
-  const publicas = PAGINAS_PUBLICAS.map(({ endereco }) => NO_AR.origem + endereco)
+  /* As do site, no endereço dele e em `www`: o cookie não sai do endereço do painel. */
+  const publicas = [NO_AR.origemDoSite, `http://www.localhost:${NO_AR.porta}`].flatMap((origem) =>
+    [...PAGINAS_PUBLICAS.map(({ endereco }) => endereco), PAINEL, ENTRADA].map((e) => origem + e)
+  )
   for (const url of publicas) await olhar(url, () => page.goto(url))
   expect(comCookie, 'páginas públicas que receberam a sessão').toEqual([])
 

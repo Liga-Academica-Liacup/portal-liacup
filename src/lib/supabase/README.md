@@ -37,10 +37,11 @@ só o tipo do resultado e as constantes da leitura.
 
 Toda página, ação e rota do painel começa por `await exigirPapelDaDiretoria()`, que pergunta ao serviço
 de contas a cada pedido e devolve a conta. Só as páginas e as ações de entrar, de pedir o link e de
-trocar a senha começam por `await exigirPainelNoAr()`. As duas conferem os interruptores, e nunca ficam dentro de um `try`: quem
-recusa é um erro que elas lançam.
+trocar a senha começam por `await exigirPainelNoAr()`. As duas conferem os interruptores e o endereço do pedido (pelo do site,
+nada do painel responde), e nunca ficam dentro de um `try`: quem recusa é um erro que elas lançam.
 
-- **O cookie** vale 12 horas desde a última visita, só nos endereços do painel, e nenhum script o lê.
+- **O cookie**, `__Host-liacup-painel`, vale 12 horas desde a última visita, e nenhum script o lê. Só vai
+  ao endereço que o criou, `painel.liacup.com.br`; na prévia, acompanha também as páginas públicas dali.
 - **Página não grava nem apaga cookie.** Quem renova a sessão é o `src/proxy.ts`; quem apaga a recusada
   é ele também, ao abrir `/painel/entrar`. Por isso, dentro do painel, um `<Link>` para a entrada
   precisa de `prefetch={false}`.

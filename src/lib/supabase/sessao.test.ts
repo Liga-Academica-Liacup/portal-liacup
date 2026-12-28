@@ -20,8 +20,11 @@ import { criarSessao, encerrarSessoesDaConta } from './sessao'
 type Gravado = { valor: string; opcoes: Record<string, unknown> }
 const navegador = { cookies: new Map<string, string>(), gravados: new Map<string, Gravado>() }
 let numaPagina = false
+/** Por onde o pedido chegou (change painel-em-subdominio). */
+let host: string
 
 vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host }),
   cookies: async () => ({
     getAll: () => [...navegador.cookies].map(([name, value]) => ({ name, value })),
     set: (nome: string, valor: string, opcoes: Record<string, unknown>) => {
@@ -64,6 +67,7 @@ beforeEach(() => {
   navegador.cookies.clear()
   navegador.gravados.clear()
   numaPagina = false
+  host = 'painel.liacup.com.br'
   vi.stubGlobal('fetch', servico.buscar)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', ENDERECO_FALSO)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'chave-de-mentira')
@@ -114,7 +118,7 @@ function conferirOpcoes(gravados: Iterable<Gravado>) {
       httpOnly: true,
       secure: true,
       sameSite: 'lax',
-      path: '/painel',
+      path: '/',
       maxAge: 43_200,
     })
     vistos += 1
@@ -140,7 +144,7 @@ describe('criar a sessão', () => {
     expect(navegador.cookies.size).toBeGreaterThan(1)
     expect(await guarda()).toMatchObject({ id: 'id-ana' })
     await criarSessao('edu@example.com', 'senha-de-edu')
-    expect([...navegador.cookies.keys()]).toEqual(['liacup-painel'])
+    expect([...navegador.cookies.keys()]).toEqual(['__Host-liacup-painel'])
     expect(await guarda()).toMatchObject({ id: 'id-edu' })
   })
 
@@ -213,6 +217,26 @@ describe('as guardas', () => {
     recusasDaGuarda += 2
   })
 
+  it.each(['liacup.com.br', 'www.liacup.com.br', 'painel.liacup.com.br.outro.site', ''])(
+    'pelo endereço %j, com tudo ligado: 404 nas duas, sem pedido e sem tocar no cookie',
+    async (deFora) => {
+      comSessaoDe('ana')
+      host = deFora
+      expect(await guarda(exigirPainelNoAr)).toBe('404')
+      expect(await guarda()).toBe('404')
+      expect(servico.pedidos).toEqual([])
+      expect(navegador.gravados.size).toBe(0)
+      recusasDaGuarda += 2
+    }
+  )
+
+  it('na prévia, onde os lados são um só, a guarda passa em qualquer endereço', async () => {
+    comSessaoDe('ana')
+    host = 'portal-git-branch.vercel.app'
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    expect(await guarda()).toMatchObject({ id: 'id-ana' })
+  })
+
   it('no ar: a da entrada passa sem sessão, e a do papel leva à entrada, sem pedido', async () => {
     expect(await guarda(exigirPainelNoAr)).toBeUndefined()
     expect(await guarda()).toBe('/painel/entrar')
@@ -256,7 +280,7 @@ describe('as guardas', () => {
     ['base64 quebrado', 'base64-%%%'],
     ['objeto sem token', `base64-${Buffer.from('{"a":1}').toString('base64url')}`],
   ])('sessão inventada (%s): recusa, sem pedido, e apaga', async (_caso, valor) => {
-    navegador.cookies.set('liacup-painel', valor)
+    navegador.cookies.set('__Host-liacup-painel', valor)
     expect(await guarda()).toBe('/painel/entrar')
     expect(servico.pedidos).toEqual([])
     expect(navegador.cookies.size).toBe(0)
@@ -296,6 +320,37 @@ describe('as guardas', () => {
   })
 })
 
+describe('o cookie, pelas regras que o navegador cobra do nome `__Host-`', () => {
+  /* Ele ignora, ao gravar e ao apagar, o cookie que não cumpre as três. */
+  const oNavegadorAceita = (nome: string, { opcoes }: Gravado) =>
+    nome.startsWith('__Host-') &&
+    opcoes.secure === true &&
+    opcoes.path === '/' &&
+    !('domain' in opcoes)
+
+  it.each([
+    ['sair', () => encerrarSessoesDaConta()],
+    ['a recusa da guarda', () => guarda()],
+  ])('%s apaga cada pedaço de uma sessão grande', async (_caso, apagar) => {
+    Object.assign(conta('ana'), { user_metadata: { nota: 'x'.repeat(4000) } })
+    await criarSessao('ana@example.com', 'senha-de-ana')
+    const pedacos = [...navegador.gravados]
+    expect(pedacos.length).toBeGreaterThan(1)
+    for (const [nome, gravado] of pedacos) expect(oNavegadorAceita(nome, gravado), nome).toBe(true)
+
+    Object.assign(conta('ana'), { app_metadata: {} })
+    navegador.gravados.clear()
+    await apagar()
+    expect([...navegador.gravados.keys()].sort()).toEqual(pedacos.map(([nome]) => nome).sort())
+    for (const [nome, gravado] of navegador.gravados) {
+      expect(oNavegadorAceita(nome, gravado), nome).toBe(true)
+      expect(gravado).toMatchObject({ valor: '', opcoes: { maxAge: 0 } })
+    }
+    expect(navegador.cookies.size).toBe(0)
+    cookiesConferidos += pedacos.length * 2
+  })
+})
+
 describe('sair', () => {
   it('encerra todos os aparelhos e apaga o cookie', async () => {
     servico.abrir(conta('ana'))
@@ -305,7 +360,7 @@ describe('sair', () => {
     expect(navegador.cookies.size).toBe(0)
     expect([...navegador.gravados.values()][0]).toMatchObject({
       valor: '',
-      opcoes: { maxAge: 0, path: '/painel' },
+      opcoes: { maxAge: 0, path: '/' },
     })
   })
 
@@ -323,7 +378,7 @@ describe('a sessão no src/proxy.ts', () => {
     return proxy(
       new NextRequest(new URL(endereco, 'http://localhost:3000'), {
         method,
-        headers: cookie ? { cookie } : {},
+        headers: { host, ...(cookie ? { cookie } : {}) },
       })
     )
   }
@@ -347,14 +402,14 @@ describe('a sessão no src/proxy.ts', () => {
     'com o token vencido, renova uma vez (%s) e acerta o pedido',
     async (metodo) => {
       comSessaoDe('ana', -10)
-      const antigo = navegador.cookies.get('liacup-painel')
+      const antigo = navegador.cookies.get('__Host-liacup-painel')
       const resposta = await pedir('/painel', metodo)
       const [gravado] = doisLados(resposta)
       expect(gravado?.value).not.toBe(antigo)
       expect(servico.pedidos).toEqual(['token refresh_token'])
       /* A página lê o cookie do pedido, que já é o novo. */
       expect(resposta.headers.get('x-middleware-request-cookie')).toContain(gravado?.value)
-      navegador.cookies.set('liacup-painel', gravado!.value)
+      navegador.cookies.set('__Host-liacup-painel', gravado!.value)
       expect(await guarda()).toMatchObject({ id: 'id-ana' })
     }
   )
@@ -369,7 +424,7 @@ describe('a sessão no src/proxy.ts', () => {
     comSessaoDe('ana', -10)
     Object.assign(conta('ana'), { banned_until: '2099-01-01T00:00:00Z' })
     const [gravado] = doisLados(await pedir('/painel'))
-    expect(gravado).toMatchObject({ value: '', opcoes: { maxAge: 0, path: '/painel' } })
+    expect(gravado).toMatchObject({ value: '', opcoes: { maxAge: 0, path: '/' } })
     expect(registro).toEqual([])
   })
 
@@ -387,11 +442,9 @@ describe('a sessão no src/proxy.ts', () => {
     comSessaoDe('ana')
     for (const endereco of ['/painel/entrar', '/painel/%65ntrar']) {
       const resposta = await pedir(endereco)
-      expect(doisLados(resposta)).toMatchObject([
-        { value: '', opcoes: { maxAge: 0, path: '/painel' } },
-      ])
+      expect(doisLados(resposta)).toMatchObject([{ value: '', opcoes: { maxAge: 0, path: '/' } }])
       expect(resposta.headers.get('x-middleware-request-cookie') ?? '').not.toContain(
-        'liacup-painel'
+        '__Host-liacup-painel'
       )
     }
     expect(servico.pedidos).toEqual([])
@@ -416,6 +469,20 @@ describe('a sessão no src/proxy.ts', () => {
     vi.stubEnv('PAINEL_PUBLICADO', 'false')
     for (const endereco of ['/painel', '/painel/entrar'])
       expect(doisLados(await pedir(endereco))).toEqual([])
+    expect(servico.pedidos).toEqual([])
+  })
+
+  it('pelo endereço do site, não toca na sessão, nem com ela vencida', async () => {
+    comSessaoDe('ana', -10)
+    host = 'www.liacup.com.br'
+    for (const endereco of ['/', '/sobre', '/painel', '/painel/entrar'])
+      for (const metodo of ['GET', 'POST']) {
+        const resposta = await pedir(endereco, metodo)
+        expect(doisLados(resposta)).toEqual([])
+        /* O pedido segue como veio: nem o cookie dele muda. */
+        const adiante = resposta.headers.get('x-middleware-request-cookie')
+        expect(adiante).toBe([...navegador.cookies].map(([n, v]) => `${n}=${v}`).join('; '))
+      }
     expect(servico.pedidos).toEqual([])
   })
 

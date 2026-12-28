@@ -1,6 +1,8 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.25 · 27 de dezembro de 2026** · change `atualizar-dependencias`: na §4, a terceira opção do Next que escreve
+**Versão 3.26 · 28 de dezembro de 2026** · change `painel-em-subdominio`: na §3, o painel no endereço próprio, o cookie preso a ele, os
+cabeçalhos mais fechados e os limites dos dois endereços; na §4, no AS-17, a troca de versão do Next e o `next upgrade`; na §7, os prints da
+change. A versão 3.25, de 27/12, veio da change `atualizar-dependencias`: na §4, a terceira opção do Next que escreve
 instrução a agentes; na §5, o que o `openspec --version` mostra; na §6, a LB-16 e a LB-27 resolvidas na branch, com o aceite da LB-27
 estendido até o merge do grupo; na §7, os navegadores novos do Playwright. A versão 3.24, de 26/12, veio da change `recuperar-a-senha`: na §3, a recuperação da senha, o tempo igual da recusa, a contagem
 que só o site usa e os limites do login que mudaram; na §5, as linhas do inventário que mudaram, a `main` sem aprovação exigida e a forma
@@ -333,7 +335,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **o interruptor** `PAINEL_PUBLICADO`, que só o texto exato `true` liga, e que o `SITE_PUBLICADO` vence. Desligado, `/painel` e o que
     vem abaixo respondem 404, e **cada ação confere os dois interruptores por conta própria**, porque uma ação pode ser chamada por POST
     em qualquer endereço do site. Medido nos quatro servidores do e2e: 64 chamadas, 0 com efeito, 0 pedidos ao serviço de contas;
-  - **a sessão** num cookie `HttpOnly`, `Secure`, `SameSite=Lax`, preso ao caminho `/painel`, de 12 horas sem uso, pelo `@supabase/ssr`
+  - **a sessão** num cookie `HttpOnly`, `Secure`, `SameSite=Lax`, de 12 horas sem uso, pelo `@supabase/ssr`, preso ao caminho `/painel` até a `painel-em-subdominio`, e ao endereço desde então
     (AS-12). O código do navegador não conversa com o serviço de contas, e um teste reprova se passar a conversar. As respostas do painel levam
     `private, no-store` e `noindex`. "Sair" encerra a sessão em todos os aparelhos;
   - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e lê o papel nessa mesma resposta.
@@ -377,12 +379,34 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     ainda existe. Antes, o acesso copiado de um aparelho lia e gravava direto na API do banco por até 1 hora depois de a pessoa sair (AS-12);
   - **"Sair" diz a verdade:** avisa quando a pessoa ainda não saiu, por falta de internet, e quando o serviço de contas não respondeu e os outros aparelhos podem
     continuar abertos. O caso em que ela não avisa está nos limites, abaixo.
+
+  Desde a `painel-em-subdominio` (28/12/2026), também fora do ar:
+  - **dois endereços, um programa só:** o painel só existe em `painel.liacup.com.br`, e o site, em todo outro nome, inclusive o parecido. Quem diz o
+    lado é o `Host` de cada pedido, lido num lugar só (`src/lib/utils/lado-do-pedido.ts`); o `x-forwarded-host` nunca é lido. O endereço
+    está fixo no código. Só com a `VERCEL_ENV` igual a `preview` os dois lados ficam juntos: ausente ou desconhecida, valem separados;
+  - **duas travas:** o interruptor (`src/proxy.ts`) e a guarda recusam, cada um por conta própria, página e ação do painel pedidas pelo endereço
+    do site. Medido com o painel ligado: 512 chamadas de ação, 0 com efeito, 0 pedidos ao serviço de contas, 0 cookies;
+  - **com o painel desligado**, abrir qualquer coisa no endereço dele leva à raiz do site com um 307, que ninguém guarda. O destino é fixo (AS-05), e
+    a resposta não fala de painel nem repete o caminho. Outro método recebe 404 sem corpo: o 307 repetiria e-mail e senha no site;
+  - **o cookie `__Host-liacup-painel`** (AS-12): o navegador só o aceita com `Secure`, na raiz e sem `Domain`. Ele não vai a `liacup.com.br` nem a
+    `www`, e nenhum dos dois grava um falso no lugar dele;
+  - **os cabeçalhos do painel** (AS-15), uma vez só, no 200, no 404 e no desvio que passam pelo interruptor: além dos do site, `Cache-Control` com `private` e `no-store`,
+    `noindex, nofollow`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` e a política de conteúdo sem `data:`. Na
+    resposta de uma ação, que é `POST`, o Next escreve o `Cache-Control` dele, com `no-store` e sem `private`;
+  - **o que não passa pelo interruptor:** os arquivos do Next e os endereços terminados nas extensões de imagem e de fonte da lista do
+    `src/proxy.ts`. Um endereço desses que não existe, como `/painel/x.png`, responde 404 com os cabeçalhos comuns do site, também com o painel
+    desligado, e sem dado nenhum de conta. Uma ação chamada por ali nem começa: a página não
+    encontrada não conhece nenhuma. Se um dia conhecer, sobra a guarda, que recusa (medido nos dois casos).
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
   na `aceite-da-r3`; a linha que a política esconde não dá erro, e a conta sem papel recebe "conflito" (quem separa os dois
   é a guarda); se o tempo da escrita acaba, o banco pode ter gravado; o texto da `fonte` não diz se é nome de pessoa; e a
   chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
+- **Limite declarado da origem do pedido:** para o navegador, `www` e `painel` são o mesmo site, e o cookie `Lax` acompanha um formulário enviado
+  de lá. Quem recusa é a conferência de `Origin` do Next, que barra a origem diferente e a `null`, mas só avisa quando o cabeçalho **falta**. Os
+  navegadores atuais o mandam em todo `POST`, e hoje o que se poderia forçar é "Sair". A `painel-de-noticias`, que traz as primeiras ações que
+  gravam, decide o que elas fazem sem `Origin`, com teste.
 - **Limites declarados do login** (`entrar-no-painel`):
   - o tempo da recusa é igual enquanto o serviço de contas responde em menos de 1 segundo. Mais lento que isso, a diferença entre quem tem
     conta e quem não tem volta a aparecer. Antes da `recuperar-a-senha`, a mediana era de 119 ms com conta e 35,5 ms sem, no banco local;
@@ -436,6 +460,19 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     reservado, como os de `/noticias` com a R2 desligada, e não de quem é; o código do portal não tem como tirá-los, e um teste fixa essa
     diferença (Q9 (a) da `entrar-no-painel`, gestor, 26/12/2026);
   - se o serviço de contas falha ou passa de 5 segundos, quem estava dentro volta para a tela de entrada. É de propósito: na dúvida, fecha.
+- **Limites declarados dos dois endereços** (`painel-em-subdominio`):
+  - **o nome `painel.liacup.com.br` é público:** está no DNS, no registro público de certificados e neste repositório. O segredo não é o endereço:
+    quem fecha o painel é o interruptor, a guarda e o limite de tentativas;
+  - **`www` e `painel` são o mesmo "site" para o `SameSite`:** um formulário em `www` que envie ao painel leva o cookie. Quem recusa é a conferência
+    de origem que o Next faz em toda ação, e um teste vê a sessão continuar. Um subdomínio novo, de outro sistema, teria o mesmo alcance:
+    antes de criar um, isto se revê;
+  - **o que escapa do interruptor:** os arquivos do programa (`_next/static`, `_next/image`), as imagens e as fontes respondem nos dois endereços, com o
+    painel ligado ou não. São iguais para todos;
+  - **a barra no fim ou dobrada** (Q6 (a), gestor, 28/12/2026): o próprio Next responde 308 para o mesmo endereço sem ela, antes do interruptor. Com o
+    painel desligado, `painel.liacup.com.br/painel/` vai primeiro a `/painel`, e só então ao site. O 308 repete só o que a pessoa digitou, e o
+    307 não fala de painel. Um teste prova a ordem;
+  - **na prévia, os dois lados têm o mesmo endereço** (Q2 (a)): ali o cookie acompanha também as páginas públicas, que não o leem. A prévia fica atrás da
+    proteção de acesso da Vercel e usa o projeto de teste.
 
 ### R4 · formulário público e e-mail
 
@@ -498,8 +535,11 @@ sentido. Todo relatório do guardião cita os achados por código.
   as três opções do `next.config.*` que fazem o Next escrever instrução a agentes no `AGENTS.md`:
   `agentRules` e `experimental.agentUpgrade`, que ficam `false`, porque o Next as liga por padrão, e
   `experimental.agentFeedback`, que fica desligado. Toda versão nova do Next pede olhar se surgiu
-  outra. No modo diff, vale quando o diff toca um desses caminhos, inclusive com arquivo não rastreado; no modo base,
-  vale sempre. Bloqueia:
+  outra. No modo diff, vale quando o diff toca um desses caminhos, inclusive com arquivo não rastreado, e também
+  quando ele muda a versão do `next` no `package.json` ou no `package-lock.json`, mesmo sem tocar o `next.config.*`;
+  no modo base, vale sempre. Agente nenhum roda `next upgrade`, com ou sem `--agent` e `--ci`, sem decisão
+  registrada: ele troca dependências, com `--agent` chama um agente e com `--ci` cria atualização agendada no GitHub (Q9 (a) da `atualizar-dependencias`, 27/12/2026).
+  Bloqueia:
   - agente ou skill que ganha ferramenta de escrita ou de terminal sem decisão registrada. A
     ferramenta de skill (`allowed-tools`) conta como a de agente (`tools`);
   - gancho, mudança em `.claude/settings*.json`, variável de ambiente ou servidor MCP novo sem a
@@ -842,9 +882,9 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     (`tests/e2e/banco-falso/relogio-de-teste.mjs:34`), que lê só o número da porta em que atende, em `127.0.0.1`; e duas
     leituras de antes desta change, que faltavam aqui: `tests/e2e/regra-a-r1-identica.spec.ts:227`, o motivo de regravar o
     retrato da R1 (`REGRAVAR_RETRATO_R1`), e `tests/e2e/banco-falso/subir.mjs:23`, que só pergunta se a `R2_PUBLICADA` é `true`;
-    desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores); no CI,
+    desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores) e, desde a `painel-em-subdominio`, `src/lib/utils/lado-do-pedido.ts:33` (`VERCEL_ENV`, que a Vercel escreve, e que só diz se é uma prévia); no CI,
     `scripts/conferir-partes-do-ci.mjs:34` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:45` e `:46` (`GITHUB_OUTPUT`, o arquivo
-    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:36`, `tests/painel/apoio.ts`
+    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`
     e `tests/painel/iniciar-site.mjs:15`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
     `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
@@ -855,7 +895,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     `leitura-de-noticias-e-eventos` estava, errado, entre os sem `env:` explícito; Q8 (a) da `-3`); desde a
     `pagina-noticias` (conferido em 22/12/2026), `scripts/medir-desempenho.mjs:125`, o Lighthouse, que sobe o
     `iniciar-servidor.mjs`, com `env:` na `:134` (o ambiente com `R2_PUBLICADA` e, no modo da R2, o endereço do banco
-    falso por cima), e `scripts/prints-do-site.mjs:171`, que sobe o `iniciar-servidor.mjs`, com `env:` na `:174` (até a
+    falso por cima), e `scripts/prints-do-site.mjs:200`, que sobe o `iniciar-servidor.mjs`, com `env:` na `:203` (até a
     `pagina-noticias` estavam, como `:82` e `:159`, entre os sem `env:` explícito); e
     `tests/e2e/banco-falso/iniciar-site-com-r2.mjs:51`, o `next start` da porta 3003, com `env:` na `:53` (o ambiente
     com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO`, `R2_PUBLICADA` e, desde a `banco-sempre-acordado`,
@@ -863,9 +903,9 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     o `next start` da porta 3005, numa cópia do build em `test-results/`, com `env:` na `:72` (o mesmo ambiente do anterior,
     com outra porta de relógio), que não carrega o `.env` do projeto e cuja saída o teste lê sem imprimir o ambiente; e, registrados na
     `pagina-eventos` (22/12/2026), os cinco processos do `webServer` do `playwright.config.ts`, aos quais o Playwright repassa
-    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:190`), sem `env`, o da 3003 (`:227`), e
-    os da 3000 (`:198`, que também compila), da 3001 (`:212`) e da 3004 (`:237`, da `pagina-eventos`: não publicado, com a R2
-    ligada), com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` (linhas conferidas em 26/12/2026). Os quatro do
+    o ambiente inteiro de quem roda, com o `env` de cada um por cima: o banco falso (`:191`), sem `env`, o da 3003 (`:228`), e
+    os da 3000 (`:199`, que também compila), da 3001 (`:213`) e da 3004 (`:238`, da `pagina-eventos`: não publicado, com a R2
+    ligada), com o endereço e a chave de mentira do banco falso, `SITE_PUBLICADO` e `R2_PUBLICADA` (linhas conferidas em 28/12/2026). Os quatro do
     site levam o valor de prova e, desde a `entrar-no-painel`, `PAINEL_PUBLICADO=false` e um sal sorteado na hora. O `next start` da 3003
     também carrega o `.env` do projeto, onde mora a chave secreta de produção (§6; desde a `seguranca-do-painel`, o valor de prova vence no nome dela), como os outros três servidores do
     site; o banco falso não carrega o `.env`. Nenhum dos cinco imprime o ambiente;
@@ -874,7 +914,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
       (era `:72` até a `papeis-da-diretoria-no-banco-3`; mesmos argumentos e opções). É
       o único com segredo no ambiente: no CI, o `SUPABASE_ACCESS_TOKEN`, que a CLI precisa ler, e
       nenhum outro segredo, porque o job dos tipos só recebe esse (Q1 (c));
-    - `scripts/prints-do-site.mjs:108`, o `taskkill` que derruba o servidor dos prints, só no Windows (era `:100`
+    - `scripts/prints-do-site.mjs:110`, o `taskkill` que derruba o servidor dos prints, só no Windows (era `:100`
       até a `pagina-noticias`);
     - desde a `pagina-noticias` (conferido em 21/12/2026), `tests/e2e/banco-falso/subir.mjs:65`, o banco falso do
       e2e em `127.0.0.1`, e `:72`, o `taskkill` que o derruba, só no Windows; e os `execFileSync` do Git, só de
@@ -899,7 +939,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     `:359`, com `env:` na `:363`, que rodam os scripts e a conferência com valores inventados;
     `tests/barreiras/credencial-do-prototipo.test.mjs:69` (era `:78`), a lista de arquivos do repositório, só de leitura e sem `env:`
     explícito; e o valor de prova, que não é segredo, lido do `ci.yml` por `tests/valor-de-prova.mjs` e posto nos quatro
-    servidores do site do e2e por `playwright.config.ts:85`, com o `NODE_OPTIONS` de quem roda.
+    servidores do site do e2e por `playwright.config.ts:86`, com o `NODE_OPTIONS` de quem roda.
     `tests/e2e/valor-no-servidor.mjs:22`, carregado só ali, responde se o processo tem esse valor, e nunca o valor. Por ele
     vencer o do `.env`, nenhum desses quatro servidores recebe a chave de produção.
 
@@ -912,7 +952,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
       (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
       `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
       **teste**; o endereço de produção é recusado antes de qualquer pedido;
-    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:100`
+    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:113`
       lhe põe o valor de prova no lugar da chave de serviço e esvazia a do projeto de teste, e a cópia do site não tem `.env`.
 
   - **o que a `recuperar-a-senha` acrescentou** (26/12/2026): o ambiente do terminal entregue inteiro à função, em
@@ -1492,6 +1532,8 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/campo-de-senha-{antes-e-depois,de-perto}-{390,1280}.png` | 4 | O campo de senha de `/painel/entrar` antes (`7122eec`) e depois, escondido e visível, e o campo ampliado, com o foco do teclado no olho. Montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina, o e-mail fictício `ana@example.com` e a senha de mentira `senha-de-exemplo`. **Aprovados pelo Gabriel em 26/12/2026 17:31**, resposta literal: "aprovo", à pergunta do gestor, das 17:30, trazida por ele na ponte: "Você aprova os 12 prints e aceita os avisos das dependências até a change de atualização?". São os do commit `f4dd164`: `campo-de-senha-antes-e-depois-390`, `campo-de-senha-antes-e-depois-1280`, `campo-de-senha-de-perto-390` e `campo-de-senha-de-perto-1280` |
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/lado-a-lado-entrar-{390,1280}.png` | 2 | Lado a lado de `/painel/entrar` com a tela de entrada do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, montados do mesmo jeito. A caixa da credencial de demonstração foi escondida antes da captura, e cada print foi aberto e conferido sem ela. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta da linha acima, no commit `f4dd164`: `lado-a-lado-entrar-390` e `lado-a-lado-entrar-1280` |
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/{recuperar,nova-senha,painel-avisos}-{390,1280}.png` | 6 | Folhas só do site: quatro estados de `/painel/recuperar-senha`, quatro de `/painel/nova-senha` e os dois avisos de `/painel`, tirados do mesmo jeito. Cada print foi aberto e conferido sem código de link nem dado real. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta, no commit `f4dd164`: `recuperar-390`, `recuperar-1280`, `nova-senha-390`, `nova-senha-1280`, `painel-avisos-390` e `painel-avisos-1280` |
+| `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/antes/{criar-senha-nova,troca-sem-acesso,entrar-aviso,painel-aviso}-{390,1280}.png` | 8 | Quatro telas do painel antes da change (`3dd34eb`), em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` dela (script temporário, não versionado), num banco criado na máquina, com o e-mail fictício `ana@example.com`. **Aprovação pendente:** esperam o gestor, no Portão 2 local |
+| `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/depois/{criar-senha-nova,troca-sem-acesso,troca-sem-acesso-teclado,entrar-aviso,painel-aviso,nao-encontrada-do-painel,lado-a-lado}-{390,1280}.png` | 14 | As mesmas telas depois, a do foco pelo teclado, a página não encontrada do painel e a folha lado a lado, tiradas do mesmo jeito, com serviço de contas falso na própria máquina. Nenhuma mostra código de link nem dado real. **Aprovação pendente:** esperam o gestor, no Portão 2 local |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1500,8 +1542,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel` e os 12 da `recuperar-a-senha`.
-Total: 280 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha` e os 22 da `painel-em-subdominio`.
+Total: 302 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total
