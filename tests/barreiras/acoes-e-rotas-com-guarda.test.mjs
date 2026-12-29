@@ -484,6 +484,27 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     expect(r.problemas[0]).toContain(esperado)
   })
 
+  /* A guarda recebe o nome do destino, e não o endereço, para nada rodar antes dela (change
+     enderecos-do-painel, D3). */
+  it.each([
+    ['o endereço da função', "enderecosDoPainel('painel').entradaComAviso"],
+    [
+      'o endereço pelo lado do pedido',
+      'enderecosDoPainel(await ladoDestePedido()).entradaComAviso',
+    ],
+    ['um texto montado', '`${enderecosDoPainel(lado).entrada}?aviso=x`'],
+    ['uma escolha', "(await ladoDestePedido()) === 'junto' ? 'entrada' : 'entradaComAviso'"],
+  ])(
+    'RP-12, %s calculado no argumento da guarda: reprova, e o nome fixo passa',
+    (_caso, codigo) => {
+      const acao = (argumento) =>
+        problemasDe(`${TOPO}export async function a() { await ${GUARDA}(${argumento}); await g() }`)
+      expect(acao(codigo).problemas).toHaveLength(1)
+      expect(acao(codigo).problemas[0]).toContain(SEM)
+      expect(acao("'entradaComAviso'").problemas).toEqual([])
+    }
+  )
+
   it.each([
     ['função', `${IMPORT}export function P() { async function a() { 'use server'; await g() } }`],
     [

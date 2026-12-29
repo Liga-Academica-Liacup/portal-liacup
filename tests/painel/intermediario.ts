@@ -17,7 +17,9 @@ export async function abrirIntermediario() {
   const destino = exigir('SUPABASE_TESTE_URL')
   let proibido: RegExp | null = null
   let barrados = 0
+  let recebidos = 0
   const servidor = createServer(async (pedido, resposta) => {
+    recebidos += 1
     if (proibido?.test(`${pedido.method} ${pedido.url}`)) {
       barrados += 1
       pedido.socket.destroy()
@@ -49,6 +51,8 @@ export async function abrirIntermediario() {
       barrados = 0
     },
     barrados: () => barrados,
+    /** Todos os pedidos do servidor `que-cai` ao Supabase, desde o começo. */
+    recebidos: () => recebidos,
     fechar: () => {
       servidor.closeAllConnections()
       return new Promise((pronto) => servidor.close(pronto))

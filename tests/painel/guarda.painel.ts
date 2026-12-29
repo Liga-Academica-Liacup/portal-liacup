@@ -33,14 +33,14 @@ const inventada = `base64-${Buffer.from(
 
 test('sem sessão, ou com uma inventada: a página não abre, como documento e na troca de página', async ({
   page,
-  request,
+  pedinte,
 }) => {
   let respostas = 0
   for (const cookie of ['', `${NOME_DO_COOKIE}=${inventada}`, `${NOME_DO_COOKIE}=lixo`])
     for (const forma of ['documento', 'troca de página']) {
       const url = `${NO_AR.origem}${PAINEL}${forma === 'documento' ? '' : '?_rsc=1'}`
       const cabecalhos: Record<string, string> = forma === 'documento' ? {} : { RSC: '1' }
-      const resposta = await request.get(url, {
+      const resposta = await pedinte.get(url, {
         maxRedirects: 0,
         headers: { ...cabecalhos, ...(cookie ? { Cookie: cookie } : {}) },
       })
@@ -97,9 +97,9 @@ for (const { nome, perder } of PERDAS)
     await esperarSemAcesso(page, conta)
   })
 
-test('a ação de sair, chamada sem sessão em quatro endereços, não acontece', async ({
+test('a ação de sair, chamada sem sessão em cinco endereços, não acontece', async ({
   page,
-  request,
+  pedinte,
   cenario,
 }) => {
   const conta = await cenario.novaConta('editor')
@@ -107,9 +107,9 @@ test('a ação de sair, chamada sem sessão em quatro endereços, não acontece'
   const doPainel = acoesDoBuild(PASTA_DO_SITE).filter(({ nome }) => nome !== 'entrar')
   let chamadas = 0
   for (const acao of doPainel)
-    for (const endereco of ['/', '/sobre', PAINEL, ENTRADA])
+    for (const endereco of [PAINEL, '/sobre', ENTRADA, '/painel', '/painel/entrar'])
       for (const forma of FORMAS_DE_CHAMAR) {
-        const resposta = await chamarAcao(request, NO_AR.origem + endereco, acao, forma, {})
+        const resposta = await chamarAcao(pedinte, NO_AR.origem + endereco, acao, forma, {})
         const onde = `${acao.nome} em ${endereco}, ${forma}`
         /* Só se há, e nunca o valor: ele seria uma sessão. */
         expect('set-cookie' in resposta.headers(), `${onde}: gravou cookie`).toBe(false)

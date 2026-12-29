@@ -10,6 +10,8 @@ export const navegador = { aparelho: new Map<string, string>() }
 
 /** O que entra no lugar de `next/headers`. */
 export const cabecalhosDoNext = {
+  /** O pedido chega pelo endereço do painel: no do site, a guarda recusa antes de perguntar. */
+  headers: async () => new Headers({ host: 'painel.localhost:3000' }),
   cookies: async () => ({
     getAll: () => [...navegador.aparelho].map(([name, value]) => ({ name, value })),
     set: (nome: string, valor: string, { maxAge }: { maxAge: number }) => {

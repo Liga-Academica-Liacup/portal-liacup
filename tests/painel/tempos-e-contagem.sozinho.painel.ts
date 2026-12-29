@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
-import type { APIRequestContext, APIResponse } from '@playwright/test'
+import type { Pedinte, Resposta } from '../pedido-fora-do-navegador'
 import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { exigir } from '../politicas/ambiente'
 import { esperarAVez, expect, NA_HOSPEDAGEM, servico, test, type Cenario } from './apoio'
@@ -26,7 +26,7 @@ const mediana = (tempos: number[]) => {
   return ((emOrdem[Math.ceil(meio) - 1] ?? NaN) + (emOrdem[Math.floor(meio)] ?? NaN)) / 2
 }
 
-type Pedir = (email: string) => Promise<APIResponse>
+type Pedir = (email: string) => Promise<Resposta>
 type Caso = { nome: string; emails: readonly string[] }
 
 /** Mede os dois casos, alternando quem sai primeiro: o que atrasa a máquina atrasa os dois. */
@@ -67,7 +67,7 @@ async function medirTempos(
   expect.soft(diferenca, 'entre as medianas, em ms').toBeLessThanOrEqual(DIFERENCA_MAXIMA)
 }
 
-test('o tempo da recusa da entrada não diz quem tem conta', async ({ request, cenario }) => {
+test('o tempo da recusa da entrada não diz quem tem conta', async ({ pedinte, cenario }) => {
   const casos = [
     { nome: 'com conta', emails: [(await cenario.novaConta('editor')).email] },
     { nome: 'sem conta', emails: [cenario.emailSemConta()] },
@@ -77,38 +77,38 @@ test('o tempo da recusa da entrada não diz quem tem conta', async ({ request, c
     for (let vez = 0; vez < 2 * PARES; vez += 1) await esperarAVez()
     /* Um endereço por rodada: cinco do mesmo e-mail e endereço é o limite. */
     const endereco = cenario.novoEndereco()
-    return (email) => chamarEntrar(request, { email, senha: 'errada' }, { endereco, naVez: true })
+    return (email) => chamarEntrar(pedinte, { email, senha: 'errada' }, { endereco, naVez: true })
   })
 })
 
 /* Um e-mail por pedido: a contagem aceita três por hora, e o envio espera 60 s entre dois. */
 const UM_POR_PEDIDO = Array.from({ length: RODADAS * PARES })
 
-async function medirPedidos(request: APIRequestContext, cenario: Cenario, caso: Caso) {
+async function medirPedidos(pedinte: Pedinte, cenario: Cenario, caso: Caso) {
   const semConta = { nome: 'sem conta', emails: UM_POR_PEDIDO.map(() => cenario.emailSemConta()) }
   await medirTempos('do pedido do link', [caso, semConta], async () => {
     const endereco = cenario.novoEndereco()
-    return (email) => chamarPedido(request, email, { endereco })
+    return (email) => chamarPedido(pedinte, email, { endereco })
   })
 }
 
 test('o tempo do pedido do link, no limite e sem conta, também não', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const { email } = await cenario.novaConta('editor')
   const { doEmail } = cenario.resumos(email, cenario.endereco, 'recuperar')
   await cenario.plantarTentativas(doEmail, 3)
-  await medirPedidos(request, cenario, { nome: 'com conta, no limite', emails: [email] })
+  await medirPedidos(pedinte, cenario, { nome: 'com conta, no limite', emails: [email] })
   expect(await cenario.tentativas(doEmail), 'um pedido passou do limite').toBe(3)
 })
 
 soNoBancoLocal(
   'SÓ NO BANCO LOCAL: o tempo do pedido do link, com o e-mail mandado e sem conta, também não',
-  async ({ request, cenario }) => {
+  async ({ pedinte, cenario }) => {
     const contas = await Promise.all(UM_POR_PEDIDO.map(() => cenario.novaConta('editor')))
     const emails = contas.map(({ email }) => email)
-    await medirPedidos(request, cenario, { nome: 'com conta', emails })
+    await medirPedidos(pedinte, cenario, { nome: 'com conta', emails })
   }
 )
 
@@ -128,14 +128,14 @@ async function linhas(resumo?: string) {
 }
 
 test('com a contagem cheia de linhas recentes, quem só tem a chave pública não a apaga', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const conta = await cenario.novaConta('administrador')
   const { endereco } = cenario
   const { par } = cenario.resumos(conta.email)
   const tentar = async () => {
-    const resposta = await chamarEntrar(request, conta, { endereco })
+    const resposta = await chamarEntrar(pedinte, conta, { endereco })
     if (resposta.headers()['x-action-redirect']) return 'entrou'
     return (await resposta.text()).includes(MENSAGENS_DA_ENTRADA.limite) ? 'limite' : 'outra'
   }

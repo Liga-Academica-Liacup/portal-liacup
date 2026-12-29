@@ -4,7 +4,8 @@
  * A senha nova, com o código que veio no link (change recuperar-a-senha, D5). O código vai num
  * campo escondido e nunca aparece na tela. Só o envio gasta o link.
  *
- * Com o link vencido, o formulário dá lugar ao caminho para pedir outro, e o foco vai para ele.
+ * Com o link vencido, ou uma conta sem acesso, o formulário dá lugar ao caminho para pedir outro, e
+ * o foco vai para ele.
  * Quando a falha pode ter gastado o link, o mesmo caminho aparece embaixo do formulário.
  */
 import { useActionState, useEffect, useRef } from 'react'
@@ -23,12 +24,23 @@ import { LinkParaPedirOutro, LinkVencido } from './LinkVencido'
 
 const TEXTOS_DO_ENVIO = { enviar: TEXTOS.trocar, enviando: TEXTOS.trocando }
 
-const AVISOS: Record<Exclude<EstadoDaTroca['situacao'], 'vencido'>, string | null> = {
-  inicio: null,
+type Situacao = EstadoDaTroca['situacao']
+type Final = 'vencido' | 'sem-acesso'
+
+/** As respostas que tiram o formulário da tela, com o que dizer no lugar dele. */
+const FINAIS: Record<Final, string> = {
+  vencido: MENSAGENS.linkVencido,
   'sem-acesso': MENSAGENS_DA_ENTRADA.semAcesso,
+}
+
+/** O que dizer acima do botão, com o formulário na tela. */
+const AVISOS: Record<Exclude<Situacao, Final>, string | null> = {
+  inicio: null,
   limite: MENSAGENS.limiteDaTroca,
   indisponivel: MENSAGENS.trocaIndisponivel,
 }
+
+const ehFinal = (situacao: Situacao): situacao is Final => situacao in FINAIS
 
 export function FormularioDaTroca({ codigo }: { codigo: string }) {
   const [estado, enviar, enviando] = useActionState(trocarSenha, TROCA_VAZIA)
@@ -36,10 +48,10 @@ export function FormularioDaTroca({ codigo }: { codigo: string }) {
   const { situacao } = estado
 
   useEffect(() => {
-    if (situacao === 'vencido') pedirOutro.current?.focus()
+    if (ehFinal(situacao)) pedirOutro.current?.focus()
   }, [situacao])
 
-  if (situacao === 'vencido') return <LinkVencido ref={pedirOutro} />
+  if (ehFinal(situacao)) return <LinkVencido aviso={FINAIS[situacao]} ref={pedirOutro} />
 
   return (
     <>

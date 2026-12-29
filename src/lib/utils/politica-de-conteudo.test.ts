@@ -44,6 +44,13 @@ describe('montarPoliticaDeConteudo', () => {
     expect(politica).not.toContain('unsafe-eval')
   })
 
+  it('no painel, só muda a imagem embutida, que sai (painel-em-subdominio, D6)', () => {
+    const doPainel = montarPoliticaDeConteudo('abc123', 'production', { doPainel: true })
+    expect(diretiva(politica, 'img-src')).toBe(`img-src 'self' data:`)
+    expect(diretiva(doPainel, 'img-src')).toBe(`img-src 'self'`)
+    expect(doPainel.replace(`img-src 'self'`, `img-src 'self' data:`)).toBe(politica)
+  })
+
   it('proíbe objeto embutido, troca do endereço base e ser embutido em outro site', () => {
     expect(diretiva(politica, 'object-src')).toBe(`object-src 'none'`)
     expect(diretiva(politica, 'base-uri')).toBe(`base-uri 'self'`)

@@ -3,6 +3,7 @@ import { FormularioDaTroca } from '@/features/entrada/componentes/FormularioDaTr
 import { LinkVencido } from '@/features/entrada/componentes/LinkVencido'
 import { QuadroDoPainel } from '@/features/entrada/componentes/QuadroDoPainel'
 import { Titulo } from '@/features/entrada/componentes/Texto'
+import { VoltarParaEntrada } from '@/features/entrada/componentes/VoltarParaEntrada'
 import { TEXTOS_DA_RECUPERACAO as TEXTOS } from '@/features/entrada/conteudo'
 import { codigoTemForma } from '@/features/entrada/regras'
 import { exigirPainelNoAr } from '@/lib/supabase/guarda-do-painel'
@@ -28,6 +29,7 @@ export default async function PaginaDaTroca({ searchParams }: PropsDaPagina) {
     <QuadroDoPainel>
       <Titulo>{TEXTOS.tituloDaTroca}</Titulo>
       {codigoTemForma(codigo) ? <FormularioDaTroca codigo={codigo} /> : <LinkVencido />}
+      <VoltarParaEntrada />
     </QuadroDoPainel>
   )
 }

@@ -138,7 +138,7 @@ export function servicoDeContasFalso(contas: Conta[]) {
 }
 
 /** O cookie que a biblioteca escreveria para a sessão, em pedaços de até 3180. */
-export function cookiesPara(sessao: unknown, nome = 'liacup-painel') {
+export function cookiesPara(sessao: unknown, nome = '__Host-liacup-painel') {
   const texto = `base64-${Buffer.from(JSON.stringify(sessao)).toString('base64url')}`
   if (texto.length <= 3180) return [{ name: nome, value: texto }]
   return Array.from({ length: Math.ceil(texto.length / 3180) }, (_, i) => ({

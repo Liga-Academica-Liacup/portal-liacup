@@ -1,11 +1,17 @@
+'use client'
+
 /*
  * O que a tela da troca mostra quando o link não vale: vencido, já usado, inventado ou sem código
  * (change recuperar-a-senha, D5). A frase é a mesma em todos os casos.
+ *
+ * Conta sem acesso cai aqui também, com a frase dela (change painel-em-subdominio, D8): tentar outra
+ * senha com o mesmo link não resolveria.
  */
 import Link from 'next/link'
 import type { Ref } from 'react'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
-import { ENDERECO_DO_PEDIDO } from '@/lib/utils/painel-publicado'
+import { useLadoDoPainel } from '@/lib/utils/LadoDoPainel'
+import { enderecosDoPainel } from '@/lib/utils/painel-publicado'
 import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_RECUPERACAO } from '../conteudo'
 import { AvisoDaEntrada } from './AvisoDaEntrada'
 
@@ -21,7 +27,7 @@ export function LinkParaPedirOutro({ aparencia, ref }: PropsDoLink) {
   return (
     <Link
       ref={ref}
-      href={ENDERECO_DO_PEDIDO}
+      href={enderecosDoPainel(useLadoDoPainel()).pedido}
       prefetch={false}
       className={aparenciaDeBotao(aparencia)}
     >
@@ -30,10 +36,15 @@ export function LinkParaPedirOutro({ aparencia, ref }: PropsDoLink) {
   )
 }
 
-export function LinkVencido({ ref }: Pick<PropsDoLink, 'ref'>) {
+type PropsDoVencido = Pick<PropsDoLink, 'ref'> & {
+  /** O que dizer acima do link. */
+  aviso?: string
+}
+
+export function LinkVencido({ aviso = MENSAGENS_DA_RECUPERACAO.linkVencido, ref }: PropsDoVencido) {
   return (
     <>
-      <AvisoDaEntrada aviso={MENSAGENS_DA_RECUPERACAO.linkVencido} />
+      <AvisoDaEntrada aviso={aviso} />
       <LinkParaPedirOutro aparencia="primario" ref={ref} />
     </>
   )

@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { APIRequestContext, APIResponse } from '@playwright/test'
+import type { OpcoesDoEnvio, Resposta } from './pedido-fora-do-navegador'
 
 export type Acao = { readonly id: string; readonly nome: string; readonly arquivo: string }
 
@@ -33,21 +33,32 @@ export function acaoDoBuild(raiz: string, nome: string): Acao {
   return achadas[0]
 }
 
+/**
+ * Dois endereços que o `matcher` do src/proxy.ts isenta, por terminarem numa extensão de imagem: ali
+ * não há interruptor. Hoje a ação nem começa neles: quem responde é a página não encontrada, que não
+ * usa ação nenhuma, e o Next diz "ação não encontrada" (409 ou 404) antes da guarda (28/12/2026,
+ * no Next 16.5.3). Se um dia ela usar uma, ou o Next mudar, o que sobra é a guarda.
+ */
+export const ENDERECOS_SEM_INTERRUPTOR = ['/x.png', '/painel/x.png'] as const
+
 /** As duas formas em que o navegador chama uma ação: com JavaScript e pelo formulário puro. */
 export const FORMAS_DE_CHAMAR = ['com JavaScript', 'pelo formulário'] as const
 export type FormaDeChamar = (typeof FORMAS_DE_CHAMAR)[number]
 
 const ESTADO_VAZIO = { email: '', erros: { email: null, senha: null }, aviso: null }
 
-/** Chama a ação em `endereco`, com os campos dados, sem seguir redirecionamento. */
-export function chamarAcao(
-  request: APIRequestContext,
+/**
+ * Chama a ação em `endereco`, com os campos dados, sem seguir redirecionamento. `headers` vence: quem
+ * troca o `Host` troca também o `Origin`, senão é a conferência de origem do Next que recusa.
+ */
+export function chamarAcao<R extends Resposta>(
+  request: { post: (url: string, opcoes: OpcoesDoEnvio) => Promise<R> },
   endereco: string,
   { id }: Pick<Acao, 'id'>,
   forma: FormaDeChamar,
   campos: Record<string, string>,
   headers: Record<string, string> = {}
-): Promise<APIResponse> {
+): Promise<R> {
   const origem = new URL(endereco).origin
   /* Um FormData, e não um objeto: a ordem das partes conta, e o "0" tem de ser a última. */
   const partes = new FormData()

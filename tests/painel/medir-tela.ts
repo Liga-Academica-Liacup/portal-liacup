@@ -31,8 +31,11 @@ export class Medicao {
     private readonly onde: string
   ) {}
 
-  /** Rolagem, texto cortado, sobreposição, axe, alvos e fonte dos campos. */
-  async tela(estado: string) {
+  /**
+   * Rolagem, texto cortado, sobreposição, axe, alvos e fonte dos campos. `noSite` são os pares que já
+   * se cruzam na mesma página do site: só eles não falham aqui.
+   */
+  async tela(estado: string, noSite: readonly string[] = []) {
     const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
     await esperarAssentar(this.page)
     /* Na troca de página, o título pode chegar depois da tela. Sem título, a medida fica vermelha. */
@@ -43,7 +46,8 @@ export class Medicao {
         `rolagem horizontal, ${medida.scrollWidth} em ${medida.clientWidth} px, por ${medida.passamDaJanela.join(' | ')}`
       )
     for (const corte of medida.cortes) falhou(`texto cortado: ${corte}`)
-    for (const { descricao } of medida.sobreposicoes) falhou(`sobreposição: ${descricao}`)
+    for (const { par, descricao } of medida.sobreposicoes)
+      if (!noSite.includes(par)) falhou(`sobreposição: ${descricao}`)
 
     const { violations, passes } = await new AxeBuilder({ page: this.page })
       .withTags(TAGS_DO_AXE)

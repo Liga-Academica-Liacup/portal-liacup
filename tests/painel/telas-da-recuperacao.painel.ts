@@ -36,8 +36,15 @@ import { JANELAS, Medicao } from './medir-tela'
  */
 
 const { mostrar, ocultar, esqueci } = TEXTOS_DA_ENTRADA
-const { enviando, senhaNova, pedirOutro, trocando, tituloDaTroca, tituloDoPedido } =
-  TEXTOS_DA_RECUPERACAO
+const {
+  enviando,
+  senhaNova,
+  pedirOutro,
+  trocando,
+  tituloDaTroca,
+  tituloDoPedido,
+  voltarParaEntrada,
+} = TEXTOS_DA_RECUPERACAO
 const { respostaUnica, pedidoIndisponivel, senhaCurta, linkVencido, trocaIndisponivel } =
   MENSAGENS_DA_RECUPERACAO
 
@@ -50,6 +57,14 @@ async function segurarEnvio(page: Page, tela: string) {
     (rota) => (rota.request().method() === 'POST' ? soltar(rota) : rota.continue())
   )
   return async () => (await preso).abort()
+}
+
+/** Mede uma tela que tem de ter o caminho para a entrada (painel-em-subdominio, D8). */
+async function medirComSaida(medicao: Medicao, page: Page, estado: string) {
+  const voltar = page.getByRole('link', { name: voltarParaEntrada })
+  await expect(voltar, `${estado}: sem saída`).toBeVisible()
+  await expect(voltar).toHaveAttribute('href', ENTRADA)
+  await medicao.tela(estado)
 }
 
 function conferir(medicao: Medicao, estados: number) {
@@ -76,30 +91,30 @@ for (const janela of JANELAS)
       await page.goto(SEM_SAL.origem + PEDIDO)
       await pedir(quem)
       await expect(avisoGeral(page)).toContainText(pedidoIndisponivel)
-      await medicao.tela('indisponível')
+      await medirComSaida(medicao, page, 'indisponível')
 
       await page.goto(PEDIDO)
       await expect(botaoDeEntrar(page)).toBeVisible()
-      await medicao.tela('vazio')
+      await medirComSaida(medicao, page, 'vazio')
       await medicao.foco('vazio')
       await pedir('sem-arroba')
       await expect(page.getByText(MENSAGENS_DA_ENTRADA.emailInvalido)).toBeVisible()
-      await medicao.tela('erro no campo')
+      await medirComSaida(medicao, page, 'erro no campo')
 
       const derrubar = await segurarEnvio(page, PEDIDO)
       await pedir(quem)
       await expect(botaoDeEntrar(page)).toHaveText(enviando)
-      await medicao.tela('enviando')
+      await medirComSaida(medicao, page, 'enviando')
       await derrubar()
       await expect(page.getByRole('link', { name: tituloDoPedido })).toBeFocused()
-      await medicao.tela('sem internet')
+      await medirComSaida(medicao, page, 'sem internet')
       await medicao.foco('sem internet')
 
       await page.unrouteAll()
       await page.goto(PEDIDO)
       await pedir(quem)
       await expect(page.getByText(respostaUnica)).toBeFocused()
-      await medicao.tela('resposta')
+      await medirComSaida(medicao, page, 'resposta')
       await medicao.foco('resposta')
       conferir(medicao, 6)
     })
@@ -113,31 +128,31 @@ for (const janela of JANELAS)
       await enviarTroca(page, cenario.senhaNova(), semGastar)
       await expect(avisoGeral(page)).toContainText(trocaIndisponivel)
       await expect(page.getByRole('link', { name: pedirOutro })).toBeVisible()
-      await medicao.tela('indisponível')
+      await medirComSaida(medicao, page, 'indisponível')
       await medicao.foco('indisponível')
 
       await abrirTroca(page, codigo)
       await expect(page.getByRole('button', { name: mostrar })).toBeVisible()
-      await medicao.tela('vazia')
+      await medirComSaida(medicao, page, 'vazia')
       await medicao.foco('vazia')
       await enviarTroca(page, 'curta', semGastar)
       await expect(campoDaSenha(page)).toBeFocused()
       await expect(campoDaSenha(page)).toHaveAccessibleDescription(new RegExp(senhaCurta))
-      await medicao.tela('erro no campo')
+      await medirComSaida(medicao, page, 'erro no campo')
 
       const derrubar = await segurarEnvio(page, TROCA)
       await enviarTroca(page, cenario.senhaNova(), semGastar)
       await expect(botaoDeEntrar(page)).toHaveText(trocando)
-      await medicao.tela('enviando')
+      await medirComSaida(medicao, page, 'enviando')
       await derrubar()
       await expect(page.getByRole('link', { name: tituloDaTroca })).toBeFocused()
-      await medicao.tela('sem internet')
+      await medirComSaida(medicao, page, 'sem internet')
       await medicao.foco('sem internet')
 
       await page.unrouteAll()
       await page.goto(TROCA)
       await expect(page.getByText(linkVencido)).toBeVisible()
-      await medicao.tela('link que não vale')
+      await medirComSaida(medicao, page, 'link que não vale')
       await medicao.foco('link que não vale')
       conferir(medicao, 6)
     })
@@ -197,5 +212,5 @@ test('só pelo teclado: pedir o link, ver a senha nova, errar, trocar e chegar a
   await esperarAVez('link')
   await keyboard.press('Enter')
   await esperarNoPainel(page, conta)
-  await esperarNoCaminho(page, '/painel', 'não chegou ao painel')
+  await esperarNoCaminho(page, '/', 'não chegou ao painel')
 })

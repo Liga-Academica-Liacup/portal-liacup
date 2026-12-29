@@ -20,8 +20,11 @@ import { criarSessao, encerrarSessoesDaConta } from './sessao'
 type Gravado = { valor: string; opcoes: Record<string, unknown> }
 const navegador = { cookies: new Map<string, string>(), gravados: new Map<string, Gravado>() }
 let numaPagina = false
+/** Por onde o pedido chegou (change painel-em-subdominio). */
+let host: string
 
 vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host }),
   cookies: async () => ({
     getAll: () => [...navegador.cookies].map(([name, value]) => ({ name, value })),
     set: (nome: string, valor: string, opcoes: Record<string, unknown>) => {
@@ -64,6 +67,7 @@ beforeEach(() => {
   navegador.cookies.clear()
   navegador.gravados.clear()
   numaPagina = false
+  host = 'painel.liacup.com.br'
   vi.stubGlobal('fetch', servico.buscar)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', ENDERECO_FALSO)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'chave-de-mentira')
@@ -114,7 +118,7 @@ function conferirOpcoes(gravados: Iterable<Gravado>) {
       httpOnly: true,
       secure: true,
       sameSite: 'lax',
-      path: '/painel',
+      path: '/',
       maxAge: 43_200,
     })
     vistos += 1
@@ -140,7 +144,7 @@ describe('criar a sessão', () => {
     expect(navegador.cookies.size).toBeGreaterThan(1)
     expect(await guarda()).toMatchObject({ id: 'id-ana' })
     await criarSessao('edu@example.com', 'senha-de-edu')
-    expect([...navegador.cookies.keys()]).toEqual(['liacup-painel'])
+    expect([...navegador.cookies.keys()]).toEqual(['__Host-liacup-painel'])
     expect(await guarda()).toMatchObject({ id: 'id-edu' })
   })
 
@@ -213,12 +217,49 @@ describe('as guardas', () => {
     recusasDaGuarda += 2
   })
 
+  it.each(['liacup.com.br', 'www.liacup.com.br', 'painel.liacup.com.br.outro.site', ''])(
+    'pelo endereço %j, com tudo ligado: 404 nas duas, sem pedido e sem tocar no cookie',
+    async (deFora) => {
+      comSessaoDe('ana')
+      host = deFora
+      expect(await guarda(exigirPainelNoAr)).toBe('404')
+      expect(await guarda()).toBe('404')
+      expect(servico.pedidos).toEqual([])
+      expect(navegador.gravados.size).toBe(0)
+      recusasDaGuarda += 2
+    }
+  )
+
+  it('na prévia, onde os lados são um só, a guarda passa em qualquer endereço', async () => {
+    comSessaoDe('ana')
+    host = 'portal-git-branch.vercel.app'
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    expect(await guarda()).toMatchObject({ id: 'id-ana' })
+  })
+
   it('no ar: a da entrada passa sem sessão, e a do papel leva à entrada, sem pedido', async () => {
     expect(await guarda(exigirPainelNoAr)).toBeUndefined()
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     expect(servico.pedidos).toEqual([])
     expect(navegador.gravados.size).toBe(0)
     recusasDaGuarda += 1
+  })
+
+  it.each([
+    ['production', 'painel.liacup.com.br', '/entrar'],
+    ['preview', 'portal-git-branch.vercel.app', '/painel/entrar'],
+  ])('em %s, por %s, a recusa leva a %s, e "Sair" sem resposta, ao aviso', async (...caso) => {
+    const [ambiente, por, entrada] = caso
+    vi.stubEnv('VERCEL_ENV', ambiente)
+    host = por
+    const aoSair = () => guarda(() => exigirPapelDaDiretoria('entradaComAviso'))
+    expect(await guarda()).toBe(entrada)
+    /* Sem sessão, não há outro aparelho a avisar. */
+    expect(await aoSair()).toBe(entrada)
+    comSessaoDe('ana')
+    servico.quebrar(async () => new Response('x', { status: 503 }))
+    expect(await aoSair()).toBe(`${entrada}?aviso=outros-aparelhos`)
+    recusasDaGuarda += 3
   })
 
   it('pergunta ao serviço a cada pedido, uma vez', async () => {
@@ -232,7 +273,7 @@ describe('as guardas', () => {
     const sessao = servico.abrir(conta('sem'))
     sessao.user.app_metadata = { papel: 'administrador' }
     for (const { name, value } of cookiesPara(sessao)) navegador.cookies.set(name, value)
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     expect(servico.pedidos).toEqual(['user'])
     recusasDaGuarda += 1
   })
@@ -246,7 +287,7 @@ describe('as guardas', () => {
     comSessaoDe('ana')
     expect(await guarda()).toMatchObject({ id: 'id-ana' })
     Object.assign(conta('ana'), mudanca)
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     expect(navegador.cookies.size).toBe(0)
     recusasDaGuarda += 1
   })
@@ -256,8 +297,8 @@ describe('as guardas', () => {
     ['base64 quebrado', 'base64-%%%'],
     ['objeto sem token', `base64-${Buffer.from('{"a":1}').toString('base64url')}`],
   ])('sessão inventada (%s): recusa, sem pedido, e apaga', async (_caso, valor) => {
-    navegador.cookies.set('liacup-painel', valor)
-    expect(await guarda()).toBe('/painel/entrar')
+    navegador.cookies.set('__Host-liacup-painel', valor)
+    expect(await guarda()).toBe('/entrar')
     expect(servico.pedidos).toEqual([])
     expect(navegador.cookies.size).toBe(0)
     recusasDaGuarda += 1
@@ -266,14 +307,14 @@ describe('as guardas', () => {
   it('token inventado: o serviço recusa', async () => {
     const sessao = { ...servico.abrir(conta('ana')), access_token: 'inventado' }
     for (const { name, value } of cookiesPara(sessao)) navegador.cookies.set(name, value)
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     recusasDaGuarda += 1
   })
 
   it('serviço fora do ar: recusa, e o registro diz só a categoria', async () => {
     comSessaoDe('ana')
     servico.quebrar(async () => new Response('x', { status: 503 }))
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     expect(registro).toEqual(['[painel] leitura indisponivel: rede'])
     recusasDaGuarda += 1
   })
@@ -281,7 +322,7 @@ describe('as guardas', () => {
   it('numa página, recusa do mesmo jeito, sem conseguir apagar o cookie', async () => {
     comSessaoDe('sem')
     numaPagina = true
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     expect(navegador.cookies.size).toBe(1)
     recusasDaGuarda += 1
   })
@@ -290,9 +331,40 @@ describe('as guardas', () => {
     comSessaoDe('ana', 60)
     expect(await guarda()).toMatchObject({ id: 'id-ana' })
     comSessaoDe('ana', -10)
-    expect(await guarda()).toBe('/painel/entrar')
+    expect(await guarda()).toBe('/entrar')
     expect(servico.pedidos).toEqual(['user'])
     recusasDaGuarda += 1
+  })
+})
+
+describe('o cookie, pelas regras que o navegador cobra do nome `__Host-`', () => {
+  /* Ele ignora, ao gravar e ao apagar, o cookie que não cumpre as três. */
+  const oNavegadorAceita = (nome: string, { opcoes }: Gravado) =>
+    nome.startsWith('__Host-') &&
+    opcoes.secure === true &&
+    opcoes.path === '/' &&
+    !('domain' in opcoes)
+
+  it.each([
+    ['sair', () => encerrarSessoesDaConta()],
+    ['a recusa da guarda', () => guarda()],
+  ])('%s apaga cada pedaço de uma sessão grande', async (_caso, apagar) => {
+    Object.assign(conta('ana'), { user_metadata: { nota: 'x'.repeat(4000) } })
+    await criarSessao('ana@example.com', 'senha-de-ana')
+    const pedacos = [...navegador.gravados]
+    expect(pedacos.length).toBeGreaterThan(1)
+    for (const [nome, gravado] of pedacos) expect(oNavegadorAceita(nome, gravado), nome).toBe(true)
+
+    Object.assign(conta('ana'), { app_metadata: {} })
+    navegador.gravados.clear()
+    await apagar()
+    expect([...navegador.gravados.keys()].sort()).toEqual(pedacos.map(([nome]) => nome).sort())
+    for (const [nome, gravado] of navegador.gravados) {
+      expect(oNavegadorAceita(nome, gravado), nome).toBe(true)
+      expect(gravado).toMatchObject({ valor: '', opcoes: { maxAge: 0 } })
+    }
+    expect(navegador.cookies.size).toBe(0)
+    cookiesConferidos += pedacos.length * 2
   })
 })
 
@@ -305,7 +377,7 @@ describe('sair', () => {
     expect(navegador.cookies.size).toBe(0)
     expect([...navegador.gravados.values()][0]).toMatchObject({
       valor: '',
-      opcoes: { maxAge: 0, path: '/painel' },
+      opcoes: { maxAge: 0, path: '/' },
     })
   })
 
@@ -323,7 +395,7 @@ describe('a sessão no src/proxy.ts', () => {
     return proxy(
       new NextRequest(new URL(endereco, 'http://localhost:3000'), {
         method,
-        headers: cookie ? { cookie } : {},
+        headers: { host, ...(cookie ? { cookie } : {}) },
       })
     )
   }
@@ -332,7 +404,7 @@ describe('a sessão no src/proxy.ts', () => {
 
   it('com o token válido, estende as 12 horas sem falar com o serviço', async () => {
     comSessaoDe('ana')
-    const gravados = doisLados(await pedir('/painel'))
+    const gravados = doisLados(await pedir('/'))
     expect(gravados.map(({ name, value }) => [name, value])).toEqual([...navegador.cookies])
     conferirOpcoes(
       gravados.map(({ value, opcoes }) => ({
@@ -347,29 +419,29 @@ describe('a sessão no src/proxy.ts', () => {
     'com o token vencido, renova uma vez (%s) e acerta o pedido',
     async (metodo) => {
       comSessaoDe('ana', -10)
-      const antigo = navegador.cookies.get('liacup-painel')
-      const resposta = await pedir('/painel', metodo)
+      const antigo = navegador.cookies.get('__Host-liacup-painel')
+      const resposta = await pedir('/', metodo)
       const [gravado] = doisLados(resposta)
       expect(gravado?.value).not.toBe(antigo)
       expect(servico.pedidos).toEqual(['token refresh_token'])
       /* A página lê o cookie do pedido, que já é o novo. */
       expect(resposta.headers.get('x-middleware-request-cookie')).toContain(gravado?.value)
-      navegador.cookies.set('liacup-painel', gravado!.value)
+      navegador.cookies.set('__Host-liacup-painel', gravado!.value)
       expect(await guarda()).toMatchObject({ id: 'id-ana' })
     }
   )
 
   it('no POST com o token válido não grava nada, para não disputar com a ação', async () => {
     comSessaoDe('ana')
-    expect(doisLados(await pedir('/painel', 'POST'))).toEqual([])
-    expect(doisLados(await pedir('/painel/entrar', 'POST'))).toEqual([])
+    expect(doisLados(await pedir('/', 'POST'))).toEqual([])
+    expect(doisLados(await pedir('/entrar', 'POST'))).toEqual([])
   })
 
   it('renovação recusada apaga o cookie, sem a mensagem do serviço no registro', async () => {
     comSessaoDe('ana', -10)
     Object.assign(conta('ana'), { banned_until: '2099-01-01T00:00:00Z' })
-    const [gravado] = doisLados(await pedir('/painel'))
-    expect(gravado).toMatchObject({ value: '', opcoes: { maxAge: 0, path: '/painel' } })
+    const [gravado] = doisLados(await pedir('/'))
+    expect(gravado).toMatchObject({ value: '', opcoes: { maxAge: 0, path: '/' } })
     expect(registro).toEqual([])
   })
 
@@ -377,7 +449,7 @@ describe('a sessão no src/proxy.ts', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     comSessaoDe('ana', -10)
     servico.quebrar(async () => new Response('x', { status: 503 }))
-    const resposta = pedir('/painel')
+    const resposta = pedir('/')
     await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
     expect(doisLados(await resposta)).toEqual([])
     expect(registro).toEqual(['[painel] leitura indisponivel: tempo esgotado'])
@@ -385,13 +457,11 @@ describe('a sessão no src/proxy.ts', () => {
 
   it('ao abrir a entrada, apaga nos dois lados, sem falar com o serviço', async () => {
     comSessaoDe('ana')
-    for (const endereco of ['/painel/entrar', '/painel/%65ntrar']) {
+    for (const endereco of ['/entrar', '/%65ntrar']) {
       const resposta = await pedir(endereco)
-      expect(doisLados(resposta)).toMatchObject([
-        { value: '', opcoes: { maxAge: 0, path: '/painel' } },
-      ])
+      expect(doisLados(resposta)).toMatchObject([{ value: '', opcoes: { maxAge: 0, path: '/' } }])
       expect(resposta.headers.get('x-middleware-request-cookie') ?? '').not.toContain(
-        'liacup-painel'
+        '__Host-liacup-painel'
       )
     }
     expect(servico.pedidos).toEqual([])
@@ -402,7 +472,7 @@ describe('a sessão no src/proxy.ts', () => {
     async (metodo) => {
       for (const validade of [3600, -10]) {
         comSessaoDe('ana', validade)
-        for (const endereco of ['/painel/recuperar-senha', '/painel/nova-senha?codigo=x'])
+        for (const endereco of ['/recuperar-senha', '/nova-senha?codigo=x'])
           expect(doisLados(await pedir(endereco, metodo))).toEqual([])
       }
       expect(servico.pedidos).toEqual([])
@@ -411,17 +481,50 @@ describe('a sessão no src/proxy.ts', () => {
 
   it('fora do painel, ou com ele desligado, não toca na sessão', async () => {
     comSessaoDe('ana', -10)
-    for (const endereco of ['/', '/sobre', '/painelx'])
+    /* No endereço do painel, só o arquivo de robôs não é dele (enderecos-do-painel, D4). */
+    expect(doisLados(await pedir('/robots.txt'))).toEqual([])
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    for (const endereco of ['/', '/sobre', '/painelx', '/entrar'])
       expect(doisLados(await pedir(endereco))).toEqual([])
+    vi.stubEnv('VERCEL_ENV', undefined)
     vi.stubEnv('PAINEL_PUBLICADO', 'false')
-    for (const endereco of ['/painel', '/painel/entrar'])
+    for (const endereco of ['/', '/entrar', '/painel', '/painel/entrar'])
       expect(doisLados(await pedir(endereco))).toEqual([])
     expect(servico.pedidos).toEqual([])
   })
 
+  it('na prévia, a entrada, a recuperação e o início fazem o mesmo, com /painel', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    comSessaoDe('ana')
+    expect(doisLados(await pedir('/painel/entrar'))).toMatchObject([{ value: '' }])
+    for (const endereco of ['/painel/recuperar-senha', '/painel/nova-senha?codigo=x'])
+      expect(doisLados(await pedir(endereco))).toEqual([])
+    expect(doisLados(await pedir('/painel'))).toMatchObject([{ opcoes: { maxAge: 43_200 } }])
+  })
+
+  it('no endereço do painel, /painel/entrar não é a entrada, e não apaga a sessão', async () => {
+    comSessaoDe('ana')
+    for (const endereco of ['/painel/entrar', '/nao-existe'])
+      expect(doisLados(await pedir(endereco))).toMatchObject([{ opcoes: { maxAge: 43_200 } }])
+  })
+
+  it('pelo endereço do site, não toca na sessão, nem com ela vencida', async () => {
+    comSessaoDe('ana', -10)
+    host = 'www.liacup.com.br'
+    for (const endereco of ['/', '/sobre', '/entrar', '/painel', '/painel/entrar'])
+      for (const metodo of ['GET', 'POST']) {
+        const resposta = await pedir(endereco, metodo)
+        expect(doisLados(resposta)).toEqual([])
+        /* O pedido segue como veio: nem o cookie dele muda. */
+        const adiante = resposta.headers.get('x-middleware-request-cookie')
+        expect(adiante).toBe([...navegador.cookies].map(([n, v]) => `${n}=${v}`).join('; '))
+      }
+    expect(servico.pedidos).toEqual([])
+  })
+
   it('sem sessão, não grava nada', async () => {
-    expect(doisLados(await pedir('/painel'))).toEqual([])
-    expect(doisLados(await pedir('/painel/entrar'))).toEqual([])
+    expect(doisLados(await pedir('/'))).toEqual([])
+    expect(doisLados(await pedir('/entrar'))).toEqual([])
   })
 })
 

@@ -1,6 +1,7 @@
 /*
  * O AVISO DA CHEGADA, na tela de entrada (change recuperar-a-senha, D6 e A8 da revisão): vale até a
- * primeira resposta da tela. O endereço continua com ele, então a página sempre o pede de novo.
+ * primeira resposta da tela. Sem JavaScript, o endereço continua com ele, e a página sempre o pede
+ * de novo.
  *
  * As duas formas de a resposta chegar: no navegador, e pelo servidor, que sem JavaScript escreve a
  * página outra vez com o estado da ação. A segunda usa a mesma passagem do Next (`formState`).
@@ -18,6 +19,10 @@ import type { EstadoDaEntrada } from '@/features/entrada/tipos'
 import PaginaDeEntrada from './page'
 
 vi.mock('@/lib/supabase/guarda-do-painel', () => ({ exigirPainelNoAr: vi.fn() }))
+vi.mock('@/lib/utils/lado-do-pedido', async (original) => ({
+  ...(await original<object>()),
+  ladoDestePedido: async () => 'painel',
+}))
 
 /* A ação falsa traz o que o Next põe numa ação de servidor: o React só aceita com isso o estado
    que veio do envio. */

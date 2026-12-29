@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { LadoDoPainel } from '@/lib/utils/LadoDoPainel'
 import { pedirLink, trocarSenha } from '../acoes-da-recuperacao'
 import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO as MENSAGENS } from '../conteudo'
 import { PEDIDO_VAZIO, TROCA_VAZIA } from '../regras'
@@ -98,7 +99,6 @@ describe('a troca da senha', () => {
   })
 
   it.each([
-    ['sem-acesso', MENSAGENS_DA_ENTRADA.semAcesso, 0],
     ['limite', MENSAGENS.limiteDaTroca, 0],
     ['indisponivel', MENSAGENS.trocaIndisponivel, 1],
   ] as const)(
@@ -122,15 +122,31 @@ describe('a troca da senha', () => {
     expect(document.querySelector('input[name="codigo"]')).toHaveValue(CODIGO)
   })
 
-  it('link vencido: sai o formulário, e o foco vai ao caminho para pedir outro', async () => {
-    responder({ situacao: 'vencido' })
+  it.each([
+    ['vencido', MENSAGENS.linkVencido],
+    ['sem-acesso', MENSAGENS_DA_ENTRADA.semAcesso],
+  ] as const)('%s: sai o formulário, e o foco vai ao caminho para pedir outro', async (...caso) => {
+    const [situacao, frase] = caso
+    responder({ situacao })
     await enviar('Trocar a senha')
     expect(document.querySelector('form')).toBeNull()
-    expect(screen.getByRole('alert')).toHaveTextContent(MENSAGENS.linkVencido)
+    expect(screen.getByRole('alert')).toHaveTextContent(frase)
     const link = screen.getByRole('link', { name: 'Pedir outro link' })
     expect(link).toHaveFocus()
-    expect(link).toHaveAttribute('href', '/painel/recuperar-senha')
+    expect(link).toHaveAttribute('href', '/recuperar-senha')
   })
+})
+
+it('na prévia, o caminho para pedir outro link tem o /painel', async () => {
+  vi.mocked(trocarSenha).mockResolvedValue({ ...TROCA_VAZIA, situacao: 'vencido' })
+  render(<FormularioDaTroca codigo={CODIGO} />, {
+    wrapper: ({ children }) => <LadoDoPainel lado="junto">{children}</LadoDoPainel>,
+  })
+  await enviar('Trocar a senha')
+  expect(screen.getByRole('link', { name: 'Pedir outro link' })).toHaveAttribute(
+    'href',
+    '/painel/recuperar-senha'
+  )
 })
 
 it('o que o servidor escreve já tem os campos e o botão de enviar', () => {

@@ -33,7 +33,7 @@ src/
     supabase/               Clientes de servidor e de navegador
     validacao/              Esquemas de validação (Zod), compartilhados entre tela e servidor
     email/                  Envio de e-mail, isolado atrás de uma única interface
-    utils/                  Funções puras genéricas
+    utils/                  Funções puras genéricas, e o contexto que diz às telas do painel o lado do pedido
   estilos/
     tokens.css              Única fonte de cor, espaçamento, raio, sombra e tipografia
     global.css

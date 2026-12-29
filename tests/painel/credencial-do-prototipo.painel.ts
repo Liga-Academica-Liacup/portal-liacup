@@ -33,7 +33,7 @@ async function tentarACredencial(page: Page, raiz: string, cenario: Cenario): Pr
   await abrirEntrada(page)
   await enviar(page, email, senha)
   const recusa = avisoGeral(page).filter({ hasText: MENSAGENS_DA_ENTRADA.recusada })
-  const painel = page.waitForURL(`**${PAINEL}`).then(() => 'abriu' as const)
+  const painel = page.waitForURL((url) => url.pathname === PAINEL).then(() => 'abriu' as const)
   return Promise.race([recusa.waitFor().then(() => 'recusada' as const), painel])
 }
 

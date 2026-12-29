@@ -1,7 +1,10 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  caminhoDeDentro,
   ehAEntradaDoPainel,
   ehDaRecuperacao,
+  enderecoDoPainel,
+  enderecosDoPainel,
   painelNoAr,
   painelPublicado,
 } from './painel-publicado'
@@ -70,6 +73,50 @@ describe('o interruptor do painel', () => {
       expect(ehDaRecuperacao(e), e).toBe(true)
     for (const e of ['/painel', '/painel/entrar', '/painel/nova-senha/x', '/painel/nova-senhas'])
       expect(ehDaRecuperacao(e), e).toBe(false)
+  })
+
+  it('os endereços das telas, por lado: curtos, e com /painel só na prévia', () => {
+    const curtos = {
+      inicio: '/',
+      inicioComAviso: '/?aviso=outros-aparelhos',
+      entrada: '/entrar',
+      entradaComAviso: '/entrar?aviso=outros-aparelhos',
+      pedido: '/recuperar-senha',
+      troca: '/nova-senha',
+    }
+    expect(enderecosDoPainel('painel')).toEqual(curtos)
+    /* No do site o painel não responde: só a prévia é o caso especial (D3). */
+    expect(enderecosDoPainel('site')).toEqual(curtos)
+    expect(enderecosDoPainel('junto')).toEqual({
+      inicio: '/painel',
+      inicioComAviso: '/painel?aviso=outros-aparelhos',
+      entrada: '/painel/entrar',
+      entradaComAviso: '/painel/entrar?aviso=outros-aparelhos',
+      pedido: '/painel/recuperar-senha',
+      troca: '/painel/nova-senha',
+    })
+  })
+
+  it('o caminho de dentro de cada endereço curto é o da prévia, e nenhum sai do painel', () => {
+    const deDentro = Object.values(enderecosDoPainel('painel')).map((endereco) => {
+      const [caminho = '', busca] = endereco.split('?')
+      return caminhoDeDentro(caminho) + (busca ? `?${busca}` : '')
+    })
+    expect(deDentro).toEqual(Object.values(enderecosDoPainel('junto')))
+    for (const pedido of ['/', '/sobre', '/painel', '//outro.site', '/..%2fsobre'])
+      expect(enderecoDoPainel(caminhoDeDentro(pedido)), pedido).toBe(true)
+  })
+
+  it('serve ao navegador: não carrega o que só existe no servidor', async () => {
+    const recusar = () => {
+      throw new Error('só existe no servidor')
+    }
+    vi.resetModules()
+    vi.doMock('next/headers', recusar)
+    vi.doMock('server-only', recusar)
+    expect((await import('./painel-publicado')).enderecosDoPainel('painel').inicio).toBe('/')
+    vi.doUnmock('next/headers')
+    vi.doUnmock('server-only')
   })
 
   afterAll(() => {

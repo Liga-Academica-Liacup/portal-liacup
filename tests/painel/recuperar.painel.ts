@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import {
   MENSAGENS_DA_ENTRADA,
@@ -7,6 +7,7 @@ import {
   TEXTOS_DA_ENTRADA,
   TEXTOS_DA_RECUPERACAO,
 } from '../../src/features/entrada/conteudo'
+import type { Pedinte } from '../pedido-fora-do-navegador'
 import {
   abrirEntrada,
   botaoDeEntrar,
@@ -37,7 +38,6 @@ import {
   lerCaixa,
   PEDIDO,
   soNoBancoLocal,
-  TROCA,
 } from './apoio-da-recuperacao'
 
 /*
@@ -76,7 +76,7 @@ async function conseguirLink(page: Page, cenario: Cenario, conta: Conta) {
   const { codigo, destino, assunto } = await esperarLink(conta.email)
   cenario.vigiar(codigo)
   /* O endereço é o da configuração do banco local, e não o deste servidor: só a origem se troca. */
-  expect(destino).toBe(`http://localhost:3000${TROCA}`)
+  expect(destino).toBe('http://painel.localhost:3000/nova-senha')
   expect(assunto).toBe('Troca de senha do painel LIACUP')
   /* O e-mail da conta, pedido depois, já chegou: o de quem não tem conta não vem mais. */
   expect((await lerCaixa(semConta)).quantos, 'e-mails a quem não tem conta').toBe(0)
@@ -156,7 +156,7 @@ soNoBancoLocal(
 )
 
 test('usado, inventado, de conta banida e de apagada: a mesma resposta', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const { endereco } = cenario
@@ -174,15 +174,15 @@ test('usado, inventado, de conta banida e de apagada: a mesma resposta', async (
   await Promise.all([cenario.banir(banida), cenario.apagar(apagada)])
   const usado = casos[1]?.codigo
   const primeira = await chamarTroca(
-    request,
+    pedinte,
     { codigo: usado, senha: cenario.senhaNova() },
     { endereco }
   )
-  expect(primeira.situacao, 'a testemunha não troca').toBe('foi para /painel')
+  expect(primeira.situacao, 'a testemunha não troca').toBe('foi para /')
 
   const respostas = []
   for (const { caso, codigo } of casos) {
-    const r = await chamarTroca(request, { codigo, senha: cenario.senhaNova() }, { endereco })
+    const r = await chamarTroca(pedinte, { codigo, senha: cenario.senhaNova() }, { endereco })
     expect(r.situacao, caso).toBe('vencido')
     expect(r.gravouCookie, `${caso}: gravou cookie`).toBe(false)
     expect(r.corpo.includes(codigo), `${caso}: o código na resposta`).toBe(false)
@@ -207,6 +207,9 @@ for (const papel of [undefined, 'colaborador'])
     await expect(
       page.getByRole('alert').filter({ hasText: MENSAGENS_DA_ENTRADA.semAcesso })
     ).toBeVisible()
+    /* Outra senha com o mesmo link não resolveria: sai o formulário (painel-em-subdominio, D8). */
+    await expect(page.getByRole('link', { name: TEXTOS_DA_RECUPERACAO.pedirOutro })).toBeFocused()
+    await expect(botaoDeEntrar(page)).toHaveCount(0)
     await esperarSemAcesso(page, conta)
 
     /* "Sem acesso" é de quem acertou a senha: a antiga vale, e a nova não. */
@@ -217,7 +220,7 @@ for (const papel of [undefined, 'colaborador'])
   })
 
 test('senha curta ou longa, e código sem forma: nada se conta nem se gasta, e uma frase comum serve', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const { endereco } = cenario
@@ -233,7 +236,7 @@ test('senha curta ou longa, e código sem forma: nada se conta nem se gasta, e u
     { campos: { codigo: '../x', senha }, situacao: 'vencido', erro: null },
   ]
   for (const [i, { campos, situacao, erro }] of casos.entries()) {
-    const r = await chamarTroca(request, campos, { endereco, consulta: false })
+    const r = await chamarTroca(pedinte, campos, { endereco, consulta: false })
     expect({ situacao: r.situacao, erro: r.erro }, `caso ${i + 1}`).toEqual({ situacao, erro })
   }
   expect(await cenario.tentativas(cenario.resumoDaTroca()), 'envios contados').toBe(0)
@@ -242,14 +245,14 @@ test('senha curta ou longa, e código sem forma: nada se conta nem se gasta, e u
   const letras = [...randomBytes(10)].map((n) => String.fromCharCode(97 + (n % 26))).join('')
   const frase = cenario.vigiar(`${letras.slice(0, 5)} ${letras.slice(5, 8)} ${letras.slice(8)}`)
   expect(frase.length, 'caracteres da frase').toBe(12)
-  const certa = await chamarTroca(request, { codigo, senha: frase }, { endereco })
-  expect(certa.situacao).toBe('foi para /painel')
+  const certa = await chamarTroca(pedinte, { codigo, senha: frase }, { endereco })
+  expect(certa.situacao).toBe('foi para /')
   expect(await cenario.tentativas(cenario.resumoDaTroca()), 'a testemunha não conta').toBe(1)
   console.log(`envios fora da forma: ${casos.length} · contados 0 · o link valeu depois deles`)
 })
 
 test('dez envios do mesmo endereço em 1 hora: o seguinte espera, e o link dele não se gasta', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const conta = await cenario.novaConta('administrador')
@@ -258,26 +261,26 @@ test('dez envios do mesmo endereço em 1 hora: o seguinte espera, e o link dele 
   const { endereco } = cenario
   await cenario.plantarTentativas(cenario.resumoDaTroca(), 9, 50)
   const decimo = await chamarTroca(
-    request,
+    pedinte,
     { codigo: cenario.codigoInventado(), senha },
     { endereco }
   )
   expect(decimo.situacao, 'o décimo').toBe('vencido')
-  const seguinte = await chamarTroca(request, { codigo, senha }, { endereco, consulta: false })
+  const seguinte = await chamarTroca(pedinte, { codigo, senha }, { endereco, consulta: false })
   expect(seguinte.situacao, 'o décimo primeiro').toBe('limite')
   expect(await cenario.ultimaEntrada(conta), 'o serviço de contas foi consultado').toBeNull()
 
   const deOutro = await chamarTroca(
-    request,
+    pedinte,
     { codigo, senha },
     { endereco: cenario.novoEndereco() }
   )
-  expect(deOutro.situacao, 'de outro endereço, o mesmo link').toBe('foi para /painel')
+  expect(deOutro.situacao, 'de outro endereço, o mesmo link').toBe('foi para /')
 })
 
 /** Pede das duas formas, de um endereço só, para cada e-mail, e confere que as respostas são iguais. */
 async function compararPedidos(
-  request: APIRequestContext,
+  pedinte: Pedinte,
   endereco: string,
   casos: { caso: string; email: string }[]
 ) {
@@ -285,7 +288,7 @@ async function compararPedidos(
   for (const forma of ['com JavaScript', 'pelo formulário'] as const) {
     const respostas = await Promise.all(
       casos.map(async ({ email }) => {
-        const resposta = await chamarPedido(request, email, { endereco, forma })
+        const resposta = await chamarPedido(pedinte, email, { endereco, forma })
         expect('set-cookie' in resposta.headers(), `${forma}: gravou cookie`).toBe(false)
         const corpo = (await resposta.text()).replaceAll(email, '<e-mail>')
         return `${resposta.status()}\n${corpo.replace(/nonce(-|=\\?"|\\?":\\?")[\w+/=-]+/g, 'nonce')}`
@@ -311,18 +314,18 @@ async function contaNoLimite(cenario: Cenario) {
 }
 
 test('o pedido do link: a mesma resposta sem conta e no limite, e o campo errado não conta', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const { endereco } = cenario
   const semConta = cenario.emailSemConta()
   const noLimite = await contaNoLimite(cenario)
   const { doEndereco } = cenario.resumos(semConta, endereco, 'recuperar')
-  const invalido = await chamarPedido(request, 'sem-arroba', { endereco })
+  const invalido = await chamarPedido(pedinte, 'sem-arroba', { endereco })
   expect((await invalido.text()).includes(MENSAGENS_DA_ENTRADA.emailInvalido)).toBe(true)
   expect(await cenario.tentativas(doEndereco), 'pedidos contados').toBe(0)
 
-  const comparadas = await compararPedidos(request, endereco, [
+  const comparadas = await compararPedidos(pedinte, endereco, [
     { caso: 'sem conta', email: semConta },
     { caso: 'no limite', email: noLimite },
   ])
@@ -332,7 +335,7 @@ test('o pedido do link: a mesma resposta sem conta e no limite, e o campo errado
 
 soNoBancoLocal(
   'SÓ NO BANCO LOCAL: o pedido do link com conta responde como os outros dois, e só ela recebe o e-mail',
-  async ({ request, cenario }) => {
+  async ({ pedinte, cenario }) => {
     const { endereco } = cenario
     const comConta = (await cenario.novaConta('editor')).email
     const casos = [
@@ -340,7 +343,7 @@ soNoBancoLocal(
       { caso: 'no limite', email: await contaNoLimite(cenario) },
       { caso: 'com conta', email: comConta },
     ]
-    const comparadas = await compararPedidos(request, endereco, casos)
+    const comparadas = await compararPedidos(pedinte, endereco, casos)
     expect(
       await cenario.tentativas(cenario.resumos(comConta, endereco, 'recuperar').doEndereco),
       'dois com conta e dois sem; o limite não conta'
@@ -356,7 +359,7 @@ soNoBancoLocal(
 
 test('trinta erros e os três pedidos gastos: o link da caixa ainda deixa a pessoa entrar', async ({
   page,
-  request,
+  pedinte,
   cenario,
   abrirOutro,
 }) => {
@@ -376,7 +379,7 @@ test('trinta erros e os três pedidos gastos: o link da caixa ainda deixa a pess
   await enviar(page, conta.email, conta.senha, { consulta: false })
   await esperarRecusa(page, MENSAGENS_DA_ENTRADA.limite)
   const erros = await cenario.tentativas(cenario.resumos(conta.email).doEmail)
-  const saida = (await request.get(PEDIDO)).status()
+  const saida = (await pedinte.get(PEDIDO)).status()
   console.log(
     `pessoa trancada: ${erros} erros, e a senha certa recusada pelo limite · tela do pedido: ${saida}`
   )
@@ -384,9 +387,9 @@ test('trinta erros e os três pedidos gastos: o link da caixa ainda deixa a pess
 
   /* O terceiro pedido também é de quem ataca, e o quarto, da dona, já não conta nem manda nada. */
   if (NA_HOSPEDAGEM) await cenario.plantarTentativas(doPedido, 1)
-  else await chamarPedido(request, conta.email, { endereco: cenario.novoEndereco() })
+  else await chamarPedido(pedinte, conta.email, { endereco: cenario.novoEndereco() })
   const pedidos = await cenario.tentativas(doPedido)
-  await chamarPedido(request, conta.email, { endereco: cenario.endereco })
+  await chamarPedido(pedinte, conta.email, { endereco: cenario.endereco })
   const pedidosDepois = await cenario.tentativas(doPedido)
   expect([erros, pedidos, pedidosDepois], 'erros, pedidos e pedidos depois').toEqual([30, 3, 3])
 
@@ -446,10 +449,11 @@ test('saindo da tela da troca para outro site, o código não vai junto', async 
   await Promise.all(olhando)
   console.log(
     `pedidos olhados: ${pedidos} · a outro site: ${deFora.length}, com a referência ` +
-      `${[...new Set(deFora)].join(', ')} · com o código: ${comOCodigo.length}`
+      `"${[...new Set(deFora)].join(', ')}" · com o código: ${comOCodigo.length}`
   )
   expect(comOCodigo, 'o outro site recebeu o código').toEqual([])
-  expect(deFora, 'só a origem do portal').toEqual([`${NO_AR.origem}/`, `${NO_AR.origem}/`])
+  /* Nem a origem: o Referrer-Policy do painel é `same-origin` (change painel-em-subdominio, D6). */
+  expect(deFora, 'a referência que o outro site recebeu').toEqual(['', ''])
 
   /* O que daria um falso 0: dentro do site, o código vai na referência, e aqui se vê. */
   await abrirTroca(page, codigo)

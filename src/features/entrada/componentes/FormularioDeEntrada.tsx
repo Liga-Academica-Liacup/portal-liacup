@@ -7,7 +7,7 @@
  * O erro antigo some durante o envio, para a mesma frase ser anunciada de novo se voltar.
  *
  * O aviso da chegada vale até a primeira resposta (change recuperar-a-senha, D6). Ele vem do
- * endereço, que não muda com o envio: quem diz que já houve resposta é o estado, que só é o próprio
+ * endereço, e não do envio: quem diz que já houve resposta é o estado, que só é o próprio
  * ENTRADA_VAZIA antes dela. Vale também sem JavaScript, quando o servidor escreve a página de novo.
  */
 import { useActionState } from 'react'
@@ -15,14 +15,15 @@ import { Campo } from '@/componentes/ui/Campo'
 import { entrar } from '../acoes'
 import { TEXTOS_DA_ENTRADA as TEXTOS } from '../conteudo'
 import { ENTRADA_VAZIA } from '../regras'
-import { AvisoDaEntrada } from './AvisoDaEntrada'
+import type { Chegada } from '../tipos'
+import { AvisoDaChegada } from './AvisoDaChegada'
 import { FormularioDoPainel } from './FormularioDoPainel'
 
 const TEXTOS_DO_ENVIO = { enviar: TEXTOS.entrar, enviando: TEXTOS.entrando }
 
 type PropsDaEntrada = {
   /** O que dizer a quem acabou de chegar, ou `null`. */
-  avisoDaChegada: string | null
+  avisoDaChegada: Chegada | null
 }
 
 export function FormularioDeEntrada({ avisoDaChegada }: PropsDaEntrada) {
@@ -32,7 +33,7 @@ export function FormularioDeEntrada({ avisoDaChegada }: PropsDaEntrada) {
 
   return (
     <>
-      {semResposta && avisoDaChegada !== null ? <AvisoDaEntrada aviso={avisoDaChegada} /> : null}
+      {semResposta && avisoDaChegada !== null ? <AvisoDaChegada {...avisoDaChegada} /> : null}
       <FormularioDoPainel
         acao={enviar}
         enviando={enviando}

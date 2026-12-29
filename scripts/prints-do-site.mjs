@@ -14,7 +14,9 @@
  *   - antes, confere que ninguém atende nessa porta: senão, fotografaria o que
  *     estivesse respondendo ali (limpeza-do-ci-e-processo-2, C-R1-12);
  *   - 390 × 844 e 1280 × 800, as medidas dos prints do protótipo;
- *   - movimento reduzido, e o print só com as fontes e as imagens carregadas;
+ *   - movimento reduzido, e o print só com as fontes e as imagens carregadas. Antes, rola a página
+ *     até o fim e volta ao topo: o navegador só pede a imagem que está longe quando a tela chega
+ *     perto dela. Imagem que não carrega nem assim é falha, e a página é nomeada;
  *   - grava em test-results/prints-do-site/<pagina>-<largura>.png, com `inicio`
  *     para `/`. A pasta já é ignorada, e é apagada no começo.
  *
@@ -112,6 +114,32 @@ async function derrubarServidor(servidor) {
   await Promise.race([terminou, new Promise((pronto) => setTimeout(pronto, 10_000))])
 }
 
+/** Rola até o fim, uma tela de cada vez, e volta ao topo, sem animação. */
+async function rolarAtravesDaPagina(aba) {
+  await aba.evaluate(async () => {
+    const proximoQuadro = () => new Promise((pronto) => requestAnimationFrame(pronto))
+    const irPara = async (top) => {
+      window.scrollTo({ top, behavior: 'instant' })
+      await proximoQuadro()
+    }
+    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
+      await irPara(y)
+    }
+    await irPara(document.documentElement.scrollHeight)
+    await irPara(0)
+  })
+  await aba.waitForFunction(() => window.scrollY === 0)
+}
+
+/** Espera todas as imagens. A que terminou sem nada para mostrar não carregou. */
+async function esperarImagens(aba) {
+  await aba.waitForFunction(() => [...document.images].every((imagem) => imagem.complete))
+  const quebradas = await aba.evaluate(() =>
+    [...document.images].filter((i) => i.naturalWidth === 0).map((i) => i.currentSrc || i.src)
+  )
+  if (quebradas.length > 0) throw new Error(`imagem que não carrega: ${quebradas.join(', ')}`)
+}
+
 async function tirarPrints(enderecos) {
   const falhas = []
   let prints = 0
@@ -134,7 +162,8 @@ async function tirarPrints(enderecos) {
             continue
           }
           await aba.evaluate(() => document.fonts.ready.then(() => true))
-          await aba.waitForFunction(() => [...document.images].every((imagem) => imagem.complete))
+          await rolarAtravesDaPagina(aba)
+          await esperarImagens(aba)
           await aba.screenshot({ ...PRINT, path: join(PASTA, arquivo) })
           prints += 1
           console.log(`ok     ${arquivo}`)

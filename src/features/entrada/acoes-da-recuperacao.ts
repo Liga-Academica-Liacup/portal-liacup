@@ -14,7 +14,8 @@ import { after } from 'next/server'
 import { exigirPainelNoAr } from '@/lib/supabase/guarda-do-painel'
 import { mandarLinkDeTroca, trocarSenhaPeloLink } from '@/lib/supabase/recuperar-senha'
 import { enderecoDeQuemVisita } from '@/lib/utils/endereco-de-quem-visita'
-import { ENDERECO_DO_PAINEL, PAINEL_COM_AVISO } from '@/lib/utils/painel-publicado'
+import { ladoDestePedido } from '@/lib/utils/lado-do-pedido'
+import { enderecosDoPainel } from '@/lib/utils/painel-publicado'
 import { contarTentativa } from './dados'
 import { cumprirOPiso } from './piso'
 import {
@@ -67,7 +68,9 @@ export async function trocarSenha(
   if (contagem !== 'pode') return { ...TROCA_VAZIA, situacao: contagem }
 
   const resultado = await trocarSenhaPeloLink(codigo, senha)
-  if (resultado.situacao === 'trocou')
-    redirect(resultado.outrosEncerrados ? ENDERECO_DO_PAINEL : PAINEL_COM_AVISO)
+  if (resultado.situacao === 'trocou') {
+    const enderecos = enderecosDoPainel(await ladoDestePedido())
+    redirect(resultado.outrosEncerrados ? enderecos.inicio : enderecos.inicioComAviso)
+  }
   return { ...TROCA_VAZIA, situacao: resultado.situacao }
 }

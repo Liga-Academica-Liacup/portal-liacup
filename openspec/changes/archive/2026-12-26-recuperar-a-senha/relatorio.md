@@ -653,3 +653,19 @@ conferências do commit derem 0; o CI ficar verde; e o P23 der o mesmo que no `a
 - **Corrigidos:** `README.md`, `docs/SEGURANCA.md`, `docs/PLANO-DE-DESENVOLVIMENTO.md`, `roteiro-do-resend.md` e este relatório, que dizia feito o que não estava.
 - **A busca no repositório inteiro** não achou outra promessa em vigor. As menções que sobram dizem que a aprovação foi desfeita, ou estão nas pastas arquivadas da
   `seguranca-do-painel` e da `entrar-no-painel`, que são o registro do que se decidiu na época, e ficaram como estavam.
+
+**O merge e as saídas de produção**, registrados em 26/12/2026 pela `atualizar-dependencias`, a partir da entrega final do grupo (ponte, 26/12/2026 22:02).
+Só números; nenhum valor de segredo.
+
+- **PR 45** juntado por `g-andradd` em 26/12/2026 21:48. `headRefOid` `3d6b3f2e18bba690246f27a668d77ea8866fb8b5`, igual ao sha aprovado; merge
+  `49378acbc2d54c9bdf9d0156fea6a8c20e5e1936`. CI da `main` (52033767408): 10 jobs verdes.
+- **Migrações em produção (Gabriel):** cinco, da `0018` à `0022`. `banco:rls:producao`: 469 fatos, 0 sobram, 0 faltam, 0 regras quebradas. `banco:tipos:check`:
+  753 linhas idênticas.
+- **Contagem em produção:** antes, tudo 0, com `prova_da_contagem` `NAO MEDIDO` (404), o esperado. Depois da prova do sal, 34 de 34, tudo 0, e `prova_da_contagem` 1.
+- **O site:** `www.liacup.com.br` com 200 em `/`, "em construção"; as quatro rotas do painel, 307 para `/`; CSP em todas; sem `Access-Control-Allow-Origin` e
+  sem cookie.
+- **Token e sal:** Gabriel, 26/12/2026 21:50, literal: "sim, token apagado e sal criado". O gestor conferiu nos painéis às 22:56: o token do dia não existe
+  mais, o sal aparece em _Production_, e `PAINEL_PUBLICADO` não existe lá.
+- **Desvio, aceito pelo gestor (26/12/2026 22:58):** o merge veio 2 minutos antes da confirmação do Gabriel. "Para as próximas, a frase combinada, ou a
+  confirmação dele, vem antes do merge."
+- **Em aberto:** se o sal da Vercel é o mesmo da prova registrada (primeira prova em produção da `aceite-da-r3`), e a execução da agenda da Vercel.

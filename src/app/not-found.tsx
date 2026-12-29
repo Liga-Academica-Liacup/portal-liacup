@@ -11,6 +11,7 @@ import {
   TITULO_DA_PAGINA_NAO_ENCONTRADA,
   montarMetadadosDaPaginaNaoEncontrada,
 } from '@/lib/utils/metadados'
+import { ladoDestePedido } from '@/lib/utils/lado-do-pedido'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 import { ArteDaPaginaNaoEncontrada } from './ArteDaPaginaNaoEncontrada'
 import estilos from './not-found.module.css'
@@ -41,6 +42,11 @@ import estilos from './not-found.module.css'
  * O connection() aqui não depende do layout raiz: se a 404 fosse montada na
  * compilação, o modo da máquina que compila ficaria gravado nela.
  *
+ * NO ENDEREÇO DO PAINEL, é esta mesma página sem o cabeçalho e o rodapé do site (change
+ * painel-em-subdominio, D4). Não há uma página à parte: como a 404 raiz vai nos dados de toda
+ * página, um componente do painel aqui iria junto nas páginas públicas. O link leva a `/`, que lá
+ * é o começo do painel, e não se carrega antes do toque: abrir a tela de entrada apaga a sessão.
+ *
  * O título e o link são rótulos de interface (REFERENCIA-VISUAL.md, seção 7;
  * Q2 (a) do gestor). O Next põe sozinho o aviso de não indexar em toda
  * resposta 404.
@@ -66,9 +72,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PaginaNaoEncontrada() {
   await connection()
   if (!sitePublicado(process.env.SITE_PUBLICADO)) return <NaoEncontradaDoFramework />
+  const semMoldura = (await ladoDestePedido()) === 'painel'
+  /* No site, a propriedade nem é escrita: os dados das páginas públicas ficam como eram. */
+  const semCarregarAntes = semMoldura ? { prefetch: false } : {}
   return (
     <div className={estilos.pagina}>
-      <Cabecalho />
+      {semMoldura ? null : <Cabecalho />}
       <main className={estilos.principal}>
         <section className={estilos.secao} aria-labelledby="titulo-da-pagina">
           <div className={estilos.grade}>
@@ -84,7 +93,11 @@ export default async function PaginaNaoEncontrada() {
                 Não encontramos o que você procurava. O link pode estar errado ou desatualizado, ou
                 a página foi removida.
               </p>
-              <Link href="/" className={`${aparenciaDeBotao('primario')} ${estilos.botao}`}>
+              <Link
+                href="/"
+                className={`${aparenciaDeBotao('primario')} ${estilos.botao}`}
+                {...semCarregarAntes}
+              >
                 Voltar para a página inicial
                 <Icone nome="seta" />
               </Link>
@@ -93,7 +106,7 @@ export default async function PaginaNaoEncontrada() {
           </div>
         </section>
       </main>
-      <RodapePublico />
+      {semMoldura ? null : <RodapePublico />}
     </div>
   )
 }

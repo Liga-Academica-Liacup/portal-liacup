@@ -26,14 +26,20 @@ const NADA: GravarNaResposta = () => {}
 /**
  * Cuida da sessão de um pedido do painel: acerta os cookies do pedido, para a página já ver o
  * token novo, e devolve o que falta gravar na resposta. Nunca rejeita.
+ *
+ * `caminho` é o de dentro, com `/painel`, e quem o diz é o src/proxy.ts: no endereço do painel, o do
+ * pedido é outro, e `/entrar` renovaria a sessão em vez de apagá-la.
  */
-export async function cuidarDaSessao(pedido: NextRequest): Promise<GravarNaResposta> {
-  if (ehDaRecuperacao(pedido.nextUrl.pathname)) return NADA
+export async function cuidarDaSessao(
+  pedido: NextRequest,
+  caminho: string
+): Promise<GravarNaResposta> {
+  if (ehDaRecuperacao(caminho)) return NADA
   const daSessao = cookiesDaSessao(pedido.cookies.getAll())
   if (daSessao.length === 0) return NADA
   const envio = pedido.method === 'POST'
 
-  if (ehAEntradaDoPainel(pedido.nextUrl.pathname)) {
+  if (ehAEntradaDoPainel(caminho)) {
     if (envio) return NADA
     for (const { name } of daSessao) pedido.cookies.delete(name)
     return (resposta) => apagarDe(resposta.cookies, daSessao)

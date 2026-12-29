@@ -10,9 +10,12 @@ import {
   enviar,
   esperarAVez,
   expect,
+  NA_PREVIA,
   PAINEL,
   PASTA_DO_SITE,
+  PEDIDO,
   test,
+  TROCA,
 } from './apoio'
 
 /*
@@ -43,24 +46,50 @@ test('sem o sal da contagem, ninguém entra, nem com a senha certa, e o registro
 })
 
 test('com o site não publicado, o painel ligado não abre nada, nem por ação direta', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const conta = await cenario.novaConta('administrador')
-  const { origem } = NAO_PUBLICADO
-  for (const endereco of [PAINEL, ENTRADA, `${PAINEL}/x`, `${PAINEL}.rsc`]) {
-    const resposta = await request.get(origem + endereco, { maxRedirects: 0 })
-    expect([resposta.status(), resposta.headers()['location']], endereco).toEqual([307, '/'])
+  const { origem, origemDoSite } = NAO_PUBLICADO
+  const enderecos = [
+    ...Object.values(NA_PREVIA),
+    '/painel/x',
+    '/painel.rsc',
+    ENTRADA,
+    PEDIDO,
+    TROCA,
+    `${ENTRADA}.rsc`,
+  ]
+  /* `/` fica para o fim: no endereço do site, ele é a página em construção. */
+  for (const endereco of enderecos) {
+    /* Pelo endereço do site, à raiz dali; pelo do painel, ao site (painel-em-subdominio, D2). */
+    for (const [lado, destino] of [
+      [origemDoSite, '/'],
+      [origem, 'https://liacup.com.br/'],
+    ] as const) {
+      const resposta = await pedinte.get(lado + endereco, { maxRedirects: 0 })
+      const lido = [resposta.status(), resposta.headers()['location']]
+      expect(lido, lado + endereco).toEqual([307, destino])
+    }
   }
+
+  const inicio = await pedinte.get(origem + PAINEL)
+  expect([inicio.status(), inicio.headers()['location']], 'o início do painel').toEqual([
+    307,
+    'https://liacup.com.br/',
+  ])
 
   const acoes = acoesDoBuild(PASTA_DO_SITE)
   const codigo = await cenario.novoCodigo(conta)
   const campos = { email: conta.email, senha: conta.senha, codigo }
   let chamadas = 0
   for (const acao of acoes)
-    for (const endereco of ['/', '/sobre', ENTRADA])
+    for (const endereco of ['/', '/sobre', ENTRADA, TROCA, NA_PREVIA.entrada].flatMap((e) => [
+      origemDoSite + e,
+      origem + e,
+    ]))
       for (const forma of FORMAS_DE_CHAMAR) {
-        const resposta = await chamarAcao(request, origem + endereco, acao, forma, campos)
+        const resposta = await chamarAcao(pedinte, endereco, acao, forma, campos)
         const onde = `${acao.nome} em ${endereco}, ${forma}`
         /* Só se há, e nunca o valor: ele seria uma sessão. */
         expect('set-cookie' in resposta.headers(), `${onde}: gravou cookie`).toBe(false)
@@ -78,7 +107,7 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
   const entrar = acoes.find(({ nome }) => nome === 'entrar')
   if (!entrar) throw new Error('a ação de entrar não está no build')
   await esperarAVez()
-  await chamarAcao(request, NO_AR.origem + ENTRADA, entrar, 'com JavaScript', campos)
+  await chamarAcao(pedinte, NO_AR.origem + ENTRADA, entrar, 'com JavaScript', campos)
   expect(await cenario.ultimaEntrada(conta), 'a testemunha não entra').not.toBeNull()
   console.log(`site não publicado: ações ${acoes.length} · chamadas ${chamadas} · 0 com efeito`)
 })

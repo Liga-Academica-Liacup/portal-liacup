@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { ARQUIVOS_DA_CONFIG } from '../../scripts/cli-do-supabase/funcoes.mjs'
 import { ACOES } from '../../scripts/escrever-no-banco/funcoes.mjs'
 import { CARACTERES_DA_SENHA_NOVA } from '../../src/features/entrada/regras'
-import { ENDERECO_DA_TROCA } from '../../src/lib/utils/painel-publicado'
+import { enderecosDoPainel } from '../../src/lib/utils/painel-publicado'
 
 const RAIZ = new URL('../../', import.meta.url)
 const ler = (caminho) => readFileSync(new URL(caminho, RAIZ), 'utf8').replaceAll('\r\n', '\n')
@@ -32,7 +32,8 @@ function valor(secao, chave) {
 function conferir(modelo) {
   const semComentario = modelo.replace(/<!--[\s\S]*?-->/g, '')
   const problemas = []
-  const link = `{{ .SiteURL }}${ENDERECO_DA_TROCA}?codigo={{ .TokenHash }}`
+  /* A Site URL é a do endereço do painel: ali, a tela não tem o /painel no começo. */
+  const link = `{{ .SiteURL }}${enderecosDoPainel('painel').troca}?codigo={{ .TokenHash }}`
   const destinos = [...semComentario.matchAll(/href="([^"]*)"/g)].map(([, destino]) => destino)
   if (destinos.length !== 1 || destinos[0] !== link) problemas.push('o link não é o da troca')
   const usados = [...semComentario.matchAll(/\{\{([^}]*)\}\}/g)].map(([, nome]) => nome.trim())
@@ -63,6 +64,7 @@ describe('o e-mail da troca de senha', () => {
       '{{ .TokenHash }}{{ .ConfirmationURL }}"',
     ],
     ['o link para outro site', '"{{ .SiteURL }}', '"https://outro.site'],
+    ['o link antigo, com /painel', '}}/nova-senha', '}}/painel/nova-senha'],
     ['uma imagem de fora', '<p>', '<img src="//outro.site/x.png"><p>'],
     ['o e-mail da pessoa', '<p>', '<p>{{ .Email }}'],
   ])('RP-12, vermelho: %s', (_caso, de, para) => {
@@ -80,7 +82,7 @@ describe('o e-mail da troca de senha', () => {
     /* O link sai do e-mail e deste código: com 6 números, o padrão, dá para testar todos. */
     expect(valor('auth.email', 'otp_length')).toBe('10')
     expect(valor('auth', 'minimum_password_length')).toBe(String(CARACTERES_DA_SENHA_NOVA))
-    expect(valor('auth', 'site_url')).toMatch(/^"http:\/\/localhost:\d+"$/)
+    expect(valor('auth', 'site_url')).toMatch(/^"http:\/\/painel\.localhost:\d+"$/)
     expect(valor('local_smtp', 'enabled')).toBe('true')
     /* Um servidor de e-mail de verdade teria senha, e ela não mora aqui. */
     expect(CONFIG).not.toMatch(/^\s*\[auth\.email\.smtp\]/m)

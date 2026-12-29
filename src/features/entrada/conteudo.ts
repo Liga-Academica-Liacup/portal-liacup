@@ -32,13 +32,13 @@ export const MENSAGENS_DA_ENTRADA = {
 
 /** As duas telas da recuperação. Todos provisórios. */
 export const TEXTOS_DA_RECUPERACAO = {
-  /* O pedido, em /painel/recuperar-senha. */
+  /* A tela do pedido do link. */
   tituloDoPedido: 'Recuperar a senha',
   instrucao: 'Digite o e-mail da sua conta do painel.',
   enviarLink: 'Enviar o link',
   enviando: 'Enviando',
   voltarParaEntrada: 'Voltar para a entrada',
-  /* A troca, em /painel/nova-senha. */
+  /* A tela da troca da senha. */
   tituloDaTroca: 'Criar uma senha nova',
   senhaNova: 'Senha nova',
   ajudaDaSenha: 'Pelo menos 12 caracteres. Uma frase serve.',

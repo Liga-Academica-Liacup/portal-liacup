@@ -1,7 +1,7 @@
-import type { APIRequestContext } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { acaoDoBuild, chamarAcao } from '../acoes-do-painel'
+import type { Pedinte } from '../pedido-fora-do-navegador'
 import {
   abrirEntrada,
   CABECALHO_DO_ENDERECO,
@@ -25,10 +25,10 @@ const ACAO = acaoDoBuild(PASTA_DO_SITE, 'entrar')
 const { limite, recusada } = MENSAGENS_DA_ENTRADA
 
 /** Tenta direto, sem a tela, e diz qual frase veio. */
-async function tentar(request: APIRequestContext, email: string, senha: string, endereco: string) {
+async function tentar(pedinte: Pedinte, email: string, senha: string, endereco: string) {
   await esperarAVez()
   const resposta = await chamarAcao(
-    request,
+    pedinte,
     NO_AR.origem + ENTRADA,
     ACAO,
     'com JavaScript',
@@ -61,44 +61,44 @@ test('a sexta tentativa é recusada mesmo com a senha certa, e de outro endereç
 })
 
 test('com um e-mail sem conta, a sexta tentativa recebe a mesma resposta', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const conta = await cenario.novaConta('editor')
   const respostas: string[] = []
   for (const email of [conta.email, cenario.emailSemConta()]) {
     await cenario.plantarTentativas(cenario.resumos(email).par, 5)
-    respostas.push(await tentar(request, email, conta.senha, cenario.endereco))
+    respostas.push(await tentar(pedinte, email, conta.senha, cenario.endereco))
   }
   expect(respostas).toEqual(['limite', 'limite'])
 })
 
 test('dez tentativas juntas: cinco conferidas, cinco recusadas pelo limite', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const email = cenario.emailSemConta()
   const respostas = await Promise.all(
-    Array.from({ length: 10 }, () => tentar(request, email, 'errada', cenario.endereco))
+    Array.from({ length: 10 }, () => tentar(pedinte, email, 'errada', cenario.endereco))
   )
   expect(respostas.sort()).toEqual([...Array(5).fill('limite'), ...Array(5).fill('recusada')])
   expect(await cenario.tentativas(cenario.resumos(email).par), 'tentativas guardadas').toBe(5)
 })
 
 test('vinte do mesmo endereço, e trinta do mesmo e-mail: a seguinte é recusada', async ({
-  request,
+  pedinte,
   cenario,
 }) => {
   const [daqui, dali, deLa] = [cenario.endereco, cenario.novoEndereco(), cenario.novoEndereco()]
   const [um, dois] = [cenario.emailSemConta(), cenario.emailSemConta()]
 
   await cenario.plantarTentativas(cenario.resumos(um, daqui).doEndereco, 19)
-  expect(await tentar(request, um, 'x', daqui), 'a vigésima do endereço').toBe('recusada')
-  expect(await tentar(request, dois, 'x', daqui), 'a seguinte, com outro e-mail').toBe('limite')
+  expect(await tentar(pedinte, um, 'x', daqui), 'a vigésima do endereço').toBe('recusada')
+  expect(await tentar(pedinte, dois, 'x', daqui), 'a seguinte, com outro e-mail').toBe('limite')
 
   await cenario.plantarTentativas(cenario.resumos(dois).doEmail, 29)
-  expect(await tentar(request, dois, 'x', dali), 'a trigésima do e-mail').toBe('recusada')
-  expect(await tentar(request, dois, 'x', deLa), 'a seguinte, de outro endereço').toBe('limite')
+  expect(await tentar(pedinte, dois, 'x', dali), 'a trigésima do e-mail').toBe('recusada')
+  expect(await tentar(pedinte, dois, 'x', deLa), 'a seguinte, de outro endereço').toBe('limite')
 })
 
 test('passados 15 minutos, a pessoa entra', async ({ page, cenario }) => {
