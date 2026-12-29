@@ -21,6 +21,7 @@ import {
   test,
 } from './apoio'
 import { abrirTroca, enviarTroca, esperarNoPainel, PEDIDO } from './apoio-da-recuperacao'
+import { percorrer } from './caminho-inteiro'
 import { Medicao } from './medir-tela'
 
 /*
@@ -85,3 +86,11 @@ test('a página não encontrada do painel, com a tela medida', async ({ page }) 
   console.log(medicao.registro())
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
 })
+
+/* O mesmo do caminho-inteiro.painel.ts. Só no endereço do painel: a prévia é medida no Chromium. */
+for (const javaScriptEnabled of [true, false])
+  test.describe(javaScriptEnabled ? 'com JavaScript' : 'sem JavaScript', () => {
+    test.use({ javaScriptEnabled })
+    test('o caminho inteiro no endereço do painel, nada com /painel', ({ page, cenario }) =>
+      percorrer(page, cenario, NO_AR.origem, javaScriptEnabled))
+  })

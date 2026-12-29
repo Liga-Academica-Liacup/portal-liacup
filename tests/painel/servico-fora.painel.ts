@@ -20,6 +20,7 @@ import {
   esperarAVez,
   esperarSemAcesso,
   expect,
+  NA_PREVIA,
   PAINEL,
   PASTA_DO_SITE,
   test,
@@ -141,7 +142,15 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
 
   const acoes = acoesDoBuild(PASTA_DO_SITE)
   const nomes = NOMES.site(String(QUE_CAI.porta))
-  const enderecos = ['/', '/sobre', PAINEL, ENTRADA, PEDIDO, TROCA, ...ENDERECOS_SEM_INTERRUPTOR]
+  const enderecos = [
+    '/',
+    '/sobre',
+    ENTRADA,
+    PEDIDO,
+    TROCA,
+    ...Object.values(NA_PREVIA),
+    ...ENDERECOS_SEM_INTERRUPTOR,
+  ]
   const frases = [MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO].flatMap((m) => Object.values(m))
   const falhas: string[] = []
   let chamadas = 0

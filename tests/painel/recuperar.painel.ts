@@ -38,7 +38,6 @@ import {
   lerCaixa,
   PEDIDO,
   soNoBancoLocal,
-  TROCA,
 } from './apoio-da-recuperacao'
 
 /*
@@ -77,7 +76,7 @@ async function conseguirLink(page: Page, cenario: Cenario, conta: Conta) {
   const { codigo, destino, assunto } = await esperarLink(conta.email)
   cenario.vigiar(codigo)
   /* O endereço é o da configuração do banco local, e não o deste servidor: só a origem se troca. */
-  expect(destino).toBe(`http://painel.localhost:3000${TROCA}`)
+  expect(destino).toBe('http://painel.localhost:3000/nova-senha')
   expect(assunto).toBe('Troca de senha do painel LIACUP')
   /* O e-mail da conta, pedido depois, já chegou: o de quem não tem conta não vem mais. */
   expect((await lerCaixa(semConta)).quantos, 'e-mails a quem não tem conta').toBe(0)
@@ -179,7 +178,7 @@ test('usado, inventado, de conta banida e de apagada: a mesma resposta', async (
     { codigo: usado, senha: cenario.senhaNova() },
     { endereco }
   )
-  expect(primeira.situacao, 'a testemunha não troca').toBe('foi para /painel')
+  expect(primeira.situacao, 'a testemunha não troca').toBe('foi para /')
 
   const respostas = []
   for (const { caso, codigo } of casos) {
@@ -247,7 +246,7 @@ test('senha curta ou longa, e código sem forma: nada se conta nem se gasta, e u
   const frase = cenario.vigiar(`${letras.slice(0, 5)} ${letras.slice(5, 8)} ${letras.slice(8)}`)
   expect(frase.length, 'caracteres da frase').toBe(12)
   const certa = await chamarTroca(pedinte, { codigo, senha: frase }, { endereco })
-  expect(certa.situacao).toBe('foi para /painel')
+  expect(certa.situacao).toBe('foi para /')
   expect(await cenario.tentativas(cenario.resumoDaTroca()), 'a testemunha não conta').toBe(1)
   console.log(`envios fora da forma: ${casos.length} · contados 0 · o link valeu depois deles`)
 })
@@ -276,7 +275,7 @@ test('dez envios do mesmo endereço em 1 hora: o seguinte espera, e o link dele 
     { codigo, senha },
     { endereco: cenario.novoEndereco() }
   )
-  expect(deOutro.situacao, 'de outro endereço, o mesmo link').toBe('foi para /painel')
+  expect(deOutro.situacao, 'de outro endereço, o mesmo link').toBe('foi para /')
 })
 
 /** Pede das duas formas, de um endereço só, para cada e-mail, e confere que as respostas são iguais. */

@@ -2,7 +2,8 @@
 /*
  * O INTERRUPTOR NOS DOIS ENDEREÇOS (change painel-em-subdominio, D2 e D6): o que cada lado responde,
  * com o painel no ar e fora dele, e os cabeçalhos do painel em cada tipo de resposta. A tabela do
- * site, que não muda, está em proxy.test.ts. Os contadores saem impressos no fim (RP-12).
+ * site, que não muda, está em proxy.test.ts. A página de dentro e a marca do pedido interno são da
+ * change enderecos-do-painel, D1. Os contadores saem impressos no fim (RP-12).
  */
 import { NextRequest } from 'next/server'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,6 +23,18 @@ const SO_DO_SITE = [
   '/nao-existe',
   '/PAINEL',
 ]
+/** As telas do painel no endereço dele, e a página que cada uma mostra por dentro. */
+const TELAS = [
+  ['/', '/painel'],
+  ['/?aviso=outros-aparelhos', '/painel?aviso=outros-aparelhos'],
+  ['/entrar', '/painel/entrar'],
+  ['/entrar?aviso=outros-aparelhos', '/painel/entrar?aviso=outros-aparelhos'],
+  ['/recuperar-senha', '/painel/recuperar-senha'],
+  ['/nova-senha?codigo=x', '/painel/nova-senha?codigo=x'],
+] as const
+const CURTOS = TELAS.map(([curto]) => curto)
+
+const MARCA = 'x-pedido-do-painel'
 
 const CABECALHOS = {
   'cache-control': 'private, no-store',
@@ -30,19 +43,26 @@ const CABECALHOS = {
   'cross-origin-opener-policy': 'same-origin',
 }
 
-const contados = { respostas: 0, cabecalhos: 0, desvios: 0 }
+const contados = { respostas: 0, cabecalhos: 0, desvios: 0, marcados: 0 }
 
-const pedir = (host: string, endereco: string, method = 'GET') =>
-  proxy(new NextRequest(new URL(endereco, `https://${host}`), { method, headers: { host } }))
+const pedir = (host: string, endereco: string, method = 'GET', extras = {}) =>
+  proxy(
+    new NextRequest(new URL(endereco, `https://${host}`), { method, headers: { host, ...extras } })
+  )
 
 type Resposta = Awaited<ReturnType<typeof proxy>>
 
 function decisao(resposta: Resposta): string {
   contados.respostas += 1
+  /* A marca do pedido interno nunca volta na resposta, em nenhum lado. */
+  expect(resposta.headers.has(MARCA)).toBe(false)
   const destino = resposta.headers.get('location')
   if (destino !== null) return `${resposta.status} ${destino}`
   const reescrita = resposta.headers.get('x-middleware-rewrite')
-  if (reescrita !== null) return `mostra ${new URL(reescrita).pathname}`
+  if (reescrita !== null) {
+    const { pathname, search } = new URL(reescrita)
+    return `mostra ${pathname}${search}`
+  }
   return resposta.headers.get('x-middleware-next') === '1' ? 'passa' : String(resposta.status)
 }
 
@@ -105,28 +125,40 @@ describe('no endereço do site', () => {
 })
 
 describe('no endereço do painel, no ar', () => {
-  it('a raiz leva a /painel, sem a busca', async () => {
-    for (const endereco of ['/', '/?x=1']) {
-      const resposta = await pedir(PAINEL, endereco)
-      expect(decisao(resposta)).toBe(`307 https://${PAINEL}/painel`)
-      conferirCabecalhosDoPainel(resposta, `o desvio de ${endereco}`)
-    }
+  it('cada tela mostra a página de dentro, com a busca, e o robots.txt passa', async () => {
+    for (const metodo of ['GET', 'HEAD', 'POST'])
+      for (const [endereco, deDentro] of [...TELAS, ['/robots.txt', null]] as const) {
+        const resposta = await pedir(PAINEL, endereco, metodo)
+        expect(decisao(resposta), endereco).toBe(deDentro ? `mostra ${deDentro}` : 'passa')
+        conferirCabecalhosDoPainel(resposta, endereco)
+      }
   })
 
-  it('o painel e o robots.txt passam', async () => {
-    for (const endereco of [...DO_PAINEL, '/robots.txt']) {
+  it('o resto, escrito com /painel ou não, vai para onde não há página', async () => {
+    for (const endereco of [...SO_DO_SITE, '/_sem-pagina', ...DO_PAINEL]) {
       const resposta = await pedir(PAINEL, endereco)
-      expect(decisao(resposta), endereco).toBe('passa')
-      conferirCabecalhosDoPainel(resposta, endereco)
-    }
-  })
-
-  it('o resto é não encontrado', async () => {
-    for (const endereco of SO_DO_SITE) {
-      const resposta = await pedir(PAINEL, endereco)
-      expect(decisao(resposta), endereco).toBe('mostra /_sem-pagina')
+      expect(decisao(resposta), endereco).toBe(`mostra /painel${endereco}`)
       conferirCabecalhosDoPainel(resposta, `a 404 de ${endereco}`)
     }
+  })
+
+  it.each([
+    '//outro.site',
+    '//outro.site/%2e%2e/sobre',
+    '/\\outro.site',
+    '/../sobre',
+    '/%2e%2e/sobre',
+    '/.%2E/%2e%2e/sobre',
+    '/..%2fsobre',
+    '/painel/../../sobre',
+    '/https://outro.site',
+    '/@outro.site',
+  ])('%s não sai do painel, nem para o site nem para outro domínio', async (escrito) => {
+    const pedido = new NextRequest(`https://${PAINEL}${escrito}`, { headers: { host: PAINEL } })
+    const resposta = await proxy(pedido)
+    expect(decisao(resposta)).toMatch(/^mostra \/painel\//)
+    const { origin } = new URL(resposta.headers.get('x-middleware-rewrite') ?? '')
+    expect(origin).toBe(`https://${PAINEL}`)
   })
 })
 
@@ -146,6 +178,7 @@ describe('no endereço do painel, fora do ar', () => {
       for (const endereco of [
         ...DO_PAINEL,
         ...DO_SITE,
+        ...CURTOS,
         '/robots.txt',
         '/painel/nova-senha?codigo=x',
       ])
@@ -168,7 +201,7 @@ describe('no endereço do painel, fora do ar', () => {
     'SITE_PUBLICADO=%j e PAINEL_PUBLICADO=%j: um envio recebe 404, sem desvio e sem corpo',
     async (site, painel) => {
       ligar(site, painel)
-      for (const endereco of ['/', '/painel', '/painel/entrar', '/sobre'])
+      for (const endereco of ['/', '/entrar', '/painel', '/painel/entrar', '/sobre'])
         for (const metodo of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
           const resposta = await pedir(PAINEL, endereco, metodo)
           expect(decisao(resposta), `${metodo} ${endereco}`).toBe('404')
@@ -210,6 +243,97 @@ describe('na prévia, os dois juntos', () => {
   })
 })
 
+it('no site e na prévia, o endereço curto é tratado como o que não existe', async () => {
+  for (const [host, ambiente] of [
+    [SITE, 'production'],
+    [PREVIA, 'preview'],
+  ] as const) {
+    vi.stubEnv('VERCEL_ENV', ambiente)
+    for (const site of ['true', undefined])
+      for (const painel of ['true', undefined]) {
+        ligar(site, painel)
+        const semCaminho = async (endereco: string) =>
+          semNonce(await pedir(host, endereco)).replaceAll(endereco, '')
+        const inexistente = await semCaminho('/endereco-que-nao-existe')
+        for (const curto of CURTOS.slice(2)) expect(await semCaminho(curto)).toBe(inexistente)
+      }
+  }
+})
+
+/** A resposta inteira, em texto, sem o que muda a cada pedido. */
+function semNonce({ status, headers }: Resposta): string {
+  return [status, ...headers].join('\n').replace(/'nonce-[^']+'/g, '')
+}
+
+describe('a marca do pedido interno', () => {
+  const VALORES = ['1', '', 'qualquer']
+
+  it('no lado do painel, vai no pedido, e escrita de fora não muda nada', async () => {
+    for (const endereco of [...CURTOS, '/robots.txt', '/nao-existe', '/painel/entrar']) {
+      const semEla = await pedir(PAINEL, endereco)
+      expect(semEla.headers.get(`x-middleware-request-${MARCA}`), endereco).toBe('1')
+      for (const valor of VALORES) {
+        const comEla = await pedir(PAINEL, endereco, 'GET', { [MARCA]: valor })
+        expect(decisao(comEla)).toBe(decisao(semEla))
+        expect(semNonce(comEla)).toBe(semNonce(semEla))
+        contados.marcados += 1
+      }
+    }
+  })
+
+  it('com o painel fora do ar, a resposta não a cita e não muda', async () => {
+    ligar('true', undefined)
+    for (const metodo of ['GET', 'POST']) {
+      const semEla = await pedir(PAINEL, '/entrar', metodo)
+      const comEla = await pedir(PAINEL, '/entrar', metodo, { [MARCA]: '1' })
+      expect(semNonce(comEla)).toBe(semNonce(semEla))
+      expect(semNonce(comEla)).not.toContain(MARCA)
+      contados.marcados += 1
+    }
+  })
+
+  it.each([
+    ['true', 'true'],
+    ['true', undefined],
+    [undefined, 'true'],
+  ])(
+    'no site, com SITE_PUBLICADO=%j e PAINEL_PUBLICADO=%j: 404 sem corpo, e não abre nada',
+    async (site, painel) => {
+      ligar(site, painel)
+      for (const endereco of [...DO_SITE, ...DO_PAINEL, '/entrar', '/robots.txt'])
+        for (const metodo of ['GET', 'HEAD', 'POST'])
+          for (const valor of VALORES) {
+            const resposta = await pedir(SITE, endereco, metodo, { [MARCA]: valor })
+            expect(decisao(resposta), `${metodo} ${endereco}`).toBe('404')
+            expect(await resposta.text()).toBe('')
+            /* Só estes dois: nem cookie, nem página, nem o que diga por que foi recusado. */
+            expect([...resposta.headers.keys()].sort()).toEqual([
+              'cache-control',
+              'content-security-policy',
+            ])
+            expect(resposta.headers.get('cache-control')).toBe('no-store')
+            contados.marcados += 1
+          }
+      /* O pedido seguinte, sem ela, traz a página de sempre. */
+      const seguinte = await pedir(SITE, '/')
+      expect(decisao(seguinte)).toBe(site ? 'passa' : 'mostra /em-construcao')
+      expect(semNonce(seguinte)).not.toContain(MARCA)
+    }
+  )
+
+  it('na prévia, não é posta, e escrita de fora não barra nada', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    for (const endereco of [...DO_SITE, ...DO_PAINEL]) {
+      expect(semNonce(await pedir(PREVIA, endereco)), endereco).not.toContain(MARCA)
+      for (const valor of VALORES) {
+        const comEla = await pedir(PREVIA, endereco, 'GET', { [MARCA]: valor })
+        expect(decisao(comEla), endereco).toBe('passa')
+        contados.marcados += 1
+      }
+    }
+  })
+})
+
 it('a separação é lida a cada pedido, e não na compilação', async () => {
   expect(decisao(await pedir(PREVIA, '/painel'))).toBe('mostra /_sem-pagina')
   vi.stubEnv('VERCEL_ENV', 'preview')
@@ -223,6 +347,7 @@ it('a separação é lida a cada pedido, e não na compilação', async () => {
 afterAll(() => {
   process.stdout.write(
     `Os dois lados do interruptor: ${contados.respostas} respostas, ${contados.cabecalhos} ` +
-      `cabeçalhos do painel e ${contados.desvios} desvios sem nada do painel conferidos\n`
+      `cabeçalhos do painel, ${contados.desvios} desvios sem nada do painel e ` +
+      `${contados.marcados} pedidos com a marca escrita de fora conferidos\n`
   )
 })

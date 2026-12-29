@@ -24,6 +24,8 @@ afterEach(() => {
 })
 
 it.each([
+  ['/?aviso=outros-aparelhos', '/'],
+  ['/entrar?a=1&aviso=outros-aparelhos&b=2#fim', '/entrar?a=1&b=2#fim'],
   ['/painel?aviso=outros-aparelhos', '/painel'],
   ['/painel/entrar?a=1&aviso=outros-aparelhos&b=2#fim', '/painel/entrar?a=1&b=2#fim'],
 ])('em %s, sai do endereço, e o texto fica na tela e é anunciado', (endereco, limpo) => {

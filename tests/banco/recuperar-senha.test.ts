@@ -72,7 +72,7 @@ async function abreOPainel(cookies: Map<string, string>) {
     await exigirPapelDaDiretoria()
     return true
   } catch (erro) {
-    if (!String((erro as { digest?: string }).digest).includes(';/painel/entrar;')) throw erro
+    if (!String((erro as { digest?: string }).digest).includes(';/entrar;')) throw erro
     return false
   } finally {
     navegador.aparelho = este

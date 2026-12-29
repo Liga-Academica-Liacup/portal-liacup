@@ -14,7 +14,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { ladoDestePedido } from '../utils/lado-do-pedido'
-import { ENDERECO_DA_ENTRADA, ENTRADA_COM_AVISO, painelNoAr } from '../utils/painel-publicado'
+import { enderecosDoPainel, painelNoAr } from '../utils/painel-publicado'
 import type { ContaDaDiretoria } from './papel-da-diretoria'
 import { apagarCookieDaSessao, perguntarQuemPede } from './sessao'
 
@@ -31,14 +31,16 @@ export async function exigirPainelNoAr(): Promise<void> {
  * fora do ar, sem perguntar nada; nos outros casos, leva à tela de entrada e apaga o cookie.
  *
  * `semResposta` é para onde ir quando o serviço de contas não respondeu. Só "Sair" o usa, porque
- * aí as sessões dos outros aparelhos continuam abertas. É sempre um endereço fixo do código.
+ * aí as sessões dos outros aparelhos continuam abertas. É o nome do destino, e não o endereço: este
+ * depende do lado, e calculá-lo no argumento rodaria código antes da guarda (enderecos-do-painel, D3).
  */
 export async function exigirPapelDaDiretoria(
-  semResposta: typeof ENDERECO_DA_ENTRADA | typeof ENTRADA_COM_AVISO = ENDERECO_DA_ENTRADA
+  semResposta: 'entrada' | 'entradaComAviso' = 'entrada'
 ): Promise<ContaDaDiretoria> {
   await exigirPainelNoAr()
   const quem = await perguntarQuemPede()
   if (quem.situacao === 'pode') return quem.conta
   await apagarCookieDaSessao()
-  redirect(quem.situacao === 'indisponivel' ? semResposta : ENDERECO_DA_ENTRADA)
+  const destino = quem.situacao === 'indisponivel' ? semResposta : 'entrada'
+  redirect(enderecosDoPainel(await ladoDestePedido())[destino])
 }

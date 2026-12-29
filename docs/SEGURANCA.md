@@ -1,6 +1,7 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.26 · 28 de dezembro de 2026** · change `painel-em-subdominio`: na §3, o painel no endereço próprio, o cookie preso a ele, os
+**Versão 3.27 · 29 de dezembro de 2026** · change `enderecos-do-painel`: na §3, os endereços do painel sem `/painel`, a marca do pedido interno e os
+limites deles; na §7, a aprovação dos prints da `painel-em-subdominio` e os prints desta. A versão 3.26, de 28/12, veio da change `painel-em-subdominio`: na §3, o painel no endereço próprio, o cookie preso a ele, os
 cabeçalhos mais fechados e os limites dos dois endereços; na §4, no AS-17, a troca de versão do Next e o `next upgrade`; na §7, os prints da
 change. A versão 3.25, de 27/12, veio da change `atualizar-dependencias`: na §4, a terceira opção do Next que escreve
 instrução a agentes; na §5, o que o `openspec --version` mostra; na §6, a LB-16 e a LB-27 resolvidas na branch, com o aceite da LB-27
@@ -361,13 +362,13 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **a contagem só atende o site** (migrações `0020` e `0021`; Q1 (a)): `contar_tentativa` exige uma prova feita com o sal, e o banco guarda só o
     resumo dela, na tabela `prova_da_contagem`, que ninguém lê pelo site. Quem só tem a chave pública não conta, não tranca nem apaga nada.
     Sem o registro da prova, ninguém entra;
-  - **pedir o link** (`/painel/recuperar-senha`): a mesma tela com conta, sem conta, no limite e com o envio falhando, e o envio só começa
+  - **pedir o link** (`/recuperar-senha`; na prévia, `/painel/recuperar-senha`): a mesma tela com conta, sem conta, no limite e com o envio falhando, e o envio só começa
     depois da resposta. São 3 pedidos por e-mail e 10 por endereço em 1 hora. O endereço do link vem da configuração do serviço de contas, e
     nunca do pedido. O tempo igual foi medido no banco local e no projeto de teste; na prévia da Vercel, em
     26/12/2026, sem conta (6 pedidos, mediana de 1351 ms) e com conta já no limite (3 pedidos, 1329 ms); um dos seis
     levou 3944 ms, sem causa conhecida. O pedido com conta que manda o e-mail não foi medido ali: no projeto de teste, nenhum e-mail sai
     para fora;
-  - **trocar a senha** (`/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
+  - **trocar a senha** (`/nova-senha`; na prévia, `/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
     hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
     não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
   - **o link não se adivinha:** o serviço de contas o calcula a partir do e-mail e de um código numérico, que de fábrica tem 6 dígitos. Aqui ele
@@ -397,6 +398,16 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     `src/proxy.ts`. Um endereço desses que não existe, como `/painel/x.png`, responde 404 com os cabeçalhos comuns do site, também com o painel
     desligado, e sem dado nenhum de conta. Uma ação chamada por ali nem começa: a página não
     encontrada não conhece nenhuma. Se um dia conhecer, sobra a guarda, que recusa (medido nos dois casos).
+
+  Desde a `enderecos-do-painel` (29/12/2026), também fora do ar:
+  - **os endereços sem `/painel`** em `painel.liacup.com.br`: o interruptor acha a página por dentro, acrescentando `/painel` a todo caminho, menos
+    `/robots.txt`. Por isso, com o painel no ar, `/painel/...` ali responde 404, igual a um endereço que não existe, sem regra própria (Q1 (a), gestor, 28/12/2026), e
+    página nenhuma do site pode aparecer ali. Os links e os desvios escolhem o endereço pelo lado do pedido, de uma lista fixa (AS-05);
+  - **a sessão compara o caminho de dentro** (AS-12): a entrada continua apagando o cookie, e as duas telas da recuperação, sem tocar nele. Um
+    endereço que não existe, no endereço do painel, também renova a sessão de quem entrou;
+  - **a marca `x-pedido-do-painel`:** depois de uma ação, o Next busca o destino por dentro, e no `next start` essa busca chega como pedido ao
+    site. Sem a marca, quem entrasse veria a página inicial do site. Com ela, o lado do site responde 404 sem corpo. Ela só fecha: mandada de fora,
+    dá esse 404 e não abre nada. O lado continua vindo só do `Host`, e ela não sai em resposta nenhuma.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -452,7 +463,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - o serviço de contas aceita, a cada 5 minutos e por endereço, 150 entradas e renovações, 30 pedidos de link e 30 conferências de link, e
     vê todas as do portal com o endereço do nosso servidor. Quem usar várias redes pode esgotar essas cotas, e a diretoria inteira vê "Não
     foi possível entrar agora", ou fica sem o e-mail do link, por alguns minutos. A cota se confere e se decide no painel do Supabase, antes da primeira conta;
-  - três coisas apagam ou trocam o cookie daquele aparelho sem encerrar a sessão no serviço de contas: abrir `/painel/entrar`; entrar ou trocar a
+  - três coisas apagam ou trocam o cookie daquele aparelho sem encerrar a sessão no serviço de contas: abrir a tela de entrada; entrar ou trocar a
     senha por cima da sessão de outra conta; e ser recusado pela guarda. Quem tiver uma cópia do cookie antigo continua com o acesso que a
     conta dele tiver, até alguém sair, ou a conta ser banida ou perder o papel;
   - com o painel desligado, o Next escreve na resposta de `/painel` dois cabeçalhos que um endereço que não existe não tem,
@@ -469,10 +480,15 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **o que escapa do interruptor:** os arquivos do programa (`_next/static`, `_next/image`), as imagens e as fontes respondem nos dois endereços, com o
     painel ligado ou não. São iguais para todos;
   - **a barra no fim ou dobrada** (Q6 (a), gestor, 28/12/2026): o próprio Next responde 308 para o mesmo endereço sem ela, antes do interruptor. Com o
-    painel desligado, `painel.liacup.com.br/painel/` vai primeiro a `/painel`, e só então ao site. O 308 repete só o que a pessoa digitou, e o
+    painel desligado, `painel.liacup.com.br/entrar/` vai primeiro a `/entrar`, e só então ao site. O 308 repete só o que a pessoa digitou, e o
     307 não fala de painel. Um teste prova a ordem;
   - **na prévia, os dois lados têm o mesmo endereço** (Q2 (a)): ali o cookie acompanha também as páginas públicas, que não o leem. A prévia fica atrás da
     proteção de acesso da Vercel e usa o projeto de teste.
+- **Limites declarados dos endereços sem `/painel`** (`enderecos-do-painel`, aceitos pelo gestor no Portão 1, 28/12/2026):
+  - **a prévia não os prova:** ela continua com `/painel`. Na Vercel, a primeira prova é com o domínio e o painel ligado, na `aceite-da-r3`: cada tela,
+    cada link, entrar, trocar a senha e sair. Até lá, vale o que se mediu na máquina e no CI;
+  - **`/painel` ainda aparece por dentro**, só com o painel no ar: em `x-middleware-rewrite`, em `x-nextjs-rewritten-path` e nos dados da página, porque
+    é o nome da pasta. Não abre nada, e não diz nada que a tela não diga.
 
 ### R4 · formulário público e e-mail
 
@@ -1532,8 +1548,9 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/campo-de-senha-{antes-e-depois,de-perto}-{390,1280}.png` | 4 | O campo de senha de `/painel/entrar` antes (`7122eec`) e depois, escondido e visível, e o campo ampliado, com o foco do teclado no olho. Montados pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina, o e-mail fictício `ana@example.com` e a senha de mentira `senha-de-exemplo`. **Aprovados pelo Gabriel em 26/12/2026 17:31**, resposta literal: "aprovo", à pergunta do gestor, das 17:30, trazida por ele na ponte: "Você aprova os 12 prints e aceita os avisos das dependências até a change de atualização?". São os do commit `f4dd164`: `campo-de-senha-antes-e-depois-390`, `campo-de-senha-antes-e-depois-1280`, `campo-de-senha-de-perto-390` e `campo-de-senha-de-perto-1280` |
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/lado-a-lado-entrar-{390,1280}.png` | 2 | Lado a lado de `/painel/entrar` com a tela de entrada do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, montados do mesmo jeito. A caixa da credencial de demonstração foi escondida antes da captura, e cada print foi aberto e conferido sem ela. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta da linha acima, no commit `f4dd164`: `lado-a-lado-entrar-390` e `lado-a-lado-entrar-1280` |
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/{recuperar,nova-senha,painel-avisos}-{390,1280}.png` | 6 | Folhas só do site: quatro estados de `/painel/recuperar-senha`, quatro de `/painel/nova-senha` e os dois avisos de `/painel`, tirados do mesmo jeito. Cada print foi aberto e conferido sem código de link nem dado real. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta, no commit `f4dd164`: `recuperar-390`, `recuperar-1280`, `nova-senha-390`, `nova-senha-1280`, `painel-avisos-390` e `painel-avisos-1280` |
-| `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/antes/{criar-senha-nova,troca-sem-acesso,entrar-aviso,painel-aviso}-{390,1280}.png` | 8 | Quatro telas do painel antes da change (`3dd34eb`), em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` dela (script temporário, não versionado), num banco criado na máquina, com o e-mail fictício `ana@example.com`. **Aprovação pendente:** esperam o gestor, no Portão 2 local |
-| `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/depois/{criar-senha-nova,troca-sem-acesso,troca-sem-acesso-teclado,entrar-aviso,painel-aviso,nao-encontrada-do-painel,lado-a-lado}-{390,1280}.png` | 14 | As mesmas telas depois, a do foco pelo teclado, a página não encontrada do painel e a folha lado a lado, tiradas do mesmo jeito, com serviço de contas falso na própria máquina. Nenhuma mostra código de link nem dado real. **Aprovação pendente:** esperam o gestor, no Portão 2 local |
+| `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/antes/{criar-senha-nova,troca-sem-acesso,entrar-aviso,painel-aviso}-{390,1280}.png` | 8 | Quatro telas do painel antes da change (`3dd34eb`), em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` dela (script temporário, não versionado), num banco criado na máquina, com o e-mail fictício `ana@example.com`. São o estado anterior à change, sem aprovação a pedir |
+| `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/depois/{criar-senha-nova,troca-sem-acesso,troca-sem-acesso-teclado,entrar-aviso,painel-aviso,nao-encontrada-do-painel,lado-a-lado}-{390,1280}.png` | 14 | As mesmas telas depois, a do foco pelo teclado, a página não encontrada do painel e a folha lado a lado, tiradas do mesmo jeito, com serviço de contas falso na própria máquina. Nenhuma mostra código de link nem dado real. **Aprovados pelo Gabriel em 28/12/2026 20:51**, resposta literal: "aprovado", à pergunta do gestor, trazida por ele na ponte, com os dois lado a lado (390 e 1280): "Você aprova essas três mudanças nas telas do painel?" São as três: "Voltar para a entrada" em "Criar uma senha nova"; "Pedir outro link" no lugar do formulário quando a conta não tem acesso; e a não encontrada do painel sem o menu e o rodapé do site. São os do commit `d12860f`: `criar-senha-nova-390`, `criar-senha-nova-1280`, `troca-sem-acesso-390`, `troca-sem-acesso-1280`, `troca-sem-acesso-teclado-390`, `troca-sem-acesso-teclado-1280`, `entrar-aviso-390`, `entrar-aviso-1280`, `painel-aviso-390`, `painel-aviso-1280`, `nao-encontrada-do-painel-390`, `nao-encontrada-do-painel-1280`, `lado-a-lado-390` e `lado-a-lado-1280` |
+| `openspec/changes/archive/2026-12-29-enderecos-do-painel/prints/{antes/,depois/,lado-a-lado-}recuperar-sem-internet-{390,1280}.png` | 6 | "Recuperar a senha" sem internet, antes (`d12860f`) e depois, em 390 × 844 e 1280 × 800, e as duas folhas lado a lado, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina. Nenhuma mostra credencial, código, e-mail nem dado real. **Aprovados pelo Gabriel em 29/12/2026 01:26**, resposta literal: "APROVO", à pergunta do gestor, trazida por ele na ponte, com `lado-a-lado-recuperar-sem-internet-390` e `lado-a-lado-recuperar-sem-internet-1280`: "Você aprova o botão "Voltar para a entrada" na tela "Recuperar a senha" sem internet?" |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
 pelo Gabriel no Portão 1 da `auditoria-de-base-appsec`, em 20/11/2026. Os 15 prints da
@@ -1542,8 +1559,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha` e os 22 da `painel-em-subdominio`.
-Total: 302 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio` e os 6 da `enderecos-do-painel`.
+Total: 308 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

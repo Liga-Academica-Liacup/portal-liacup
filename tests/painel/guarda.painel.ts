@@ -97,7 +97,7 @@ for (const { nome, perder } of PERDAS)
     await esperarSemAcesso(page, conta)
   })
 
-test('a ação de sair, chamada sem sessão em quatro endereços, não acontece', async ({
+test('a ação de sair, chamada sem sessão em cinco endereços, não acontece', async ({
   page,
   pedinte,
   cenario,
@@ -107,7 +107,7 @@ test('a ação de sair, chamada sem sessão em quatro endereços, não acontece'
   const doPainel = acoesDoBuild(PASTA_DO_SITE).filter(({ nome }) => nome !== 'entrar')
   let chamadas = 0
   for (const acao of doPainel)
-    for (const endereco of ['/', '/sobre', PAINEL, ENTRADA])
+    for (const endereco of [PAINEL, '/sobre', ENTRADA, '/painel', '/painel/entrar'])
       for (const forma of FORMAS_DE_CHAMAR) {
         const resposta = await chamarAcao(pedinte, NO_AR.origem + endereco, acao, forma, {})
         const onde = `${acao.nome} em ${endereco}, ${forma}`

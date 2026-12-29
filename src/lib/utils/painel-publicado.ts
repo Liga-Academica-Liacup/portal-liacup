@@ -9,28 +9,56 @@
  * (src/lib/supabase/guarda-do-painel.ts), porque uma ação de servidor pode ser chamada por
  * qualquer endereço do site. O passo a passo está no README.
  */
+/* Só o tipo: aquele arquivo lê o pedido no servidor, e este também vai ao navegador. */
+import type { Lado } from './lado-do-pedido'
 import { sitePublicado } from './site-publicado'
 
-/** O começo de todo endereço do painel. O domínio dele está em lado-do-pedido.ts. */
-export const ENDERECO_DO_PAINEL = '/painel'
-
-/** A tela de entrada: para onde vai quem é recusado. Destino fixo, nunca vindo do pedido. */
-export const ENDERECO_DA_ENTRADA = '/painel/entrar'
-
-/** A tela que pede o link de troca da senha (change recuperar-a-senha, D4). */
-export const ENDERECO_DO_PEDIDO = '/painel/recuperar-senha'
-
-/** A tela da senha nova, aberta pelo link do e-mail com `?codigo=` (D5). */
-export const ENDERECO_DA_TROCA = '/painel/nova-senha'
+/*
+ * O MESMO LUGAR TEM DOIS NOMES (change enderecos-do-painel, D3):
+ *   - o CAMINHO DE DENTRO, fixo, é a pasta da página em src/app. Só serve ao interruptor e à sessão;
+ *   - o ENDEREÇO DA TELA é o que a pessoa vê, e depende do lado: `/entrar` em painel.liacup.com.br,
+ *     e `/painel/entrar` na prévia. Todo link e todo desvio usa este, por `enderecosDoPainel`.
+ */
+const CAMINHO_DO_PAINEL = '/painel'
+const CAMINHO_DA_ENTRADA = '/painel/entrar'
+const CAMINHO_DO_PEDIDO = '/painel/recuperar-senha'
+const CAMINHO_DA_TROCA = '/painel/nova-senha'
 
 /** O nome e o único valor do aviso que viaja no endereço (D6). Outro valor é ignorado pela tela. */
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
 
-/** Saiu deste aparelho, e o serviço de contas não confirmou os outros. */
-export const ENTRADA_COM_AVISO = `${ENDERECO_DA_ENTRADA}?aviso=${AVISO_DOS_OUTROS_APARELHOS}`
+const comecandoPor = (prefixo: string) => ({
+  /** O início do painel. */
+  inicio: prefixo || '/',
+  /** Trocou a senha, e o serviço de contas não confirmou que os outros saíram. */
+  inicioComAviso: `${prefixo || '/'}?aviso=${AVISO_DOS_OUTROS_APARELHOS}`,
+  /** A tela de entrada: para onde vai quem é recusado. */
+  entrada: `${prefixo}/entrar`,
+  /** Saiu deste aparelho, e o serviço de contas não confirmou os outros. */
+  entradaComAviso: `${prefixo}/entrar?aviso=${AVISO_DOS_OUTROS_APARELHOS}`,
+  /** A tela que pede o link de troca da senha. */
+  pedido: `${prefixo}/recuperar-senha`,
+  /** A tela da senha nova, aberta pelo link do e-mail com `?codigo=`. */
+  troca: `${prefixo}/nova-senha`,
+})
 
-/** Trocou a senha, e o serviço de contas não confirmou que os outros saíram. */
-export const PAINEL_COM_AVISO = `${ENDERECO_DO_PAINEL}?aviso=${AVISO_DOS_OUTROS_APARELHOS}`
+export type EnderecosDoPainel = Readonly<ReturnType<typeof comecandoPor>>
+
+const NO_ENDERECO_DO_PAINEL: EnderecosDoPainel = comecandoPor('')
+const NA_PREVIA: EnderecosDoPainel = comecandoPor('/painel')
+
+/**
+ * Os endereços das telas para quem chegou por este lado. Os destinos são fixos: o pedido escolhe o
+ * lado, e nunca escreve o endereço. Serve ao servidor e ao navegador.
+ */
+export function enderecosDoPainel(lado: Lado): EnderecosDoPainel {
+  return lado === 'junto' ? NA_PREVIA : NO_ENDERECO_DO_PAINEL
+}
+
+/** O caminho de dentro do que foi pedido em painel.liacup.com.br: `/entrar` é `/painel/entrar`. */
+export function caminhoDeDentro(pedido: string): string {
+  return pedido === '/' ? CAMINHO_DO_PAINEL : `${CAMINHO_DO_PAINEL}${pedido}`
+}
 
 /** Diz se o valor da variável PAINEL_PUBLICADO liga o painel. */
 export function painelPublicado(valor: string | undefined): boolean {
@@ -60,28 +88,28 @@ function decodificar(caminho: string): string {
 }
 
 /**
- * Diz se o caminho é do painel: `/painel`, o que vem abaixo (`/painel/...`) e os arquivos dele
- * (`/painel.rsc`, `/painel.html`), também em forma codificada (`/p%61inel`).
+ * Diz se o caminho de dentro é do painel: `/painel`, o que vem abaixo (`/painel/...`) e os arquivos
+ * dele (`/painel.rsc`, `/painel.html`), também em forma codificada (`/p%61inel`).
  */
 export function enderecoDoPainel(caminho: string): boolean {
   return [caminho, decodificar(caminho)].some(
     (forma) =>
-      forma === ENDERECO_DO_PAINEL ||
-      forma.startsWith(`${ENDERECO_DO_PAINEL}/`) ||
-      forma.startsWith(`${ENDERECO_DO_PAINEL}.`)
+      forma === CAMINHO_DO_PAINEL ||
+      forma.startsWith(`${CAMINHO_DO_PAINEL}/`) ||
+      forma.startsWith(`${CAMINHO_DO_PAINEL}.`)
   )
 }
 
 /** O caminho para comparar com um endereço exato: decodificado e sem a barra do fim. */
 const paraComparar = (caminho: string) => decodificar(caminho).replace(/\/$/, '')
 
-/** Diz se o caminho é o da tela de entrada. */
+/** Diz se o caminho de dentro é o da tela de entrada. */
 export function ehAEntradaDoPainel(caminho: string): boolean {
-  return paraComparar(caminho) === ENDERECO_DA_ENTRADA
+  return paraComparar(caminho) === CAMINHO_DA_ENTRADA
 }
 
-/** Diz se o caminho é o de uma das duas telas da recuperação: pedir o link e criar a senha nova. */
+/** O mesmo, para as duas telas da recuperação: pedir o link e criar a senha nova. */
 export function ehDaRecuperacao(caminho: string): boolean {
   const endereco = paraComparar(caminho)
-  return endereco === ENDERECO_DO_PEDIDO || endereco === ENDERECO_DA_TROCA
+  return endereco === CAMINHO_DO_PEDIDO || endereco === CAMINHO_DA_TROCA
 }

@@ -33,7 +33,8 @@ export const NOMES = {
 /** Um código inventado, com a forma dos do link (src/features/entrada/regras.ts). */
 export const CODIGO_INVENTADO = 'codigo-inventado-para-o-painel-desligado'
 
-export const ENDERECOS_DO_PAINEL = [
+/** Como as telas se chamavam em todo lado, e ainda se chamam na prévia. */
+const COM_O_PREFIXO = [
   '/painel',
   '/painel/entrar',
   '/painel/entrar?x=1',
@@ -73,6 +74,41 @@ export const ENDERECOS_DO_PAINEL = [
   '/painel%2Fnova-senha',
 ]
 
+/**
+ * Como as telas se chamam em painel.liacup.com.br (change enderecos-do-painel, D1), nas mesmas formas.
+ * No endereço do site, não são de ninguém: a resposta é a de qualquer outro que não existe.
+ */
+export const ENDERECOS_CURTOS = [
+  '/entrar',
+  '/entrar?x=1',
+  '/entrar/',
+  '/entrar/abaixo',
+  '/entrar.html',
+  '/entrar.rsc',
+  '/%65ntrar',
+  '//entrar',
+  '/recuperar-senha',
+  '/recuperar-senha/',
+  '/recuperar-senha.html',
+  '/recuperar-senha.rsc',
+  '/%72ecuperar-senha',
+  '/nova-senha',
+  `/nova-senha?codigo=${CODIGO_INVENTADO}`,
+  `/nova-senha/?codigo=${CODIGO_INVENTADO}`,
+  '/nova-senha.html',
+  `/nova-senha.rsc?codigo=${CODIGO_INVENTADO}`,
+  '/%6Eova-senha',
+]
+
+/** Tudo o que se pede dos dois lados: nenhum responde no endereço do site. */
+export const ENDERECOS_DO_PAINEL = [...COM_O_PREFIXO, ...ENDERECOS_CURTOS]
+
+/**
+ * A marca que o interruptor põe no pedido, por dentro (change enderecos-do-painel, D1). Escrita aqui, e
+ * não importada, como o nome do painel. De fora ela só fecha, e não sai em resposta nenhuma.
+ */
+export const MARCA_DO_PAINEL = 'x-pedido-do-painel'
+
 /** O que é só do site: no endereço do painel, com ele no ar, nada disto responde. */
 export const ENDERECOS_SO_DO_SITE = [
   ...PAGINAS_PUBLICAS.map(({ endereco }) => endereco).filter((endereco) => endereco !== '/'),
@@ -86,8 +122,19 @@ export const ENDERECOS_SO_DO_SITE = [
   '/PAINEL',
 ]
 
-/** O mesmo endereço com o nome de uma pasta que não existe, do mesmo tamanho. */
-export const gemeo = (endereco: string) => endereco.replace('inel', 'inex')
+/** Cada nome e o que não existe, do mesmo tamanho. Só o primeiro achado se troca. */
+const PARES = [
+  ['inel', 'inex'],
+  ['ntrar', 'ntrax'],
+  ['-senha', '-senhx'],
+] as const
+
+/** O mesmo endereço com um nome que não existe, do mesmo tamanho. */
+export function gemeo(endereco: string): string {
+  const par = PARES.find(([nome]) => endereco.includes(nome))
+  if (!par) throw new Error(`${endereco} não tem um par que não existe`)
+  return endereco.replace(par[0], par[1])
+}
 
 export const FORMAS_DE_ABRIR = [
   { nome: 'documento', headers: {} as Record<string, string> },
@@ -114,7 +161,7 @@ export async function lerResposta(
   const texto = `${cabecalhos.join('\n')}\n\n${await resposta.text()}`
     .replace(/nonce(-|=\\?"|\\?":\\?")[\w+/=-]+/g, 'nonce')
     .replace(/"[\w-]{21}([vmh])"/g, '"sorteada-$1"')
-    .replaceAll('inex', 'inel')
+    .replace(/inex|ntrax|-senhx/g, (trocado) => PARES.find(([, par]) => par === trocado)?.[0] ?? '')
   const daReescrita = lidos
     .filter(([nome = '']) => DA_REESCRITA.includes(nome))
     .map(([nome, valor]) => `${nome}: ${valor}`)

@@ -11,7 +11,8 @@ import { NextRequest } from 'next/server'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { proxy } from './proxy'
 
-type Decisao = 'passa' | '307 para /' | 'mostra /em-construcao' | 'sem página (404)'
+type Decisao =
+  'passa' | '307 para /' | 'mostra /em-construcao' | 'sem página (404)' | `mostra /painel${string}`
 
 /** Por onde o pedido chega: sem isto, o do site (change painel-em-subdominio). */
 let host = 'localhost:3000'
@@ -30,6 +31,7 @@ async function decisaoPara(endereco: string): Promise<Decisao> {
     const caminho = new URL(reescrita).pathname
     if (caminho === '/em-construcao') return 'mostra /em-construcao'
     if (caminho === '/_sem-pagina') return 'sem página (404)'
+    if (/^\/painel(\/|$)/.test(caminho)) return `mostra ${caminho as `/painel${string}`}`
     throw new Error(`reescrita inesperada para ${caminho}`)
   }
   expect(resposta.headers.get('x-middleware-next')).toBe('1')
@@ -166,12 +168,24 @@ describe('o interruptor do painel', () => {
     }
   })
 
-  it('publicado e ligado: passa, sem poder ser guardado nem indexado', async () => {
+  it('publicado e ligado: mostra a página de dentro, sem poder ser guardado nem indexado', async () => {
     host = 'painel.liacup.com.br'
     vi.stubEnv('SITE_PUBLICADO', 'true')
     vi.stubEnv('PAINEL_PUBLICADO', 'true')
-    for (const endereco of ENDERECOS_DO_PAINEL) {
-      expect(await decisaoPara(endereco), endereco).toBe('passa')
+    const curtos = [
+      ['/', '/painel'],
+      ['/?x=1', '/painel'],
+      ['/entrar', '/painel/entrar'],
+      ['/entrar.rsc', '/painel/entrar.rsc'],
+      ['/%65ntrar', '/painel/%65ntrar'],
+      ['/noticias/1', '/painel/noticias/1'],
+      ['/recuperar-senha', '/painel/recuperar-senha'],
+      ['/nova-senha?codigo=x', '/painel/nova-senha'],
+    ]
+    /* Escrito com /painel, o endereço ganha outro na frente, e ali não há página (Q1 (a)). */
+    const comPrefixo = ENDERECOS_DO_PAINEL.map((e) => [e, `/painel${e.split('?')[0]}`])
+    for (const [endereco = '', deDentro] of [...curtos, ...comPrefixo]) {
+      expect(await decisaoPara(endereco), endereco).toBe(`mostra ${deDentro}`)
       expect(proibicoes(await pedir(endereco)), endereco).toEqual([
         'private, no-store',
         'noindex, nofollow',

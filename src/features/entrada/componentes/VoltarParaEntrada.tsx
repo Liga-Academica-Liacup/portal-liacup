@@ -1,3 +1,5 @@
+'use client'
+
 /*
  * "Voltar para a entrada", nas telas da recuperação da senha (changes recuperar-a-senha, D4, e
  * painel-em-subdominio, D8).
@@ -7,12 +9,17 @@
  */
 import Link from 'next/link'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
-import { ENDERECO_DA_ENTRADA } from '@/lib/utils/painel-publicado'
+import { useLadoDoPainel } from '@/lib/utils/LadoDoPainel'
+import { enderecosDoPainel } from '@/lib/utils/painel-publicado'
 import { TEXTOS_DA_RECUPERACAO } from '../conteudo'
 
 export function VoltarParaEntrada() {
   return (
-    <Link href={ENDERECO_DA_ENTRADA} prefetch={false} className={aparenciaDeBotao('fantasma')}>
+    <Link
+      href={enderecosDoPainel(useLadoDoPainel()).entrada}
+      prefetch={false}
+      className={aparenciaDeBotao('fantasma')}
+    >
       {TEXTOS_DA_RECUPERACAO.voltarParaEntrada}
     </Link>
   )

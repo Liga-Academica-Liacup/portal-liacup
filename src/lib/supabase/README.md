@@ -43,7 +43,7 @@ nada do painel responde), e nunca ficam dentro de um `try`: quem recusa é um er
 - **O cookie**, `__Host-liacup-painel`, vale 12 horas desde a última visita, e nenhum script o lê. Só vai
   ao endereço que o criou, `painel.liacup.com.br`; na prévia, acompanha também as páginas públicas dali.
 - **Página não grava nem apaga cookie.** Quem renova a sessão é o `src/proxy.ts`; quem apaga a recusada
-  é ele também, ao abrir `/painel/entrar`. Por isso, dentro do painel, um `<Link>` para a entrada
+  é ele também, ao abrir a tela de entrada. Por isso, dentro do painel, um `<Link>` para a entrada
   precisa de `prefetch={false}`.
 - **Na recuperação da senha, quem grava o cookie é só a ação da troca**, depois de a senha mudar. O
   `src/proxy.ts` não toca na sessão nas duas telas dela.

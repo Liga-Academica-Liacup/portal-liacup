@@ -20,6 +20,7 @@ import {
   esperarAVez,
   esperarRecusa,
   expect,
+  NA_PREVIA,
   PAINEL,
   PASTA_DO_SITE,
   test,
@@ -87,10 +88,10 @@ async function prepararConferencia(pedinte: Pedinte) {
     return corpo
   }
 
-  /** Devolve quantas respostas de /painel trazem o texto dado. */
+  /** Devolve quantas respostas do início do painel trazem o texto dado. */
   const pedirTudo = async (texto: string) => {
     let comOTexto = 0
-    for (const endereco of [PAINEL, `${PAINEL}/nao-existe`, ENTRADA, PEDIDO, TROCA])
+    for (const endereco of [PAINEL, '/nao-existe', ENTRADA, PEDIDO, TROCA, NA_PREVIA.entrada])
       for (const { nome, method, headers, rsc } of FORMAS) {
         const url = NO_AR.origem + endereco
         const opcoes = {
@@ -152,8 +153,8 @@ test('sem sessão, o mesmo, e nenhuma resposta traz a página do painel', async 
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   expect(comAPagina, 'respostas com a página de quem entrou').toBe(0)
-  /* Cinco endereços, de quatro formas cada; as trocas de página podem somar o segundo pedido. */
-  expect(contagem.respostas).toBeGreaterThanOrEqual(20)
+  /* Seis endereços, de quatro formas cada; as trocas de página podem somar o segundo pedido. */
+  expect(contagem.respostas).toBeGreaterThanOrEqual(24)
 })
 
 test('do erro à saída, o navegador só fala com o site, e a política não barra nada', async ({

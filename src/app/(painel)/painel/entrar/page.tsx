@@ -8,7 +8,7 @@ import { temAvisoDosOutrosAparelhos } from '@/features/entrada/regras'
 import { exigirPainelNoAr } from '@/lib/supabase/guarda-do-painel'
 import { enderecoDaVoltaAoSite, ladoDestePedido } from '@/lib/utils/lado-do-pedido'
 import { FIM_DO_TITULO } from '@/lib/utils/paginas-publicas'
-import { ENDERECO_DO_PEDIDO } from '@/lib/utils/painel-publicado'
+import { enderecosDoPainel } from '@/lib/utils/painel-publicado'
 
 /*
  * A tela de entrada do painel (change entrar-no-painel, D3 e D8). É a exceção com nome da AS-11:
@@ -43,7 +43,11 @@ export default async function PaginaDeEntrada({ searchParams }: PropsDaPagina) {
   return (
     <QuadroDoPainel>
       <FormularioDeEntrada avisoDaChegada={avisoDaChegada} />
-      <Link href={ENDERECO_DO_PEDIDO} prefetch={false} className={aparenciaDeBotao('fantasma')}>
+      <Link
+        href={enderecosDoPainel(lado).pedido}
+        prefetch={false}
+        className={aparenciaDeBotao('fantasma')}
+      >
         {TEXTOS_DA_ENTRADA.esqueci}
       </Link>
       <VoltaAoSite href={enderecoDaVoltaAoSite(lado)} className={aparenciaDeBotao('fantasma')}>

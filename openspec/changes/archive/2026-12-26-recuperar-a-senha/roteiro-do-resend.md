@@ -85,8 +85,8 @@ trocado, só acrescentado. Não achei página oficial do Registro.br com este pa
 
 ## Como saber que deu certo
 
-A prova é da `aceite-da-r3`, com a primeira conta: pedir o link em `https://painel.liacup.com.br/painel/recuperar-senha`, receber o e-mail do remetente certo, fora do
-spam, com o link em `https://painel.liacup.com.br`, trocar a senha e entrar.
+A prova é da `aceite-da-r3`, com a primeira conta: pedir o link em `https://painel.liacup.com.br/recuperar-senha`, receber o e-mail do remetente certo, fora do
+spam, com o link em `https://painel.liacup.com.br/nova-senha`, trocar a senha e entrar.
 
 Ao terminar, responda, se for verdade: **"o Resend está verificado, o Supabase de produção envia por ele, o código tem 10 dígitos, o modelo Magic Link está sem link, a Site URL é `https://painel.liacup.com.br`, sem barra no fim, e a lista Redirect URLs está vazia"**.
 

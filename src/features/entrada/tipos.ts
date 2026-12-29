@@ -8,7 +8,7 @@ export type EstadoDaEntrada = {
   readonly aviso: string | null
 }
 
-/** O aviso que chega pelo endereço, em /painel e em /painel/entrar. */
+/** O aviso que chega pelo endereço, no início do painel e na entrada. */
 export type Chegada = {
   /** A frase, da lista fechada. Nunca vem do endereço. */
   readonly aviso: string
@@ -36,7 +36,7 @@ export type EstadoDoPedido = {
 
 /** O que a ação da troca devolve à tela quando a senha não mudou. Nunca traz a senha nem o código. */
 export type EstadoDaTroca = {
-  /** `vencido`: a tela troca o formulário por "Este link não vale mais" e o caminho para pedir outro. */
+  /** `vencido` e `sem-acesso` tiram o formulário: ficam a frase de cada um e o caminho para pedir outro. */
   readonly situacao: 'inicio' | 'vencido' | 'sem-acesso' | 'limite' | 'indisponivel'
   /** O erro do campo da senha, ou `null`. */
   readonly erro: string | null

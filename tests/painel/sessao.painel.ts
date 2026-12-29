@@ -8,6 +8,7 @@ import {
   ENTRADA,
   esperarSemAcesso,
   expect,
+  NA_PREVIA,
   NOME_DO_COOKIE,
   PAINEL,
   test,
@@ -82,7 +83,12 @@ test('as páginas públicas não recebem o cookie, e o formulário de outro site
   }
   /* As do site, no endereço dele e em `www`: o cookie não sai do endereço do painel. */
   const publicas = [NO_AR.origemDoSite, `http://www.localhost:${NO_AR.porta}`].flatMap((origem) =>
-    [...PAGINAS_PUBLICAS.map(({ endereco }) => endereco), PAINEL, ENTRADA].map((e) => origem + e)
+    [
+      ...PAGINAS_PUBLICAS.map(({ endereco }) => endereco),
+      ENTRADA,
+      NA_PREVIA.inicio,
+      NA_PREVIA.entrada,
+    ].map((e) => origem + e)
   )
   for (const url of publicas) await olhar(url, () => page.goto(url))
   expect(comCookie, 'páginas públicas que receberam a sessão').toEqual([])

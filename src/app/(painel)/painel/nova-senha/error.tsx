@@ -9,14 +9,16 @@ import { FalhaDoEnvio } from '@/features/entrada/componentes/FalhaDoEnvio'
 import { LinkParaPedirOutro } from '@/features/entrada/componentes/LinkVencido'
 import { VoltarParaEntrada } from '@/features/entrada/componentes/VoltarParaEntrada'
 import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_RECUPERACAO } from '@/features/entrada/conteudo'
-import { ENDERECO_DA_TROCA } from '@/lib/utils/painel-publicado'
+import { useLadoDoPainel } from '@/lib/utils/LadoDoPainel'
+import { enderecosDoPainel } from '@/lib/utils/painel-publicado'
 
 export default function FalhaDaTroca() {
   const busca = useSearchParams()
+  const { troca } = enderecosDoPainel(useLadoDoPainel())
   return (
     <FalhaDoEnvio
       aviso={MENSAGENS_DA_RECUPERACAO.trocaIndisponivel}
-      endereco={`${ENDERECO_DA_TROCA}?${busca}`}
+      endereco={`${troca}?${busca}`}
       texto={TEXTOS_DA_RECUPERACAO.tituloDaTroca}
     >
       <LinkParaPedirOutro aparencia="fantasma" />

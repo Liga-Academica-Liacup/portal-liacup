@@ -172,7 +172,8 @@ de outro. A política de conteúdo dela NÃO SHALL aceitar imagem embutida no do
 
 #### Scenario: Os cabeçalhos em cada tipo de resposta
 
-- **WHEN** os testes pedem ao endereço do painel uma página dele, um endereço que não existe e a raiz, que desvia
+- **WHEN** os testes pedem ao endereço do painel uma tela dele, um endereço que não existe, um começado por `/painel` e a raiz sem sessão, que
+  desvia para a entrada
 - **THEN** cada resposta traz, uma vez só, `Cache-Control` com `private` e `no-store`, `X-Robots-Tag: noindex, nofollow`,
   `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` e uma `Content-Security-Policy` sem `data:` em imagem
 - **AND** traz também a exigência de conexão segura, a proibição de adivinhar o tipo do arquivo e a política de recursos do navegador

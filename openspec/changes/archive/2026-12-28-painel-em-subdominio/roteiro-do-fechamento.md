@@ -54,7 +54,8 @@ A Vercel vem antes para o endereço já ter dono quando o DNS passar a apontar p
 10. No navegador, numa janela anônima:
     - `https://painel.liacup.com.br` termina em `https://www.liacup.com.br`, com a página de hoje, e sem aviso de segurança. É assim mesmo: ele leva a
       `liacup.com.br`, que hoje já leva ao `www`;
-    - `https://painel.liacup.com.br/painel/entrar` termina no mesmo lugar, e nenhuma tela de entrada aparece;
+    - `https://painel.liacup.com.br/entrar` e `https://painel.liacup.com.br/painel/entrar` terminam no mesmo lugar, e nenhuma tela de entrada
+      aparece. O segundo é o endereço antigo, que deixou de existir na `enderecos-do-painel`;
     - `https://liacup.com.br` continua levando a `https://www.liacup.com.br`, com a página de hoje.
 
 Ao terminar, responda, se for verdade: **"o domínio painel.liacup.com.br está válido na Vercel, ligado à produção e sem redirecionamento; acrescentei só

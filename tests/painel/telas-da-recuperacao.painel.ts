@@ -107,8 +107,7 @@ for (const janela of JANELAS)
       await medirComSaida(medicao, page, 'enviando')
       await derrubar()
       await expect(page.getByRole('link', { name: tituloDoPedido })).toBeFocused()
-      /* Aqui não há "Voltar para a entrada": a spec o pede só na tela da troca. */
-      await medicao.tela('sem internet')
+      await medirComSaida(medicao, page, 'sem internet')
       await medicao.foco('sem internet')
 
       await page.unrouteAll()
@@ -213,5 +212,5 @@ test('só pelo teclado: pedir o link, ver a senha nova, errar, trocar e chegar a
   await esperarAVez('link')
   await keyboard.press('Enter')
   await esperarNoPainel(page, conta)
-  await esperarNoCaminho(page, '/painel', 'não chegou ao painel')
+  await esperarNoCaminho(page, '/', 'não chegou ao painel')
 })

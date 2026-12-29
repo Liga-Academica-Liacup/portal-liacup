@@ -5,7 +5,8 @@
  */
 import { render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { LadoDoPainel } from '@/lib/utils/LadoDoPainel'
 import { VoltarParaEntrada } from './VoltarParaEntrada'
 
 const recebeu = vi.fn()
@@ -16,9 +17,23 @@ vi.mock('next/link', () => ({
   },
 }))
 
+beforeEach(() => void recebeu.mockClear())
+
 it('leva à entrada, e só quando a pessoa toca nele', () => {
   render(<VoltarParaEntrada />)
   const link = screen.getByRole('link', { name: 'Voltar para a entrada' })
-  expect(link).toHaveAttribute('href', '/painel/entrar')
+  expect(link).toHaveAttribute('href', '/entrar')
+  expect(recebeu.mock.calls[0]?.[0]).toHaveProperty('prefetch', false)
+})
+
+/* Change enderecos-do-painel, D3: o lado vem do layout.tsx do painel. */
+it.each([
+  ['painel', '/entrar'],
+  ['junto', '/painel/entrar'],
+] as const)('com o lado %s, leva a %s', (lado, endereco) => {
+  render(<VoltarParaEntrada />, {
+    wrapper: ({ children }) => <LadoDoPainel lado={lado}>{children}</LadoDoPainel>,
+  })
+  expect(screen.getByRole('link')).toHaveAttribute('href', endereco)
   expect(recebeu.mock.calls[0]?.[0]).toHaveProperty('prefetch', false)
 })

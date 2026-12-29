@@ -44,7 +44,7 @@ const guarda = () =>
     ({ id }) => id,
     (erro: { digest?: string }) => {
       const destino = erro.digest?.split(';')[2]
-      if (destino !== '/painel/entrar') throw erro
+      if (destino !== '/entrar') throw erro
       recusas += 1
       return 'recusada'
     }
@@ -164,7 +164,7 @@ describe('a sessão do painel, no serviço de contas de verdade', () => {
     const pedido = new NextRequest('http://localhost:3000/painel', {
       headers: { cookie: [...navegador.aparelho].map(([n, v]) => `${n}=${v}`).join('; ') },
     })
-    await cuidarDaSessao(pedido)
+    await cuidarDaSessao(pedido, '/painel')
     navegador.aparelho = new Map(pedido.cookies.getAll().map((c) => [c.name, c.value]))
     const nova = JSON.parse(
       Buffer.from(navegador.aparelho.get(nome)!.slice('base64-'.length), 'base64url').toString()

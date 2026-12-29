@@ -15,6 +15,7 @@ import {
 } from '../acoes-do-painel'
 import {
   CODIGO_INVENTADO as CODIGO,
+  ENDERECOS_CURTOS,
   ENDERECOS_DO_PAINEL as ENDERECOS,
   FORMAS_DE_ABRIR as FORMAS,
   gemeo,
@@ -61,7 +62,7 @@ test.describe.configure({ mode: 'default' })
 const pedinte = abrirPedinte()
 
 /** As páginas do painel, no endereço exato: a resposta de cada uma é fixada, e não só comparada. */
-const PAGINA_DO_PAINEL = /^\/painel(\/(entrar|recuperar-senha|nova-senha))?(\?.*)?$/
+const PAGINA_DO_PAINEL = /^\/(painel|(painel\/)?(entrar|recuperar-senha|nova-senha))(\?.*)?$/
 
 test('cada endereço do painel responde como um que não existe, nos quatro servidores', async ({
   request,
@@ -128,6 +129,9 @@ test('o cabeçalho que o Next escreve ao mostrar o 404 não diz que o endereço 
           lerResposta(request, origem + gemeo(endereco), forma.headers),
         ])
         comparadas += 1
+        /* O curto não tem regra nenhuma no site: nem esta diferença ele tem. */
+        if (ENDERECOS_CURTOS.includes(endereco) && doPainel.daReescrita !== 'nenhum')
+          falhas.push(`${onde}: "${doPainel.daReescrita}" num endereço curto`)
         if (doPainel.daReescrita === doGemeo.daReescrita) continue
         comDestino += 1
         if (!publicado) falhas.push(`${onde}: "${doPainel.daReescrita}" com o site não publicado`)
@@ -175,6 +179,9 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
     '/painel/entrar',
     '/painel/recuperar-senha',
     `/painel/nova-senha?codigo=${CODIGO}`,
+    '/entrar',
+    '/recuperar-senha',
+    `/nova-senha?codigo=${CODIGO}`,
     ...ENDERECOS_SEM_INTERRUPTOR,
   ]
   /* Os campos de todas as ações, na forma certa: errados, a ação pararia neles, sem pedir nada. */
@@ -194,7 +201,8 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
           chamadas += 1
           if (cabecalhos['set-cookie']) falhas.push(`${onde}: gravou cookie`)
           for (const nomeDoDestino of ['location', 'x-action-redirect'])
-            if (cabecalhos[nomeDoDestino]?.includes('painel'))
+            /* O 307 do site não publicado é para `/`; o da ação que entra, para `/;push`. */
+            if (/painel|entrar|;/.test(cabecalhos[nomeDoDestino] ?? ''))
               falhas.push(`${onde}: levou ao painel`)
           /* O estado que a ação devolve à tela, e as frases que a tela escreve com ele. */
           if (/"(situacao|erros?|aviso)":/.test(corpo) || frases.some((f) => corpo.includes(f)))
@@ -260,6 +268,9 @@ test('no endereço do painel, outro método recebe 404 sem corpo, e nenhuma aç�
     '/painel/entrar',
     '/painel/recuperar-senha',
     `/painel/nova-senha?codigo=${CODIGO}`,
+    '/entrar',
+    '/recuperar-senha',
+    `/nova-senha?codigo=${CODIGO}`,
   ]
   const { contas: antes } = await lerBancoFalso()
   const falhas: string[] = []

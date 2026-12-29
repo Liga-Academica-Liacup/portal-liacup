@@ -11,6 +11,7 @@ import {
   ENDERECOS_SO_DO_SITE,
   FORMAS_DE_ABRIR,
   lerResposta,
+  MARCA_DO_PAINEL,
   NOMES,
   problemasDosCabecalhos,
   tudoDe,
@@ -122,6 +123,7 @@ test('com a barra a mais, dois desvios nesta ordem: 308 para o endereço sem ela
   )
   semFalhas(falhas)
   expect(COM_BARRA).toContain('/painel/')
+  expect(COM_BARRA).toContain('/entrar/')
 })
 
 test('todo outro nome é o site, também o parecido com o do painel e o que só diz ter vindo por ele', async () => {
@@ -129,6 +131,7 @@ test('todo outro nome é o site, também o parecido com o do painel e o que só 
   let comparadas = 0
   const pedidos = ['/', '/sobre', '/noticias', '/robots.txt', '/sitemap.xml', '/em-construcao']
   pedidos.push('/endereco-que-nao-existe', '/painel', '/painel/entrar', '/painel/nova-senha')
+  pedidos.push('/entrar', '/recuperar-senha', '/nova-senha')
   for (const { nome, origem } of SERVIDORES) {
     const [oDaqui = '', ...outros] = NOMES.site(portaDe(origem))
     const jeitos: Record<string, string>[] = outros.map((host) => ({ host }))
@@ -183,4 +186,70 @@ test('a página não encontrada do site não tem nada do painel, nem os cabeçal
   console.log(`páginas não encontradas do site: ${paginas} · falhas ${falhas.length}`)
   semFalhas(falhas)
   expect(paginas).toBe(8)
+})
+
+/*
+ * A MARCA DO PEDIDO INTERNO, MANDADA DE FORA (change enderecos-do-painel, D1; Portão 1). Ela só fecha: no
+ * endereço do site, 404 sem corpo; no do painel, com ele desligado, o desvio de sempre. E não aparece
+ * em resposta nenhuma. Com o painel ligado: tests/painel/dois-enderecos.painel.ts.
+ */
+test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e ela não sai em resposta', async () => {
+  const falhas: string[] = []
+  const contagem = { marcadas: 0, semMarca: 0, comBarra: 0 }
+  const enderecos = ['/', '/sobre', '/noticias', '/robots.txt', '/sitemap.xml', '/em-construcao']
+  enderecos.push('/painel', '/painel/entrar', '/entrar', '/recuperar-senha', '/nova-senha')
+  const pedirTudo = async ({ nome, origem }: (typeof SERVIDORES)[number]) => {
+    const doSite = NOMES.site(portaDe(origem))
+    for (const host of [...doSite, ...NOMES.painel(portaDe(origem))])
+      for (const endereco of enderecos)
+        for (const forma of FORMAS_DE_ABRIR) {
+          const onde = `${nome} · ${host}${endereco} · ${forma.nome}`
+          const ler = (marca: Record<string, string>) =>
+            pedinte.get(origem + endereco, { headers: { ...forma.headers, ...marca, host } })
+          const antes = await ler({})
+          contagem.semMarca += 1
+          if ((await tudoDe(antes)).toLowerCase().includes(MARCA_DO_PAINEL))
+            falhas.push(`${onde}: a marca saiu na resposta`)
+          for (const valor of ['1', '', 'qualquer']) {
+            const resposta = await ler({ [MARCA_DO_PAINEL]: valor })
+            contagem.marcadas += 1
+            const tudo = await tudoDe(resposta)
+            if (tudo.toLowerCase().includes(MARCA_DO_PAINEL))
+              falhas.push(`${onde}, marca "${valor}": ela saiu na resposta`)
+            const lido = [
+              resposta.status(),
+              resposta.headers()['location'],
+              (await resposta.body()).length,
+            ].join()
+            const esperado = doSite.includes(host)
+              ? '404,,0'
+              : [307, O_SITE, (await antes.body()).length].join()
+            if (lido !== esperado)
+              falhas.push(`${onde}, marca "${valor}": ${lido}, e não ${esperado}`)
+            if (!resposta.headers()['cache-control']?.includes('no-store'))
+              falhas.push(`${onde}, marca "${valor}": pode ser guardada`)
+          }
+          /* A marca não deixa rastro: o pedido seguinte, sem ela, é o de sempre. */
+          if ((await ler({})).status() !== antes.status()) falhas.push(`${onde}: mudou depois dela`)
+        }
+    /* Com a barra no fim, quem responde primeiro é o Next, com ou sem a marca. */
+    for (const host of [`localhost:${portaDe(origem)}`, 'painel.liacup.com.br']) {
+      const headers = { host, [MARCA_DO_PAINEL]: '1' }
+      const resposta = await pedinte.get(`${origem}/entrar/`, { headers })
+      const destino = new URL(resposta.headers()['location'] ?? '', origem).pathname
+      contagem.comBarra += 1
+      if (`${resposta.status()} ${destino}` !== '308 /entrar')
+        falhas.push(`${nome} · ${host}/entrar/: ${resposta.status()} ${destino}`)
+      if ((await tudoDe(resposta)).toLowerCase().includes(MARCA_DO_PAINEL))
+        falhas.push(`${nome} · ${host}/entrar/: a marca saiu na resposta`)
+    }
+  }
+  await Promise.all(SERVIDORES.map(pedirTudo))
+  console.log(
+    `a marca de fora, painel desligado: servidores ${SERVIDORES.length} · nomes 11 · endereços ` +
+      `${enderecos.length} · respostas com ela ${contagem.marcadas} · sem ela ${contagem.semMarca} · ` +
+      `com barra no fim ${contagem.comBarra} · falhas ${falhas.length}`
+  )
+  semFalhas(falhas)
+  expect(contagem.marcadas).toBe(SERVIDORES.length * 11 * enderecos.length * 2 * 3)
 })

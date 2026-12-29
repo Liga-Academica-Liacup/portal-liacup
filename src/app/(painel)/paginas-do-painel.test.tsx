@@ -4,6 +4,7 @@
  * o que ela confere tem o próprio teste (src/lib/supabase/sessao.test.ts).
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exigirPainelNoAr, exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import { trocarSenha } from '@/features/entrada/acoes-da-recuperacao'
@@ -48,6 +49,11 @@ const busca = (campos: Record<string, string | string[] | undefined> = {}) => ({
   searchParams: Promise.resolve(campos),
 })
 
+/** A página dentro da moldura, que diz aos links por qual endereço a pessoa chegou. */
+const abrir = async (pagina: ReactNode) => render(await LayoutDoPainel({ children: pagina }))
+const links = () =>
+  screen.getAllByRole('link').map((a) => `${a.textContent}: ${a.getAttribute('href')}`)
+
 beforeEach(() => {
   lado = 'painel'
   vi.mocked(exigirPainelNoAr).mockReset().mockResolvedValue()
@@ -79,7 +85,7 @@ describe('a guarda', () => {
 
 describe('/painel/entrar', () => {
   it('mostra o título, o formulário e a volta ao site, sem a moldura do site', async () => {
-    render(<LayoutDoPainel>{await PaginaDeEntrada(busca())}</LayoutDoPainel>)
+    await abrir(await PaginaDeEntrada(busca()))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Painel LIACUP')
     expect(screen.getByText('Acesso restrito à diretoria')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Entrar no painel' })).toBeVisible()
@@ -89,7 +95,7 @@ describe('/painel/entrar', () => {
     )
     expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute(
       'href',
-      '/painel/recuperar-senha'
+      '/recuperar-senha'
     )
     expect(screen.getAllByRole('link')).toHaveLength(2)
     expect(screen.queryByRole('navigation')).toBeNull()
@@ -106,7 +112,7 @@ describe('/painel/entrar', () => {
     render(<FalhaDaEntrada />)
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível entrar agora.')
     const link = screen.getByRole('link', { name: 'Entrar no painel' })
-    expect(link).toHaveAttribute('href', '/painel/entrar')
+    expect(link).toHaveAttribute('href', '/entrar')
     expect(link).toHaveFocus()
   })
 })
@@ -145,15 +151,25 @@ describe('/painel/recuperar-senha', () => {
     expect(screen.getByRole('button', { name: 'Enviar o link' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Voltar para a entrada' })).toHaveAttribute(
       'href',
-      '/painel/entrar'
+      '/entrar'
     )
   })
 
   it('se o envio não chega ao servidor, diz isso e leva o foco ao link que recarrega', () => {
     render(<FalhaDoPedido />)
     expect(screen.getByRole('alert')).toHaveTextContent(MENSAGENS_DA_RECUPERACAO.pedidoIndisponivel)
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/painel/recuperar-senha')
-    expect(screen.getByRole('link')).toHaveFocus()
+    const link = screen.getByRole('link', { name: 'Recuperar a senha' })
+    expect(link).toHaveAttribute('href', '/recuperar-senha')
+    expect(link).toHaveFocus()
+  })
+
+  /* A tela tem saída também sem internet (enderecos-do-painel, D7). */
+  it('se o envio não chega ao servidor, há também a volta para a entrada, depois do que recarrega', () => {
+    render(<FalhaDoPedido />)
+    expect(links()).toEqual([
+      'Recuperar a senha: /recuperar-senha',
+      'Voltar para a entrada: /entrar',
+    ])
   })
 })
 
@@ -162,7 +178,7 @@ describe('/painel/nova-senha', () => {
   const esperarAVolta = () =>
     expect(screen.getByRole('link', { name: 'Voltar para a entrada' })).toHaveAttribute(
       'href',
-      '/painel/entrar'
+      '/entrar'
     )
 
   it.each(['sem-acesso', 'vencido'] as const)(
@@ -199,7 +215,7 @@ describe('/painel/nova-senha', () => {
     render(<FalhaDaTroca />)
     expect(screen.getByRole('alert')).toHaveTextContent(MENSAGENS_DA_RECUPERACAO.trocaIndisponivel)
     const link = screen.getByRole('link', { name: 'Criar uma senha nova' })
-    expect(link).toHaveAttribute('href', `/painel/nova-senha?codigo=${CODIGO}`)
+    expect(link).toHaveAttribute('href', `/nova-senha?codigo=${CODIGO}`)
     expect(link).toHaveFocus()
     expect(screen.getByRole('link', { name: 'Pedir outro link' })).toBeVisible()
     esperarAVolta()
@@ -214,6 +230,44 @@ describe('/painel', () => {
     const sair = screen.getByRole('button', { name: 'Sair' })
     expect(sair).toHaveAttribute('type', 'submit')
     expect(sair.closest('form')).not.toBeNull()
+  })
+})
+
+/*
+ * OS LINKS DE CADA TELA, NOS DOIS LADOS (change enderecos-do-painel, D3): todos os endereços do painel,
+ * sem o prefixo em painel.liacup.com.br, e com ele na prévia.
+ */
+describe.each([
+  ['painel', '', 'https://liacup.com.br'],
+  ['junto', '/painel', '/'],
+] as const)('os links, com o lado %s', (qual, prefixo, site) => {
+  const entrada = `Voltar para a entrada: ${prefixo}/entrar`
+  const outro = `Pedir outro link: ${prefixo}/recuperar-senha`
+
+  it.each<[string, () => ReactNode | Promise<ReactNode>, string[]]>([
+    [
+      'a entrada',
+      () => PaginaDeEntrada(busca()),
+      [`Esqueci minha senha: ${prefixo}/recuperar-senha`, `Voltar ao site: ${site}`],
+    ],
+    ['o pedido', () => PaginaDoPedido(), [entrada]],
+    ['a troca', () => PaginaDaTroca(busca({ codigo: CODIGO })), [entrada]],
+    ['a troca com o link vencido', () => PaginaDaTroca(busca()), [outro, entrada]],
+    ['a falha da entrada', () => <FalhaDaEntrada />, [`Entrar no painel: ${prefixo}/entrar`]],
+    [
+      'a falha do pedido',
+      () => <FalhaDoPedido />,
+      [`Recuperar a senha: ${prefixo}/recuperar-senha`, entrada],
+    ],
+    [
+      'a falha da troca',
+      () => <FalhaDaTroca />,
+      [`Criar uma senha nova: ${prefixo}/nova-senha?codigo=${CODIGO}`, outro, entrada],
+    ],
+  ])('%s', async (_, tela, esperados) => {
+    lado = qual
+    await abrir(await tela())
+    expect(links()).toEqual(esperados)
   })
 })
 

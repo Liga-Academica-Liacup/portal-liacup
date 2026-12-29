@@ -21,15 +21,33 @@ import { join } from 'node:path'
 import { expect, test as base } from '@playwright/test'
 import type { BrowserContext, BrowserContextOptions, Locator, Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
-import { NO_AR, registroDe, SERVIDORES } from '../../playwright.painel.config'
+import { NO_AR, PREVIA, registroDe, SERVIDORES } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { enderecoDeQuemVisita } from '../../src/lib/utils/endereco-de-quem-visita'
 import { resumirOrigem } from '../../src/lib/utils/resumo-de-origem'
 import { abrirPedinte, comOsCookiesDe, type Pedinte } from '../pedido-fora-do-navegador'
 import { exigir } from '../politicas/ambiente'
 
-export const PAINEL = '/painel'
-export const ENTRADA = '/painel/entrar'
+/*
+ * OS ENDEREÇOS, ESCRITOS AQUI E NÃO PERGUNTADOS AO SITE (change enderecos-do-painel, D3 e D8): se ele
+ * errar um, os testes acusam. No endereço do painel, o início é `/`. CUIDADO: ele é o começo de todo
+ * endereço, então compare o endereço inteiro, e nunca com `startsWith` nem `**`.
+ */
+export const PAINEL = '/'
+export const ENTRADA = '/entrar'
+export const PEDIDO = '/recuperar-senha'
+export const TROCA = '/nova-senha'
+/** As mesmas quatro telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
+export const NA_PREVIA = {
+  inicio: '/painel',
+  entrada: '/painel/entrar',
+  pedido: '/painel/recuperar-senha',
+  troca: '/painel/nova-senha',
+} as const
+export type Telas = { [tela in keyof typeof NA_PREVIA]: string }
+const NO_PAINEL: Telas = { inicio: PAINEL, entrada: ENTRADA, pedido: PEDIDO, troca: TROCA }
+/** Os endereços das telas num servidor de teste. Sem origem, é o do painel no ar. */
+export const telasEm = (origem: string): Telas => (origem === PREVIA.origem ? NA_PREVIA : NO_PAINEL)
 export const CABECALHO_DO_ENDERECO = 'x-vercel-forwarded-for'
 export const NOME_DO_COOKIE = '__Host-liacup-painel'
 
@@ -371,7 +389,7 @@ export async function digitar(campo: Locator, texto: string) {
 }
 
 export async function abrirEntrada(page: Page, origem = '') {
-  await page.goto(`${origem}${ENTRADA}`)
+  await page.goto(origem + telasEm(origem).entrada)
   await expect(botaoDeEntrar(page)).toBeVisible()
 }
 
@@ -392,7 +410,9 @@ export async function enviar(
 export async function entrar(page: Page, conta: Conta, origem = '') {
   await abrirEntrada(page, origem)
   await enviar(page, conta.email, conta.senha)
-  await expect(page, 'a conta certa não chegou ao painel').toHaveURL(origem + PAINEL)
+  await expect(page, 'a conta certa não chegou ao painel').toHaveURL(
+    origem + telasEm(origem).inicio
+  )
   await expect(page.getByText(TEXTOS_DA_ENTRADA.entrouComo)).toBeVisible()
 }
 

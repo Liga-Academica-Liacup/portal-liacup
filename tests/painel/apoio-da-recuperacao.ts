@@ -7,7 +7,7 @@
  */
 import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
-import { ENDERECO_DA_TROCA, ENDERECO_DO_PEDIDO } from '../../src/lib/utils/painel-publicado'
+import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { acaoDoBuild, chamarAcao, type FormaDeChamar } from '../acoes-do-painel'
 import { abrirPedinte, type Pedinte, type Resposta } from '../pedido-fora-do-navegador'
 import {
@@ -19,15 +19,16 @@ import {
   esperarAVez,
   expect,
   NA_HOSPEDAGEM,
-  PAINEL,
   PASTA_DO_SITE,
+  PEDIDO,
+  telasEm,
   test,
+  TROCA,
   type Conta,
 } from './apoio'
 import { rodarDocker } from './rodar-docker.mjs'
 
-export const PEDIDO = ENDERECO_DO_PEDIDO
-export const TROCA = ENDERECO_DA_TROCA
+export { PEDIDO, TROCA } from './apoio'
 
 /** Um teste que só o banco local permite: o título diz isso, e no projeto de teste ele sai como pulado. */
 export const soNoBancoLocal = NA_HOSPEDAGEM ? test.skip : test
@@ -39,7 +40,7 @@ export async function esperarNoCaminho(page: Page, caminho: string, oQue: string
 
 export async function abrirTroca(page: Page, codigo: string, origem = '') {
   try {
-    await page.goto(`${origem}${TROCA}?codigo=${codigo}`)
+    await page.goto(`${origem}${telasEm(origem).troca}?codigo=${codigo}`)
   } catch {
     throw new Error('a tela da troca não abriu (o endereço não é mostrado)')
   }
@@ -63,8 +64,13 @@ export async function enviarTroca(page: Page, senha: string, { consulta = true }
 }
 
 /** Espera a página do painel, já dentro. */
-export async function esperarNoPainel(page: Page, conta: Conta) {
-  await esperarNoCaminho(page, PAINEL, 'não chegou ao painel')
+export async function esperarNoPainel(page: Page, conta: Conta, origem = '') {
+  await esperarNoCaminho(page, telasEm(origem).inicio, 'não chegou ao painel')
+  /* No endereço do painel, `/` é também o endereço da inicial do site: quem diz qual é, é a página. */
+  await expect(
+    page.getByText(TEXTOS_DA_ENTRADA.entrouComo),
+    'a página não é a do painel'
+  ).toBeVisible()
   await expect(page.getByText(conta.email)).toBeVisible()
 }
 

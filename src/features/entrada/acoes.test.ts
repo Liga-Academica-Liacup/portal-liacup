@@ -104,7 +104,7 @@ async function tentar(email: string, senha: string, extras: Record<string, strin
   const medida = await medir(() => resultado(entrar(ENTRADA_VAZIA, formulario)))
   duracao = medida.duracao
   /* Em todo caso deste arquivo: quem chegou à contagem e não entrou espera o piso (D1). */
-  if (servico.contagens.length > antes && medida.resposta !== '/painel') {
+  if (servico.contagens.length > antes && medida.resposta !== '/') {
     expect(duracao).toBeGreaterThanOrEqual(PISO_EM_MILISSEGUNDOS)
     recusasComPiso.push(duracao)
   }
@@ -119,7 +119,7 @@ const recusa = (email: string, aviso: string) => ({
 describe('entrar', () => {
   it('certa: conta a tentativa, pergunta e leva ao painel, sempre ao mesmo endereço', async () => {
     const extras = { destino: 'https://outro.site', next: '/sobre', redirectTo: '//outro.site' }
-    expect(await tentar(' Ana@Example.com ', 'senha-de-ana', extras)).toBe('/painel')
+    expect(await tentar(' Ana@Example.com ', 'senha-de-ana', extras)).toBe('/')
     expect(servico.pedidos).toEqual(['rpc/contar_tentativa', 'token password'])
     expect(aparelho.size).toBe(1)
     expect(registro).toEqual([])
@@ -275,14 +275,14 @@ describe('sair', () => {
 
   it('encerra a sessão, apaga o cookie e leva à entrada', async () => {
     comSessao()
-    expect(await resultado(sair())).toBe('/painel/entrar')
+    expect(await resultado(sair())).toBe('/entrar')
     expect(servico.pedidos).toEqual(['user', 'logout global'])
     expect(servico.sessoesAbertas()).toBe(0)
     expect(aparelho.size).toBe(0)
   })
 
   it('sem sessão, só leva à entrada, sem aviso', async () => {
-    expect(await resultado(sair())).toBe('/painel/entrar')
+    expect(await resultado(sair())).toBe('/entrar')
     expect(servico.pedidos).toEqual([])
   })
 
@@ -295,7 +295,7 @@ describe('sair', () => {
     for (const { name, value } of cookiesPara(servico.abrir(conta('ana'), validade)))
       aparelho.set(name, value)
     servico.quebrar(async () => new Response('x', { status: 503 }), quais)
-    expect(await resultado(sair())).toBe('/painel/entrar?aviso=outros-aparelhos')
+    expect(await resultado(sair())).toBe('/entrar?aviso=outros-aparelhos')
     expect(aparelho.size).toBe(0)
   })
 
@@ -304,9 +304,38 @@ describe('sair', () => {
     servico.quebrar(async () =>
       Response.json({ error_code: 'session_not_found', msg: 'x' }, { status: 403 })
     )
-    expect(await resultado(sair())).toBe('/painel/entrar')
+    expect(await resultado(sair())).toBe('/entrar')
     expect(aparelho.size).toBe(0)
   })
+})
+
+/* O lado vem do `Host`, e só dele: nenhum destes outros cabeçalhos escolhe o endereço. */
+const comHost = (host: string, dizemOutro: string) =>
+  Object.assign(cabecalhos, {
+    host,
+    'x-forwarded-host': dizemOutro,
+    origin: `https://${dizemOutro}`,
+    referer: `https://${dizemOutro}/entrar`,
+  })
+
+it('na prévia, entrar e sair levam aos endereços com /painel, com e sem o aviso', async () => {
+  vi.stubEnv('VERCEL_ENV', 'preview')
+  comHost('portal-git-branch.vercel.app', 'painel.liacup.com.br')
+  const formulario = new FormData()
+  formulario.set('email', 'ana@example.com')
+  formulario.set('senha', 'senha-de-ana')
+  const entrou = () => medir(() => resultado(entrar(ENTRADA_VAZIA, formulario)))
+  expect((await entrou()).resposta).toBe('/painel')
+  expect(await resultado(sair())).toBe('/painel/entrar')
+  await entrou()
+  servico.quebrar(async () => new Response('x', { status: 503 }))
+  expect(await resultado(sair())).toBe('/painel/entrar?aviso=outros-aparelhos')
+})
+
+it('no endereço do painel, um cabeçalho que diz outro lado não muda o destino', async () => {
+  comHost('painel.liacup.com.br', 'portal-git-branch.vercel.app')
+  expect(await tentar('ana@example.com', 'senha-de-ana')).toBe('/')
+  expect(await resultado(sair())).toBe('/entrar')
 })
 
 it.each([

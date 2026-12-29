@@ -25,6 +25,8 @@ type Opcoes = {
   headers?: Record<string, string>
   multipart?: FormData
   data?: Buffer
+  /** O caminho cru, no lugar do que está no endereço: `new URL` desfaria `/%2e%2e/sobre`. */
+  caminho?: string
   /** Só existe para o mesmo texto servir ao pedido do Playwright: aqui nunca se segue nenhum. */
   maxRedirects?: 0
 }
@@ -48,7 +50,7 @@ const podeRepetir = (method: string) => method === 'GET' || method === 'HEAD'
 
 async function pedir(
   url: URL,
-  { method = 'GET', headers = {}, multipart, data }: Opcoes & { method?: string }
+  { method = 'GET', headers = {}, multipart, data, caminho }: Opcoes & { method?: string }
 ): Promise<Resposta> {
   if (url.protocol !== 'http:' || !url.port)
     throw new Error('o pedido fora do navegador só vai a um servidor de teste, com a porta dele')
@@ -67,7 +69,7 @@ async function pedir(
         host: '127.0.0.1',
         port: url.port,
         /* O caminho como foi escrito: `//painel` e `/p%61inel` chegam assim. */
-        path: url.pathname + url.search,
+        path: caminho ?? url.pathname + url.search,
         method,
         headers: cabecalhos,
         agent: podeRepetir(method) && reaproveitada,
@@ -83,7 +85,7 @@ async function pedir(
     )
     pedido.once('error', (erro: NodeJS.ErrnoException) => {
       if (pedido.reusedSocket && erro.code === 'ECONNRESET')
-        pedir(url, { method, headers }).then(pronto, falhou)
+        pedir(url, { method, headers, caminho }).then(pronto, falhou)
       else falhou(erro)
     })
     pedido.end(corpo)
@@ -183,7 +185,8 @@ async function desviar(
   origem: string,
   servidor: string,
   pedinte: Pedinte,
-  jaFeitos: string[]
+  jaFeitos: string[],
+  { semRedirecionar = false } = {}
 ) {
   const { host } = new URL(origem)
   await page.route(
@@ -197,6 +200,13 @@ async function desviar(
         headers: { ...(await pedido.allHeaders()), host },
         ...(data && { data }),
       })
+      const destino = resposta.headers()['location']
+      if (resposta.status() >= 300 && destino && semRedirecionar) {
+        /* O endereço vai no texto de uma página que só leva a ele, sem script. */
+        const para = new URL(destino, pedido.url()).href.replaceAll('&', '&amp;')
+        const body = `<meta http-equiv="refresh" content="0;url=${para.replaceAll('"', '%22')}">`
+        return rota.fulfill({ contentType: 'text/html; charset=utf-8', body })
+      }
       const doSite = Object.entries(resposta.headers()).filter(([nome]) => !jaFeitos.includes(nome))
       await rota.fulfill({
         status: resposta.status(),
@@ -209,14 +219,18 @@ async function desviar(
 
 /**
  * Para o WebKit, que não manda por http o cookie `Secure`, e que no CI pode não achar
- * `painel.localhost`: quem guarda e leva os cookies é este arquivo. Ele não aceita uma resposta que
- * redireciona.
+ * `painel.localhost`: quem guarda e leva os cookies é este arquivo. Ele não aceita daqui uma resposta que
+ * redireciona: no lugar dela vai uma página que só leva ao destino, e o navegador o pede.
  */
 export const levarPorFora = (page: Page, origem: string) =>
-  desviar(page, origem, origem, comOsCookiesDe(page.context(), abrirPedinte()), [
-    ...DA_CONEXAO,
-    'set-cookie',
-  ])
+  desviar(
+    page,
+    origem,
+    origem,
+    comOsCookiesDe(page.context(), abrirPedinte()),
+    [...DA_CONEXAO, 'set-cookie'],
+    { semRedirecionar: true }
+  )
 
 /**
  * Para o Chromium abrir um endereço oficial, em https, SEM SAIR DA MÁQUINA: quem responde é o servidor

@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { ladoPeloHost, type Lado } from '@/lib/utils/lado-do-pedido'
 import { ENDERECO_DO_SITE } from '@/lib/utils/metadados'
 import { enderecoForaDoAr } from '@/lib/utils/paginas-publicas'
-import { ENDERECO_DO_PAINEL, enderecoDoPainel, painelNoAr } from '@/lib/utils/painel-publicado'
+import { caminhoDeDentro, enderecoDoPainel, painelNoAr } from '@/lib/utils/painel-publicado'
 import { gerarNonce, montarPoliticaDeConteudo } from '@/lib/utils/politica-de-conteudo'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 
@@ -23,8 +23,9 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *
  *   lado site      a tabela de baixo, e /painel nunca abre: 404, ou o 307 de sempre
  *                  com o site nao publicado
- *   lado painel    no ar: / leva a /painel; /painel e o que vem abaixo passam;
- *                  /robots.txt passa; o resto e 404
+ *   lado painel    no ar: todo endereco mostra a pagina de dentro, que e /painel mais o
+ *                  caminho: / mostra /painel, e /entrar mostra /painel/entrar. O que nao
+ *                  existe la, como /sobre e /painel/entrar, e 404. /robots.txt passa
  *                  fora do ar: abrir qualquer endereco leva a raiz do site (307), e
  *                  outro metodo recebe 404
  *   lado junto     so na previa da Vercel: a tabela de baixo, com /painel
@@ -115,20 +116,35 @@ const CABECALHOS_DO_PAINEL = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 }
 
+/*
+ * A marca do pedido interno (change enderecos-do-painel, D1). Quando uma acao leva a outra tela, o
+ * Next busca essa tela por dentro, e no `next start` a busca vai a `localhost`, que e o lado do site:
+ * sem a marca, entrar mostraria a pagina inicial do site no lugar do painel. O Next copia nessa busca
+ * os cabecalhos do pedido. O lado do site, ao ver a marca, responde 404 sem corpo, e o navegador busca
+ * a tela pelo endereco certo. Ela so fecha: quem a escrever de fora ganha esse 404, e mais nada.
+ */
+const MARCA_DO_PAINEL = 'x-pedido-do-painel'
+
 export async function proxy(request: NextRequest) {
   const lado = ladoPeloHost(request.headers.get('host'))
-  const abreOPainel = lado !== 'site' && enderecoDoPainel(request.nextUrl.pathname) && painelNoAr()
+  const { pathname } = request.nextUrl
+  /* O caminho da pagina em src/app. So no endereco do painel ele e diferente do que foi pedido. */
+  const caminho = lado === 'painel' && pathname !== ROBOS ? caminhoDeDentro(pathname) : pathname
+  const abreOPainel = lado !== 'site' && enderecoDoPainel(caminho) && painelNoAr()
   const doPainel = lado === 'painel' || abreOPainel
   /* Antes de copiar os cabecalhos: a renovacao troca o cookie do proprio pedido. */
-  const gravarSessao = abreOPainel ? await cuidarDaSessaoDo(request) : undefined
+  const gravarSessao = abreOPainel ? await cuidarDaSessaoDo(request, caminho) : undefined
 
   const politica = montarPoliticaDeConteudo(gerarNonce(), process.env.NODE_ENV, { doPainel })
   const cabecalhosDoPedido = new Headers(request.headers)
   cabecalhosDoPedido.set('Content-Security-Policy', politica)
+  if (lado === 'painel') cabecalhosDoPedido.set(MARCA_DO_PAINEL, '1')
 
   const comPolitica = { request: { headers: cabecalhosDoPedido } }
   const resposta =
-    lado === 'painel' ? decidirNoPainel(request, comPolitica) : decidir(request, lado, comPolitica)
+    lado === 'painel'
+      ? decidirNoPainel(request, caminho, comPolitica)
+      : decidir(request, lado, comPolitica)
   resposta.headers.set('Content-Security-Policy', politica)
   if (doPainel) {
     for (const [nome, valor] of Object.entries(CABECALHOS_DO_PAINEL)) {
@@ -140,9 +156,9 @@ export async function proxy(request: NextRequest) {
 }
 
 /** So o painel carrega a biblioteca de contas: as paginas publicas nao pagam por ela. */
-async function cuidarDaSessaoDo(request: NextRequest) {
+async function cuidarDaSessaoDo(request: NextRequest, caminho: string) {
   const { cuidarDaSessao } = await import('@/lib/supabase/renovar-sessao')
-  return cuidarDaSessao(request)
+  return cuidarDaSessao(request, caminho)
 }
 
 type ComPolitica = { request: { headers: Headers } }
@@ -151,8 +167,11 @@ const semPagina = (request: NextRequest, comPolitica: ComPolitica) =>
   NextResponse.rewrite(new URL(CAMINHO_SEM_PAGINA, request.url), comPolitica)
 
 /** O que cada endereco recebe em painel.liacup.com.br. */
-function decidirNoPainel(request: NextRequest, comPolitica: ComPolitica): NextResponse {
-  const { pathname } = request.nextUrl
+function decidirNoPainel(
+  request: NextRequest,
+  caminho: string,
+  comPolitica: ComPolitica
+): NextResponse {
   if (!painelNoAr()) {
     /* O destino e fixo e nao leva nada do pedido: nada nesta resposta diz que ha um painel aqui. */
     if (request.method === 'GET' || request.method === 'HEAD')
@@ -161,11 +180,11 @@ function decidirNoPainel(request: NextRequest, comPolitica: ComPolitica): NextRe
        O 404 sai daqui, sem corpo, e o envio nem chega a uma pagina. */
     return new NextResponse(null, { status: 404 })
   }
-  if (pathname === RAIZ) {
-    return NextResponse.redirect(new URL(ENDERECO_DO_PAINEL, request.url), 307)
-  }
-  if (enderecoDoPainel(pathname) || pathname === ROBOS) return NextResponse.next(comPolitica)
-  return semPagina(request, comPolitica)
+  if (caminho === ROBOS) return NextResponse.next(comPolitica)
+  /* So o caminho muda: a origem e a busca (?codigo=, ?aviso=) sao as do pedido. */
+  const deDentro = new URL(request.url)
+  deDentro.pathname = caminho
+  return NextResponse.rewrite(deDentro, comPolitica)
 }
 
 /** O interruptor do site: o que cada endereco recebe, em cada modo. */
@@ -175,6 +194,10 @@ function decidir(
   comPolitica: ComPolitica
 ): NextResponse {
   const { pathname } = request.nextUrl
+
+  if (lado === 'site' && request.headers.has(MARCA_DO_PAINEL)) {
+    return new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+  }
 
   if (sitePublicado(process.env.SITE_PUBLICADO)) {
     if (

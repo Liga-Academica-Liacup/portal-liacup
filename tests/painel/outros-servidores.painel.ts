@@ -10,9 +10,12 @@ import {
   enviar,
   esperarAVez,
   expect,
+  NA_PREVIA,
   PAINEL,
   PASTA_DO_SITE,
+  PEDIDO,
   test,
+  TROCA,
 } from './apoio'
 
 /*
@@ -48,7 +51,17 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
 }) => {
   const conta = await cenario.novaConta('administrador')
   const { origem, origemDoSite } = NAO_PUBLICADO
-  for (const endereco of [PAINEL, ENTRADA, `${PAINEL}/x`, `${PAINEL}.rsc`]) {
+  const enderecos = [
+    ...Object.values(NA_PREVIA),
+    '/painel/x',
+    '/painel.rsc',
+    ENTRADA,
+    PEDIDO,
+    TROCA,
+    `${ENTRADA}.rsc`,
+  ]
+  /* `/` fica para o fim: no endereço do site, ele é a página em construção. */
+  for (const endereco of enderecos) {
     /* Pelo endereço do site, à raiz dali; pelo do painel, ao site (painel-em-subdominio, D2). */
     for (const [lado, destino] of [
       [origemDoSite, '/'],
@@ -60,12 +73,21 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
     }
   }
 
+  const inicio = await pedinte.get(origem + PAINEL)
+  expect([inicio.status(), inicio.headers()['location']], 'o início do painel').toEqual([
+    307,
+    'https://liacup.com.br/',
+  ])
+
   const acoes = acoesDoBuild(PASTA_DO_SITE)
   const codigo = await cenario.novoCodigo(conta)
   const campos = { email: conta.email, senha: conta.senha, codigo }
   let chamadas = 0
   for (const acao of acoes)
-    for (const endereco of ['/', '/sobre', ENTRADA].flatMap((e) => [origemDoSite + e, origem + e]))
+    for (const endereco of ['/', '/sobre', ENTRADA, TROCA, NA_PREVIA.entrada].flatMap((e) => [
+      origemDoSite + e,
+      origem + e,
+    ]))
       for (const forma of FORMAS_DE_CHAMAR) {
         const resposta = await chamarAcao(pedinte, endereco, acao, forma, campos)
         const onde = `${acao.nome} em ${endereco}, ${forma}`
