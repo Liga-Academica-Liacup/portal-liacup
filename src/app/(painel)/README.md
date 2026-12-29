@@ -10,7 +10,7 @@ As páginas do painel moram em `painel/`. O endereço que a pessoa vê depende d
 | `painel/nova-senha/`      | `/nova-senha`             | `/painel/nova-senha`      | a troca, aberta por esse link                       |
 
 Quem liga o endereço curto à pasta é o `src/proxy.ts`. Com o painel no ar, `/painel/...` em
-`painel.liacup.com.br` é página não encontrada. Ele fica fora do ar enquanto a variável
+`painel.liacup.com.br` é página não encontrada. O painel fica fora do ar enquanto a variável
 `PAINEL_PUBLICADO` não for `true`, e aí todo endereço de página dali leva ao site.
 
 **Nenhum link escreve o endereço à mão.** Ele vem de `enderecosDoPainel(lado)`

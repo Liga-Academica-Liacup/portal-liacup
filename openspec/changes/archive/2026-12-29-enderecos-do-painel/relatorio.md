@@ -324,6 +324,80 @@ rodaram de novo depois deste registro.
 
 As três informativas vão à passagem de documentos do PR do grupo (7.1), com as do revisor, e lá o `revisor` e o `guardiao-appsec` leem esse diff.
 
+## Portão 2 local · aprovação do gestor, literal (29/12/2026 02:20, na ponte)
+
+> **Portão 2 local aprovado pelo gestor no sha `64a8578046ca2c96117d154222b880b8e8312415`.**
+>
+> - **Desvios aceitos:** a linha do `PADROES-DE-CODIGO.md`; a base dos testes novos remontada a partir de uma cópia; a 6.1 que vale é a segunda.
+> - **Os seis acertos de texto** vão no commit de documentos do PR, e o `revisor` e o `guardiao-appsec` leem só esse diff. Inclua a frase da §3: os
+>   limites foram declarados, e não aceitos pelo gestor.
+> - **O 404 de `/noticias` no endereço do painel** é o ponto de partida da `painel-de-noticias`. Ela abre o terceiro grupo, depois do merge.
+
+## O PR do grupo (tarefa 7.1)
+
+**[PR 46](https://github.com/Liga-Academica-Liacup/portal-liacup/pull/46)**, aberto em 29/12/2026 no `64a8578`, base `main`, com as três changes.
+
+**O CI, execução 52455353885, verde de primeira.** Os seis jobs e o `Verificacoes`; os três que só rodam na `main`, pulados.
+
+- **Ponta a ponta:** 520, 380, 50 e 18, que somam 968, com 15 e 13 pulados, 28. É a conta da máquina. `test:painel:local`: 114. Banco: 684
+- **`npm test`:** 4509 no CI e 4536 na máquina. A diferença de 27 já existia na `main` (4211 e 4238): são casos do `git-de-escrita.test.mjs` que só
+  existem no Windows, onde maiúscula e barra invertida não mudam a pasta
+- **Obrigação 2:** Node 22.24.0; Lighthouse 13 com 100 em desempenho e acessibilidade nas 30 execuções; os navegadores, na §7 do `SEGURANCA.md`
+- **Obrigação 3:** a LB-16 e a LB-27 passadas às que saíram, com `npm audit` em 0, lido de novo em 29/12/2026 na máquina; no CI, a saída do
+  `npm ci` diz o mesmo
+
+**A prévia do `64a8578`** (deployment 8922522194, status `success` de `vercel[bot]`, `portal-liacup-r43okzv7g-liacup1.vercel.app`):
+
+- **A `VERCEL_ENV` chega** (Q1 (a) da `painel-em-subdominio`, obrigações 6 e 7): `/sobre` e `/painel/entrar` respondem no mesmo endereço, o que só
+  acontece com ela em `preview`. `/entrar` dá 404 ali
+- **P23, as páginas do site** (`/`, `/noticias`, `/eventos`, `/processo-seletivo`: 200): CSP com nonce e sem `unsafe-inline`,
+  `Strict-Transport-Security: max-age=63072000`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`,
+  `X-Robots-Tag: noindex` e `Cache-Control: private, no-cache, no-store`
+- **P23, o painel** (`/painel/entrar`, `/painel/recuperar-senha`, `/painel/nova-senha`: 200; `/painel` sem sessão: 307 para `/painel/entrar`): os mesmos,
+  com `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, `X-Robots-Tag: noindex, nofollow` e a CSP sem `data:` em imagem
+- Nas nove respostas lidas pelo `curl` (as quatro do site, as quatro do painel e `/entrar`), nenhum `Set-Cookie` nem `Access-Control-Allow-Origin`
+- **Entrar e sair**, com uma conta de editor criada só no projeto de teste e apagada no fim: entrou em `/painel`, continuou depois de recarregar, saiu em
+  `/painel/entrar` com 0 cookies da sessão, e `/painel` voltou a dar 307. O cookie: `__Host-liacup-painel`, `Secure`, `HttpOnly`, `SameSite=Lax`,
+  `Path=/`, preso ao endereço. "Esqueci minha senha", "Voltar para a entrada" e "Pedir outro link" chegaram às telas certas. 0 violações da CSP
+- **O segredo da Vercel** foi pela quinta forma da §5, só ao host conferido. A busca pelo valor, nos 4 commits da branch, na árvore e no índice: código 1 e
+  saída vazia. Uma primeira execução leu `/login` depois do 307 de `/painel`
+- **Desvio, nessa primeira execução:** o roteiro barrava outro host em cada pedido e em cada resposta que ele mesmo buscava, mas o navegador segue um 307 por
+  conta própria, sem passar por ali. Seguiu sem a chave, a prévia o mandou à entrada da Vercel, e ele carregou essa página. O roteiro só imprimiu o
+  caminho; que o host era o da Vercel é dedução. A chave só vai nos pedidos que o roteiro busca, todos ao host conferido. Na segunda execução, ele lê esse 307
+  sem o seguir
+- **Desvio:** `/entrar` foi lido pela forma do `curl` com o segredo, e a §5 só aceita página que existe. Era para provar o 404 dele na prévia, no mesmo host
+- **Registros da §5** (o guardião os pediu; a versão do `curl` e as saídas da API são de antes do uso, e as contagens, **só de depois**): `curl` 8.7.1.
+  Deployment: id 8922522194, sha `64a8578046ca2c96117d154222b880b8e8312415`, `Preview`, de `vercel[bot]`; um status, `success`, também dele. A linha no
+  `.env`, contada com `awk` depois de tirar o `\r`: nome 1, aspas 0, `#` 0, vazio ou espaço depois do `=` 0, espaço ou tab no fim 0. Nenhum código lê a
+  variável pelo nome: código 1. `main` local e remota: `49378acbc2d54c9bdf9d0156fea6a8c20e5e1936`
+- **As três buscas pelo valor, repetidas depois das contagens:** `64a8578` 1, `d12860f` 1, `3dd34eb` 1, `5ff1450` 1, árvore 1, índice 1, todas com a saída vazia
+
+**Os seis acertos de texto:** §3 do `SEGURANCA.md` (o código do link no cabeçalho da resposta; a ação enviada a uma tela que não a conhece; "declarados", e
+não "aceitos"; a marca sem prova na Vercel), PLANO (o 404 de `/noticias`) e o README de `src/app/(painel)`.
+
+**`revisor`, 3ª leitura, só do diff de documentos: APROVADO COM RESSALVA.** As seis observações atendidas; 3 achados baixos e 4 informativos, todos de texto e
+todos corrigidos:
+
+- **R1 e R2:** as linhas da LB-27 e da LB-16 tinham perdido o caminho dos aceites de antes e das versões
+- **R3:** a §3 dizia que os quatro limites estavam na proposta; dois são do guardião, de 29/12
+- **R4 a R7:** o teste da ação na linha da `painel-de-noticias`; as duas condições da falha da marca; quais são as nove respostas; e o que acontece se o PR não
+  for incorporado
+
+**`guardiao-appsec`, leitura só do diff de documentos, depois das correções R1 a R7: APROVADO COM RESSALVAS** · bloqueante 0 · alta 0 · média 0 · baixa 1 ·
+informativa 3. Corrigidas:
+
+- **Achado 1 · AS-01 · baixa:** faltavam os registros que a §5 pede no uso do segredo da Vercel. Estão acima
+- **Achado 2 · AS-01 · informativa:** a rota `/entrar` e o desvio da primeira execução. Estão acima, como desvios
+- **Achado 3 · AS-11 · informativa:** a frase da ação repassada não citava a marca. Cita
+- **Achado 4 · AS-01 · informativa:** o aviso de não copiar os cabeçalhos do link, no texto que a diretoria lê. Na lista da `aceite-da-r3`
+
+Os pedidos dele: P1, `npm audit --audit-level=high`, 0 vulnerabilidades, código 0; P2, `npm audit --omit=dev`, 0, código 0; P3, no log da execução, os 18
+endereços de navegador são de `https://cdn.playwright.dev/`, com WebKit 27.2 (`2413`), Chromium 161.0.8219.4 (`1260`) e FFmpeg (`1013`).
+
+**Estas últimas correções não foram relidas pelos dois:** seria a quarta rodada do `revisor` na change. Vai ao gestor no Portão 2 do grupo.
+
+**Do gestor, ainda sem registro:** a execução da agenda da Vercel (obrigação 1) e as variáveis de sistema no painel dela (6), que a prévia já prova.
+
 ## Líder técnico — conferência de escopo
 
 Depois de cada passagem: índice vazio, HEAD `d12860f`, 245 commits alcançáveis, `main` remota `49378ac`, a branch remota em `d12860f` e a conferência do
