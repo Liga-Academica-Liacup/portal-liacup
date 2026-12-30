@@ -12,6 +12,7 @@ import {
 } from '../../../tests/banco-da-sessao-falso'
 import { TEXTOS_DA_LISTA } from './conteudo'
 import { listarNoticiasDoPainel, lerNoticiaDoPainel, TETO_DA_LISTA_DO_PAINEL } from './dados'
+import { filtroDaLista } from './regras'
 
 const guardada = vi.hoisted(() => ({ usos: 0 }))
 vi.mock('next/cache', () => ({
@@ -39,6 +40,7 @@ const linha = (extra: object = {}) => ({
   titulo: 'Título',
   categoria: 'liga',
   resumo: 'Resumo',
+  imagem_url: null,
   data_noticia: '2031-06-10',
   fonte: null,
   link_externo: null,
@@ -50,6 +52,7 @@ const linha = (extra: object = {}) => ({
 
 let painel: ReturnType<typeof montarPainelFalso>
 let semPedido = 0
+let tamanhoDoMaior = 0
 
 /** O banco responde estas linhas, e diz que existem `total`. */
 const responder = (linhas: object[], total: number | null = linhas.length) =>
@@ -74,7 +77,9 @@ afterEach(() => {
   desmontarPainelFalso()
 })
 afterAll(() => {
-  process.stdout.write(`Leitura do painel: ${semPedido} identificadores recusados sem pedido\n`)
+  process.stdout.write(
+    `Leitura do painel: ${semPedido} identificadores recusados sem pedido, e a maior busca com ${tamanhoDoMaior} caracteres\n`
+  )
 })
 
 describe('a lista', () => {
@@ -84,7 +89,7 @@ describe('a lista', () => {
     const [pedido] = painel.pedidos
     expect(pedido).toMatchObject({ metodo: 'GET', tabela: 'noticias' })
     expect(Object.fromEntries(pedido!.busca)).toEqual({
-      select: 'id,titulo,categoria,fonte,link_externo,publicado,arquivado',
+      select: 'id,titulo,categoria,fonte,link_externo,publicado,arquivado,alterado_em',
       order: 'data_noticia.desc,criado_em.desc,id.asc',
       limit: '100',
     })
@@ -98,7 +103,13 @@ describe('a lista', () => {
       linha({ id: 'c', publicado: true, arquivado: true, categoria: 'outra' }),
       linha({ id: 'd', arquivado: true }),
     ])
-    const comum = { titulo: 'Título', categoria: 'liga', fonte: null, temLink: false }
+    const comum = {
+      titulo: 'Título',
+      categoria: 'liga',
+      fonte: null,
+      temLink: false,
+      versao: VERSAO,
+    }
     expect(await listarNoticiasDoPainel()).toEqual({
       situacao: 'disponivel',
       total: 4,
@@ -136,6 +147,67 @@ describe('a lista', () => {
   })
 })
 
+/* Change publicar-noticias, D7. O que o banco acha está em tests/banco/noticias-do-painel.test.ts. */
+describe('a busca e o filtro', () => {
+  const pedir = async (pedido: Parameters<typeof filtroDaLista>[0]) => {
+    responder([linha()], 120)
+    const lista = await listarNoticiasDoPainel(filtroDaLista(pedido))
+    return { lista, busca: Object.fromEntries(painel.pedidos[0]!.busca) }
+  }
+  const SEMPRE = {
+    select: 'id,titulo,categoria,fonte,link_externo,publicado,arquivado,alterado_em',
+    order: 'data_noticia.desc,criado_em.desc,id.asc',
+    limit: '100',
+  }
+
+  it('quem procura é o banco, só no título, com a mesma ordem, o mesmo teto e a contagem', async () => {
+    const { lista, busca } = await pedir({ busca: 'x.y', situacao: 'rascunho' })
+    expect(busca).toEqual({
+      ...SEMPRE,
+      titulo: 'imatch.x\\.y',
+      arquivado: 'eq.false',
+      publicado: 'eq.false',
+    })
+    expect(painel.pedidos[0]!.cabecalhos.get('prefer')).toContain('count=exact')
+    expect(lista).toMatchObject({ situacao: 'disponivel', total: 120 })
+  })
+
+  it.each([
+    ['publicada', { arquivado: 'eq.false', publicado: 'eq.true' }],
+    /* Também a arquivada antiga, ainda marcada como publicada. */
+    ['arquivada', { arquivado: 'eq.true' }],
+  ])('só a situação %s', async (situacao, marcas) => {
+    expect((await pedir({ situacao })).busca).toEqual({ ...SEMPRE, ...marcas })
+  })
+
+  it.each(['outra', 'arquivado.eq.true', ['rascunho', 'publicada']])(
+    'a situação %j, fora da lista fechada, não chega ao banco',
+    async (situacao) => {
+      expect((await pedir({ situacao })).busca).toEqual(SEMPRE)
+    }
+  )
+
+  it('o texto digitado não vira outro filtro nem outro parâmetro', async () => {
+    const digitado = 'x&publicado=eq.true,or=(id.neq.0)'
+    const { busca } = await pedir({ busca: digitado })
+    expect(Object.keys(busca).sort()).toEqual([...Object.keys(SEMPRE), 'titulo'].sort())
+    expect(busca.titulo?.startsWith('imatch.')).toBe(true)
+  })
+
+  it('60 vogais cabem num endereço bem menor que os 8 KB que um servidor aceita', async () => {
+    await pedir({ busca: 'ã'.repeat(61), situacao: 'rascunho' })
+    const tamanho = painel.pedidos[0]!.busca.toString().length
+    tamanhoDoMaior = tamanho
+    expect(tamanho).toBeGreaterThan(4_000)
+    expect(tamanho).toBeLessThan(6_000)
+  })
+
+  it('a falha com busca é indisponível, e nunca "nada encontrado"', async () => {
+    painel.bancoResponde(async () => Response.json({ code: 'PGRST002' }, { status: 503 }))
+    expect(await listarNoticiasDoPainel(filtroDaLista({ busca: 'x' }))).toEqual(INDISPONIVEL)
+  })
+})
+
 describe('uma notícia', () => {
   it('o pedido: aquela, com a versão, e o que o formulário mostra', async () => {
     responder([linha({ resumo: null, publicado: true, autor_id: 'x' })])
@@ -154,12 +226,31 @@ describe('uma notícia', () => {
         situacao: 'publicada',
         versao: VERSAO,
       },
+      cartao: {
+        id: ID,
+        titulo: 'Título',
+        resumo: null,
+        imagemUrl: null,
+        linkExterno: null,
+        dataNoticia: '2031-06-10',
+        categoria: 'liga',
+        fonte: null,
+      },
     })
     expect(Object.fromEntries(painel.pedidos[0]!.busca)).toEqual({
       select:
-        'id,titulo,categoria,resumo,data_noticia,fonte,link_externo,publicado,arquivado,alterado_em',
+        'id,titulo,resumo,imagem_url,link_externo,data_noticia,categoria,fonte,publicado,arquivado,alterado_em',
       id: `eq.${ID}`,
       limit: '1',
+    })
+  })
+
+  /* O formulário mostra o que está salvo; o cartão, o que o site mostraria (publicar-noticias, D3). */
+  it('o cartão segue as regras da leitura pública', async () => {
+    responder([linha({ link_externo: 'https://', categoria: 'outra' })])
+    expect(await lerNoticiaDoPainel(ID)).toMatchObject({
+      noticia: { valores: { link_externo: 'https://' } },
+      cartao: { linkExterno: null, categoria: null },
     })
   })
 

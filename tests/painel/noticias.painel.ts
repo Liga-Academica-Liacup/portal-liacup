@@ -28,6 +28,7 @@ import {
 } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
 import {
+  abrirEmOutraAba,
   avisoCom,
   botaoDeSalvar,
   campo,
@@ -86,16 +87,18 @@ for (const javaScriptEnabled of [true, false])
         expect(await cenario.noticias(), `o banco, na vez ${vez}`).toEqual(salva)
       }
 
-      /* "Abrir a versão salva" traz a da primeira. Agora, sim, a segunda salva. */
+      /* "Abrir a versão salva" traz a da primeira, em outra aba, e o que ela digitou fica nesta. Agora, sim,
+         a segunda salva. */
       const abrir = outra.getByRole('link', { name: TEXTOS_DO_FORMULARIO.abrirVersaoSalva })
       await expect(abrir).toHaveAttribute('href', daNoticia)
-      await abrir.click()
-      await expect(avisoCom(outra, AVISOS_DO_FORMULARIO.conflito)).toHaveCount(0)
-      await expect(campo(outra, 'titulo')).toHaveValue(daAna.titulo)
-      expect(await lerCampos(outra), 'a versão salva').toEqual(daAna)
-      await preencher(outra, { titulo: daBia.titulo }, javaScriptEnabled)
-      await botaoDeSalvar(outra).click()
-      await esperarALista(outra)
+      const aSalva = await abrirEmOutraAba(outra, abrir)
+      await expect(campo(aSalva, 'titulo')).toHaveValue(daAna.titulo)
+      await expect(avisoCom(aSalva, AVISOS_DO_FORMULARIO.conflito)).toHaveCount(0)
+      expect(await lerCampos(aSalva), 'a versão salva').toEqual(daAna)
+      expect(await lerCampos(outra), 'o texto dela, depois de abrir a salva').toEqual(daBia)
+      await preencher(aSalva, { titulo: daBia.titulo }, javaScriptEnabled)
+      await botaoDeSalvar(aSalva).click()
+      await esperarALista(aSalva)
       const [final, ...outras] = await cenario.noticias()
       expect(outras).toEqual([])
       expect(final).toMatchObject({ ...daAna, titulo: daBia.titulo, autor_id: ana.id })
@@ -122,9 +125,13 @@ for (const javaScriptEnabled of [true, false])
         expect(await lerCampos(page), `o que foi digitado, na vez ${vez}`).toEqual(digitado)
         expect(await cenario.noticias(), `o banco, na vez ${vez}`).toEqual(arquivada)
       }
-      await page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.abrirVersaoSalva }).click()
-      await expect(page.getByText(EXPLICACAO_DA_SITUACAO.arquivada)).toBeVisible()
-      await expect(page.getByRole('main')).toContainText(noticia.titulo)
+      const aSalva = await abrirEmOutraAba(
+        page,
+        page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.abrirVersaoSalva })
+      )
+      await expect(aSalva.getByText(EXPLICACAO_DA_SITUACAO.arquivada)).toBeVisible()
+      await expect(aSalva.getByRole('main')).toContainText(noticia.titulo)
+      expect(await lerCampos(page), 'o digitado, depois de abrir a salva').toEqual(digitado)
       console.log('arquivada antes do envio: envios 2 · textos perdidos 0 · gravadas por cima 0')
     })
 
@@ -387,9 +394,14 @@ test('só pelo teclado: da lista à notícia nova, os seis campos, salvar com En
   await expect(campo(page, 'link_externo')).toBeFocused()
   await keyboard.press('Tab')
   await expect(botaoDeSalvar(page)).toBeFocused()
+  /* "Salvar" vem primeiro (change publicar-noticias, D4). */
+  await keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: TEXTOS_DO_FORMULARIO.revisar })).toBeFocused()
   await keyboard.press('Tab')
   await expect(page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.cancelar })).toBeFocused()
   await keyboard.press('Shift+Tab')
+  await keyboard.press('Shift+Tab')
+  await expect(botaoDeSalvar(page)).toBeFocused()
   await keyboard.press('Enter')
   await esperarALista(page)
 

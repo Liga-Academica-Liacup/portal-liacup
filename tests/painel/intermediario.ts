@@ -28,6 +28,8 @@ export type LinhaInventada = {
   link_externo: string | null
   publicado: boolean
   arquivado: boolean
+  /** A versão que a lista lê para "Restaurar" (change publicar-noticias, D3). */
+  alterado_em: string
 }
 
 export async function abrirIntermediario() {

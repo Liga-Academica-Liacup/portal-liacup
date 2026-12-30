@@ -17,7 +17,13 @@ import {
   vi,
   type MockInstance,
 } from 'vitest'
-import { alterarComVersao, arquivar, criar, restaurar } from './ciclo-de-vida'
+import {
+  alterarComVersao,
+  arquivar,
+  criar,
+  mudarSituacaoDaNoticia,
+  restaurar,
+} from './ciclo-de-vida'
 
 const ONZE = [
   'noticias',
@@ -40,17 +46,21 @@ const TEXTO = 'texto-que-a-pessoa-escreveu'
 
 const rede = {
   pedidos: [] as { metodo: string; tabela: string; corpo: unknown }[],
+  /** As condições de cada pedido, na mesma ordem. */
+  condicoes: [] as Record<string, string>[],
   responder: (() => Promise.reject(new Error('sem resposta'))) as () => Promise<Response>,
 }
 const cliente = createClient('http://banco.invalid', 'chave-de-mentira', {
   auth: { persistSession: false, autoRefreshToken: false },
   global: {
     fetch: (endereco, opcoes) => {
+      const { pathname, searchParams } = new URL(String(endereco))
       rede.pedidos.push({
         metodo: String(opcoes?.method),
-        tabela: new URL(String(endereco)).pathname.split('/').at(-1) ?? '',
+        tabela: pathname.split('/').at(-1) ?? '',
         corpo: JSON.parse(String(opcoes?.body)),
       })
+      rede.condicoes.push(Object.fromEntries(searchParams))
       return rede.responder()
     },
   },
@@ -79,6 +89,7 @@ async function recusaSemPedido(colecao: string, conteudo: unknown, campo: string
 
 beforeEach(() => {
   rede.pedidos = []
+  rede.condicoes = []
   responder([{ alterado_em: VERSAO_NOVA }])
   registro = vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -144,7 +155,7 @@ describe('o que o contrato aceita', () => {
     ['noticias', 'link_externo'],
     ['eventos', 'inscricao_url'],
   ])('%s.%s: endereço de 2.000 caracteres; um a mais não', async (colecao, campo) => {
-    const endereco = 'https://'.padEnd(2_000, 'x')
+    const endereco = 'https://exemplo.org/'.padEnd(2_000, 'x')
     expect((await alterar(colecao, { [campo]: endereco })).ok).toBe(true)
     rede.pedidos = []
     await recusaSemPedido(colecao, { [campo]: `${endereco}x` }, campo)
@@ -183,6 +194,9 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     ['noticias', 'link_externo', 'http://exemplo.org'],
     ['noticias', 'link_externo', 'javascript:alert(1)'],
     ['noticias', 'link_externo', ''],
+    ['noticias', 'link_externo', 'https://'],
+    ['noticias', 'link_externo', 'https:///caminho'],
+    ['noticias', 'link_externo', 'https://semponto'],
     ['noticias', 'data_noticia', '2027-02-30'],
     ['noticias', 'data_noticia', '30/01/2027'],
     ['noticias', 'data_noticia', '0000-01-01'],
@@ -198,6 +212,7 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     ['eventos', 'descricao', ''],
     ['eventos', 'local', ''],
     ['eventos', 'inscricao_url', 'http://exemplo.org'],
+    ['eventos', 'inscricao_url', 'https://?a=b'],
     /* Sem fuso, o banco leria no fuso dele; fora da forma única, não veio da regra da data. */
     ['eventos', 'data_evento', '2027-08-22T19:00:00'],
     ['eventos', 'data_evento', '2027-08-22'],
@@ -220,8 +235,11 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
   )
 })
 
-describe('arquivar e restaurar nas onze coleções', () => {
-  it.each(ONZE)('%s: o pedido só leva `arquivado`', async (colecao) => {
+/** A linha certa, na versão que a pessoa abriu. */
+const ACHAR = { id: `eq.${ID}`, alterado_em: `eq.${VERSAO}`, select: 'alterado_em' }
+
+describe('arquivar e restaurar nas dez coleções que não são a das notícias', () => {
+  it.each(ONZE.slice(1))('%s: o pedido só leva `arquivado`', async (colecao) => {
     expect((await arquivar(cliente, colecao, ID, VERSAO)).ok).toBe(true)
     expect((await restaurar(cliente, colecao, ID, VERSAO)).ok).toBe(true)
     expect(rede.pedidos).toEqual([
@@ -230,15 +248,51 @@ describe('arquivar e restaurar nas onze coleções', () => {
     ])
   })
 
-  it.each(['mensagens', 'constructor', 'inventada'])('%s não é uma das onze', async (colecao) => {
-    for (const mudar of [arquivar, restaurar]) {
-      expect(await mudar(cliente, colecao, ID, VERSAO)).toEqual({
-        ok: false,
-        motivo: 'invalida',
-        campo: null,
-      })
+  /* As notícias têm a função delas (change publicar-noticias, D1). */
+  it.each(['noticias', 'mensagens', 'constructor', 'inventada'])(
+    '%s não é uma das dez',
+    async (colecao) => {
+      for (const mudar of [arquivar, restaurar]) {
+        expect(await mudar(cliente, colecao, ID, VERSAO)).toEqual({
+          ok: false,
+          motivo: 'invalida',
+          campo: null,
+        })
+      }
+      expect(rede.pedidos).toHaveLength(0)
     }
-    expect(rede.pedidos).toHaveLength(0)
+  )
+})
+
+/* Change publicar-noticias, D1. A prova com o banco está em tests/banco/ciclo-de-vida.test.ts. */
+describe('mudar a situação da notícia', () => {
+  it.each([
+    ['publicar', { arquivado: 'eq.false', publicado: 'eq.false' }, { publicado: true }],
+    ['tirar-do-ar', { arquivado: 'eq.false', publicado: 'eq.true' }, { publicado: false }],
+    ['arquivar', { arquivado: 'eq.false' }, { arquivado: true, publicado: false }],
+    ['restaurar', { arquivado: 'eq.true' }, { arquivado: false, publicado: false }],
+  ] as const)('%s: a versão e a situação vão no pedido que grava', async (acao, de, corpo) => {
+    expect(await mudarSituacaoDaNoticia(cliente, acao, ID, VERSAO)).toEqual({
+      ok: true,
+      alteradoEm: VERSAO_NOVA,
+    })
+    expect(rede.pedidos).toEqual([{ metodo: 'PATCH', tabela: 'noticias', corpo }])
+    expect(rede.condicoes).toEqual([{ ...ACHAR, ...de }])
+  })
+
+  it('nenhuma linha bate: conflito, com uma linha fixa no registro', async () => {
+    responder([])
+    expect(await mudarSituacaoDaNoticia(cliente, 'publicar', ID, VERSAO)).toMatchObject({
+      ok: false,
+      motivo: 'conflito',
+    })
+    expect(linhasDoRegistro()).toEqual(['[noticias] escrita nao feita: conflito'])
+  })
+
+  it('salvar uma notícia pede que ela não esteja arquivada; um evento, não', async () => {
+    await alterar('noticias', { titulo: 'T' })
+    await alterar('eventos', { titulo: 'T' })
+    expect(rede.condicoes).toEqual([{ ...ACHAR, arquivado: 'eq.false' }, ACHAR])
   })
 })
 

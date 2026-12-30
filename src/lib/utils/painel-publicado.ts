@@ -29,10 +29,25 @@ const CAMINHO_DA_TROCA = '/painel/nova-senha'
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
 
 /**
- * Os dois avisos de depois de salvar uma notícia, pelo nome (change painel-de-noticias, D6). A frase é
- * da tela, e nunca vem do endereço.
+ * Os avisos da lista das notícias, pelo nome (changes painel-de-noticias, D6, e publicar-noticias, D2):
+ * os dois de depois de salvar, os quatro de quando a situação mudou e os três de quando não. A frase é da
+ * tela, e nunca vem do endereço.
+ *
+ * - `sem-confirmacao`: o banco não respondeu, e a situação PODE ter mudado.
+ * - `mudou-antes`: a notícia já não era a que a pessoa viu. Nada foi feito.
+ * - `nao-feito`: nada foi feito, com certeza.
  */
-export const AVISOS_DA_LISTA_DE_NOTICIAS = ['rascunho-salvo', 'alteracoes-salvas'] as const
+export const AVISOS_DA_LISTA_DE_NOTICIAS = [
+  'rascunho-salvo',
+  'alteracoes-salvas',
+  'publicada',
+  'fora-do-ar',
+  'arquivada',
+  'restaurada',
+  'sem-confirmacao',
+  'mudou-antes',
+  'nao-feito',
+] as const
 
 export type AvisoDaListaDeNoticias = (typeof AVISOS_DA_LISTA_DE_NOTICIAS)[number]
 
@@ -85,6 +100,29 @@ export function enderecosDoPainel(lado: Lado): EnderecosDoPainel {
 export function enderecoDaNoticia(lado: Lado, id: string): string {
   const { noticias } = enderecosDoPainel(lado)
   return ehIdentificador(id) ? `${noticias}/${id}` : noticias
+}
+
+/** A lista inteira, sem busca nem filtro, com o aviso. Quem escolhe o aviso é a ação, e não o pedido. */
+export function enderecoDaListaComAviso(lado: Lado, aviso: AvisoDaListaDeNoticias): string {
+  return comAviso(enderecosDoPainel(lado).noticias, aviso)
+}
+
+/**
+ * Os passos que pedem confirmação, como aparecem no fim do endereço (change publicar-noticias, D3): cada um
+ * é uma pasta em src/app/(painel)/painel/noticias/[id]. Restaurar não pede.
+ */
+export const PASSOS_COM_CONFIRMACAO = ['publicar', 'tirar-do-ar', 'arquivar'] as const
+
+export type PassoComConfirmacao = (typeof PASSOS_COM_CONFIRMACAO)[number]
+
+/**
+ * O endereço da confirmação de um passo. O identificador é conferido como o da edição, e o passo só entra
+ * se for um dos três: qualquer outra coisa leva à lista (AS-05).
+ */
+export function enderecoDaConfirmacao(lado: Lado, id: string, passo: PassoComConfirmacao): string {
+  if (!ehIdentificador(id) || !PASSOS_COM_CONFIRMACAO.includes(passo))
+    return enderecosDoPainel(lado).noticias
+  return `${enderecoDaNoticia(lado, id)}/${passo}`
 }
 
 /** O caminho de dentro do que foi pedido em painel.liacup.com.br: `/entrar` é `/painel/entrar`. */

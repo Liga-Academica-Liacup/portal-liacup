@@ -1,5 +1,13 @@
+import type { Page } from '@playwright/test'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { EXPLICACAO_DA_SITUACAO } from '../../src/features/noticias/conteudo'
+import {
+  AVISOS_DA_LISTA,
+  EFEITO_DO_PASSO,
+  EXPLICACAO_DA_SITUACAO,
+  PASSO_QUE_NAO_VALE,
+} from '../../src/features/noticias/conteudo'
+import type { SituacaoDaNoticia } from '../../src/features/noticias/tipos'
+import type { PassoComConfirmacao } from '../../src/lib/utils/painel-publicado'
 import {
   abrirMenu,
   entrar,
@@ -8,11 +16,13 @@ import {
   NOTICIA_NOVA,
   NOTICIAS,
   test,
+  type Cenario,
 } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
 import {
+  avisoCom,
+  botaoDaAcao,
   botaoDeSalvar,
-  campo,
   esperarALista,
   esperarAviso,
   itemDoMenu,
@@ -122,32 +132,117 @@ soNoBancoLocal(
   }
 )
 
+/*
+ * A CONFIRMAÇÃO DE CADA PASSO, e a do que não vale mais (change publicar-noticias, 4.2; spec
+ * painel-de-noticias, "As telas das notícias cumprem as medidas"). O título tem 200 caracteres, uma palavra
+ * que não quebra, e o cartão tem o link, que é o caso mais apertado.
+ */
+type Confirmacao = readonly [
+  passo: PassoComConfirmacao,
+  situacao: SituacaoDaNoticia,
+  marcas: { publicado: boolean; arquivado: boolean },
+]
+const confirmacoesMedidas = (confirmacoes: readonly Confirmacao[]) =>
+  async function ({ page, cenario }: { page: Page; cenario: Cenario }) {
+    test.slow()
+    const medicao = new Medicao(page, 'confirmação')
+    const conta = await cenario.novaConta('editor')
+    await entrar(page, conta)
+    for (const [passo, situacao, marcas] of confirmacoes) {
+      const { id } = await cenario.novaNoticia(conta, {
+        ...marcas,
+        titulo: `${cenario.tituloNovo('Comprida')} ${'palavra-comprida-'.repeat(20)}`.slice(0, 200),
+        resumo: 'Um resumo comprido, com acentuação. '.repeat(14).slice(0, 500).trim(),
+        fonte: 'Setor com o nome comprido '.repeat(5).slice(0, 120).trim(),
+        link_externo: 'https://exemplo.org.br/noticia',
+      })
+      await page.goto(`${NOTICIAS}/${id}/${passo}`)
+      const efeito = EFEITO_DO_PASSO[passo][situacao]
+      await expect(page.getByText(efeito ?? PASSO_QUE_NAO_VALE)).toBeVisible()
+      await expect(botaoDaAcao(page, passo)).toHaveCount(efeito ? 1 : 0)
+      for (const janela of JANELAS) {
+        await page.setViewportSize(janela)
+        await medicao.tela(`${passo} de ${situacao} em ${janela.width}`)
+      }
+      await medicao.foco(`${passo} de ${situacao}`)
+      await page.setViewportSize({ width: 390, height: 900 })
+      await medicao.foco(`${passo} de ${situacao}, em 390`)
+      if (!efeito || passo !== 'arquivar') continue
+      /* Sem internet, com o aviso acima dos botões. */
+      await esperarOJavaScript(botaoDaAcao(page, passo))
+      await page.context().setOffline(true)
+      await botaoDaAcao(page, passo).click()
+      await expect(avisoCom(page, AVISOS_DA_LISTA['sem-confirmacao'])).toBeVisible()
+      for (const janela of JANELAS) {
+        await page.setViewportSize(janela)
+        await medicao.tela(`${passo} de ${situacao}, com o aviso, em ${janela.width}`)
+      }
+      await page.context().setOffline(false)
+    }
+    console.log(medicao.registro())
+    expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
+    const comAviso = confirmacoes.filter(
+      ([passo, situacao]) => passo === 'arquivar' && EFEITO_DO_PASSO[passo][situacao]
+    ).length
+    expect(medicao.estados).toHaveLength((confirmacoes.length + comAviso) * JANELAS.length)
+  }
+const RASCUNHO = { publicado: false, arquivado: false }
+const PUBLICADA = { publicado: true, arquivado: false }
+const ARQUIVADA = { publicado: false, arquivado: true }
+
+test(
+  'a confirmação de publicar e de arquivar um rascunho, com e sem o aviso, e a dos passos que não valem',
+  confirmacoesMedidas([
+    ['publicar', 'rascunho', RASCUNHO],
+    ['arquivar', 'rascunho', RASCUNHO],
+    ['publicar', 'arquivada', ARQUIVADA],
+    ['tirar-do-ar', 'rascunho', RASCUNHO],
+    ['arquivar', 'arquivada', ARQUIVADA],
+  ])
+)
+soNoBancoLocal(
+  'a confirmação de tirar do ar e de arquivar uma publicada, e a de publicar o que já está no site (só no banco local)',
+  confirmacoesMedidas([
+    ['tirar-do-ar', 'publicada', PUBLICADA],
+    ['arquivar', 'publicada', PUBLICADA],
+    ['publicar', 'publicada', PUBLICADA],
+  ])
+)
+
 test('o menu aberto, nas janelas em que ele se abre, e o contraste do item atual', async ({
   page,
   cenario,
 }) => {
+  test.slow()
   const medicao = new Medicao(page, 'menu aberto')
-  await entrar(page, await cenario.novaConta('editor'))
-  await page.goto(NOTICIA_NOVA)
-  await expect(campo(page, 'titulo')).toBeVisible()
+  const conta = await cenario.novaConta('editor')
+  const { id } = await cenario.novaNoticia(conta)
+  await entrar(page, conta)
   const sair = page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair })
   const doMenu = '#menu-do-painel'
   let abertos = 0
-  for (const janela of JANELAS) {
-    await page.setViewportSize(janela)
-    const seAbre = !(await sair.isVisible())
-    if (!seAbre) continue
-    await esperarOJavaScript(page.locator('main form'))
-    await abrirMenu(page)
-    await medicao.tela(`em ${janela.width}`, [], doMenu)
-    await medicao.foco(`em ${janela.width}`, doMenu)
-    await page.keyboard.press('Escape')
-    await expect(sair).toBeHidden()
-    abertos += 1
+  /* Nas três telas com o menu (change publicar-noticias, 4.2), que é o mesmo: o foco, só na primeira. */
+  const telas = [NOTICIA_NOVA, NOTICIAS, `${NOTICIAS}/${id}/publicar`]
+  for (const tela of telas) {
+    await page.goto(tela)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    for (const janela of JANELAS) {
+      await page.setViewportSize(janela)
+      const seAbre = !(await sair.isVisible())
+      if (!seAbre) continue
+      await esperarOJavaScript(page.locator('main form').first())
+      await abrirMenu(page)
+      const onde = `em ${janela.width}, tela ${telas.indexOf(tela) + 1}`
+      await medicao.tela(onde, [], doMenu)
+      if (tela === NOTICIA_NOVA) await medicao.foco(onde, doMenu)
+      await page.keyboard.press('Escape')
+      await expect(sair).toBeHidden()
+      abertos += 1
+    }
   }
   console.log(medicao.registro())
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
-  expect(abertos, 'janelas em que o menu se abre').toBe(JANELAS.length - 1)
+  expect(abertos, 'janelas em que o menu se abre').toBe(telas.length * (JANELAS.length - 1))
 
   /* O item atual e o outro, no computador, onde o menu está à vista, e no celular. */
   let lidas = 0

@@ -9,8 +9,9 @@
  * também, e o que os servidores escreveram não pode trazer e-mail, senha, código de link de troca nem
  * endereço do teste.
  *
- * NO PROJETO DE TESTE, NENHUM E-MAIL É PEDIDO PARA FORA: o teste que pede o link de troca para um
- * e-mail com conta fica vermelho ao terminar.
+ * NO PROJETO DE TESTE, NENHUM LINK DE TROCA É PEDIDO PARA FORA: o teste que o pede para um e-mail com
+ * conta fica vermelho ao terminar. A TRAVA COBRE SÓ ESSE PEDIDO, e não o aviso de senha trocada: se ele
+ * estiver ligado no projeto, o serviço de contas o manda sozinho a cada troca, e nenhum teste daqui o vê.
  *
  * A SENHA NUNCA APARECE NUMA FALHA: `digitar` troca a mensagem do Playwright, que traz o texto
  * digitado, e nenhum `expect` recebe senha, chave, token ou código.
@@ -413,7 +414,7 @@ export class Cenario {
   }
 }
 
-type DoTeste = {
+export type DoTeste = {
   cenario: Cenario
   /**
    * Quem pede sem navegador, com o cabeçalho do endereço. Não use o `request` do Playwright: ele não

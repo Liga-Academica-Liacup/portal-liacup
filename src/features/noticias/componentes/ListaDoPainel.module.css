@@ -12,6 +12,11 @@
   padding-bottom: var(--space-8);
 }
 
+/* O estado sem resultado não traz recuo nenhum: ganha aqui o dos outros. */
+.semResultado {
+  padding-top: calc(var(--space-2) + var(--space-4));
+}
+
 .aviso {
   width: fit-content;
   max-width: 100%;
@@ -26,5 +31,9 @@
 
   .comEstado {
     padding-bottom: calc(var(--space-3) + var(--space-4));
+  }
+
+  .semResultado {
+    padding-top: calc(var(--space-3) + var(--space-4));
   }
 }

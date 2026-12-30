@@ -2,12 +2,17 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import {
   caminhoDeDentro,
   ehAEntradaDoPainel,
+  AVISOS_DA_LISTA_DE_NOTICIAS,
   ehDaRecuperacao,
+  enderecoDaConfirmacao,
+  enderecoDaListaComAviso,
   enderecoDaNoticia,
   enderecoDoPainel,
   enderecosDoPainel,
   painelNoAr,
   painelPublicado,
+  PASSOS_COM_CONFIRMACAO,
+  type PassoComConfirmacao,
 } from './painel-publicado'
 
 /*
@@ -114,6 +119,31 @@ describe('o interruptor do painel', () => {
     for (const deFora of ['', '../entrar', '/outro.site', `${id}/../../entrar`, `${id}?aviso=x`]) {
       expect(enderecoDaNoticia('painel', deFora), deFora).toBe('/noticias')
       expect(enderecoDaNoticia('junto', deFora), deFora).toBe('/painel/noticias')
+    }
+  })
+
+  /* Change publicar-noticias, D2 e D3. */
+  it('a confirmação: só os três passos, e só com o identificador conferido', () => {
+    const id = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+    expect(PASSOS_COM_CONFIRMACAO).toEqual(['publicar', 'tirar-do-ar', 'arquivar'])
+    for (const passo of PASSOS_COM_CONFIRMACAO) {
+      expect(enderecoDaConfirmacao('painel', id, passo)).toBe(`/noticias/${id}/${passo}`)
+      expect(enderecoDaConfirmacao('junto', id, passo)).toBe(`/painel/noticias/${id}/${passo}`)
+      for (const deFora of ['', '../entrar', '/outro.site', `${id}/../../entrar`])
+        expect(enderecoDaConfirmacao('painel', deFora, passo), deFora).toBe('/noticias')
+    }
+    for (const outro of ['restaurar', 'excluir', '../../entrar', '', 'Publicar', 'toString'])
+      expect(enderecoDaConfirmacao('junto', id, outro as PassoComConfirmacao), outro).toBe(
+        '/painel/noticias'
+      )
+  })
+
+  it('a lista com cada aviso, por lado', () => {
+    expect(AVISOS_DA_LISTA_DE_NOTICIAS).toHaveLength(9)
+    for (const aviso of AVISOS_DA_LISTA_DE_NOTICIAS) {
+      expect(aviso).toMatch(/^[a-z-]+$/)
+      expect(enderecoDaListaComAviso('painel', aviso)).toBe(`/noticias?aviso=${aviso}`)
+      expect(enderecoDaListaComAviso('junto', aviso)).toBe(`/painel/noticias?aviso=${aviso}`)
     }
   })
 

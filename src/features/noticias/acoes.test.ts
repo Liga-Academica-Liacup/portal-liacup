@@ -23,9 +23,17 @@ vi.mock('next/headers', async () => {
     cookies: () => falso.cabecalhosDoNext.cookies(),
   }
 })
+/* O que se pediu ao cache do Next, na ordem (change publicar-noticias, D5). */
+const doCache = vi.hoisted(() => ({ pedidos: [] as unknown[][] }))
+vi.mock('next/cache', () => ({
+  unstable_cache: <T>(funcao: T) => funcao,
+  updateTag: (...pedido: unknown[]) => void doCache.pedidos.push(['updateTag', ...pedido]),
+  revalidateTag: (...pedido: unknown[]) => void doCache.pedidos.push(['revalidateTag', ...pedido]),
+}))
 vi.mock('next/server', async (original) => ({
   ...(await original<typeof import('next/server')>()),
   connection: async () => {},
+  after: () => void doCache.pedidos.push(['after']),
 }))
 
 const ID = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
@@ -87,6 +95,7 @@ const erroDoBanco = (code: string, status: number) => async () =>
   Response.json({ code, message: MENSAGEM_DO_BANCO, details: TITULO }, { status })
 
 beforeEach(() => {
+  doCache.pedidos = []
   painel = montarPainelFalso()
   painel.entrar()
   painel.bancoResponde(async () => Response.json([{ id: ID, alterado_em: VERSAO }]))
@@ -125,6 +134,32 @@ describe.each(ACOES)('$nome', (qual) => {
     expect(painel.pedidos).toMatchObject([{ metodo, tabela: 'noticias', quem: 'sessao' }])
     expect(painel.pedidos[0]?.corpo).toEqual(GRAVADA)
     expect(painel.registro).toEqual([])
+  })
+
+  /* Change publicar-noticias, D4. O identificador é o do banco, e não o que o pedido disser. */
+  it('"Revisar e publicar" grava o mesmo e leva à confirmação de publicar', async () => {
+    const revisar = { destino: 'revisar-e-publicar', publicado: 'true' }
+    expect(await enviar(qual, revisar)).toBe(`/noticias/${ID}/publicar`)
+    expect(painel.pedidos).toHaveLength(1)
+    expect(painel.pedidos[0]?.corpo).toEqual(GRAVADA)
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    expect(await enviar(qual, revisar)).toBe(`/painel/noticias/${ID}/publicar`)
+  })
+
+  it.each(['', 'publicar', 'Revisar-e-publicar', '//outro.site', '/noticias/x/arquivar'])(
+    'o destino %j é a lista',
+    async (destino) => {
+      expect(await enviar(qual, { destino })).toBe(`/noticias?aviso=${aviso}`)
+    }
+  )
+
+  it('"Revisar e publicar" com um campo errado: o erro, como em "Salvar"', async () => {
+    const campos = { destino: 'revisar-e-publicar', titulo: '' }
+    expect(await enviar(qual, campos)).toMatchObject({
+      aviso: 'invalida',
+      erros: { titulo: 'Campo obrigatório.' },
+    })
+    nadaFoiAoBanco()
   })
 
   it('na prévia, a lista é a de /painel', async () => {
@@ -244,6 +279,34 @@ describe('só ao salvar', () => {
     expect(busca.get('alterado_em')).toBe(`eq.${VERSAO}`)
   })
 
+  it('confirmada: o site busca a versão nova já, e de novo depois', async () => {
+    await enviar(SALVAR)
+    expect(doCache.pedidos).toEqual([['updateTag', 'noticias'], ['after']])
+  })
+
+  it('sem confirmação: a resposta guardada do site continua valendo até a nova chegar', async () => {
+    painel.bancoResponde(erroDoBanco('PGRST002', 503))
+    expect(await enviar(SALVAR)).toMatchObject({ aviso: 'indisponivel' })
+    expect(doCache.pedidos).toEqual([
+      ['revalidateTag', 'noticias:sem-confirmacao', 'max'],
+      ['after'],
+    ])
+  })
+
+  it('o que não mudou nada não mexe no site', async () => {
+    painel.bancoResponde(async () => Response.json([]))
+    await enviar(SALVAR)
+    painel.bancoResponde(erroDoBanco('42501', 403))
+    await enviar(SALVAR)
+    await enviar(SALVAR, { titulo: '' })
+    expect(doCache.pedidos).toEqual([])
+  })
+
+  it('a arquivada não se altera: a condição vai no pedido que grava', async () => {
+    await enviar(SALVAR)
+    expect(painel.pedidos[0]!.busca.get('arquivado')).toBe('eq.false')
+  })
+
   it('outra pessoa salvou antes: conflito, com o digitado e a versão que ela abriu', async () => {
     painel.bancoResponde(async () => Response.json([]))
     expect(await enviar(SALVAR)).toEqual({
@@ -269,4 +332,12 @@ describe('só ao salvar', () => {
     })
     nadaFoiAoBanco()
   })
+})
+
+it('criar não mexe no site, com ou sem resposta: a notícia nasce rascunho', async () => {
+  await enviar(CRIAR)
+  painel.bancoResponde(erroDoBanco('PGRST002', 503))
+  await enviar(CRIAR)
+  expect(painel.pedidos).toHaveLength(2)
+  expect(doCache.pedidos).toEqual([])
 })

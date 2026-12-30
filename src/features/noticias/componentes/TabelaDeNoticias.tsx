@@ -6,26 +6,19 @@
  * como tabela, e o leitor de tela perderia o nome de cada coluna.
  *
  * No cartão, o nome da coluna vem antes de cada valor, pelo `data-rotulo`. A situação é sempre escrita: a
- * cor da etiqueta só ajuda. A última coluna, a da ação, não tem título, porque o nome está no próprio link.
+ * cor da etiqueta só ajuda. A última coluna, a das ações, não tem título, porque o nome está em cada ícone.
  */
 /* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role --
    os papéis repetidos são de propósito: ver "OS PAPÉIS ESTÃO ESCRITOS", acima. */
-import { Etiqueta } from '@/componentes/ui/Etiqueta'
-import { enderecoDaNoticia } from '@/lib/utils/painel-publicado'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
-import { ROTULO_DA_SITUACAO, TEXTOS_DA_LISTA } from '../conteudo'
+import { TEXTOS_DA_LISTA } from '../conteudo'
 import { ROTULO_DA_CATEGORIA } from '../regras'
-import type { NoticiaDaLista, SituacaoDaNoticia } from '../tipos'
-import { AcaoDaNoticia } from './AcaoDaNoticia'
+import type { NoticiaDaLista } from '../tipos'
+import { AcoesDaNoticia } from './AcoesDaNoticia'
+import { EtiquetaDaSituacao } from './EtiquetaDaSituacao'
 import estilos from './TabelaDeNoticias.module.css'
 
 const { colunas } = TEXTOS_DA_LISTA
-
-const COR_DA_SITUACAO = {
-  rascunho: 'destaque',
-  publicada: 'apoio',
-  arquivada: 'neutra',
-} as const satisfies Record<SituacaoDaNoticia, string>
 
 type PropsDaTabela = {
   itens: readonly NoticiaDaLista[]
@@ -60,17 +53,15 @@ export function TabelaDeNoticias({ itens, lado }: PropsDaTabela) {
             <td
               role="cell"
               data-rotulo={colunas.link}
-              className={noticia.temLink ? undefined : estilos.semLink}
+              className={noticia.temLink ? estilos.comLink : estilos.semLink}
             >
               {noticia.temLink ? TEXTOS_DA_LISTA.comLink : TEXTOS_DA_LISTA.semLink}
             </td>
             <td role="cell" data-rotulo={colunas.situacao} className={estilos.situacao}>
-              <Etiqueta variante={COR_DA_SITUACAO[noticia.situacao]}>
-                {ROTULO_DA_SITUACAO[noticia.situacao]}
-              </Etiqueta>
+              <EtiquetaDaSituacao situacao={noticia.situacao} />
             </td>
             <td role="cell" className={estilos.acao}>
-              <AcaoDaNoticia noticia={noticia} endereco={enderecoDaNoticia(lado, noticia.id)} />
+              <AcoesDaNoticia noticia={noticia} lado={lado} />
             </td>
           </tr>
         ))}

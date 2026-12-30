@@ -9,27 +9,41 @@ import { expect, telasEm } from './apoio'
 import { esperarNoCaminho } from './apoio-da-recuperacao'
 
 const COM_O_PREFIXO = /^\/painel(?![\w-])/
-const DA_EDICAO = /^(\/painel)?\/noticias\/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/
+/** A edição e, embaixo dela, a confirmação de cada passo (change publicar-noticias, D3). */
+const DE_UMA_NOTICIA =
+  /^(\/painel)?\/noticias\/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}(\/(publicar|tirar-do-ar|arquivar))?$/
 
 /*
- * QUANTOS DESVIOS SE LEEM NO CABEÇALHO, NO MÍNIMO: o da primeira tela sem sessão, e os das quatro ações do
+ * QUANTOS DESVIOS SE LEEM NO CABEÇALHO, NO MÍNIMO: o da primeira tela sem sessão, e um de cada ação do
  * caminho. No WebKit, o apoio troca o desvio do navegador por uma página que leva ao destino
  * (`levarPorFora`), e sobram só os das ações com JavaScript. Sem JavaScript, ali, é 0 POR NATUREZA: o
  * destino de cada desvio se confere no pedido seguinte, que o navegador faz.
  */
-const desviosEsperados = (page: Page, comJavaScript: boolean) => {
-  if (page.context().browser()?.browserType().name() !== 'webkit') return 5
-  return comJavaScript ? 4 : 0
+const desviosEsperados = (page: Page, comJavaScript: boolean, acoes: number) => {
+  if (page.context().browser()?.browserType().name() !== 'webkit') return 1 + acoes
+  return comJavaScript ? acoes : 0
 }
 
-export function vigiarEnderecos(page: Page, origem: string, comJavaScript: boolean) {
-  const minimoDeDesvios = desviosEsperados(page, comJavaScript)
+type OpcoesDaVigia = {
+  /** Quantas ações o caminho faz, contando entrar e sair. */
+  acoes?: number
+  /** Os links para fora que o caminho pode mostrar, por extenso: o do cartão de uma notícia. */
+  paraFora?: readonly string[]
+}
+
+export function vigiarEnderecos(
+  page: Page,
+  origem: string,
+  comJavaScript: boolean,
+  { acoes = 4, paraFora = [] }: OpcoesDaVigia = {}
+) {
+  const minimoDeDesvios = desviosEsperados(page, comJavaScript, acoes)
   const telas = telasEm(origem)
   const naPrevia = telas.inicio !== '/'
-  /** Para onde os links do painel podem levar: as telas daqui, e a edição de uma notícia. */
+  /** Para onde os links do painel podem levar: as telas daqui, e as de uma notícia. */
   const ehDestino = (caminho: string) =>
     (Object.values(telas) as string[]).includes(caminho) ||
-    (DA_EDICAO.test(caminho) && caminho.startsWith('/painel') === naPrevia)
+    (DE_UMA_NOTICIA.test(caminho) && caminho.startsWith('/painel') === naPrevia)
   const falhas: string[] = []
   const contagem = { pedidos: 0, desvios: 0, links: 0, telas: 0 }
   /** Diz se um endereço da origem é do painel, e com a forma daquele lado. */
@@ -80,7 +94,7 @@ export function vigiarEnderecos(page: Page, origem: string, comJavaScript: boole
       if (texto === TEXTOS_DA_ENTRADA.voltar) {
         if (href !== (naPrevia ? '/' : 'https://liacup.com.br'))
           falhas.push(`"Voltar ao site" leva a ${href}`)
-      } else if (!ehDestino(href.split('?')[0] ?? ''))
+      } else if (!paraFora.includes(href) && !ehDestino(href.split('?')[0] ?? ''))
         falhas.push(`um link de ${endereco} leva a ${href.split('?')[0]}`)
     }
   }

@@ -13,8 +13,14 @@ export function IconeDemo() {
         <Icone nome="olho" />
         <Icone nome="olho-riscado" />
       </Amostra>
+      <Amostra rotulo="Publicar, tirar do ar, arquivar e restaurar, da lista do painel">
+        <Icone nome="publicar" />
+        <Icone nome="tirar-do-ar" />
+        <Icone nome="arquivar" />
+        <Icone nome="restaurar" />
+      </Amostra>
       <Amostra rotulo="Lápis, com a dica ao passar o mouse ou chegar pelo teclado">
-        {/* O vão é o lugar da dica, que abre à esquerda. */}
+        {/* A linha de baixo é o lugar da dica. */}
         <span className={estilos.lugarDaDica}>
           <Dica texto="Editar">
             <Botao variante="icone" aria-label="Editar: uma notícia de exemplo">

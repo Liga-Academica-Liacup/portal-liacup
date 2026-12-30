@@ -12,8 +12,8 @@ só o tipo do resultado e as constantes da leitura.
 | `navegador.ts`           | O cliente do navegador, com a chave publicável                                                    |
 | `leitura.ts`             | A leitura pública: o `ResultadoDeLeitura`, o teto de 50 itens e a espera de quem chama            |
 | `pedido-ao-banco.ts`     | As três regras do pedido, abaixo, e a linha que a falha deixa no registro                         |
-| `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos. É o único que usa o `unstable_cache` do Next          |
-| `ciclo-de-vida.ts`       | Criar, arquivar, restaurar e a edição concorrente, comuns a todas as coleções                     |
+| `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos, e como se expira. É o único que usa o cache do Next   |
+| `ciclo-de-vida.ts`       | Criar, alterar, arquivar e restaurar, a edição concorrente, e a situação de uma notícia           |
 | `banco-da-sessao.ts`     | O cliente do painel, com a sessão de quem pede, abaixo                                            |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                               |
 | `guarda-do-painel.ts`    | As duas guardas do painel, abaixo                                                                 |
@@ -69,17 +69,23 @@ resposta, para a visita seguinte já ter os dados.
 
 `criar` e `alterarComVersao` só gravam os campos do contrato, hoje de notícias e de eventos. Campo fora dele,
 valor fora do tipo ou do tamanho, alteração vazia e, ao criar, campo obrigatório que falta recusam tudo, sem
-pedido ao banco. `criar` devolve o código que o banco deu, e sem `publicado` a linha nasce rascunho. `arquivar` e `restaurar`
-valem nas onze coleções e só escrevem `arquivado`.
+pedido ao banco. `criar` devolve o código que o banco deu, e sem `publicado` a linha nasce rascunho.
+
+O endereço de um link precisa de domínio com ponto: `https://a` é recusado ao gravar e some na leitura, embora
+o banco o aceite. A regra é de `src/lib/utils/endereco-seguro.ts`.
+
+`arquivar` e `restaurar` valem em dez das onze coleções e só escrevem `arquivado`. **As notícias têm função
+própria**, `mudarSituacaoDaNoticia`: publicar, tirar do ar, arquivar e restaurar, cada uma só da situação de
+onde pode sair e só na versão que a pessoa viu. A restaurada volta como rascunho. A arquivada não se altera.
 
 A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
 
-- **`conflito`**: outra pessoa salvou antes. Volta também o que se tentou salvar. A conta sem papel recebe
+- **`conflito`**: o item mudou depois de aberto, ou não está na situação de onde a mudança sai. Volta também o que se tentou salvar. A conta sem papel recebe
   este motivo, porque o banco esconde a linha dela sem dar erro.
 - **`recusada`**: o banco negou a permissão, ou a sessão não vale mais.
 - **`invalida`**: fora do contrato, com o nome do campo (ao criar, de todos os recusados), ou uma restrição do banco.
 - **`indisponivel`**: o resto, como rede, erro do serviço e mais de 5 segundos sem resposta. Nesse último
-  caso o banco pode ter gravado. Ao criar, não há versão que barre a repetição: a tela manda olhar a lista antes
+  caso o banco pode ter gravado, e a tela não diz que não gravou. Ao criar, não há versão que barre a repetição: a tela manda olhar a lista antes
   de tentar de novo.
 
 Campo novo entra no contrato, na concessão por coluna (migração) e no tamanho do banco. Um teste compara
@@ -106,6 +112,16 @@ As regras ficam na memória do servidor. A Vercel pode ter mais de um, e cada um
   isso o limite pedido, e a divisão dos eventos em próximos e anteriores, ficam fora do que se guarda.
 - Na atualização que falha depois da resposta, o próprio Next escreve no registro o nome da lista, o
   texto da função e a categoria da falha. É por isso que o erro da camada não leva mais nada.
+
+**Quando a diretoria muda uma notícia que já existe, o site não espera os 5 minutos.** Quem grava chama uma
+destas duas, antes do `redirect`. Cada uma tem a própria etiqueta na resposta guardada, a do domínio
+(`noticias`) e a `noticias:sem-confirmacao`, porque com uma só a segunda desfaria a expiração da primeira:
+
+- **`expirarRespostas`**, com a mudança confirmada: a visita seguinte espera a versão nova. Seis segundos
+  depois ela expira de novo, para sair o que uma leitura já em curso guardou. Até lá, uma visita ainda pode
+  ver a versão antiga. Com o banco fora logo depois, a página diz `indisponivel`.
+- **`renovarRespostasPorTras`**, sem confirmação do banco: a última resposta boa continua, e a atualização
+  corre depois da visita. Repete também depois de seis segundos, para o caso de o banco ter gravado tarde.
 
 Lista nova precisa de nome próprio: duas consultas diferentes com o mesmo nome receberiam a resposta
 uma da outra.

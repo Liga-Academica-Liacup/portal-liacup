@@ -1,18 +1,23 @@
 /*
- * AS TELAS DO PAINEL COM SESSÃO (change painel-de-noticias, D2, D6 e D7): o início e as três das notícias,
- * com a guarda e o banco trocados por falsos.
+ * AS TELAS DO PAINEL COM SESSÃO (changes painel-de-noticias, D2, D6 e D7, e publicar-noticias, D3 e D7): o
+ * início e as das notícias, com a guarda e o banco trocados por falsos.
  */
 import { globSync, readFileSync } from 'node:fs'
 import { render, screen, within } from '@testing-library/react'
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lerNoticiaDoPainel, listarNoticiasDoPainel } from '@/features/noticias/dados'
 import { hojeEmBrasilia } from '@/features/noticias/regras'
-import type { SituacaoDaNoticia } from '@/features/noticias/tipos'
+import type { NoticiaPublica, SituacaoDaNoticia } from '@/features/noticias/tipos'
 import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
+import { PASSOS_COM_CONFIRMACAO, type PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import LayoutDoPainel from './layout'
-import PaginaDaEdicao, { metadata as daEdicao } from './painel/noticias/[id]/page'
+import * as deArquivar from './painel/noticias/[id]/arquivar/page'
+import PaginaDaEdicao, { generateMetadata as daEdicao } from './painel/noticias/[id]/page'
+import * as dePublicar from './painel/noticias/[id]/publicar/page'
+import * as deTirarDoAr from './painel/noticias/[id]/tirar-do-ar/page'
 import PaginaDaNoticiaNova, { metadata as daNova } from './painel/noticias/nova/page'
 import PaginaDasNoticias, { metadata as daLista } from './painel/noticias/page'
 import PaginaDoPainel, { metadata as doInicio } from './painel/page'
@@ -23,6 +28,12 @@ vi.mock('@/lib/supabase/guarda-do-painel', () => ({
 }))
 vi.mock('@/features/entrada/acoes', () => ({ entrar: vi.fn(), sair: vi.fn() }))
 vi.mock('@/features/noticias/acoes', () => ({ criarNoticia: vi.fn(), salvarNoticia: vi.fn() }))
+vi.mock('@/features/noticias/acoes-da-situacao', () => ({
+  publicarNoticia: vi.fn(),
+  tirarNoticiaDoAr: vi.fn(),
+  arquivarNoticia: vi.fn(),
+  restaurarNoticia: vi.fn(),
+}))
 vi.mock('@/features/noticias/dados', () => ({
   listarNoticiasDoPainel: vi.fn(),
   lerNoticiaDoPainel: vi.fn(),
@@ -50,20 +61,46 @@ const VALORES = {
   fonte: 'Um setor',
   link_externo: '',
 }
+const CARTAO: NoticiaPublica = {
+  id: ID,
+  titulo: VALORES.titulo,
+  resumo: VALORES.resumo,
+  imagemUrl: null,
+  linkExterno: null,
+  dataNoticia: VALORES.data_noticia,
+  categoria: 'liga',
+  fonte: VALORES.fonte,
+}
 const noBanco = (situacao: SituacaoDaNoticia) =>
   vi.mocked(lerNoticiaDoPainel).mockResolvedValue({
     situacao: 'encontrada',
     noticia: { id: ID, valores: VALORES, situacao, versao: '2031-06-10T12:00:00+00:00' },
+    cartao: CARTAO,
   })
 
-const lista = (aviso?: string | string[]) =>
-  PaginaDasNoticias({ searchParams: Promise.resolve({ aviso }) })
-const edicao = () => PaginaDaEdicao({ params: Promise.resolve({ id: ID }) })
+const listaCom = (searchParams: Record<string, string | string[] | undefined>) =>
+  PaginaDasNoticias({ searchParams: Promise.resolve(searchParams) })
+const lista = (aviso?: string | string[]) => listaCom({ aviso })
+const daNoticia = { params: Promise.resolve({ id: ID }) }
+const edicao = () => PaginaDaEdicao(daNoticia)
+const CONFIRMACOES: Readonly<Record<PassoComConfirmacao, typeof dePublicar>> = {
+  publicar: dePublicar,
+  'tirar-do-ar': deTirarDoAr,
+  arquivar: deArquivar,
+}
+const confirmacao = (passo: PassoComConfirmacao) => CONFIRMACOES[passo].default(daNoticia)
+const daConfirmacao = (passo: PassoComConfirmacao) =>
+  CONFIRMACOES[passo].generateMetadata(daNoticia)
 const TELAS: [string, () => Promise<ReactNode>, 'Início' | 'Notícias'][] = [
   ['o início', () => PaginaDoPainel({ searchParams: Promise.resolve({}) }), 'Início'],
   ['a lista', () => lista(), 'Notícias'],
   ['a notícia nova', () => PaginaDaNoticiaNova(), 'Notícias'],
   ['a edição', edicao, 'Notícias'],
+  ...PASSOS_COM_CONFIRMACAO.map((passo): (typeof TELAS)[number] => [
+    `a confirmação de ${passo}`,
+    () => confirmacao(passo),
+    'Notícias',
+  ]),
 ]
 const abrir = async (pagina: ReactNode) => render(await LayoutDoPainel({ children: pagina }))
 
@@ -136,9 +173,9 @@ it('todo destino do menu tem uma página, e toda página com a moldura está no 
   for (const destino of destinos) expect(paginas).toContain(destino)
 
   const comMoldura = arquivos
-    .filter((arquivo) => readFileSync(arquivo, 'utf8').includes('<TelaDoPainel'))
+    .filter((arquivo) => /<TelaDoPainel|telaDaConfirmacao\(/.test(readFileSync(arquivo, 'utf8')))
     .map(enderecoDe)
-  expect(comMoldura.length).toBeGreaterThan(3)
+  expect(comMoldura.length).toBeGreaterThan(6)
   /* O início é o começo de todo endereço daqui: ele só responde por si. */
   const foraDoMenu = comMoldura.filter(
     (pagina) =>
@@ -148,6 +185,22 @@ it('todo destino do menu tem uma página, e toda página com a moldura está no 
 })
 
 describe('a lista', () => {
+  it('pede ao banco o que o endereço traz, conferido, e diz quantas foram encontradas', async () => {
+    await abrir(await listaCom({ busca: '  Encontro ', situacao: 'rascunho' }))
+    expect(vi.mocked(listarNoticiasDoPainel).mock.calls).toEqual([
+      [{ busca: 'Encontro', situacao: 'rascunho' }],
+    ])
+    expect(screen.getByLabelText('Buscar pelo título')).toHaveValue('Encontro')
+    expect(screen.getByLabelText('Situação')).toHaveValue('rascunho')
+    expect(screen.getByText('0 itens encontrados')).toBeVisible()
+  })
+
+  it('situação desconhecida no endereço é todas, e a contagem é a da seção', async () => {
+    await abrir(await listaCom({ situacao: 'excluida' }))
+    expect(vi.mocked(listarNoticiasDoPainel).mock.calls).toEqual([[{ busca: '', situacao: null }]])
+    expect(screen.getByText('0 itens nesta seção')).toBeVisible()
+  })
+
   it('oferece "Nova notícia", e mostra o aviso que o endereço nomeia', async () => {
     await abrir(await lista('rascunho-salvo'))
     expect(screen.getByRole('link', { name: 'Nova notícia' })).toHaveAttribute(
@@ -207,6 +260,7 @@ describe('a edição', () => {
   it('do que não existe é a página de não encontrada', async () => {
     vi.mocked(lerNoticiaDoPainel).mockResolvedValue({ situacao: 'nao-encontrada' })
     await expect(edicao()).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
+    expect(await daEdicao(daNoticia)).toEqual({})
   })
 
   it('com o banco fora diz isso, e tenta de novo na mesma notícia', async () => {
@@ -220,8 +274,84 @@ describe('a edição', () => {
   })
 })
 
-it('cada tela tem o próprio título na aba, e nenhuma libera a indexação', () => {
-  const todos = [doInicio, daLista, daNova, daEdicao]
-  for (const metadados of todos) expect(Object.keys(metadados)).toEqual(['title'])
-  expect(new Set(todos.map(({ title }) => title)).size).toBe(todos.length)
+describe('a confirmação', () => {
+  it.each([
+    ['publicar', 'rascunho', 'Publicar esta notícia?', 'Publicar'],
+    ['tirar-do-ar', 'publicada', 'Tirar esta notícia do ar?', 'Tirar do ar'],
+    ['arquivar', 'publicada', 'Arquivar esta notícia?', 'Arquivar'],
+  ] as const)('de %s: a pergunta, o cartão e o botão', async (passo, situacao, pergunta, botao) => {
+    noBanco(situacao)
+    await abrir(await confirmacao(passo))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(pergunta)
+    const principal = within(screen.getByRole('main'))
+    expect(principal.getByRole('article')).toHaveTextContent(VALORES.resumo)
+    expect(principal.getByRole('button', { name: botao })).toBeVisible()
+    expect(principal.getByRole('link', { name: 'Cancelar' })).toHaveAttribute('href', '/noticias')
+    expect((await daConfirmacao(passo)).title).toBe(`${pergunta} · LIACUP`)
+  })
+
+  /* Uma pasta com nome variável (`[passo]`) responderia a qualquer nome, antes da página não encontrada. */
+  it('embaixo de uma notícia, só os passos com confirmação são rota: cada um a sua pasta', () => {
+    const embaixo = globSync('src/app/(painel)/painel/noticias/*/**/{page,route}.{ts,tsx}')
+      .map((arquivo) => arquivo.replaceAll('\\', '/').split('/noticias/')[1] ?? '')
+      .filter((caminho) => caminho.split('/').length > 2)
+    expect(embaixo.sort()).toEqual(
+      PASSOS_COM_CONFIRMACAO.map((passo) => `[id]/${passo}/page.tsx`).sort()
+    )
+  })
+
+  it.each(PASSOS_COM_CONFIRMACAO)(
+    'de %s, do que não existe, é a página de não encontrada',
+    async (passo) => {
+      vi.mocked(lerNoticiaDoPainel).mockResolvedValue({ situacao: 'nao-encontrada' })
+      await expect(confirmacao(passo)).rejects.toMatchObject({
+        digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+      })
+      expect(await daConfirmacao(passo)).toEqual({})
+    }
+  )
+
+  it('com o banco fora diz isso, sem botão, e tenta de novo no mesmo passo', async () => {
+    vi.mocked(lerNoticiaDoPainel).mockResolvedValue({ situacao: 'indisponivel' })
+    lado = 'junto'
+    await abrir(await confirmacao('tirar-do-ar'))
+    expect(screen.getByRole('status')).toHaveTextContent('Não conseguimos carregar')
+    expect(screen.getByRole('main').querySelector('form')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Tentar de novo' })).toHaveAttribute(
+      'href',
+      `/painel/noticias/${ID}/tirar-do-ar`
+    )
+  })
+})
+
+describe('o título da aba', () => {
+  it('cada tela tem o próprio, e nenhuma libera a indexação', async () => {
+    const todos: Metadata[] = [doInicio, daLista, daNova]
+    todos.push(await daEdicao(daNoticia), await daConfirmacao('publicar'))
+    for (const metadados of todos) expect(Object.keys(metadados)).toEqual(['title'])
+    expect(new Set(todos.map(({ title }) => title)).size).toBe(todos.length)
+  })
+
+  it.each([
+    ['rascunho', 'Editar Notícias'],
+    ['publicada', 'Editar Notícias'],
+    ['arquivada', 'Notícia arquivada'],
+  ] as const)('da %s é o mesmo da tela', async (situacao, titulo) => {
+    noBanco(situacao)
+    expect((await daEdicao(daNoticia)).title).toBe(`${titulo} · LIACUP`)
+    await abrir(await edicao())
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(titulo)
+  })
+
+  it.each<[string, () => Promise<Metadata>]>([
+    ['a edição', () => daEdicao(daNoticia)],
+    ...PASSOS_COM_CONFIRMACAO.map((passo): [string, () => Promise<Metadata>] => [
+      `a confirmação de ${passo}`,
+      () => daConfirmacao(passo),
+    ]),
+  ])('em %s, para na guarda, sem ler o banco', async (_, titulo) => {
+    vi.mocked(exigirPapelDaDiretoria).mockRejectedValue(RECUSA)
+    await expect(titulo()).rejects.toBe(RECUSA)
+    expect(lerNoticiaDoPainel).not.toHaveBeenCalled()
+  })
 })

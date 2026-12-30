@@ -10,10 +10,13 @@
  * resposta guardada com ela. A pública guarda a resposta por 5 minutos e junta os pedidos de visitas
  * diferentes: um rascunho que passasse por ali apareceria no site.
  */
+import { cache } from 'react'
 import { abrirBancoDaSessao } from '@/lib/supabase/banco-da-sessao'
 import {
   alterarComVersao,
   criar,
+  mudarSituacaoDaNoticia,
+  type AcaoSobreANoticia,
   type ResultadoDaCriacao,
   type ResultadoDeEscrita,
 } from '@/lib/supabase/ciclo-de-vida'
@@ -24,16 +27,19 @@ import {
   type ResultadoDeLeitura,
 } from '@/lib/supabase/leitura'
 import { esperarNoMaximo, FalhaDeLeitura, registrar } from '@/lib/supabase/pedido-ao-banco'
+import { expirarRespostas, renovarRespostasPorTras } from '@/lib/supabase/resposta-guardada'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
 import { ehIdentificador } from '@/lib/utils/identificador'
-import { ehCategoriaDaNoticia, situacaoDaNoticia } from './regras'
+import { ehCategoriaDaNoticia, padraoDaBusca, situacaoDaNoticia } from './regras'
 import type {
   CategoriaDaNoticia,
   ConteudoDaNoticia,
+  FiltroDaLista,
   LeituraDaNoticia,
   ListaDoPainel,
   NoticiaPublica,
+  SituacaoDaNoticia,
 } from './tipos'
 
 /*
@@ -42,6 +48,9 @@ import type {
  * fonte entraram na change pagina-noticias (migração 0017, D4).
  */
 const COLUNAS = 'id, titulo, resumo, imagem_url, link_externo, data_noticia, categoria, fonte'
+
+/** O domínio destas leituras: o nome no registro, e a etiqueta das respostas guardadas. */
+const DOMINIO = 'noticias'
 
 /*
  * O nome de cada lista: quem lê a mesma divide o pedido e a resposta guardada. Escritos um a
@@ -89,7 +98,7 @@ function lerNoticias(
   esperaMaxima: number | undefined
 ): Promise<ResultadoDeLeitura<NoticiaPublica>> {
   return lerDoBanco({
-    dominio: 'noticias',
+    dominio: DOMINIO,
     lista: categoria ? LISTA_DA_CATEGORIA[categoria] : LISTA_DE_TODAS,
     esperaMaxima,
     criarCliente: criarClienteDeLeituraPublica,
@@ -111,19 +120,37 @@ function lerNoticias(
           .abortSignal(sinal)
       )
     },
-    /* Campo a campo: coluna a mais que o banco mande não sai. */
-    montar: (linha) => ({
-      id: linha.id,
-      titulo: linha.titulo,
-      resumo: linha.resumo,
-      imagemUrl: enderecoSeguro(linha.imagem_url),
-      linkExterno: enderecoSeguro(linha.link_externo),
-      dataNoticia: linha.data_noticia,
-      /* Código que esta versão do site não conhece sai nulo, sem etiqueta, e a notícia fica. */
-      categoria: ehCategoriaDaNoticia(linha.categoria) ? linha.categoria : null,
-      fonte: linha.fonte,
-    }),
+    montar: comoOSiteMostra,
   })
+}
+
+type LinhaPublica = {
+  id: string
+  titulo: string
+  resumo: string | null
+  imagem_url: string | null
+  link_externo: string | null
+  data_noticia: string
+  categoria: string
+  fonte: string | null
+}
+
+/**
+ * A notícia como o site a mostra. Campo a campo: coluna a mais que o banco mande não sai. A confirmação do
+ * painel usa a mesma função, e por isso o cartão de lá é igual ao que vai ao ar.
+ */
+function comoOSiteMostra(linha: LinhaPublica): NoticiaPublica {
+  return {
+    id: linha.id,
+    titulo: linha.titulo,
+    resumo: linha.resumo,
+    imagemUrl: enderecoSeguro(linha.imagem_url),
+    linkExterno: enderecoSeguro(linha.link_externo),
+    dataNoticia: linha.data_noticia,
+    /* Código que esta versão do site não conhece sai nulo, sem etiqueta, e a notícia fica. */
+    categoria: ehCategoriaDaNoticia(linha.categoria) ? linha.categoria : null,
+    fonte: linha.fonte,
+  }
 }
 
 /* ---------- O PAINEL (change painel-de-noticias) ---------------------------------------- */
@@ -155,26 +182,44 @@ async function lerComASessao<Resposta extends RespostaDaLeitura>(
   }
 }
 
+/** As marcas de cada situação no banco. A arquivada pode estar com qualquer valor em `publicado`. */
+const MARCAS: Readonly<Record<SituacaoDaNoticia, { arquivado: boolean; publicado?: boolean }>> = {
+  rascunho: { arquivado: false, publicado: false },
+  publicada: { arquivado: false, publicado: true },
+  arquivada: { arquivado: true },
+}
+
 /**
  * As notícias do painel, inclusive rascunhos e arquivadas, da data mais nova para a mais antiga e, na
  * mesma data, da criada por último para a primeira. Vêm até 100, e `total` diz quantas existem.
  *
+ * Com `filtro`, que vem de `filtroDaLista`, só as que batem com a busca e a situação, e `total` conta só
+ * elas. Quem procura é o banco, em todas as notícias, e não só nas 100. A busca vai numa coluna só, e o
+ * texto digitado não vira outro filtro (change publicar-noticias, D7).
+ *
  * Quem decide o que a conta vê é o banco. Chame só depois da guarda. Nunca lança.
  */
-export async function listarNoticiasDoPainel(): Promise<ListaDoPainel> {
-  const resposta = await lerComASessao((banco, sinal) =>
-    banco
+export async function listarNoticiasDoPainel(filtro?: FiltroDaLista): Promise<ListaDoPainel> {
+  const resposta = await lerComASessao((banco, sinal) => {
+    const todas = banco
       .from('noticias')
-      .select('id, titulo, categoria, fonte, link_externo, publicado, arquivado', {
+      .select('id, titulo, categoria, fonte, link_externo, publicado, arquivado, alterado_em', {
         count: 'exact',
       })
-      .order('data_noticia', { ascending: false })
-      .order('criado_em', { ascending: false })
-      /* Só para a ordem ser sempre a mesma em empate total. */
-      .order('id', { ascending: true })
-      .limit(TETO_DA_LISTA_DO_PAINEL)
-      .abortSignal(sinal)
-  )
+    const daSituacao = filtro?.situacao ? todas.match(MARCAS[filtro.situacao]) : todas
+    const achadas = filtro?.busca
+      ? daSituacao.regexIMatch('titulo', padraoDaBusca(filtro.busca))
+      : daSituacao
+    return (
+      achadas
+        .order('data_noticia', { ascending: false })
+        .order('criado_em', { ascending: false })
+        /* Só para a ordem ser sempre a mesma em empate total. */
+        .order('id', { ascending: true })
+        .limit(TETO_DA_LISTA_DO_PAINEL)
+        .abortSignal(sinal)
+    )
+  })
   /* Sem a contagem, a tela diria um total que ninguém conferiu. */
   if (!resposta?.data || resposta.count === null) return { situacao: 'indisponivel' }
   return {
@@ -187,22 +232,25 @@ export async function listarNoticiasDoPainel(): Promise<ListaDoPainel> {
       fonte: linha.fonte,
       temLink: linha.link_externo !== null,
       situacao: situacaoDaNoticia(linha),
+      versao: linha.alterado_em,
     })),
   }
 }
 
 /**
- * Uma notícia, para o formulário de edição, com a versão que a pessoa está abrindo. O identificador vem
- * do endereço: malformado, a resposta é `nao-encontrada`, sem perguntar ao banco. Nunca lança.
+ * Uma notícia, para o formulário de edição e para a confirmação, com a versão que a pessoa está abrindo e
+ * o cartão que o site mostraria. O identificador vem do endereço: malformado, a resposta é
+ * `nao-encontrada`, sem perguntar ao banco. Nunca lança.
+ *
+ * O `cache` do React vale só durante a montagem de uma página: a página e o título da aba leem a mesma
+ * notícia com um pedido só, e a visita seguinte pergunta de novo.
  */
-export async function lerNoticiaDoPainel(id: string): Promise<LeituraDaNoticia> {
+export const lerNoticiaDoPainel = cache(async (id: string): Promise<LeituraDaNoticia> => {
   if (!ehIdentificador(id)) return { situacao: 'nao-encontrada' }
   const resposta = await lerComASessao((banco, sinal) =>
     banco
       .from('noticias')
-      .select(
-        'id, titulo, categoria, resumo, data_noticia, fonte, link_externo, publicado, arquivado, alterado_em'
-      )
+      .select(`${COLUNAS}, publicado, arquivado, alterado_em`)
       .eq('id', id)
       .limit(1)
       .abortSignal(sinal)
@@ -225,7 +273,18 @@ export async function lerNoticiaDoPainel(id: string): Promise<LeituraDaNoticia> 
       situacao: situacaoDaNoticia(linha),
       versao: linha.alterado_em,
     },
+    cartao: comoOSiteMostra(linha),
   }
+})
+
+/**
+ * O site não espera os 5 minutos da resposta guardada (change publicar-noticias, D5). Vale para toda
+ * gravação numa notícia que já existia, esteja ela no site ou não. Criar não entra: ela nasce rascunho.
+ */
+function avisarOSite(resultado: ResultadoDeEscrita<unknown>): void {
+  if (resultado.ok) return expirarRespostas(DOMINIO)
+  /* Sem resposta, a mudança pode ter acontecido. Nos outros motivos, nada mudou. */
+  if (resultado.motivo === 'indisponivel') renovarRespostasPorTras(DOMINIO)
 }
 
 /** O banco da sessão para gravar, ou `null`, com a falha no registro. Nada foi pedido ainda. */
@@ -257,7 +316,25 @@ export async function guardarAlteracoes(
   conteudo: ConteudoDaNoticia
 ): Promise<ResultadoDeEscrita<ConteudoDaNoticia>> {
   const banco = await bancoParaGravar()
-  return banco
-    ? alterarComVersao(banco, 'noticias', id, versao, conteudo)
-    : { ok: false, motivo: 'recusada' }
+  if (!banco) return { ok: false, motivo: 'recusada' }
+  const resultado = await alterarComVersao(banco, 'noticias', id, versao, conteudo)
+  avisarOSite(resultado)
+  return resultado
+}
+
+/**
+ * Publica, tira do ar, arquiva ou restaura, se a notícia ainda está na versão que a pessoa viu e na
+ * situação de partida da ação. Só numa ação, depois da guarda. `recusada` garante que nada mudou;
+ * `indisponivel`, não. Nunca lança.
+ */
+export async function mudarSituacao(
+  acao: AcaoSobreANoticia,
+  id: string,
+  versao: string
+): Promise<ResultadoDeEscrita<unknown>> {
+  const banco = await bancoParaGravar()
+  if (!banco) return { ok: false, motivo: 'recusada' }
+  const resultado = await mudarSituacaoDaNoticia(banco, acao, id, versao)
+  avisarOSite(resultado)
+  return resultado
 }

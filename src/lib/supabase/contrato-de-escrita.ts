@@ -4,7 +4,8 @@
  * qualquer pedido ao banco. O que não está escrito aqui não se grava.
  *
  * Os limites repetem os do banco, e `contrato-de-escrita.test.ts` compara os dois com as
- * migrações. Só o tamanho dos endereços não existe lá (Q7 (a)).
+ * migrações. Nos endereços, a regra daqui é mais estreita: o tamanho (Q7 (a)) e o domínio (change
+ * publicar-noticias, D10) não existem lá.
  *
  * FORA DE PROPÓSITO (change painel-de-noticias, Q2 e Q3): `corpo`, porque o site não tem página de
  * notícia que o mostre, e `imagem_url`, que entra com o envio de fotos, na `imagem-das-noticias`.
@@ -56,7 +57,7 @@ const ate = (maximo: number, minimo = 1) => ({ maximo, confere: texto(minimo, ma
 
 const TAMANHO_DO_ENDERECO = 2_000
 const cabeNoEndereco = texto(1, TAMANHO_DO_ENDERECO)
-/** A regra de endereço é a da leitura e do banco (0015): começa com `https://`. */
+/** A regra de endereço é a da leitura: `https://` e um domínio. A do banco (0015) só pede o começo. */
 const endereco = (valor: unknown) =>
   cabeNoEndereco(valor) && enderecoSeguro(valor as string) !== null
 const ENDERECO: Campo = { ...OPCIONAL, maximo: TAMANHO_DO_ENDERECO, confere: endereco }

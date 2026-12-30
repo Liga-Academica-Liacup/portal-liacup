@@ -47,6 +47,19 @@ describe('Icone', () => {
     expect(lapis.innerHTML).not.toEqual(render(<Icone nome="olho" />).container.innerHTML)
   })
 
+  it('desenha as quatro ações do painel, no traço dos outros e diferentes entre si', () => {
+    const nomes = ['publicar', 'tirar-do-ar', 'arquivar', 'restaurar', 'lapis', 'olho'] as const
+    const desenhos = nomes.map((nome) => {
+      const svg = render(<Icone nome={nome} />).container.querySelector('svg')
+      expect(svg).toHaveAttribute('data-icone', nome)
+      expect(svg).toHaveAttribute('viewBox', '0 0 24 24')
+      for (const traco of svg?.children ?? [])
+        expect(traco).toHaveAttribute('stroke', 'currentColor')
+      return svg?.innerHTML
+    })
+    expect(new Set(desenhos).size).toBe(nomes.length)
+  })
+
   it('e escondido de leitor de tela, porque o texto do link ja diz tudo', () => {
     const { container } = render(<Icone nome="email" />)
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')

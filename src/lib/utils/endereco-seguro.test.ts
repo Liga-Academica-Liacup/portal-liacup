@@ -17,6 +17,33 @@ describe('enderecoSeguro', () => {
     expect(enderecoSeguro(endereco)).toBeNull()
   })
 
+  /* Change publicar-noticias, D10: o banco aceita estes, e o cartão não levaria a lugar nenhum. */
+  it.each([
+    'https://',
+    'https:///caminho',
+    'https://?a=b',
+    'https://#a.b',
+    'https://semponto',
+    'https://semponto/pagina.html',
+    'https:// exemplo.org',
+    'https://.org',
+    'https://exemplo.',
+    'https://\\exemplo.org',
+  ])('sem domínio, descarta %j', (endereco) => {
+    expect(enderecoSeguro(endereco)).toBeNull()
+  })
+
+  it.each([
+    'https://exemplo.org',
+    'https://www.exemplo.org.br/',
+    'https://exemplo.org:8443/caminho/pagina.html?a=b&c=d#parte',
+    'https://exemplo.org?a=b',
+    'https://exemplo.org#parte',
+    'https://ação.exemplo.org/notícia com espaço',
+  ])('com domínio, mantém %j', (endereco) => {
+    expect(enderecoSeguro(endereco)).toBe(endereco)
+  })
+
   it('mantém o https, e o vazio continua vazio', () => {
     expect(enderecoSeguro('https://example.com/a')).toBe('https://example.com/a')
     expect(enderecoSeguro(null)).toBeNull()

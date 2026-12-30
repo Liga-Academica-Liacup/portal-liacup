@@ -1,6 +1,7 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.29 · 30 de dezembro de 2026** · change `painel-de-noticias`: na §3, as primeiras ações que gravam conteúdo, a recusa do pedido sem
+**Versão 3.30 · 30 de dezembro de 2026** · change `publicar-noticias`: na §3, as quatro ações que mudam a situação da notícia, o site logo depois
+delas, a busca e os limites; na §7, os prints da change. A versão 3.29, do mesmo dia, veio da change `painel-de-noticias`: na §3, as primeiras ações que gravam conteúdo, a recusa do pedido sem
 origem, os limites da escrita pelo painel e o interruptor em tudo abaixo de `/painel`; na §7, os prints da change. A versão 3.28, de 29/12, veio do fechamento do segundo grupo, no PR 46: na §3, os limites dos endereços do painel escritos por
 inteiro; na §6, a LB-16 e a LB-27 fora dos riscos em aberto; na §7, a origem dos navegadores no CI. A versão 3.27, do mesmo dia, veio da change `enderecos-do-painel`: na §3, os endereços do painel sem `/painel`, a marca do pedido interno e os
 limites deles; na §7, a aprovação dos prints da `painel-em-subdominio` e os prints desta. A versão 3.26, de 28/12, veio da change `painel-em-subdominio`: na §3, o painel no endereço próprio, o cookie preso a ele, os
@@ -368,8 +369,9 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     depois da resposta. São 3 pedidos por e-mail e 10 por endereço em 1 hora. O endereço do link vem da configuração do serviço de contas, e
     nunca do pedido. O tempo igual foi medido no banco local e no projeto de teste; na prévia da Vercel, em
     26/12/2026, sem conta (6 pedidos, mediana de 1351 ms) e com conta já no limite (3 pedidos, 1329 ms); um dos seis
-    levou 3944 ms, sem causa conhecida. O pedido com conta que manda o e-mail não foi medido ali: no projeto de teste, nenhum e-mail sai
-    para fora;
+    levou 3944 ms, sem causa conhecida. O pedido com conta que manda o e-mail não foi medido ali: no projeto de teste, a trava
+    da suíte não deixa sair nenhum pedido de link. Ela cobre só o pedido do link: o aviso de senha trocada, se estiver ligado no painel do Supabase, sai
+    do serviço de contas sem passar por ela;
   - **trocar a senha** (`/nova-senha`; na prévia, `/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
     hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
     não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
@@ -418,11 +420,28 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     banco, com a sessão da pessoa, e nunca com a chave secreta. Quem decide o que a conta lê e grava são as políticas do banco;
   - **do pedido só saem os seis campos do formulário** (AS-03). A situação, a ordem, a autoria e o identificador nunca são gravados a partir dele: a
     notícia nova nasce rascunho, e editar não muda a situação. O link só entra com `https`;
-  - **o pedido sem `Origin` é recusado** antes de gravar (Q5 (a), gestor, 29/12/2026). A origem diferente e a `null`, o Next já recusava. Entrar, sair
-    e a recuperação da senha não gravam conteúdo e ficam como estavam;
+  - **o pedido sem `Origin` é recusado** antes de gravar (Q5 (a), gestor, 29/12/2026). A origem diferente e a `null`, o Next já recusava. Quatro ações
+    ficam **sem** essa conferência, porque não gravam conteúdo: entrar, sair, pedir o link e trocar a senha;
   - **o rascunho não passa pela resposta guardada do site:** a leitura do painel é outra, com `no-store`, e a política do banco nega o rascunho a
     quem não é da diretoria;
   - **a tela recebe um código fechado**, e nunca a mensagem do banco; o registro leva só a coleção e o motivo (AS-06).
+
+  Desde a `publicar-noticias` (30/12/2026), também fora do ar, a diretoria publica, tira do ar, arquiva e restaura uma notícia:
+  - **quatro ações, na mesma ordem das outras** (AS-11). Do pedido só saem o identificador e a versão que a pessoa viu (AS-03): a situação nova está
+    escrita no código, e um campo `publicado` ou `arquivado` no pedido não muda nada;
+  - **a situação de partida vai no mesmo comando que grava:** só se publica um rascunho, só se tira do ar uma publicada, só se restaura uma
+    arquivada, e só se salva o que não está arquivado. Fora disso, ou com a versão antiga, nada muda, e a resposta é `conflito`;
+  - **arquivar tira a marca de publicada, e restaurar volta sempre como rascunho:** nada volta ao site sem alguém publicar de novo. O `arquivar` e o
+    `restaurar` das outras coleções recusam `noticias`;
+  - **a confirmação** mostra o cartão como o site o mostra, e o botão só vale para a versão que ela mostrou. Restaurar não pede confirmação;
+  - **o destino depois da ação é fixo**, a lista, com o nome de um aviso de uma lista fechada (AS-05). O do formulário aceita um valor só, o da revisão,
+    e o identificador vem do banco ou já foi conferido;
+  - **o site logo depois:** gravação confirmada expira a resposta guardada das notícias na hora, e de novo 6 segundos depois, por causa da leitura que
+    já estava a caminho. A visita seguinte espera a versão nova. Medido na máquina: 50 de 50. Sem confirmação do banco, a guardada continua servindo
+    enquanto a nova é buscada por trás, e quem insiste com o banco fora não derruba a lista do site;
+  - **a busca** lê só a coluna do título, com a política da diretoria. O texto digitado é cortado em 60 caracteres, e todo sinal leva escape: nunca vira
+    comando, nem outro filtro. A situação é uma lista fechada;
+  - **o link `https://` sem domínio** é recusado ao gravar e descartado na leitura do site.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -431,15 +450,29 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
 - **Limite declarado da origem do pedido:** para o navegador, `www` e `painel` são o mesmo site, e o cookie `Lax` acompanha um formulário enviado
   de lá. Quem recusa é a conferência de `Origin` do Next, que barra a origem diferente e a `null`, mas só avisa quando o cabeçalho **falta**. Os
-  navegadores atuais o mandam em todo `POST`. Desde a `painel-de-noticias`, a ação que grava conteúdo recusa o pedido sem ele, com teste; o que
-  se poderia forçar continua sendo só "Sair".
+  navegadores atuais o mandam em todo `POST`. Desde a `painel-de-noticias`, a ação que grava conteúdo recusa o pedido sem ele, com teste. "Sair"
+  não o exige: na prévia, um pedido sem origem, com a sessão certa, encerra as sessões da conta. É só isso que se poderia forçar por ali.
 - **Limites declarados da escrita pelo painel** (`painel-de-noticias`):
   - com a sessão vencida, ou o serviço de contas sem resposta, salvar leva à entrada, e o que foi digitado se perde;
-  - se o tempo acaba ao criar, ou se a pessoa envia duas vezes sem JavaScript, podem ficar dois rascunhos. A mensagem manda olhar a lista;
-  - a arquivada só para leitura é regra da tela: quem já é da diretoria e manda o pedido direto a altera, sem a pôr no site;
-  - o que se muda numa notícia publicada demora a aparecer no site, sem prazo máximo: a versão antiga vale por 5 minutos, a primeira visita depois
-    disso ainda a recebe e é ela que traz a nova para as seguintes, e com o banco fora a antiga continua. Cada lista tem o próprio prazo. Tirar algo do
-    ar com pressa é da `publicar-noticias`.
+  - se o tempo acaba ao criar, ou se a pessoa envia duas vezes sem JavaScript, podem ficar dois rascunhos. A mensagem manda olhar a lista.
+- **Limites declarados de publicar e tirar do ar** (`publicar-noticias`):
+  - por até 6 segundos depois da mudança, uma visita ainda pode ver a versão antiga. Se a segunda expiração falhar, por 5 minutos ou mais;
+  - se o banco gravar mais de 6 segundos depois de o portal desistir de esperar, a versão antiga também pode ficar por 5 minutos ou mais;
+  - com o banco fora logo depois de uma mudança, o site diz que não conseguiu carregar, em vez de mostrar a versão antiga, por até 30 segundos depois
+    de o banco voltar. É de propósito: a versão antiga pode ser a que alguém acabou de tirar do ar;
+  - com mais de um servidor na Vercel, a demora **não foi medida**: mede-se na prévia, no PR do grupo;
+  - quem está com a página aberta, os buscadores e quem copiou continuam com o que têm;
+  - **o texto da busca viaja em endereço**, e por isso pode ficar em três lugares: no histórico do navegador, no registro da Vercel, que recebe o endereço
+    da página, e no do Supabase, que recebe o endereço do pedido ao banco. **Quem lê:** o histórico, quem usa aquele aparelho; os registros, quem entra
+    no painel de cada serviço. **Prazo,** pela documentação lida em 30/12/2026, no plano gratuito: 1 hora no registro da Vercel, com até 12 horas na
+    observação dela, e 1 dia no do Supabase; o histórico, até alguém o apagar. **Não conferido** nos painéis: o que cada registro guarda do endereço, e o
+    plano em uso. A tela avisa para não escrever nome de pessoa, e o texto não sai para outro site: as páginas do painel mandam
+    `Referrer-Policy: same-origin`, medido no link externo do cartão e em "Voltar ao site". **O que sobra é um risco baixo de dado pessoal** (AS-16,
+    guardião, 30/12/2026): alguém buscar o nome de uma pessoa apesar do aviso. **Ainda não está aceito:** a decisão é do Gabriel, o pedido vai a ele
+    pelo gestor no fim da change, e sem ela nada vai à `main`. Aceito, ganha linha na §6, com o prazo; recusado, a busca deixa de ir em endereço;
+  - `conflito` não diz quem mudou, nem o que;
+  - o site mostra as 50 notícias mais novas: publicar uma mais antiga que elas não a faz aparecer;
+  - o banco aceita `https://` sem domínio: quem recusa são a gravação pelo portal e a leitura.
 - **Limites declarados do login** (`entrar-no-painel`):
   - o tempo da recusa é igual enquanto o serviço de contas responde em menos de 1 segundo. Mais lento que isso, a diferença entre quem tem
     conta e quem não tem volta a aparecer. Antes da `recuperar-a-senha`, a mediana era de 119 ms com conta e 35,5 ms sem, no banco local;
@@ -523,7 +556,9 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     ação roda inteira, com as conferências dela. As que exigem sessão só agem com a sessão e a origem certas, e só na conta do próprio pedido: "criar"
     enviado a `/sobre` grava com as duas, e não grava sem uma delas; "salvar" não foi medido. Entrar, pedir o link e trocar a senha não exigem sessão, e
     agem como na tela delas. "Sair" enviado com JavaScript a outra tela, até a uma pública, encerra a
-    sessão de quem o enviou (6 de 6), e só a dele. Quem criar outra ação escreve o mesmo teste, começando pela `publicar-noticias`.
+    sessão de quem o enviou (6 de 6), e só a dele. Quem criar outra ação escreve o mesmo teste. **As quatro da
+    `publicar-noticias`, medidas em 30/12/2026:** no endereço do painel, 40 chamadas a telas que não as conhecem, e 0 mudaram a notícia; na prévia, 24
+    recusadas sem a sessão ou a origem, e as 8 com as duas agiram.
 
 ### R4 · formulário público e e-mail
 
@@ -1587,6 +1622,7 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/depois/{criar-senha-nova,troca-sem-acesso,troca-sem-acesso-teclado,entrar-aviso,painel-aviso,nao-encontrada-do-painel,lado-a-lado}-{390,1280}.png` | 14 | As mesmas telas depois, a do foco pelo teclado, a página não encontrada do painel e a folha lado a lado, tiradas do mesmo jeito, com serviço de contas falso na própria máquina. Nenhuma mostra código de link nem dado real. **Aprovados pelo Gabriel em 28/12/2026 20:51**, resposta literal: "aprovado", à pergunta do gestor, trazida por ele na ponte, com os dois lado a lado (390 e 1280): "Você aprova essas três mudanças nas telas do painel?" São as três: "Voltar para a entrada" em "Criar uma senha nova"; "Pedir outro link" no lugar do formulário quando a conta não tem acesso; e a não encontrada do painel sem o menu e o rodapé do site. São os do commit `d12860f`: `criar-senha-nova-390`, `criar-senha-nova-1280`, `troca-sem-acesso-390`, `troca-sem-acesso-1280`, `troca-sem-acesso-teclado-390`, `troca-sem-acesso-teclado-1280`, `entrar-aviso-390`, `entrar-aviso-1280`, `painel-aviso-390`, `painel-aviso-1280`, `nao-encontrada-do-painel-390`, `nao-encontrada-do-painel-1280`, `lado-a-lado-390` e `lado-a-lado-1280` |
 | `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/prototipo/*.png` | 9 | As telas de Notícias do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, o gabarito da change, tiradas pelo líder técnico no Portão 1 (script temporário, não versionado). A conta e a credencial de demonstração foram escondidas antes da captura |
 | `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/{lado-a-lado-*,melhorias-propostas,depois/*}.png` | 31 | As telas de notícias do painel, 23 em `depois/`, 7 folhas lado a lado com o protótipo e a das cinco melhorias, em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. Cada uma foi aberta e conferida sem credencial, código nem dado real. **O aval do Gabriel foi pedido em 29/12/2026 e está ainda sem resposta** (Q9 da `painel-de-noticias`). Há só a recomendação do gestor, à espera da conferência do Gabriel. |
+| `openspec/changes/archive/2026-12-30-publicar-noticias/prints/{lado-a-lado-*,icones-de-perto,prototipo-excluir-sem-aviso-390,depois/*}.png` | 34 | As telas de publicar, tirar do ar, arquivar, buscar e salvar, 28 em `depois/`; 4 folhas lado a lado com o protótipo; a dos quatro ícones; e a janela de excluir do protótipo sem o aviso que cobria os botões. Em 390 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. **À espera do Gabriel** (7.1 da `publicar-noticias`): o pedido vai a ele pelo gestor, no fim da change |
 | `openspec/changes/archive/2026-12-29-enderecos-do-painel/prints/{antes/,depois/,lado-a-lado-}recuperar-sem-internet-{390,1280}.png` | 6 | "Recuperar a senha" sem internet, antes (`d12860f`) e depois, em 390 × 844 e 1280 × 800, e as duas folhas lado a lado, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina. Nenhuma mostra credencial, código, e-mail nem dado real. **Aprovados pelo Gabriel em 29/12/2026 01:26**, resposta literal: "APROVO", à pergunta do gestor, trazida por ele na ponte, com `lado-a-lado-recuperar-sem-internet-390` e `lado-a-lado-recuperar-sem-internet-1280`: "Você aprova o botão "Voltar para a entrada" na tela "Recuperar a senha" sem internet?" |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -1596,8 +1632,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel` e os 40 da `painel-de-noticias`.
-Total: 348 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel`, os 40 da `painel-de-noticias` e os 34 da `publicar-noticias`.
+Total: 382 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

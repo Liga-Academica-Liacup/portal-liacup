@@ -2,6 +2,10 @@
  * T050, T052 e T053 — arquivar, restaurar e edicao concorrente (FR-028 a FR-032). E criar, desde
  * a change painel-de-noticias (D3).
  *
+ * AS NOTICIAS MUDAM DE SITUACAO POR UMA FUNCAO SO DELAS, no fim do arquivo (change
+ * publicar-noticias, D1). `arquivar` e `restaurar` continuam para as outras dez colecoes e recusam
+ * `noticias`: por eles, a publicada arquivada voltaria sozinha ao site.
+ *
  * Mora em `lib/supabase/` porque as regras aqui valem para TODAS as colecoes de
  * conteudo, e nao para um dominio. Quem chama e `features/<dominio>/dados.ts`,
  * que continua sendo o unico lugar que fala com o banco.
@@ -22,7 +26,7 @@ import { esperarNoMaximo } from './pedido-ao-banco'
 /**
  * Por que a escrita nao aconteceu.
  *
- * - `conflito`: nenhuma linha com aquela versao. LIMITE: a politica esconde a linha sem
+ * - `conflito`: nenhuma linha com aquela versao e, nas noticias, naquela situacao. LIMITE: a politica esconde a linha sem
  *   dar erro, e por isso a conta sem papel tambem recebe `conflito`. Quem separa os dois e
  *   a guarda da sessao e do papel, que roda antes.
  * - `recusada`: o banco negou a permissao, ou a sessao nao vale mais.
@@ -95,6 +99,9 @@ function falhaDoBanco(
  * condicao nao encontra linha e nada e escrito — a verificacao e a escrita
  * acontecem no mesmo comando, e por isso nao ha janela entre "conferi" e
  * "gravei", que e onde a checagem em duas etapas falha.
+ *
+ * A noticia arquivada nao se altera: a condicao `arquivado = false` vai no mesmo comando, e a recusa e
+ * `conflito`. A dos eventos se decide na change painel-de-eventos.
  */
 export async function alterarComVersao<T extends Record<string, unknown>>(
   cliente: Cliente,
@@ -108,7 +115,8 @@ export async function alterarComVersao<T extends Record<string, unknown>>(
     const [campo = null] = conferencia.recusados
     return falhar(colecao, { ok: false, motivo: 'invalida', campo })
   }
-  return gravar(cliente, colecao, id, versaoQueAbriu, conferencia.campos, conteudo)
+  const partida = colecao === 'noticias' ? { arquivado: false } : {}
+  return gravar(cliente, colecao, id, versaoQueAbriu, conferencia.campos, conteudo, partida)
 }
 
 /**
@@ -153,9 +161,12 @@ export async function criar(
   }
 }
 
+/** Os valores que a linha precisa ter no banco para a escrita acontecer. */
+type Partida = Readonly<{ arquivado?: boolean; publicado?: boolean }>
+
 /**
  * O pedido ao banco. Nao e exportado: quem chama ja conferiu `campos`, pelo contrato ou por
- * ser so `arquivado`.
+ * serem so `arquivado` e `publicado`. A versao e a `partida` vao no comando que grava.
  */
 async function gravar<T>(
   cliente: Cliente,
@@ -163,7 +174,8 @@ async function gravar<T>(
   id: string,
   versaoQueAbriu: string,
   campos: Record<string, unknown>,
-  conteudoTentado: T
+  conteudoTentado: T,
+  partida: Partida = {}
 ): Promise<ResultadoDeEscrita<T>> {
   const cancelar = new AbortController()
   try {
@@ -175,6 +187,7 @@ async function gravar<T>(
         .update(campos as never)
         .eq('id', id)
         .eq('alterado_em', versaoQueAbriu)
+        .match(partida)
         .select('alterado_em')
         .abortSignal(cancelar.signal),
       cancelar
@@ -191,7 +204,7 @@ async function gravar<T>(
 
 type Arquivamento = { arquivado: boolean }
 
-/** Vale nas onze colecoes, com ou sem contrato, porque so escreve `arquivado`. */
+/** Vale em dez das onze colecoes, com ou sem contrato, porque so escreve `arquivado`. */
 async function mudarArquivado(
   cliente: Cliente,
   colecao: string,
@@ -199,14 +212,15 @@ async function mudarArquivado(
   versaoQueAbriu: string,
   arquivado: boolean
 ): Promise<ResultadoDeEscrita<Arquivamento>> {
-  if (!ehColecaoDeConteudo(colecao)) {
+  /* As noticias tem a funcao delas, abaixo. */
+  if (!ehColecaoDeConteudo(colecao) || colecao === 'noticias') {
     return falhar(colecao, { ok: false, motivo: 'invalida', campo: null })
   }
   return gravar(cliente, colecao, id, versaoQueAbriu, { arquivado }, { arquivado })
 }
 
 /**
- * Arquiva. NAO remove — e a diferenca inteira do FR-028.
+ * Arquiva, nas colecoes que nao sao a das noticias. NAO remove — e a diferenca inteira do FR-028.
  *
  * Nao existe funcao de remover neste arquivo, e a ausencia e deliberada: no
  * banco a remocao definitiva ja e recusada por falta de politica E de concessao
@@ -230,4 +244,37 @@ export async function restaurar(
   versaoQueAbriu: string
 ): Promise<ResultadoDeEscrita<Arquivamento>> {
   return mudarArquivado(cliente, colecao, id, versaoQueAbriu, false)
+}
+
+/* ---------- A SITUACAO DAS NOTICIAS (change publicar-noticias, D1) ------------------------ */
+
+type MudancaDeSituacao = Readonly<{ de: Partida; grava: Partida }>
+
+/**
+ * De onde cada acao parte e o que ela grava. Arquivar tira a marca de publicada, e restaurar tambem:
+ * assim a noticia restaurada nunca volta sozinha ao site, nem a que foi arquivada antes desta regra.
+ */
+const MUDANCAS = {
+  publicar: { de: { arquivado: false, publicado: false }, grava: { publicado: true } },
+  'tirar-do-ar': { de: { arquivado: false, publicado: true }, grava: { publicado: false } },
+  arquivar: { de: { arquivado: false }, grava: { arquivado: true, publicado: false } },
+  restaurar: { de: { arquivado: true }, grava: { arquivado: false, publicado: false } },
+} as const satisfies Record<string, MudancaDeSituacao>
+
+export type AcaoSobreANoticia = keyof typeof MUDANCAS
+
+/**
+ * Publica, tira do ar, arquiva ou restaura uma noticia. Nenhum outro campo muda.
+ *
+ * A versao e a situacao de partida vao no mesmo comando que grava. Se uma das duas nao bate, nada e
+ * escrito, e o motivo e `conflito`: o banco nao diz qual das duas foi.
+ */
+export async function mudarSituacaoDaNoticia(
+  cliente: Cliente,
+  acao: AcaoSobreANoticia,
+  id: string,
+  versaoQueAbriu: string
+): Promise<ResultadoDeEscrita<Partida>> {
+  const { de, grava } = MUDANCAS[acao]
+  return gravar<Partida>(cliente, 'noticias', id, versaoQueAbriu, grava, grava, de)
 }

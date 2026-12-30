@@ -40,6 +40,7 @@ const abrirEdicao = (situacao: 'rascunho' | 'publicada' = 'rascunho') =>
     />
   )
 const campo = (nome: string) => document.querySelector<HTMLInputElement>(`[name="${nome}"]`)!
+const revisar = () => screen.queryByRole('button', { name: 'Revisar e publicar' })
 const valores = () =>
   Object.fromEntries(Object.keys(SALVOS).map((nome) => [nome, campo(nome).value]))
 const digitar = (oQue: Partial<typeof SALVOS>) => {
@@ -100,7 +101,9 @@ describe('o que o formulário mostra', () => {
 
   it('a publicada diz que está no site, e a que é rascunho, não', () => {
     const { unmount } = abrirEdicao('publicada')
-    expect(document.body).toHaveTextContent('Esta notícia está no site.')
+    expect(document.body).toHaveTextContent(
+      'Esta notícia está no site. Ao salvar, a mudança vai para lá. Quem está com a página aberta só a vê depois de recarregar.'
+    )
     expect(document.body).not.toHaveTextContent('fica como rascunho')
     unmount()
     abrirEdicao('rascunho')
@@ -128,6 +131,10 @@ describe('o que o formulário mostra', () => {
 })
 
 describe('quando não salva', () => {
+  const naOutraAba = () => {
+    const link = screen.getByRole('link', { name: 'Abrir a versão salva (abre em nova aba)' })
+    return ['href', 'target', 'rel'].map((atributo) => link.getAttribute(atributo))
+  }
   const DIGITADO = {
     ...SALVOS,
     titulo: 'Digitei',
@@ -158,10 +165,7 @@ describe('quando não salva', () => {
     expect(valores()).toEqual(DIGITADO)
     expect(campo('versao')).toHaveValue(VERSAO)
     expect(screen.getByRole('alert')).toHaveTextContent(AVISOS_DO_FORMULARIO.conflito)
-    expect(screen.getByRole('link', { name: 'Abrir a versão salva' })).toHaveAttribute(
-      'href',
-      `/noticias/${ID}`
-    )
+    expect(naOutraAba()).toEqual([`/noticias/${ID}`, '_blank', 'noopener noreferrer'])
     await salvar()
     expect(vi.mocked(salvarNoticia).mock.calls.map(([, f]) => f.get('versao'))).toEqual([
       VERSAO,
@@ -169,19 +173,31 @@ describe('quando não salva', () => {
     ])
   })
 
-  it('com o banco fora: diz isso, sem o link da versão salva, e o digitado fica', async () => {
+  it('sem confirmação ao editar: diz isso, oferece a versão salva em outra aba, e o digitado fica', async () => {
     responder(salvarNoticia, 'indisponivel')
     abrirEdicao()
     digitar(DIGITADO)
     await salvar()
     expect(valores()).toEqual(DIGITADO)
     expect(screen.getByRole('alert')).toHaveTextContent(AVISOS_DO_FORMULARIO.indisponivel)
-    expect(screen.queryByRole('link', { name: 'Abrir a versão salva' })).toBeNull()
+    expect(naOutraAba()).toEqual([`/noticias/${ID}`, '_blank', 'noopener noreferrer'])
+  })
+
+  it.each([
+    [salvarNoticia, abrirEdicao, 'recusada'],
+    [salvarNoticia, abrirEdicao, 'sem-origem'],
+    [criarNoticia, abrirNova, 'sem-confirmacao'],
+  ] as const)('sem versão salva a conferir, não há o link (%#)', async (acao, abrir, aviso) => {
+    responder(acao, aviso)
+    abrir()
+    await salvar()
+    expect(screen.getByRole('alert')).toHaveTextContent(AVISOS_DO_FORMULARIO[aviso])
+    expect(screen.getByRole('alert').querySelector('a')).toBeNull()
   })
 
   it.each([
     ['ao criar, manda olhar a lista', criarNoticia, abrirNova, 'sem-confirmacao'],
-    ['ao editar, manda tentar de novo', salvarNoticia, abrirEdicao, 'indisponivel'],
+    ['ao editar, manda abrir a versão salva', salvarNoticia, abrirEdicao, 'indisponivel'],
   ] as const)('a resposta que não chega, %s, e o digitado fica', async (_, acao, abrir, aviso) => {
     vi.mocked(acao).mockRejectedValue(new TypeError('Failed to fetch'))
     abrir()
@@ -190,6 +206,58 @@ describe('quando não salva', () => {
     expect(valores()).toEqual(DIGITADO)
     expect(screen.getByRole('alert')).toHaveTextContent(AVISOS_DO_FORMULARIO[aviso])
   })
+})
+
+describe('"Revisar e publicar"', () => {
+  const EXPLICACAO =
+    '“Revisar e publicar” salva o rascunho e mostra como ele fica no site, antes de ir ao ar.'
+
+  it.each([
+    ['na notícia nova', abrirNova],
+    ['no rascunho', () => abrirEdicao('rascunho')],
+  ])('%s, vem depois de "Salvar", com a frase que o explica', (_, abrir) => {
+    abrir()
+    const botoes = screen.getAllByRole('button')
+    expect(botoes.map((b) => [b.textContent, b.getAttribute('type')])).toEqual([
+      ['Salvar', 'submit'],
+      ['Revisar e publicar', 'submit'],
+    ])
+    expect(document.body).toHaveTextContent(EXPLICACAO)
+  })
+
+  it.each(['publicada', null] as const)('não aparece com a situação %s', (situacao) => {
+    render(
+      <FormularioDaNoticia
+        estadoInicial={daEdicao('publicada')}
+        categorias={OPCOES_DE_CATEGORIA}
+        noticia={{ id: ID, situacao }}
+      />
+    )
+    expect(revisar()).toBeNull()
+    expect(document.body).not.toHaveTextContent(EXPLICACAO)
+  })
+
+  it.each([
+    ['ao criar', criarNoticia, abrirNova],
+    ['ao editar', salvarNoticia, abrirEdicao],
+  ] as const)(
+    '%s, o envio diz qual botão foi usado; com "Salvar" ou Enter, nenhum',
+    async (_, acao, abrir) => {
+      responder(acao, 'recusada')
+      abrir()
+      await act(async () => void fireEvent.click(revisar()!))
+      await salvar()
+      /* Enter num campo de uma linha: o navegador usa o primeiro botão de envio do formulário. */
+      const formulario = document.querySelector('form')!
+      const primeiro = formulario.querySelector<HTMLButtonElement>('button[type="submit"]')!
+      await act(async () => formulario.requestSubmit(primeiro))
+      expect(vi.mocked(acao).mock.calls.map(([, f]) => f.get('destino'))).toEqual([
+        'revisar-e-publicar',
+        null,
+        null,
+      ])
+    }
+  )
 })
 
 /* Sem JavaScript, a página roda de novo depois do envio, e lê a versão que a outra pessoa salvou. */

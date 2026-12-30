@@ -184,6 +184,9 @@ describe('o que sai', () => {
     '//example.com/a',
     'data:text/html,a',
     '',
+    'https://',
+    'https:///caminho',
+    'https://semponto',
   ])('devolve a notícia sem o endereço %j', async (endereco) => {
     responder([linha(endereco)])
     const resultado = await listarNoticiasPublicadas({ limite: 5 })

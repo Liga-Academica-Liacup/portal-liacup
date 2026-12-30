@@ -420,10 +420,10 @@ existe.
 
 #### Scenario: As telas das notícias
 
-- **WHEN** uma pessoa com sessão pede, no endereço do painel, `/noticias`, `/noticias/nova` e a edição de uma notícia, que fica em
-  `/noticias/` seguido do identificador
+- **WHEN** uma pessoa com sessão pede, no endereço do painel, `/noticias`, `/noticias/nova`, a edição de uma notícia, que fica em
+  `/noticias/` seguido do identificador, e a confirmação, que é a edição seguida de `/publicar`, `/tirar-do-ar` ou `/arquivar`
 - **THEN** cada uma responde com a sua tela, sem passar por outro endereço
-- **AND** sem sessão, as três levam a `/entrar`, e a resposta não diz se a notícia existe
+- **AND** sem sessão, todas levam a `/entrar`, e a resposta não diz se a notícia existe nem em que situação está
 
 #### Scenario: As telas das notícias na prévia
 
@@ -438,11 +438,11 @@ existe.
 
 #### Scenario: O caminho inteiro
 
-- **WHEN** uma pessoa entra, sai, pede o link, troca a senha, cria e edita uma notícia e usa cada link das telas, com e sem JavaScript, no endereço
-  do painel
+- **WHEN** uma pessoa entra, sai, pede o link, troca a senha, cria, edita, publica, tira do ar, arquiva e restaura uma notícia e usa cada link das telas,
+  com e sem JavaScript, no endereço do painel
 - **THEN** nenhum link, desvio ou envio passa por um endereço começado por `/painel`
 - **AND** depois de entrar e de trocar a senha, a página mostrada é a do painel, e não a página inicial do site
-- **AND** depois de salvar uma notícia, a página mostrada é a lista do painel, e não a página pública de Notícias
+- **AND** depois de salvar uma notícia ou de mudar a situação dela, a página mostrada é a do painel, e não a página pública de Notícias
 
 #### Scenario: Um pedido que se diz do painel no endereço do site
 

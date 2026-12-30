@@ -10,8 +10,11 @@
  * e por isso e o que quase nunca e testado: aqui as duas sao dois clientes.
  *
  * E a escrita com contrato, com o banco de verdade (change seguranca-do-painel, D5 e D6):
- * arquivar e restaurar nas onze colecoes, e o motivo de cada recusa. O que o contrato recusa
- * sem chegar ao banco esta em src/lib/supabase/ciclo-de-vida.test.ts.
+ * arquivar e restaurar nas dez colecoes que nao sao a das noticias, e o motivo de cada recusa. O que o
+ * contrato recusa sem chegar ao banco esta em src/lib/supabase/ciclo-de-vida.test.ts.
+ *
+ * AS NOTICIAS TEM QUATRO ACOES (change publicar-noticias, D1): cada uma com cada situacao, com a versao
+ * antiga e com quem nao pode.
  */
 import { createClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -27,8 +30,15 @@ import {
   type Cliente,
 } from '../politicas/clientes'
 import { COLECOES_DE_CONTEUDO, linhaMinima, MARCA } from '../politicas/colecoes'
+import { permitiu, recusou } from '../politicas/matriz'
 import { limpar, semearAlbum } from '../politicas/preparo'
-import { alterarComVersao, arquivar, restaurar } from '@/lib/supabase/ciclo-de-vida'
+import {
+  alterarComVersao,
+  arquivar,
+  mudarSituacaoDaNoticia,
+  restaurar,
+  type AcaoSobreANoticia,
+} from '@/lib/supabase/ciclo-de-vida'
 
 let servico: Cliente
 let diretoria: Cliente
@@ -58,7 +68,8 @@ describe('arquivar nao remove (FR-028, FR-029)', () => {
   it('apagar pelo caminho da aplicacao marca arquivado, e a linha continua no banco', async () => {
     const noticia = await criarNoticia()
 
-    const r = await arquivar(semTipos(diretoria), 'noticias', noticia.id, noticia.alterado_em)
+    const { id, alterado_em: versao } = noticia
+    const r = await mudarSituacaoDaNoticia(semTipos(diretoria), 'arquivar', id, versao)
     expect(r.ok, 'a diretoria deveria conseguir arquivar').toBe(true)
 
     /* A testemunha e o cliente de servico: ele ve tudo, e por isso e ele que
@@ -183,8 +194,12 @@ async function lerLinha(colecao: string, id: string): Promise<Linha> {
   return data as Linha
 }
 
-describe('arquivar e restaurar nas onze colecoes, e nada mais muda', () => {
-  it.each(COLECOES_DE_CONTEUDO)('%s', async (colecao) => {
+const AS_OUTRAS_DEZ = COLECOES_DE_CONTEUDO.filter((colecao) => colecao !== 'noticias')
+
+describe('arquivar e restaurar nas outras dez colecoes, e nada mais muda', () => {
+  it('sao dez', () => expect(AS_OUTRAS_DEZ).toHaveLength(10))
+
+  it.each(AS_OUTRAS_DEZ)('%s', async (colecao) => {
     const albumId = colecao === 'galeria_fotos' ? await semearAlbum(servico) : undefined
     const criada = await semTipos(servico)
       .from(colecao)
@@ -205,6 +220,150 @@ describe('arquivar e restaurar nas onze colecoes, e nada mais muda', () => {
     const volta = await restaurar(semTipos(diretoria), colecao, antes.id, ida.alteradoEm)
     if (!volta.ok) throw new Error(`${colecao}: nao restaurou, ${volta.motivo}`)
     expect(await lerLinha(colecao, antes.id)).toEqual({ ...antes, alterado_em: volta.alteradoEm })
+  })
+})
+
+/* ---------- As quatro acoes das noticias (change publicar-noticias, D1) ------------------- */
+
+type Marcas = { publicado: boolean; arquivado: boolean }
+const SITUACOES = {
+  rascunho: { publicado: false, arquivado: false },
+  publicada: { publicado: true, arquivado: false },
+  arquivada: { publicado: false, arquivado: true },
+} as const satisfies Record<string, Marcas>
+const ACOES = ['publicar', 'tirar-do-ar', 'arquivar', 'restaurar'] as const
+/** As cinco que valem, e a situacao a que cada uma leva. */
+const VALEM: Partial<Record<string, keyof typeof SITUACOES>> = {
+  'publicar rascunho': 'publicada',
+  'tirar-do-ar publicada': 'rascunho',
+  'arquivar rascunho': 'arquivada',
+  'arquivar publicada': 'arquivada',
+  'restaurar arquivada': 'rascunho',
+}
+/** A situacao em que cada acao vale. */
+const PARTIDA = {
+  publicar: 'rascunho',
+  'tirar-do-ar': 'publicada',
+  arquivar: 'publicada',
+  restaurar: 'arquivada',
+} as const satisfies Record<AcaoSobreANoticia, keyof typeof SITUACOES>
+
+/** Uma noticia com todos os campos preenchidos, para "nada mais muda" ter o que comparar. */
+async function noticiaCom(marcas: Marcas): Promise<Linha> {
+  const { data, error } = await semTipos(servico)
+    .from('noticias')
+    .insert({
+      titulo: MARCA,
+      categoria: 'liga',
+      resumo: 'Resumo',
+      fonte: 'UnB',
+      link_externo: 'https://exemplo.org/a',
+      data_noticia: '2031-06-10',
+      ordem: 3,
+      ...marcas,
+    })
+    .select('*')
+    .single()
+  if (error) throw new Error(`preparacao falhou: ${error.message}`)
+  return data as Linha
+}
+const comoResposta = (r: { ok: boolean; motivo?: string }) => ({
+  error: r.ok ? null : { message: r.motivo ?? '' },
+})
+
+describe('mudar a situacao da noticia, com a conta da diretoria', () => {
+  const combinacoes = ACOES.flatMap((acao) =>
+    (Object.keys(SITUACOES) as (keyof typeof SITUACOES)[]).map((de) => ({
+      acao,
+      nome: `${acao}, da ${de}: ${VALEM[`${acao} ${de}`] ?? 'conflito'}`,
+      de,
+      para: VALEM[`${acao} ${de}`],
+    }))
+  )
+  it('sao 12 combinacoes, e 5 valem', () => {
+    expect(combinacoes).toHaveLength(12)
+    expect(combinacoes.filter(({ para }) => para)).toHaveLength(5)
+  })
+
+  it.each(combinacoes)('$nome', async ({ acao, de, para }) => {
+    const antes = await noticiaCom(SITUACOES[de])
+    const cliente = semTipos(diretoria)
+    const r = await mudarSituacaoDaNoticia(cliente, acao, antes.id, antes.alterado_em)
+    const depois = await lerLinha('noticias', antes.id)
+    if (para === undefined) {
+      recusou(comoResposta(r), `noticias: ${acao}, da ${de}`)
+      expect(r).toMatchObject({ ok: false, motivo: 'conflito' })
+      expect(depois).toEqual(antes)
+      return
+    }
+    permitiu(comoResposta(r), `noticias: ${acao}, da ${de}`)
+    if (!r.ok) return
+    expect(depois).toEqual({ ...antes, ...SITUACOES[para], alterado_em: r.alteradoEm })
+    expect(r.alteradoEm).not.toBe(antes.alterado_em)
+  })
+
+  it('a arquivada antes desta regra, ainda marcada como publicada, volta como rascunho', async () => {
+    const antes = await noticiaCom({ publicado: true, arquivado: true })
+    const cliente = semTipos(diretoria)
+    const r = await mudarSituacaoDaNoticia(cliente, 'restaurar', antes.id, antes.alterado_em)
+    permitiu(comoResposta(r), 'noticias: restaurar uma arquivada antiga')
+    expect(await lerLinha('noticias', antes.id)).toMatchObject(SITUACOES.rascunho)
+    /* A testemunha de quem visita: ela nao voltou ao site. */
+    const doSite = await semTipos(clienteAnonimo()).from('noticias').select('id').eq('id', antes.id)
+    expect(doSite.data).toEqual([])
+  })
+
+  it.each(ACOES)('%s, com a versao de antes de outra mudanca: conflito', async (acao) => {
+    const cliente = semTipos(diretoria)
+    const aberta = await noticiaCom(SITUACOES[PARTIDA[acao]])
+    /* Outra pessoa muda a noticia, e a situacao continua a mesma: so a versao separa as duas. */
+    const outra = await semTipos(servico)
+      .from('noticias')
+      .update({ resumo: 'De outra pessoa' })
+      .eq('id', aberta.id)
+    expect(outra.error).toBeNull()
+    const antes = await lerLinha('noticias', aberta.id)
+    expect(antes.alterado_em).not.toBe(aberta.alterado_em)
+    const r = await mudarSituacaoDaNoticia(cliente, acao, aberta.id, aberta.alterado_em)
+    recusou(comoResposta(r), `noticias: ${acao}, com a versao antiga`)
+    expect(r).toMatchObject({ motivo: 'conflito' })
+    expect(await lerLinha('noticias', aberta.id)).toEqual(antes)
+  })
+
+  it('salvar uma arquivada, com a versao certa: conflito, e nada muda', async () => {
+    const antes = await noticiaCom(SITUACOES.arquivada)
+    const conteudo = { titulo: `${MARCA} trocado` }
+    const { id, alterado_em: versao } = antes
+    const r = await alterarComVersao(semTipos(diretoria), 'noticias', id, versao, conteudo)
+    recusou(comoResposta(r), 'noticias: salvar uma arquivada')
+    expect(r).toEqual({ ok: false, motivo: 'conflito', conteudoTentado: conteudo })
+    expect(await lerLinha('noticias', id)).toEqual(antes)
+  })
+
+  it('arquivar e restaurar de antes recusam as noticias, sem mudar nada', async () => {
+    const antes = await noticiaCom(SITUACOES.publicada)
+    for (const mudar of [arquivar, restaurar]) {
+      const r = await mudar(semTipos(diretoria), 'noticias', antes.id, antes.alterado_em)
+      recusou(comoResposta(r), 'noticias: o par antigo')
+      expect(r).toEqual({ ok: false, motivo: 'invalida', campo: null })
+    }
+    expect(await lerLinha('noticias', antes.id)).toEqual(antes)
+  })
+})
+
+describe('mudar a situacao da noticia, com quem nao pode', () => {
+  it.each(ACOES)('%s: a conta sem papel e quem nao tem sessao nao mudam nada', async (acao) => {
+    const semPapel = await criarConta(`situacao-${acao}.teste@example.com`)
+    const antes = await noticiaCom(SITUACOES[PARTIDA[acao]])
+    for (const [quem, cliente, motivo] of [
+      ['a conta sem papel', semPapel.cliente, 'conflito'],
+      ['quem nao tem sessao', clienteAnonimo(), 'recusada'],
+    ] as const) {
+      const r = await mudarSituacaoDaNoticia(semTipos(cliente), acao, antes.id, antes.alterado_em)
+      recusou(comoResposta(r), `noticias: ${quem}, ${acao}`)
+      expect(r, quem).toMatchObject({ motivo })
+      expect(await lerLinha('noticias', antes.id), quem).toEqual(antes)
+    }
   })
 })
 

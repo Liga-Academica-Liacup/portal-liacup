@@ -221,7 +221,7 @@ describe.each([
     })
   })
 
-  it.each(['javascript:alert(1)', 'http://example.com/i', ''])(
+  it.each(['javascript:alert(1)', 'http://example.com/i', 'https://', 'https://a', ''])(
     'inscrição %j sai vazia',
     async (inscricao) => {
       responder([linha(inscricao)])

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { Dica } from './Dica'
 
-it('escreve o texto ao lado do controle, e o leitor de tela não o ouve duas vezes', () => {
+it('escreve o texto junto do controle, e o leitor de tela não o ouve duas vezes', () => {
   render(
     <Dica texto="Editar">
       <button aria-label="Editar: uma notícia" />

@@ -10,7 +10,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO } from '../src/features/entrada/conteudo'
-import { AVISOS_DO_FORMULARIO, ERROS_DOS_CAMPOS } from '../src/features/noticias/conteudo'
+import {
+  AVISOS_DA_LISTA,
+  AVISOS_DO_FORMULARIO,
+  ERROS_DOS_CAMPOS,
+} from '../src/features/noticias/conteudo'
 import type { OpcoesDoEnvio, Resposta } from './pedido-fora-do-navegador'
 
 export type Acao = { readonly id: string; readonly nome: string; readonly arquivo: string }
@@ -48,9 +52,10 @@ export function acaoDoBuild(raiz: string, nome: string): Acao {
 export const ENDERECOS_SEM_INTERRUPTOR = ['/x.png', '/noticias/x.png'] as const
 
 /**
- * O que faz as duas ações das notícias agirem (change painel-de-noticias, 4.1): os seis campos, certos, e
+ * O que faz as seis ações das notícias agirem (change painel-de-noticias, 4.1): os seis campos, certos, e
  * os dois escondidos, com a forma do que o banco escreve. Sem eles, elas parariam nos campos, e "não
- * aconteceu nada" não provaria nada.
+ * aconteceu nada" não provaria nada. As quatro que mudam a situação (change publicar-noticias, D2) só leem
+ * os dois escondidos.
  */
 export const ID_INVENTADO = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
 export const CAMPOS_DAS_NOTICIAS = {
@@ -81,6 +86,7 @@ export const FRASES_DAS_ACOES: readonly string[] = [
   ...Object.values(MENSAGENS_DA_ENTRADA),
   ...Object.values(MENSAGENS_DA_RECUPERACAO),
   ...Object.values(AVISOS_DO_FORMULARIO),
+  ...Object.values(AVISOS_DA_LISTA),
   ERROS_DOS_CAMPOS.obrigatorio,
   ERROS_DOS_CAMPOS.categoria,
   ERROS_DOS_CAMPOS.data,
@@ -93,6 +99,19 @@ export type FormaDeChamar = (typeof FORMAS_DE_CHAMAR)[number]
 
 const ESTADO_VAZIO = { email: '', erros: { email: null, senha: null }, aviso: null }
 
+/** As quatro que mudam a situação de uma notícia (change publicar-noticias, D2). */
+export const DA_SITUACAO = [
+  'publicarNoticia',
+  'tirarNoticiaDoAr',
+  'arquivarNoticia',
+  'restaurarNoticia',
+] as const
+/**
+ * As que recebem SÓ o formulário. As outras recebem antes o estado da tela, e com ele no lugar do
+ * formulário estas parariam num erro: "não aconteceu nada" não provaria nada.
+ */
+const SO_O_FORMULARIO: readonly string[] = DA_SITUACAO
+
 /**
  * Chama a ação em `endereco`, com os campos dados, sem seguir redirecionamento. `headers` vence: quem
  * troca o `Host` troca também o `Origin`, senão é a conferência de origem do Next que recusa. Com o
@@ -101,7 +120,7 @@ const ESTADO_VAZIO = { email: '', erros: { email: null, senha: null }, aviso: nu
 export function chamarAcao<R extends Resposta>(
   request: { post: (url: string, opcoes: OpcoesDoEnvio) => Promise<R> },
   endereco: string,
-  { id }: Pick<Acao, 'id'>,
+  { id, nome: nomeDaAcao }: Pick<Acao, 'id' | 'nome'>,
   forma: FormaDeChamar,
   campos: Record<string, string>,
   headers: Record<string, string | undefined> = {}
@@ -109,9 +128,13 @@ export function chamarAcao<R extends Resposta>(
   const origem = new URL(endereco).origin
   /* Um FormData, e não um objeto: a ordem das partes conta, e o "0" tem de ser a última. */
   const partes = new FormData()
+  const soOFormulario = SO_O_FORMULARIO.includes(nomeDaAcao)
   if (forma === 'com JavaScript') {
     for (const [nome, valor] of Object.entries(campos)) partes.append(`_1_${nome}`, valor)
-    partes.append('0', JSON.stringify([ESTADO_VAZIO, '$K1']))
+    partes.append('0', JSON.stringify(soOFormulario ? ['$K1'] : [ESTADO_VAZIO, '$K1']))
+  } else if (soOFormulario) {
+    partes.append(`$ACTION_ID_${id}`, '')
+    for (const [nome, valor] of Object.entries(campos)) partes.append(nome, valor)
   } else {
     partes.append('$ACTION_REF_1', '')
     partes.append('$ACTION_1:0', JSON.stringify({ id, bound: '$@1' }))

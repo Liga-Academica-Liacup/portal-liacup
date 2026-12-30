@@ -1,5 +1,6 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
-import type { AvisoDaListaDeNoticias } from '@/lib/utils/painel-publicado'
+import type { AcaoSobreANoticia } from '@/lib/supabase/ciclo-de-vida'
+import type { AvisoDaListaDeNoticias, PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import type { AvisoDoFormulario, SituacaoDaNoticia } from './tipos'
 
 /*
@@ -88,14 +89,16 @@ export const ERROS_DOS_CAMPOS = {
 
 const NAO_SALVOU = 'Não foi possível salvar agora. Tente de novo em alguns minutos.'
 
-/** Uma frase para cada aviso. Três dizem o mesmo: a causa não ajuda quem está escrevendo. */
+/** Uma frase para cada aviso. Duas são iguais: nada foi gravado, e a causa não ajuda quem está escrevendo. */
 export const AVISOS_DO_FORMULARIO: Readonly<Record<AvisoDoFormulario, string>> = {
   invalida: 'Confira os campos destacados antes de salvar.',
+  /* As duas da Q5 (a) da publicar-noticias. A tela não sabe quem mudou, e não diz que foi outra pessoa. */
   conflito:
-    'Outra pessoa salvou esta notícia antes de você. Nada do que você escreveu foi gravado.',
+    'Esta notícia mudou depois que você a abriu, e este envio não foi gravado. Se você já tinha tentado salvar, a mudança pode ser a sua.',
   'sem-confirmacao':
     'Não recebemos a confirmação. Olhe a lista antes de tentar de novo: a notícia pode ter sido salva.',
-  indisponivel: NAO_SALVOU,
+  indisponivel:
+    'Não recebemos a confirmação. A mudança pode ter sido salva: abra a versão salva antes de tentar de novo.',
   recusada: NAO_SALVOU,
   'sem-origem': NAO_SALVOU,
 }
@@ -103,8 +106,9 @@ export const AVISOS_DO_FORMULARIO: Readonly<Record<AvisoDoFormulario, string>> =
 /*
  * OS OUTROS TEXTOS DAS TELAS DO PAINEL (change painel-de-noticias, D8), todos PROVISÓRIOS. Os marcados
  * com "protótipo" são os dele, sem mudança. "Sair", "Voltar ao site" e "Você entrou como" já existiam, em
- * features/entrada/conteudo.ts, e as duas categorias, em regras.ts. O
- * src/app/(painel)/textos-do-painel.test.ts compara todos com a tabela do D8.
+ * features/entrada/conteudo.ts, e as duas categorias, em regras.ts. Os de publicar, tirar do ar, arquivar,
+ * restaurar e buscar são da publicar-noticias, D9. O src/app/(painel)/textos-do-painel.test.ts compara
+ * todos com as duas tabelas.
  */
 export const TEXTOS_DA_MOLDURA = {
   /* Protótipo: o alto do menu. */
@@ -137,7 +141,67 @@ export const TEXTOS_DA_LISTA = {
   abrir: 'Abrir',
   vazia: 'Nenhuma notícia ainda.',
   soAsMaisNovas: 'Mostrando as 100 mais novas.',
+  /** No lugar de `quantas`, com busca ou filtro. */
+  encontradas: (total: number) =>
+    `${total.toLocaleString('pt-BR')} ${total === 1 ? 'item encontrado' : 'itens encontrados'}`,
+  escrevaMais: 'Escreva mais do título para achar as outras.',
 } as const
+
+/** O nome de cada ação, na dica, no nome falado do ícone e no botão da confirmação. Novos. */
+export const ROTULO_DA_ACAO: Readonly<Record<AcaoSobreANoticia, string>> = {
+  publicar: 'Publicar',
+  'tirar-do-ar': 'Tirar do ar',
+  arquivar: 'Arquivar',
+  restaurar: 'Restaurar',
+}
+
+/** A busca e o filtro da lista. "Situação", "Todas" e "Ver todas as notícias" já existiam, acima. */
+export const TEXTOS_DA_BUSCA = {
+  /* Protótipo. */
+  exemplo: 'Buscar…',
+  /* Novos. */
+  rotulo: 'Buscar pelo título',
+  buscar: 'Buscar',
+  ajuda: 'Não escreva nome de pessoa: o que você busca fica no endereço da página.',
+  semResultado: {
+    titulo: 'Nenhuma notícia encontrada.',
+    texto: 'Mude o texto ou a situação, ou veja todas.',
+  },
+} as const
+
+/** A pergunta, que é o título da tela e o da aba, e o que vem antes do título da notícia. Novos. */
+export const TEXTOS_DA_CONFIRMACAO: Readonly<
+  Record<PassoComConfirmacao, { readonly pergunta: string; readonly voceVai: string }>
+> = {
+  publicar: { pergunta: 'Publicar esta notícia?', voceVai: 'Você vai publicar' },
+  'tirar-do-ar': { pergunta: 'Tirar esta notícia do ar?', voceVai: 'Você vai tirar do ar' },
+  arquivar: { pergunta: 'Arquivar esta notícia?', voceVai: 'Você vai arquivar' },
+}
+
+/**
+ * O que acontece em cada passo, por situação de partida. ONDE NÃO HÁ FRASE, O PASSO NÃO VALE, e a
+ * confirmação não oferece o botão. Quem decide de verdade é o banco, com a condição do ciclo-de-vida.ts.
+ */
+export const EFEITO_DO_PASSO: Readonly<
+  Record<PassoComConfirmacao, Readonly<Partial<Record<SituacaoDaNoticia, string>>>>
+> = {
+  publicar: {
+    rascunho:
+      'Ela passa a aparecer no site, para qualquer pessoa, como neste cartão. Depois, dá para tirar do ar.',
+  },
+  'tirar-do-ar': {
+    publicada:
+      'Ela sai do site e volta a ser rascunho. Quem está com a página aberta ainda a vê até recarregar, e cópias já feitas, como as de buscadores, não mudam.',
+  },
+  arquivar: {
+    publicada:
+      'Ela sai do site e fica guardada nas arquivadas. Quem está com a página aberta ainda a vê até recarregar. Dá para restaurar, e ela volta como rascunho.',
+    rascunho: 'Ela fica guardada nas arquivadas. Dá para restaurar, e ela volta como rascunho.',
+  },
+}
+
+/** Fora da situação de partida, antes da situação de agora. Novo. */
+export const PASSO_QUE_NAO_VALE = 'Este passo não vale para ela agora. A situação desta notícia é:'
 
 export const ROTULO_DA_SITUACAO: Readonly<Record<SituacaoDaNoticia, string>> = {
   rascunho: 'Rascunho',
@@ -145,10 +209,21 @@ export const ROTULO_DA_SITUACAO: Readonly<Record<SituacaoDaNoticia, string>> = {
   arquivada: 'Arquivada',
 }
 
-/** O aviso de depois de salvar. O endereço só traz o nome dele. */
+/** O aviso de depois de salvar ou de mudar a situação. O endereço só traz o nome dele. */
 export const AVISOS_DA_LISTA: Readonly<Record<AvisoDaListaDeNoticias, string>> = {
   'rascunho-salvo': 'Rascunho salvo.',
   'alteracoes-salvas': 'Alterações salvas.',
+  /* Change publicar-noticias, D9. Novos. */
+  publicada: 'Notícia publicada. Confira no site, recarregando a página.',
+  'fora-do-ar':
+    'Notícia fora do ar: ela voltou a ser rascunho. Confira no site, recarregando a página.',
+  arquivada: 'Notícia arquivada. Ela não aparece no site.',
+  restaurada: 'Notícia restaurada como rascunho.',
+  'sem-confirmacao':
+    'Não recebemos a confirmação. Confira a situação da notícia antes de tentar de novo.',
+  'mudou-antes':
+    'Esta notícia mudou depois que você a abriu, e este pedido não fez nada. Confira a situação dela antes de tentar de novo.',
+  'nao-feito': 'Não foi possível fazer isso agora. Tente de novo em alguns minutos.',
 }
 
 export const TEXTOS_DO_FORMULARIO = {
@@ -174,6 +249,9 @@ export const TEXTOS_DO_FORMULARIO = {
   ajudaDaFonte: 'Setor ou veículo, como Comunicação da UnB. Nunca o nome de uma pessoa.',
   salvando: 'Salvando',
   abrirVersaoSalva: 'Abrir a versão salva',
+  revisar: 'Revisar e publicar',
+  explicacaoDeRevisar:
+    '“Revisar e publicar” salva o rascunho e mostra como ele fica no site, antes de ir ao ar.',
   /* Propostos com os prints, à espera do aval do Gabriel. */
   semCategoria: 'Escolha',
   opcional: '(opcional)',
@@ -184,6 +262,7 @@ export const TEXTOS_DO_FORMULARIO = {
 /** O que o cartão ao lado dos campos diz de cada situação. Novos. */
 export const EXPLICACAO_DA_SITUACAO: Readonly<Record<SituacaoDaNoticia, string>> = {
   rascunho: 'Ao salvar, a notícia fica como rascunho. Quem visita o site não vê.',
-  publicada: 'Esta notícia está no site. O que você salvar aparece lá em alguns minutos.',
+  publicada:
+    'Esta notícia está no site. Ao salvar, a mudança vai para lá. Quem está com a página aberta só a vê depois de recarregar.',
   arquivada: 'Esta notícia está arquivada. Aqui, ela só pode ser lida.',
 }

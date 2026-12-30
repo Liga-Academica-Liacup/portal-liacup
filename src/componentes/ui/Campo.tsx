@@ -42,6 +42,8 @@ type PropsComuns = TextosDoCampo & {
   aoMudar?: (valor: string) => void
   placeholder?: string
   nome?: string
+  /** Quantos caracteres o navegador deixa digitar. Quem confere é o servidor. Padrão: sem limite. */
+  tamanhoMaximo?: number
   /** O que o gerenciador de senhas do navegador preenche aqui, como `username`. */
   preenchimento?: HTMLInputAutoCompleteAttribute
 }
@@ -59,6 +61,7 @@ type PropsDoCampo = PropsComuns &
 export function Campo(props: PropsDoCampo) {
   const { tipo = 'texto', valor, valorInicial, aoMudar, placeholder, nome, preenchimento } = props
   const { obrigatorio = false, desabilitado = false, rotulo, ajuda, erro, rotuloEscondido } = props
+  const { tamanhoMaximo = undefined } = props
   const textos = { rotulo, ajuda, erro, rotuloEscondido }
   const id = useId()
 
@@ -80,6 +83,7 @@ export function Campo(props: PropsDoCampo) {
     value: valor,
     defaultValue: valorInicial,
     autoComplete: preenchimento,
+    maxLength: tamanhoMaximo,
     onChange: (evento: { target: { value: string } }) => aoMudar?.(evento.target.value),
     'aria-required': obrigatorio ? (true as const) : undefined,
   }

@@ -1334,16 +1334,25 @@ a contagem das tentativas, e nada mais.
 
 ### Notícias pelo painel
 
-Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cria com _Nova notícia_ e altera pelo lápis. Por enquanto, a
-notícia nova **fica como rascunho**: publicar, tirar do ar e arquivar chegam na change seguinte, e a imagem, na outra.
+Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cria com _Nova notícia_ e altera pelo lápis. A notícia nova
+**fica como rascunho**, e quem visita o site não a vê até alguém publicar. A imagem chega na change seguinte.
+
+- **Publicar:** no formulário, _Revisar e publicar_ salva e mostra a notícia como ela fica no site; ali, _Publicar_ a põe no ar. Na lista, é o
+  ícone da seta para cima. Salvar, sozinho, nunca publica um rascunho.
+- **Tirar do ar:** a notícia sai do site e volta a ser rascunho.
+- **Arquivar:** guarda a notícia que não se usa mais, e a tira do site, se ela estiver lá. _Restaurar_ a traz de volta, sempre como
+  rascunho. Nada se apaga.
+- **Achar uma notícia:** escreva parte do título, com ou sem acento, ou escolha a situação. Não escreva nome de pessoa: o que se busca fica
+  no endereço da página.
+- **O site mostra só as 50 notícias mais novas.**
 
 - **Fonte é setor ou veículo**, como "Comunicação da UnB", e nunca o nome de uma pessoa. O portal não tem como conferir isso.
-- **A mudança numa notícia publicada** demora alguns minutos para aparecer no site. Para conferir, espere 5 minutos e
-  abra a página duas vezes, com alguns segundos entre elas: a primeira visita ainda pode trazer a versão antiga.
-- **"Outra pessoa salvou esta notícia antes de você":** o que você escreveu continua na tela, e nada foi gravado. Copie o seu texto antes de
-  abrir a versão salva.
-- **"Não recebemos a confirmação":** olhe a lista antes de tentar de novo, porque a notícia pode ter sido salva. Se ficarem dois rascunhos
-  iguais, um deles se arquiva quando a change seguinte entrar.
+- **Depois de publicar, tirar do ar ou corrigir uma publicada,** confira no site, recarregando a página. Se ainda aparecer a versão antiga,
+  recarregue de novo alguns segundos depois. Quem já estava com a página aberta só vê a mudança quando recarregar.
+- **"Esta notícia mudou depois que você a abriu":** este envio não foi gravado, e o que você escreveu continua na tela. _Abrir a versão salva_ a
+  mostra em outra aba. Pode ter sido outra pessoa, ou você mesma, numa tentativa anterior que ficou sem resposta.
+- **"Não recebemos a confirmação":** a mudança pode ter sido feita. Confira a lista antes de tentar de novo. Se ficarem dois rascunhos
+  iguais, arquive um deles.
 - **Depois de 12 horas sem usar o painel**, salvar leva à tela de entrada, e o que estava escrito se perde. Texto longo, escreva antes
   noutro lugar.
 

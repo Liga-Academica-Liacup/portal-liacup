@@ -53,11 +53,11 @@ type PropsDaMensagem = {
   apresentacao?: Apresentacao
   /** Título curto. */
   titulo: string
-  /** A frase de apoio, se houver: o texto, ou ele com um link dentro (FraseComInstagram). */
+  /** A frase de apoio: o texto, ou ele com um link dentro (FraseComInstagram). Padrão: nenhuma. */
   texto?: ReactNode
   /** Os links ou botões do estado, ou nada. */
   acoes?: ReactNode
-  /** 2 numa página com h1 e cartões h2; 3 dentro de uma seção com h2. */
+  /** 2 numa página com h1 e cartões h2; 3 dentro de uma seção com h2. Padrão: 2. */
   nivelDoTitulo?: 2 | 3
 }
 
@@ -92,8 +92,9 @@ export function EstadoDaLista(props: PropsDoEstadoDaLista) {
     )
   }
 
-  const { variante, apresentacao = 'pagina', titulo, texto, acoes = null } = props
-  const Titulo = props.nivelDoTitulo === 3 ? 'h3' : 'h2'
+  const { variante, apresentacao = 'pagina', titulo, texto = null, acoes = null } = props
+  const { nivelDoTitulo = 2 } = props
+  const Titulo = nivelDoTitulo === 3 ? 'h3' : 'h2'
   const partes = apresentacao === 'pagina' ? estilos : painel
 
   return (

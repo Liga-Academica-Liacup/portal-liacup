@@ -1,0 +1,168 @@
+/*
+ * O PEDIDO QUE FAZ CADA AÇÃO DAS NOTÍCIAS AGIR, SEM A TELA (changes painel-de-noticias, 4.1, e
+ * publicar-noticias, 4.1). Não é teste: usam-no pedidos-das-noticias.painel.ts e
+ * acoes-da-situacao.painel.ts.
+ *
+ * CADA AÇÃO PARTE DE UMA SITUAÇÃO: publicar uma arquivada não faz nada, e um teste que esquecesse disso
+ * ficaria verde sem ter provado nada. Por isso a tabela diz de onde ela parte e como a notícia fica.
+ */
+import { NO_AR } from '../../playwright.painel.config'
+import type { AvisoDaListaDeNoticias } from '../../src/lib/utils/painel-publicado'
+import {
+  acoesDoBuild,
+  CAMPOS_DAS_NOTICIAS,
+  chamarAcao,
+  DA_SITUACAO,
+  type Acao,
+  type FormaDeChamar,
+} from '../acoes-do-painel'
+import type { Pedinte, Resposta } from '../pedido-fora-do-navegador'
+import {
+  expect,
+  NOTICIA_NOVA,
+  NOTICIAS,
+  PASTA_DO_SITE,
+  type Cenario,
+  type Conta,
+  type NoticiaNoBanco,
+} from './apoio'
+
+const RASCUNHO = { publicado: false, arquivado: false }
+const PUBLICADA = { publicado: true, arquivado: false }
+const ARQUIVADA = { publicado: false, arquivado: true }
+
+type OQueFaz = {
+  /** As marcas da notícia antes, no banco. */
+  readonly parte: typeof RASCUNHO
+  /** E depois. */
+  readonly fica: typeof RASCUNHO
+  /** O nome do aviso com que se chega à lista: sucesso e falha terminam na mesma. */
+  readonly aviso: AvisoDaListaDeNoticias
+  /** A tela que a conhece, depois de `/noticias/<identificador>`. `null` é a própria lista. */
+  readonly fim: string | null
+}
+
+export const O_QUE_FAZ: Readonly<Record<string, OQueFaz>> = {
+  criarNoticia: { parte: RASCUNHO, fica: RASCUNHO, aviso: 'rascunho-salvo', fim: null },
+  salvarNoticia: { parte: RASCUNHO, fica: RASCUNHO, aviso: 'alteracoes-salvas', fim: '' },
+  publicarNoticia: { parte: RASCUNHO, fica: PUBLICADA, aviso: 'publicada', fim: '/publicar' },
+  tirarNoticiaDoAr: { parte: PUBLICADA, fica: RASCUNHO, aviso: 'fora-do-ar', fim: '/tirar-do-ar' },
+  arquivarNoticia: { parte: RASCUNHO, fica: ARQUIVADA, aviso: 'arquivada', fim: '/arquivar' },
+  restaurarNoticia: { parte: ARQUIVADA, fica: RASCUNHO, aviso: 'restaurada', fim: null },
+}
+
+/** A linha da tabela, ou falha: ação nova precisa de alguém que diga o que a faz agir. */
+export function oQueFaz(nome: string): OQueFaz {
+  const faz = O_QUE_FAZ[nome]
+  if (!faz) throw new Error(`a ação "${nome}" grava, e a tabela não a conhece: acrescente-a`)
+  return faz
+}
+
+/** As que gravam conteúdo são as do build que não são da entrada: ação nova cai aqui sozinha. */
+const DA_ENTRADA = ['entrar', 'sair', 'pedirLink', 'trocarSenha']
+export const QUE_GRAVAM = acoesDoBuild(PASTA_DO_SITE).filter(
+  ({ nome }) => !DA_ENTRADA.includes(nome)
+)
+/** As que põem uma notícia publicada no banco, antes ou depois: só rodam no banco local. */
+const poePublicada = ({ nome }: Acao) => {
+  const { parte, fica } = oQueFaz(nome)
+  return parte.publicado || fica.publicado
+}
+export const QUE_PUBLICAM = QUE_GRAVAM.filter(poePublicada)
+export const SEM_PUBLICAR = QUE_GRAVAM.filter((acao) => !poePublicada(acao))
+export const ehDaSituacao = (nome: string) => (DA_SITUACAO as readonly string[]).includes(nome)
+
+export type Campos = Record<string, string>
+/** O pedido certo de cada ação: a tela que a conhece e os campos. */
+export function pedidoCerto(nome: string, noticia: NoticiaNoBanco, titulo: string) {
+  const campos: Campos = {
+    ...CAMPOS_DAS_NOTICIAS,
+    titulo,
+    id: noticia.id,
+    versao: noticia.alterado_em,
+  }
+  if (nome === 'criarNoticia') {
+    delete campos.id
+    delete campos.versao
+    return { tela: NOTICIA_NOVA, campos }
+  }
+  const { fim } = oQueFaz(nome)
+  return { tela: fim === null ? NOTICIAS : `${NOTICIAS}/${noticia.id}${fim}`, campos }
+}
+
+/** O que a resposta diz que aconteceu: para onde foi, com o aviso, ou o aviso e os campos com erro. */
+export async function oQueAconteceu(resposta: Resposta) {
+  const cabecalhos = resposta.headers()
+  const destino = (cabecalhos['x-action-redirect'] ?? cabecalhos['location'])?.split(';')[0]
+  if (destino) {
+    const { origin, pathname, search } = new URL(destino, NO_AR.origem)
+    /* Um destino de outro endereço aparece inteiro. Na prévia, o endereço é o dela. */
+    const daqui = /^http:\/\/[\w.]*localhost:\d+$/.test(origin)
+    return `foi para ${daqui ? '' : origin}${pathname}${search}`
+  }
+  const corpo = await resposta.text()
+  const [, erros, aviso] = /"erros":(\{[^}]*\}),"aviso":(null|"[^"]*")/.exec(corpo) ?? []
+  if (!erros) return `HTTP ${resposta.status()}`
+  const comErro = Object.entries(JSON.parse(erros) as Record<string, string | null>)
+    .filter(([, erro]) => erro !== null)
+    .map(([nome]) => nome)
+  return [JSON.parse(aviso ?? 'null'), ...comErro].join(' ')
+}
+
+/** O destino de uma ação, na lista inteira, com um aviso. */
+export const naListaCom = (aviso: AvisoDaListaDeNoticias, lista: string = NOTICIAS) =>
+  `foi para ${lista}?aviso=${aviso}`
+/** O que se lê quando a ação aconteceu. */
+export const FEZ = (nome: string, lista: string = NOTICIAS) =>
+  naListaCom(oQueFaz(nome).aviso, lista)
+
+/** Uma notícia nova na situação de que a ação parte. */
+export const naPartida = (cenario: Cenario, conta: Conta, nome: string) =>
+  cenario.novaNoticia(conta, oQueFaz(nome).parte)
+
+/** A linha de uma notícia, no banco. */
+export async function linhaNoBanco(cenario: Cenario, { id }: Pick<NoticiaNoBanco, 'id'>) {
+  const linha = (await cenario.noticias()).find((noticia) => noticia.id === id)
+  if (!linha) throw new Error('a notícia não está no banco')
+  return linha
+}
+
+/** Confere, no banco, que a ação da situação mudou só as duas marcas e a versão. */
+export async function conferirQueAgiu(
+  cenario: Cenario,
+  nome: string,
+  antes: NoticiaNoBanco,
+  onde: string
+) {
+  const depois = await linhaNoBanco(cenario, antes)
+  expect(depois, `${onde}: a linha no banco`).toEqual({
+    ...antes,
+    ...oQueFaz(nome).fica,
+    alterado_em: depois.alterado_em,
+  })
+  expect(depois.alterado_em, `${onde}: a versão não mudou`).not.toBe(antes.alterado_em)
+}
+
+/**
+ * O pedido certo, inteiro, e a prova de que agiu: a resposta e a linha no banco. É a testemunha de todo
+ * teste em que nada devia acontecer.
+ */
+export async function agir(
+  quem: Pedinte,
+  cenario: Cenario,
+  conta: Conta,
+  acao: Acao,
+  forma: FormaDeChamar,
+  aMais: Campos = {}
+) {
+  const { nome } = acao
+  const antes = await naPartida(cenario, conta, nome)
+  const { tela, campos } = pedidoCerto(nome, antes, cenario.tituloNovo('Testemunha'))
+  const url = NO_AR.origem + tela
+  const resposta = await chamarAcao(quem, url, acao, forma, { ...aMais, ...campos })
+  const onde = `a testemunha ${nome}, ${forma}`
+  expect(await oQueAconteceu(resposta), onde).toBe(FEZ(nome))
+  if (ehDaSituacao(nome)) return conferirQueAgiu(cenario, nome, antes, onde)
+  const titulos = (await cenario.noticias()).map(({ titulo }) => titulo)
+  expect(titulos, onde).toContain(campos.titulo)
+}

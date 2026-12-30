@@ -95,6 +95,13 @@ describe('Campo', () => {
     expect(controle).toHaveFocus()
   })
 
+  it('com tamanho maximo, o navegador para de digitar nele; sem, nao ha limite', () => {
+    const { rerender } = render(<Campo rotulo="Busca" tamanhoMaximo={60} />)
+    expect(screen.getByLabelText('Busca')).toHaveAttribute('maxlength', '60')
+    rerender(<Campo rotulo="Busca" />)
+    expect(screen.getByLabelText('Busca')).not.toHaveAttribute('maxlength')
+  })
+
   it('avisa quem o usa quando o valor muda', () => {
     const aoMudar = vi.fn()
     render(<Campo rotulo="Nome" valor="" aoMudar={aoMudar} />)

@@ -36,9 +36,30 @@ verdadeira, ao pé da letra, a frase do ADR-0001 §3.
 O campo `fonte` de uma notícia é público. Ele diz o **setor ou o veículo** que publicou ("Comunicação da UnB"),
 e **nunca o nome de uma pessoa**. O banco não consegue conferir se um texto é nome de gente: quem barra é o
 aviso no campo do painel, "Setor ou veículo, como Comunicação da UnB. Nunca o nome de uma pessoa.", e quem escreve.
-Nome que entrar ali por engano se troca no painel. O site guarda a versão antiga por 5 minutos, e a primeira visita
-depois disso ainda a recebe. **Para confirmar que o nome saiu:** espere 5 minutos, abra a página inicial e a de Notícias,
-espere alguns segundos e abra as duas de novo. Se o nome continuar, o banco pode estar fora: repita mais tarde.
+**Se um nome entrou por engano,** no título, no resumo ou na fonte, há dois caminhos no painel:
+
+- **Corrigir:** abra a notícia pelo lápis, tire o nome e salve.
+- **Tirar do ar:** na lista, use _Tirar do ar_. A notícia sai do site e volta a ser rascunho. É o caminho quando a notícia inteira não
+  devia estar lá.
+
+**Depois, confira no site:** abra a página inicial e a de Notícias, recarregue as duas, e repita alguns segundos depois. Se o nome
+continuar, o banco pode estar fora: confira a situação da notícia no painel e repita mais tarde. O portal não promete um prazo. Quem já
+estava com a página aberta, os buscadores e quem copiou continuam com o que têm: pedir a retirada a um buscador é outro passo.
+
+**O nome sai do site, e não do banco:** a notícia tirada do ar ou arquivada continua guardada, com o texto que tinha. Para o nome sair
+dali também, corrija o texto.
+
+**A busca da lista de notícias** leva o texto digitado em endereço, e por isso a tela pede para não escrever nome de pessoa. Se alguém
+escrever, o nome pode ficar em três lugares:
+
+| Onde | Quem lê | Por quanto tempo |
+| --- | --- | --- |
+| No histórico do navegador | Quem usa aquele aparelho | Até alguém apagar o histórico |
+| No registro da Vercel, a hospedagem | Quem entra no painel da Vercel | 1 hora, e até 12 horas na parte de observação |
+| No registro do Supabase, o banco | Quem entra no painel do Supabase | 1 dia |
+
+Os prazos dos dois serviços são os da documentação deles para o plano gratuito, lida em 30/12/2026. Não foi conferido nos painéis o que cada
+registro guarda. Se um nome foi buscado, apague o histórico daquele aparelho.
 
 ### 1.3 O controle de origem
 

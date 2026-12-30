@@ -47,8 +47,9 @@ import { lerBancoFalso } from './r2-ligada'
  * tests/painel/. Tudo aqui se pede no endereço do site; o do painel, com ele desligado, está em
  * painel-desligado-dois-enderecos.spec.ts. As duas listas vêm de tests/dois-enderecos.ts.
  *
- * As duas telas e as duas ações da recuperação da senha entraram na change recuperar-a-senha, 4.3, e as
- * telas e as duas ações das notícias, na painel-de-noticias, 4.1.
+ * As duas telas e as duas ações da recuperação da senha entraram na change recuperar-a-senha, 4.3, as
+ * telas e as duas ações das notícias, na painel-de-noticias, 4.1, e as quatro que mudam a situação, com a
+ * confirmação, na publicar-noticias, 4.1.
  */
 
 const SERVIDORES = [
@@ -69,7 +70,7 @@ const pedinte = abrirPedinte()
 
 /** As páginas do painel, no endereço exato: a resposta de cada uma é fixada, e não só comparada. */
 const PAGINA_DO_PAINEL =
-  /^\/(painel|painel\/noticias|(painel\/)?(entrar|recuperar-senha|nova-senha|noticias\/(nova|[\da-f-]{36}))|painel\/(noticias\/)?x\.(png|woff2))(\?.*)?$/
+  /^\/(painel|painel\/noticias|(painel\/)?(entrar|recuperar-senha|nova-senha|noticias\/(nova|[\da-f-]{36}(\/(publicar|tirar-do-ar|arquivar))?))|painel\/(noticias\/)?x\.(png|woff2))(\?.*)?$/
 
 test('cada endereço do painel responde como um que não existe, nos quatro servidores', async ({
   request,
@@ -191,18 +192,22 @@ test('o cabeçalho que o Next escreve ao mostrar o 404 não diz que o endereço 
  * (tests/barreiras/acoes-e-rotas-com-guarda.test.mjs).
  */
 const ACOES_CONHECIDAS = [
+  'arquivarNoticia',
   'criarNoticia',
   'entrar',
   'pedirLink',
+  'publicarNoticia',
+  'restaurarNoticia',
   'sair',
   'salvarNoticia',
+  'tirarNoticiaDoAr',
   'trocarSenha',
 ]
 
 /*
  * O QUE FARIA CADA AÇÃO AGIR, para o "com efeito 0" provar algo (painel-de-noticias, 4.1):
  *   - os campos de todas, na forma certa: errados, a ação pararia neles, sem pedir nada;
- *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as duas das notícias parariam na guarda sem
+ *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as seis das notícias parariam na guarda sem
  *     perguntar ao serviço de contas, e a contagem de pedidos seria 0 com o painel aberto;
  *   - as telas que as conhecem, entre os endereços: em outra, o Next não acha a ação.
  */

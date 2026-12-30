@@ -73,6 +73,10 @@ export function FormularioDaNoticia(props: PropsDoFormulario) {
     evento.preventDefault()
     if (salvando) return
     const digitado = new FormData(evento.currentTarget)
+    /* O navegador só junta aos campos o botão usado quando é ele que envia. Aqui, vai à mão: é o que diz se
+       a pessoa quer revisar e publicar. */
+    const usado = evento.nativeEvent.submitter
+    if (usado instanceof HTMLButtonElement && usado.name) digitado.set(usado.name, usado.value)
     /* O aviso antigo some, para a mesma frase ser anunciada de novo se voltar. */
     setDaqui({ ...estado, aviso: null })
     comecar(async () => {

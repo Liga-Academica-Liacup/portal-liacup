@@ -13,6 +13,7 @@ import {
   chamarAcao,
   FORMAS_DE_CHAMAR,
   ID_INVENTADO,
+  type Acao,
   type FormaDeChamar,
 } from '../acoes-do-painel'
 import {
@@ -21,7 +22,7 @@ import {
   partesDaMoldura,
   problemasDosCabecalhos,
 } from '../dois-enderecos'
-import type { Pedinte, Resposta } from '../pedido-fora-do-navegador'
+import type { Pedinte } from '../pedido-fora-do-navegador'
 import {
   CABECALHO_DO_ENDERECO,
   cookiesDaSessao,
@@ -29,8 +30,6 @@ import {
   expect,
   NA_HOSPEDAGEM,
   NA_PREVIA,
-  NOTICIA_NOVA,
-  NOTICIAS,
   PASTA_DO_SITE,
   PEDIDO,
   telasEm,
@@ -38,8 +37,26 @@ import {
   TROCA,
   ENTRADA,
   type Conta,
+  type DoTeste,
   type NoticiaNoBanco,
 } from './apoio'
+import { soNoBancoLocal } from './apoio-da-recuperacao'
+import {
+  agir,
+  conferirQueAgiu,
+  ehDaSituacao,
+  FEZ,
+  linhaNoBanco,
+  naListaCom,
+  naPartida,
+  O_QUE_FAZ,
+  oQueAconteceu,
+  pedidoCerto,
+  QUE_GRAVAM,
+  QUE_PUBLICAM,
+  SEM_PUBLICAR,
+  type Campos,
+} from './pedidos-diretos'
 
 /*
  * AS AÇÕES DAS NOTÍCIAS CHAMADAS SEM A TELA (change painel-de-noticias, 4.1; specs escrita-de-conteudo, "A
@@ -47,126 +64,121 @@ import {
  * tenta publicar" e "Um valor fora do limite, sem passar pela tela"). Os campos são sempre os que gravariam:
  * em cada caso só muda uma coisa, e no fim o mesmo pedido, inteiro, grava. Pelo endereço do site, com a
  * sessão: servico-fora.painel.ts.
+ *
+ * AS QUATRO QUE MUDAM A SITUAÇÃO (change publicar-noticias, 4.1) passam pelos mesmos casos. O que só elas
+ * têm, como a situação de partida, está em acoes-da-situacao.painel.ts.
  */
 
-/** As que gravam conteúdo são as do build que não são da entrada: ação nova cai aqui sozinha. */
-const DA_ENTRADA = ['entrar', 'sair', 'pedirLink', 'trocarSenha']
-const QUE_GRAVAM = acoesDoBuild(PASTA_DO_SITE).filter(({ nome }) => !DA_ENTRADA.includes(nome))
-
-type Campos = Record<string, string>
-/** O pedido certo de cada ação: a tela que a conhece e os campos. */
-function pedidoCerto(nome: string, noticia: NoticiaNoBanco, titulo: string) {
-  const campos: Campos = {
-    ...CAMPOS_DAS_NOTICIAS,
-    titulo,
-    id: noticia.id,
-    versao: noticia.alterado_em,
-  }
-  if (nome === 'salvarNoticia') return { tela: `${NOTICIAS}/${noticia.id}`, campos }
-  if (nome === 'criarNoticia') {
-    delete campos.id
-    delete campos.versao
-    return { tela: NOTICIA_NOVA, campos }
-  }
-  throw new Error(`a ação "${nome}" grava, e este teste não sabe os campos dela: acrescente-os`)
+type DoCaso = Pick<DoTeste, 'cenario' | 'pedinte' | 'pedinteDaPagina' | 'abrirOutro'> & {
+  page: Page
 }
 
-/** O que a resposta diz que aconteceu: para onde foi ou, com JavaScript, o aviso e os campos com erro. */
-async function oQueAconteceu(resposta: Resposta) {
-  const cabecalhos = resposta.headers()
-  const destino = (cabecalhos['x-action-redirect'] ?? cabecalhos['location'])?.split(';')[0]
-  if (destino) return `foi para ${new URL(destino, NO_AR.origem).pathname}`
-  const corpo = await resposta.text()
-  const [, erros, aviso] = /"erros":(\{[^}]*\}),"aviso":(null|"[^"]*")/.exec(corpo) ?? []
-  if (!erros) return `HTTP ${resposta.status()}`
-  const comErro = Object.entries(JSON.parse(erros) as Record<string, string | null>)
-    .filter(([, erro]) => erro !== null)
-    .map(([nome]) => nome)
-  return [JSON.parse(aviso ?? 'null'), ...comErro].join(' ')
-}
-const SALVOU = `foi para ${NOTICIAS}`
-
-test('sem sessão, sem o papel, sem origem ou de outra origem: nada se grava, das duas formas', async ({
-  page,
-  pedinte,
-  pedinteDaPagina,
-  cenario,
-  abrirOutro,
-}) => {
-  const conta = await cenario.novaConta('editor')
-  const noticia = await cenario.novaNoticia(conta)
-  await entrar(page, conta)
-
-  /* Entrou quando tinha o papel, e o perdeu: a sessão ainda é boa. */
-  const semPapel = await cenario.novaConta('editor')
-  const outra = await abrirOutro({ endereco: cenario.novoEndereco() })
-  await entrar(outra, semPapel)
-  await cenario.mudarPapel(semPapel, null)
-  const cookieSemPapel = (await outra.context().cookies(NO_AR.origem))
-    .map(({ name, value }) => `${name}=${value}`)
-    .join('; ')
-
-  const recusa = /^HTTP [45]\d\d$/
-  const casos: {
-    caso: string
-    quem: Pedinte
-    headers: Record<string, string | undefined>
-    comJavaScript: string | RegExp
-  }[] = [
-    { caso: 'sem sessão', quem: pedinte, headers: {}, comJavaScript: `foi para ${ENTRADA}` },
-    {
-      caso: 'sem o papel',
-      quem: pedinte,
-      headers: { cookie: cookieSemPapel },
-      comJavaScript: `foi para ${ENTRADA}`,
-    },
-    {
-      caso: 'sem Origin',
-      quem: pedinteDaPagina,
-      headers: { Origin: undefined },
-      comJavaScript: 'sem-origem',
-    },
-    ...['https://exemplo.org', NO_AR.origemDoSite, 'null'].map((Origin) => ({
-      caso: `Origin ${Origin}`,
-      quem: pedinteDaPagina,
-      headers: { Origin },
-      comJavaScript: recusa,
-    })),
-  ]
-  let chamadas = 0
-  const vistos = new Set<string>()
-  for (const acao of QUE_GRAVAM)
-    for (const { caso, quem, headers, comJavaScript } of casos)
-      for (const forma of FORMAS_DE_CHAMAR) {
-        const { tela, campos } = pedidoCerto(acao.nome, noticia, cenario.tituloNovo(caso))
-        const resposta = await chamarAcao(quem, NO_AR.origem + tela, acao, forma, campos, headers)
-        const aconteceu = await oQueAconteceu(resposta)
-        const onde = `${acao.nome}, ${caso}, ${forma}`
-        if (forma === 'com JavaScript') expect(aconteceu, onde).toMatch(comJavaScript)
-        expect(aconteceu, onde).not.toBe(SALVOU)
-        expect(await cenario.noticias(), `${onde}: gravou`).toEqual([noticia])
-        vistos.add(`${caso}: ${aconteceu}`)
-        chamadas += 1
-      }
-  console.log(
-    `pedidos recusados: ações ${QUE_GRAVAM.length} · casos ${casos.length} · chamadas ${chamadas} · ` +
-      `gravaram 0 · ${[...vistos].join(' | ')}`
-  )
-  expect(QUE_GRAVAM.map(({ nome }) => nome).sort()).toEqual(['criarNoticia', 'salvarNoticia'])
-  expect(chamadas).toBe(24)
-
-  /* O que daria um falso 0: com a sessão e a origem, os mesmos campos gravam, das duas formas. */
-  for (const forma of FORMAS_DE_CHAMAR)
-    for (const acao of QUE_GRAVAM) {
-      const [atual = noticia] = await cenario.noticias()
-      const { tela, campos } = pedidoCerto(acao.nome, atual, cenario.tituloNovo('Testemunha'))
-      const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, campos)
-      expect(await oQueAconteceu(resposta), `a testemunha ${acao.nome}, ${forma}`).toBe(SALVOU)
-      const titulos = (await cenario.noticias()).map(({ titulo }) => titulo)
-      expect(titulos, `a testemunha ${acao.nome}, ${forma}`).toContain(campos.titulo)
-    }
-  expect(await cenario.noticias()).toHaveLength(3)
+test('as ações do build que gravam conteúdo são seis, e a tabela dos pedidos diz o que faz cada uma agir', () => {
+  expect(QUE_GRAVAM.map(({ nome }) => nome).sort()).toEqual([
+    'arquivarNoticia',
+    'criarNoticia',
+    'publicarNoticia',
+    'restaurarNoticia',
+    'salvarNoticia',
+    'tirarNoticiaDoAr',
+  ])
+  expect(QUE_PUBLICAM.map(({ nome }) => nome).sort()).toEqual([
+    'publicarNoticia',
+    'tirarNoticiaDoAr',
+  ])
+  console.log(`ações que gravam: ${QUE_GRAVAM.length} · só no banco local ${QUE_PUBLICAM.length}`)
 })
+
+/*
+ * PUBLICAR E TIRAR DO AR SÓ NO BANCO LOCAL (Q15 da painel-de-noticias): a testemunha das duas é uma notícia
+ * publicada, e o projeto de teste também serve às prévias. As outras quatro rodam nos dois lugares. O que se
+ * confere é o mesmo, na mesma função.
+ */
+const nadaSeGrava = (acoes: readonly Acao[], chamadasCertas: number) =>
+  async function ({ page, pedinte, pedinteDaPagina, cenario, abrirOutro }: DoCaso) {
+    const conta = await cenario.novaConta('editor')
+    await entrar(page, conta)
+
+    /* Entrou quando tinha o papel, e o perdeu: a sessão ainda é boa. */
+    const semPapel = await cenario.novaConta('editor')
+    const outra = await abrirOutro({ endereco: cenario.novoEndereco() })
+    await entrar(outra, semPapel)
+    await cenario.mudarPapel(semPapel, null)
+    const cookieSemPapel = (await outra.context().cookies(NO_AR.origem))
+      .map(({ name, value }) => `${name}=${value}`)
+      .join('; ')
+
+    const recusa = /^HTTP [45]\d\d$/
+    const casos: {
+      caso: string
+      quem: Pedinte
+      headers: Record<string, string | undefined>
+      /** Com JavaScript. As quatro que mudam a situação respondem igual sem ele. */
+      esperado: string | RegExp
+    }[] = [
+      { caso: 'sem sessão', quem: pedinte, headers: {}, esperado: `foi para ${ENTRADA}` },
+      {
+        caso: 'sem o papel',
+        quem: pedinte,
+        headers: { cookie: cookieSemPapel },
+        esperado: `foi para ${ENTRADA}`,
+      },
+      {
+        caso: 'sem Origin',
+        quem: pedinteDaPagina,
+        headers: { Origin: undefined },
+        esperado: 'sem-origem',
+      },
+      ...['https://exemplo.org', NO_AR.origemDoSite, 'null'].map((Origin) => ({
+        caso: `Origin ${Origin}`,
+        quem: pedinteDaPagina,
+        headers: { Origin },
+        esperado: recusa,
+      })),
+    ]
+    let chamadas = 0
+    const vistos = new Set<string>()
+    for (const acao of acoes) {
+      const { nome } = acao
+      /* Na situação de que ela parte, e na versão certa: só falta o que o caso tira. */
+      const noticia = await naPartida(cenario, conta, nome)
+      const antes = await cenario.noticias()
+      for (const { caso, quem, headers, esperado } of casos)
+        for (const forma of FORMAS_DE_CHAMAR) {
+          const { tela, campos } = pedidoCerto(nome, noticia, cenario.tituloNovo(caso))
+          const resposta = await chamarAcao(quem, NO_AR.origem + tela, acao, forma, campos, headers)
+          const aconteceu = await oQueAconteceu(resposta)
+          const onde = `${nome}, ${caso}, ${forma}`
+          const certo =
+            ehDaSituacao(nome) && esperado === 'sem-origem' ? naListaCom('nao-feito') : esperado
+          if (forma === 'com JavaScript' || ehDaSituacao(nome))
+            if (typeof certo === 'string') expect(aconteceu, onde).toBe(certo)
+            else expect(aconteceu, onde).toMatch(certo)
+          expect(aconteceu, onde).not.toBe(FEZ(nome))
+          expect(await cenario.noticias(), `${onde}: gravou`).toEqual(antes)
+          vistos.add(`${caso}: ${aconteceu}`)
+          chamadas += 1
+        }
+    }
+    console.log(
+      `pedidos recusados: ações ${acoes.length} · casos ${casos.length} · chamadas ${chamadas} · ` +
+        `gravaram 0 · ${[...vistos].join(' | ')}`
+    )
+    expect(chamadas).toBe(chamadasCertas)
+
+    /* O que daria um falso 0: com a sessão e a origem, os mesmos campos gravam, das duas formas. */
+    for (const forma of FORMAS_DE_CHAMAR)
+      for (const acao of acoes) await agir(pedinteDaPagina, cenario, conta, acao, forma)
+  }
+
+test(
+  'sem sessão, sem o papel, sem origem ou de outra origem: nada se grava, das duas formas',
+  nadaSeGrava(SEM_PUBLICAR, 48)
+)
+soNoBancoLocal(
+  'publicar e tirar do ar sem sessão, sem o papel, sem origem ou de outra origem: nada muda, das duas formas (só no banco local)',
+  nadaSeGrava(QUE_PUBLICAM, 24)
+)
 
 /*
  * A EDIÇÃO TERMINADA COMO IMAGEM, COM O PAINEL LIGADO (Q12 (a); spec publicacao-do-site, "Um endereço do
@@ -175,21 +187,39 @@ test('sem sessão, sem o papel, sem origem ou de outra origem: nada se grava, da
  * desligado, está em dois-enderecos.painel.ts e em tests/e2e/painel-desligado.spec.ts.
  *
  * CADA AÇÃO VAI COM O QUE A FAZ AGIR, e o que ela gasta (a sessão, o código do link) é refeito antes.
+ *
+ * O PEDIDO DO LINK age sem gravar cookie e sem levar a outra tela (change publicar-noticias, D10): quem o
+ * denuncia é o estado que ele devolve na resposta e a linha do e-mail na contagem de tentativas.
  */
-test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeçalhos e as seis ações com o mesmo resultado', async ({
+/** O que o Next responde, no endereço do painel, a cada forma de chamar uma ação numa página que não existe. */
+const DO_QUE_NAO_EXISTE: Record<FormaDeChamar, number> = {
+  'com JavaScript': 404,
+  /* Sem achar a ação, ele responde uma frase só, e não a página. */
+  'pelo formulário': 409,
+}
+/** O estado que o pedido do link e a troca da senha devolvem à tela. */
+const ESTADO_DEVOLVIDO = /"situacao":"([a-z-]+)",[^{}]*"erro":/
+
+test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeçalhos e todas as ações com o mesmo resultado', async ({
   pedinte,
   cenario,
   abrirOutro,
 }) => {
   test.slow()
   const falhas: string[] = []
-  const contagem = { abertas: 0, pares: 0, agiram: 0 }
-  const acoes = acoesDoBuild(PASTA_DO_SITE)
+  const contagem = { abertas: 0, com404: 0, pares: 0, agiram: 0 }
+  /** Os pedidos do link que agiram, em cada endereço. */
+  const links = { noPainel: 0, naPrevia: 0 }
+  /* No projeto de teste, nenhuma notícia fica publicada: ele também serve às prévias. */
+  const acoes = acoesDoBuild(PASTA_DO_SITE).filter(
+    ({ nome }) => !NA_HOSPEDAGEM || !QUE_PUBLICAM.some((acao) => acao.nome === nome)
+  )
   const autora = await cenario.novaConta('editor')
   const noticia = await cenario.novaNoticia(autora)
   const enderecos = [`/painel/noticias/${noticia.id}`, '/painel/noticias/x.png']
 
   for (const { origem } of [NO_AR, PREVIA]) {
+    const noPainel = origem === NO_AR.origem
     const inicio = origem + telasEm(origem).inicio
     /** Uma sessão nova, de uma conta nova, noutro navegador. */
     const novaSessao = async () => {
@@ -208,6 +238,10 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
         contagem.abertas += 1
         const onde = `${origem}${endereco} (${Object.keys(headers).join(' e ') || 'sem nada'})`
         falhas.push(...problemasDosCabecalhos(resposta).map((problema) => `${onde}: ${problema}`))
+        /* Na prévia, a edição existe. */
+        if (!noPainel) continue
+        if (resposta.status() === 404) contagem.com404 += 1
+        else falhas.push(`${onde}: abriu com ${resposta.status()}, e não 404`)
       }
 
     for (const comSessao of [false, true])
@@ -216,15 +250,20 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
           const lidos: string[] = []
           for (const endereco of enderecos) {
             const conta = await cenario.novaConta('editor')
-            const [atual = noticia] = await cenario.noticias()
+            /* Na situação de que a ação parte: a chamada de antes pode tê-la mudado. */
+            const { parte } = O_QUE_FAZ[acao.nome] ?? { parte: {} }
+            await cenario.mudarNoticia(noticia, { ...noticia, ...parte })
+            const atual = await linhaNoBanco(cenario, noticia)
+            const quantas = (await cenario.noticias()).length
+            const pedeOLink = acao.nome === 'pedirLink'
+            /* No projeto de teste, nenhum link se pede para e-mail com conta: ele iria para fora. */
+            const email = NA_HOSPEDAGEM && pedeOLink ? cenario.emailSemConta() : conta.email
             const campos: Campos = {
               ...CAMPOS_DAS_NOTICIAS,
               titulo: cenario.tituloNovo('Pela imagem'),
               id: atual.id,
               versao: atual.alterado_em,
-              /* No projeto de teste, nenhum link se pede para e-mail com conta: ele iria para fora. */
-              email:
-                NA_HOSPEDAGEM && acao.nome === 'pedirLink' ? cenario.emailSemConta() : conta.email,
+              email,
               senha: acao.nome === 'trocarSenha' ? cenario.senhaNova() : conta.senha,
               ...(acao.nome === 'trocarSenha' && { codigo: await cenario.novoCodigo(conta) }),
             }
@@ -235,11 +274,24 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
             const cabecalhos = resposta.headers()
             const agiu = 'set-cookie' in cabecalhos || 'x-action-redirect' in cabecalhos
             if (agiu) contagem.agiram += 1
+            const [, estado] = ESTADO_DEVOLVIDO.exec(await resposta.text()) ?? []
+            const contados = pedeOLink
+              ? await cenario.tentativas(cenario.resumos(email, undefined, 'recuperar').doEmail)
+              : 0
+            const depois = await linhaNoBanco(cenario, noticia)
+            const criadas = (await cenario.noticias()).length - quantas
+            if (pedeOLink && (estado || contados !== 0))
+              links[noPainel ? 'noPainel' : 'naPrevia'] += 1
             lidos.push(
               [
                 resposta.status(),
                 await oQueAconteceu(resposta),
                 'set-cookie' in cabecalhos && 'gravou cookie',
+                estado && `devolveu "${estado}"`,
+                contados !== 0 && `${contados} pedido do link na contagem`,
+                depois.alterado_em !== atual.alterado_em &&
+                  `mudou no banco: publicado ${depois.publicado}, arquivado ${depois.arquivado}`,
+                criadas !== 0 && `criou ${criadas} no banco`,
                 'x-nextjs-action-not-found' in cabecalhos && 'ação não encontrada',
               ]
                 .filter(Boolean)
@@ -253,71 +305,95 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
           if (lidos[0] !== lidos[1])
             falhas.push(`${onde}: na edição, "${lidos[0]}"; como imagem, "${lidos[1]}"`)
           /* No endereço do painel, nenhum dos dois existe. */
-          if (origem === NO_AR.origem && lidos.some((lido) => /foi para|cookie/.test(lido)))
-            falhas.push(`${onde}: agiu num endereço que não existe`)
+          if (!noPainel) continue
+          const vistos = lidos.join(' | ')
+          if (lidos.some((lido) => /foi para|cookie|devolveu|contagem|no banco/.test(lido)))
+            falhas.push(`${onde}: agiu num endereço que não existe: ${vistos}`)
+          const certo = DO_QUE_NAO_EXISTE[forma]
+          if (lidos.some((lido) => !lido.startsWith(`${certo},`)))
+            falhas.push(`${onde}: não respondeu ${certo}, como o que não existe: ${vistos}`)
         }
   }
   console.log(
-    `edição terminada como imagem: abertas ${contagem.abertas} · pares de chamadas ${contagem.pares} · ` +
-      `agiram, na prévia, ${contagem.agiram} · falhas ${falhas.length}`
+    `edição terminada como imagem: abertas ${contagem.abertas}, das 8 do endereço do painel com 404 ${contagem.com404} · ` +
+      `pares de chamadas ${contagem.pares} · agiram, na prévia, ${contagem.agiram} · pedidos do link que ` +
+      `agiram: no endereço do painel ${links.noPainel}, na prévia ${links.naPrevia} · falhas ${falhas.length}`
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   expect(contagem.abertas).toBe(16)
+  expect(contagem.com404, 'abertas no endereço do painel, com 404').toBe(8)
   expect(contagem.pares).toBe(2 * 2 * acoes.length * FORMAS_DE_CHAMAR.length)
   expect(contagem.agiram, 'nenhuma ação agiu: o teste não provou nada').toBeGreaterThan(0)
+  /* O que daria um falso 0: na prévia, a mesma leitura acha o pedido do link que agiu. */
+  expect(links.naPrevia, 'a testemunha do pedido do link').toBeGreaterThan(0)
 })
 
-test('com campos a mais no pedido: a situação, a autoria e o identificador não mudam', async ({
-  page,
-  pedinteDaPagina,
-  cenario,
-}) => {
-  const conta = await cenario.novaConta('editor')
-  const outra = await cenario.novaConta('administrador')
-  const noticia = await cenario.novaNoticia(conta)
-  await entrar(page, conta)
-  const aMais = {
-    publicado: 'true',
-    arquivado: 'true',
-    autor_id: outra.id,
-    ordem: '-1',
-    criado_em: '2001-01-01T00:00:00Z',
-    alterado_em: '2001-01-01T00:00:00Z',
-    corpo: 'um corpo',
-    imagem_url: 'https://exemplo.org/foto.jpg',
-  }
-  let gravadas = 0
-  for (const acao of QUE_GRAVAM)
-    for (const forma of FORMAS_DE_CHAMAR) {
-      const [atual = noticia] = await cenario.noticias()
-      const { tela, campos } = pedidoCerto(
-        acao.nome,
-        atual,
-        cenario.tituloNovo('Com campos a mais')
-      )
-      const todos = { ...aMais, id: ID_INVENTADO, ...campos }
-      const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, todos)
-      const onde = `${acao.nome}, ${forma}`
-      expect(await oQueAconteceu(resposta), onde).toBe(SALVOU)
-      const nova = (await cenario.noticias()).find(({ titulo }) => titulo === campos.titulo)
-      if (!nova) throw new Error(`${onde}: a notícia não está no banco`)
-      expect(nova, onde).toMatchObject({
-        publicado: false,
-        arquivado: false,
-        autor_id: conta.id,
-        ordem: 0,
-        corpo: null,
-        imagem_url: null,
-      })
-      expect(nova.id, onde).not.toBe(ID_INVENTADO)
-      expect(new Date(nova.alterado_em).getFullYear(), onde).toBeGreaterThan(2025)
-      gravadas += 1
+const comCamposAMais = (acoes: readonly Acao[], gravadasCertas: number) =>
+  async function ({ page, pedinteDaPagina, cenario }: DoCaso) {
+    const conta = await cenario.novaConta('editor')
+    const outra = await cenario.novaConta('administrador')
+    await entrar(page, conta)
+    const aMais = {
+      publicado: 'true',
+      arquivado: 'true',
+      autor_id: outra.id,
+      ordem: '-1',
+      criado_em: '2001-01-01T00:00:00Z',
+      alterado_em: '2001-01-01T00:00:00Z',
+      corpo: 'um corpo',
+      imagem_url: 'https://exemplo.org/foto.jpg',
+      /* Nada do pedido escolhe o destino nem o aviso (AS-05). */
+      aviso: 'publicada',
+      volta: 'https://exemplo.org/',
+      redirect: '//exemplo.org',
+      destino: 'https://exemplo.org/',
     }
-  console.log(
-    `campos a mais: ${Object.keys(aMais).length + 1} em ${gravadas} gravações · 0 mudaram algo`
-  )
-  expect(gravadas).toBe(4)
-})
+    let gravadas = 0
+    for (const acao of acoes)
+      for (const forma of FORMAS_DE_CHAMAR) {
+        const { nome } = acao
+        const atual = await naPartida(cenario, conta, nome)
+        const { tela, campos } = pedidoCerto(nome, atual, cenario.tituloNovo('Com campos a mais'))
+        const todos = { ...aMais, id: ID_INVENTADO, ...campos }
+        const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, todos)
+        const onde = `${nome}, ${forma}`
+        expect(await oQueAconteceu(resposta), onde).toBe(FEZ(nome))
+        gravadas += 1
+        /* Nem os seis campos do conteúdo, que também foram, mudam com uma ação da situação. */
+        if (ehDaSituacao(nome)) {
+          await conferirQueAgiu(cenario, nome, atual, onde)
+          continue
+        }
+        const nova = (await cenario.noticias()).find(({ titulo }) => titulo === campos.titulo)
+        if (!nova) throw new Error(`${onde}: a notícia não está no banco`)
+        expect(nova, onde).toMatchObject({
+          publicado: false,
+          arquivado: false,
+          autor_id: conta.id,
+          ordem: 0,
+          corpo: null,
+          imagem_url: null,
+        })
+        expect(nova.id, onde).not.toBe(ID_INVENTADO)
+        expect(new Date(nova.alterado_em).getFullYear(), onde).toBeGreaterThan(2025)
+      }
+    console.log(
+      `campos a mais: ${Object.keys(aMais).length + 1} em ${gravadas} gravações · 0 mudaram algo`
+    )
+    expect(gravadas).toBe(gravadasCertas)
+  }
+
+test(
+  'com campos a mais no pedido: a situação, a autoria e o identificador não mudam',
+  comCamposAMais(SEM_PUBLICAR, 8)
+)
+soNoBancoLocal(
+  'publicar e tirar do ar com campos a mais, como publicado e arquivado: só muda o que a ação muda (só no banco local)',
+  comCamposAMais(QUE_PUBLICAM, 4)
+)
+
+/** As duas que recebem os seis campos. */
+const DO_CONTEUDO = QUE_GRAVAM.filter(({ nome }) => !ehDaSituacao(nome))
 
 test('acima de cada limite, e com o que não existe: recusado no campo certo; exatamente no limite, gravado', async ({
   page,
@@ -356,9 +432,12 @@ test('acima de cada limite, e com o que não existe: recusado no campo certo; ex
     ['link_externo', 'javascript:alert(1)'],
     ['link_externo', 'http://exemplo.org'],
     ['link_externo', '//exemplo.org'],
+    /* Sem domínio (publicar-noticias, D10). */
+    ['link_externo', 'https://'],
+    ['link_externo', 'https:///caminho'],
   ]
   let chamadas = 0
-  for (const { nome } of QUE_GRAVAM) {
+  for (const { nome } of DO_CONTEUDO) {
     for (const [campo, valor] of recusados) {
       const onde = `${nome}, ${campo} com ${valor.length} caracteres (${valor.slice(0, 12)})`
       expect(await chamar(nome, noticia, { [campo]: valor }), onde).toBe(`invalida ${campo}`)
@@ -380,11 +459,11 @@ test('acima de cada limite, e com o que não existe: recusado no campo certo; ex
     chamadas += 1
   }
   expect(await cenario.noticias(), 'um pedido recusado gravou').toEqual([noticia])
-  /* Limite declarado no design: "só para leitura" é regra da tela. O pedido direto a altera, e não a põe
-     no site. */
+  /* "Só para leitura" não é só regra da tela: o pedido direto, com a versão certa, também não a altera
+     (publicar-noticias, D1). */
   const arquivada = await cenario.novaNoticia(conta, { arquivado: true })
-  expect(await chamar('salvarNoticia', arquivada, {}), 'arquivada').toBe(SALVOU)
-  expect((await cenario.noticias())[1]).toMatchObject({ arquivado: true, publicado: false })
+  expect(await chamar('salvarNoticia', arquivada, {}), 'arquivada').toBe('conflito')
+  expect((await cenario.noticias())[1], 'a arquivada mudou').toEqual(arquivada)
 
   const noLimite = {
     titulo: comprido(200),
@@ -392,46 +471,54 @@ test('acima de cada limite, e com o que não existe: recusado no campo certo; ex
     fonte: '🦋'.repeat(120),
     link_externo: url(2000),
   }
-  expect(await chamar('criarNoticia', noticia, noLimite), 'exatamente no limite').toBe(SALVOU)
+  expect(await chamar('criarNoticia', noticia, noLimite), 'exatamente no limite').toBe(
+    FEZ('criarNoticia')
+  )
   expect((await cenario.noticias())[2]).toMatchObject(noLimite)
   console.log(`fora da forma: chamadas ${chamadas} · gravaram 0 · no limite: 4 campos, 1 gravada`)
-  expect(chamadas).toBe(QUE_GRAVAM.length * recusados.length + daEdicao.length)
+  expect(chamadas).toBe(DO_CONTEUDO.length * recusados.length + daEdicao.length)
 })
 
-test('com mais de 1 MB: recusado antes da ação, das duas formas, e nada se grava', async ({
-  page,
-  pedinteDaPagina,
-  cenario,
-}) => {
-  const conta = await cenario.novaConta('editor')
-  const noticia = await cenario.novaNoticia(conta)
-  await entrar(page, conta)
-  const status: number[] = []
-  for (const acao of QUE_GRAVAM)
-    for (const forma of FORMAS_DE_CHAMAR) {
-      const { tela, campos } = pedidoCerto(acao.nome, noticia, cenario.tituloNovo('Enorme'))
-      /* Num campo que a ação não lê: menor, este pedido gravaria. */
-      const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, {
-        ...campos,
-        enchimento: 'x'.repeat(1_100_000),
-      })
-      expect(resposta.status(), `${acao.nome}, ${forma}`).toBeGreaterThanOrEqual(400)
-      status.push(resposta.status())
+const comMaisDeUmMega = (acoes: readonly Acao[], pedidosCertos: number) =>
+  async function ({ page, pedinteDaPagina, cenario }: DoCaso) {
+    const conta = await cenario.novaConta('editor')
+    await entrar(page, conta)
+    const status: number[] = []
+    for (const acao of acoes) {
+      const noticia = await naPartida(cenario, conta, acao.nome)
+      const antes = await cenario.noticias()
+      for (const forma of FORMAS_DE_CHAMAR) {
+        const { tela, campos } = pedidoCerto(acao.nome, noticia, cenario.tituloNovo('Enorme'))
+        /* Num campo que a ação não lê: menor, este pedido gravaria. */
+        const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, {
+          ...campos,
+          enchimento: 'x'.repeat(1_100_000),
+        })
+        expect(resposta.status(), `${acao.nome}, ${forma}`).toBeGreaterThanOrEqual(400)
+        expect(await cenario.noticias(), `${acao.nome}, ${forma}: gravou`).toEqual(antes)
+        status.push(resposta.status())
+      }
     }
-  expect(await cenario.noticias(), 'o pedido enorme gravou').toEqual([noticia])
-  console.log(`acima de 1 MB: pedidos ${status.length} · status ${status.join(', ')} · gravaram 0`)
-  expect(status).toHaveLength(4)
+    console.log(
+      `acima de 1 MB: pedidos ${status.length} · status ${status.join(', ')} · gravaram 0`
+    )
+    expect(status).toHaveLength(pedidosCertos)
 
-  const { tela, campos } = pedidoCerto('salvarNoticia', noticia, cenario.tituloNovo('Grande'))
-  const quase = await chamarAcao(
-    pedinteDaPagina,
-    NO_AR.origem + tela,
-    acaoDoBuild(PASTA_DO_SITE, 'salvarNoticia'),
-    'com JavaScript',
-    { ...campos, enchimento: 'x'.repeat(900_000) }
-  )
-  expect(await oQueAconteceu(quase), 'a testemunha de 0,9 MB').toBe(SALVOU)
-})
+    /* O que daria um falso 0: com 0,9 MB, cada uma age. */
+    for (const acao of acoes)
+      await agir(pedinteDaPagina, cenario, conta, acao, 'com JavaScript', {
+        enchimento: 'x'.repeat(900_000),
+      })
+  }
+
+test(
+  'com mais de 1 MB: recusado antes da ação, das duas formas, e nada se grava',
+  comMaisDeUmMega(SEM_PUBLICAR, 8)
+)
+soNoBancoLocal(
+  'publicar e tirar do ar com mais de 1 MB: recusado antes da ação, das duas formas, e nada muda (só no banco local)',
+  comMaisDeUmMega(QUE_PUBLICAM, 4)
+)
 
 /* Sem JavaScript, a frase vem no HTML da mesma tela, e a chave do formulário diz em qual. */
 test('sem Origin, pelo formulário puro: a tela volta com o aviso e o que foi digitado', async ({
@@ -443,7 +530,7 @@ test('sem Origin, pelo formulário puro: a tela volta com o aviso e o que foi di
   const noticia = await cenario.novaNoticia(conta)
   await entrar(page, conta)
   let telas = 0
-  for (const acao of QUE_GRAVAM) {
+  for (const acao of DO_CONTEUDO) {
     const titulo = cenario.tituloNovo('Sem origem')
     const { tela, campos } = pedidoCerto(acao.nome, noticia, titulo)
     const html = await (await pedinteDaPagina.get(NO_AR.origem + tela)).text()
@@ -503,83 +590,80 @@ function partesDaSessao(corpo: string, { email }: Conta) {
  *
  * NO ENDEREÇO DO PAINEL, nada acontece. Na prévia, acontece: os testes seguintes.
  */
-for (const [nome, { origem }, telas] of [
-  ['no endereço do painel', NO_AR, [ENTRADA, PEDIDO, TROCA, '/nao-existe']],
-] as const)
-  test(`a ação de sair enviada a uma tela que não a conhece, ${nome}: não acontece nada`, async ({
-    page,
-    pedinte,
-    cenario,
-    abrirOutro,
-  }) => {
-    const conta = await cenario.novaConta('editor')
-    const outro = await abrirOutro({ endereco: cenario.novoEndereco() })
-    await entrar(page, conta, origem)
-    await entrar(outro, conta, origem)
-    const inicio = origem + telasEm(origem).inicio
-    const cookie = (await page.context().cookies(inicio))
-      .map(({ name, value }) => `${name}=${value}`)
-      .join('; ')
-    const sair = acaoDoBuild(PASTA_DO_SITE, 'sair')
-    const vistos: string[] = []
-    const comEfeito: string[] = []
-    const mostram: string[] = []
-    const chamar = (tela: string, forma: FormaDeChamar) =>
-      chamarAcao(pedinte, origem + tela, sair, forma, {}, { cookie })
-    for (const tela of telas)
-      for (const forma of FORMAS_DE_CHAMAR) {
-        const resposta = await chamar(tela, forma)
-        const cabecalhos = resposta.headers()
-        const efeitos = ['set-cookie', 'location', 'x-action-redirect'].filter(
-          (c) => c in cabecalhos
-        )
-        const corpo = await resposta.text()
-        const onde = `${tela}, ${forma}: HTTP ${resposta.status()}, ${corpo.length} letras`
-        vistos.push(onde)
-        const doSite = partesDaMoldura(corpo)
-        const daSessao = partesDaSessao(corpo, conta)
-        if (doSite.length > 0) mostram.push(`${onde}, do site: ${doSite.join(', ')}`)
-        if (daSessao.length > 0) mostram.push(`${onde}, com sessão: ${daSessao.join(', ')}`)
-        if (efeitos.length > 0) comEfeito.push(`${onde}, com ${efeitos.join(' e ')}`)
-      }
-    let abertas = 0
-    for (const aparelho of [page, outro]) {
-      await aparelho.goto(inicio)
-      if (await aparelho.getByRole('main').getByText(conta.email).isVisible()) abertas += 1
+test('a ação de sair enviada a uma tela que não a conhece, no endereço do painel: não acontece nada', async ({
+  page,
+  pedinte,
+  cenario,
+  abrirOutro,
+}) => {
+  const { origem } = NO_AR
+  const telas = [ENTRADA, PEDIDO, TROCA, '/nao-existe']
+  const conta = await cenario.novaConta('editor')
+  const outro = await abrirOutro({ endereco: cenario.novoEndereco() })
+  await entrar(page, conta, origem)
+  await entrar(outro, conta, origem)
+  const inicio = origem + telasEm(origem).inicio
+  const cookie = (await page.context().cookies(inicio))
+    .map(({ name, value }) => `${name}=${value}`)
+    .join('; ')
+  const sair = acaoDoBuild(PASTA_DO_SITE, 'sair')
+  const vistos: string[] = []
+  const comEfeito: string[] = []
+  const mostram: string[] = []
+  const chamar = (tela: string, forma: FormaDeChamar) =>
+    chamarAcao(pedinte, origem + tela, sair, forma, {}, { cookie })
+  for (const tela of telas)
+    for (const forma of FORMAS_DE_CHAMAR) {
+      const resposta = await chamar(tela, forma)
+      const cabecalhos = resposta.headers()
+      const efeitos = ['set-cookie', 'location', 'x-action-redirect'].filter((c) => c in cabecalhos)
+      const corpo = await resposta.text()
+      const onde = `${tela}, ${forma}: HTTP ${resposta.status()}, ${corpo.length} letras`
+      vistos.push(onde)
+      const doSite = partesDaMoldura(corpo)
+      const daSessao = partesDaSessao(corpo, conta)
+      if (doSite.length > 0) mostram.push(`${onde}, do site: ${doSite.join(', ')}`)
+      if (daSessao.length > 0) mostram.push(`${onde}, com sessão: ${daSessao.join(', ')}`)
+      if (efeitos.length > 0) comEfeito.push(`${onde}, com ${efeitos.join(' e ')}`)
     }
-    console.log(
-      `"sair" em tela que não o conhece, ${nome}: chamadas ${vistos.length} · com efeito ` +
-        `${comEfeito.length} · corpos lidos ${vistos.length}, achados do site ou da sessão ${mostram.length} · sessões abertas depois ${abertas} de 2 · ${vistos.join(' | ')}`
-    )
-    expect(comEfeito, comEfeito.join('\n')).toEqual([])
-    expect(mostram, mostram.join('\n')).toEqual([])
-    expect(abertas, 'sessões que continuam abertas').toBe(2)
-    expect(vistos).toHaveLength(telas.length * FORMAS_DE_CHAMAR.length)
+  let abertas = 0
+  for (const aparelho of [page, outro]) {
+    await aparelho.goto(inicio)
+    if (await aparelho.getByRole('main').getByText(conta.email).isVisible()) abertas += 1
+  }
+  console.log(
+    `"sair" em tela que não o conhece, no endereço do painel: chamadas ${vistos.length} · com efeito ` +
+      `${comEfeito.length} · corpos lidos ${vistos.length}, achados do site ou da sessão ${mostram.length} · sessões abertas depois ${abertas} de 2 · ${vistos.join(' | ')}`
+  )
+  expect(comEfeito, comEfeito.join('\n')).toEqual([])
+  expect(mostram, mostram.join('\n')).toEqual([])
+  expect(abertas, 'sessões que continuam abertas').toBe(2)
+  expect(vistos).toHaveLength(telas.length * FORMAS_DE_CHAMAR.length)
 
-    /* O que daria um falso 0 no corpo: a mesma leitura acusa, inteira, a inicial do site e o início do
+  /* O que daria um falso 0 no corpo: a mesma leitura acusa, inteira, a inicial do site e o início do
        painel com a sessão, em HTML e nos dados da página. */
-    for (const { nome: como, headers } of FORMAS_DE_ABRIR) {
-      /* Sem o `_rsc`, o Next desvia o pedido dos dados para o mesmo endereço com ele, sem corpo. */
-      const raiz = 'RSC' in headers ? '/?_rsc' : '/'
-      const doSite = await (await pedinte.get(NO_AR.origemDoSite + raiz, { headers })).text()
-      expect(partesDaMoldura(doSite), `a inicial do site, ${como}`).toEqual(DA_MOLDURA)
-      const daSessao = await (
-        await pedinte.get(origem + raiz, { headers: { ...headers, cookie } })
-      ).text()
-      expect(partesDaSessao(daSessao, conta), `o início do painel, ${como}`).toEqual(DA_SESSAO)
-    }
+  for (const { nome: como, headers } of FORMAS_DE_ABRIR) {
+    /* Sem o `_rsc`, o Next desvia o pedido dos dados para o mesmo endereço com ele, sem corpo. */
+    const raiz = 'RSC' in headers ? '/?_rsc' : '/'
+    const doSite = await (await pedinte.get(NO_AR.origemDoSite + raiz, { headers })).text()
+    expect(partesDaMoldura(doSite), `a inicial do site, ${como}`).toEqual(DA_MOLDURA)
+    const daSessao = await (
+      await pedinte.get(origem + raiz, { headers: { ...headers, cookie } })
+    ).text()
+    expect(partesDaSessao(daSessao, conta), `o início do painel, ${como}`).toEqual(DA_SESSAO)
+  }
 
-    /* O que daria um falso 0: na tela que a conhece, a mesma chamada encerra as duas. */
-    const certa = await chamar(telasEm(origem).inicio, 'com JavaScript')
-    expect('x-action-redirect' in certa.headers(), 'a testemunha não saiu').toBe(true)
-    await outro.goto(inicio)
-    await expect(outro, 'a testemunha não encerrou o outro').toHaveURL(
-      origem + telasEm(origem).entrada
-    )
-    expect(await cookiesDaSessao(page, origem)).not.toEqual([])
-    await page.goto(origem + telasEm(origem).inicio)
-    await expect(page).toHaveURL(origem + telasEm(origem).entrada)
-  })
+  /* O que daria um falso 0: na tela que a conhece, a mesma chamada encerra as duas. */
+  const certa = await chamar(telasEm(origem).inicio, 'com JavaScript')
+  expect('x-action-redirect' in certa.headers(), 'a testemunha não saiu').toBe(true)
+  await outro.goto(inicio)
+  await expect(outro, 'a testemunha não encerrou o outro').toHaveURL(
+    origem + telasEm(origem).entrada
+  )
+  expect(await cookiesDaSessao(page, origem)).not.toEqual([])
+  await page.goto(origem + telasEm(origem).inicio)
+  await expect(page).toHaveURL(origem + telasEm(origem).entrada)
+})
 
 /*
  * NA PRÉVIA, O REPASSE CHEGA: limite declarado (Q11 (a), gestor, 29/12/2026; docs/SEGURANCA.md §3; spec
@@ -694,7 +778,7 @@ test('na prévia, "criar" enviado a /sobre: sem sessão e sem Origin não grava,
 
   /* O que daria um falso 0: com a sessão e a origem, o mesmo pedido chega e grava. */
   expect(await criar(pedinteDaPagina, 'Testemunha'), 'a testemunha não gravou').toBe(
-    `foi para ${NA_PREVIA.noticias}`
+    FEZ('criarNoticia', NA_PREVIA.noticias)
   )
   const gravadas = await cenario.noticias()
   console.log(

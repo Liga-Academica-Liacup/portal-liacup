@@ -93,6 +93,13 @@ const COM_O_PREFIXO = [
   '/painel/noticias/nova.rsc',
   `/painel/noticias/${ID_INVENTADO}`,
   '/painel/noticias/malformado',
+  /* A confirmação (change publicar-noticias, D3), e um passo que não existe: %70 é "p". */
+  `/painel/noticias/${ID_INVENTADO}/publicar`,
+  `/painel/noticias/${ID_INVENTADO}/publicar.rsc`,
+  `/painel/noticias/${ID_INVENTADO}/%70ublicar`,
+  `/painel/noticias/${ID_INVENTADO}/tirar-do-ar`,
+  `/painel/noticias/${ID_INVENTADO}/arquivar`,
+  `/painel/noticias/${ID_INVENTADO}/restaurar`,
   ...DO_PAINEL_COMO_IMAGEM,
 ]
 
@@ -126,7 +133,14 @@ export const ENDERECOS_CURTOS = [
  * O que o painel tem abaixo de `/noticias`, que no site é a página pública (change painel-de-noticias,
  * D6). Não entram nos curtos: com a R2 desligada, o interruptor os reescreve junto com ela.
  */
-export const ABAIXO_DE_NOTICIAS = ['/noticias/nova', `/noticias/${ID_INVENTADO}`]
+export const ABAIXO_DE_NOTICIAS = [
+  '/noticias/nova',
+  `/noticias/${ID_INVENTADO}`,
+  /* A confirmação de cada passo (change publicar-noticias, D3). */
+  `/noticias/${ID_INVENTADO}/publicar`,
+  `/noticias/${ID_INVENTADO}/tirar-do-ar`,
+  `/noticias/${ID_INVENTADO}/arquivar`,
+]
 
 /** Tudo o que se pede dos dois lados: nenhum responde no endereço do site. */
 export const ENDERECOS_DO_PAINEL = [...COM_O_PREFIXO, ...ENDERECOS_CURTOS, ...ABAIXO_DE_NOTICIAS]

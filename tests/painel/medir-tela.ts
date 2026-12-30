@@ -142,7 +142,12 @@ export class Medicao {
   }
 }
 
-/** O contorno do elemento e o contraste dele com o fundo de trás, que é o do elemento de fora. */
+/**
+ * O contorno do elemento e o contraste dele com o fundo de trás, que é o do elemento de fora.
+ *
+ * NO CARTÃO DA NOTÍCIA, o link é o título, e o contorno é da camada dele (`::after`), em volta do cartão
+ * inteiro: atrás dele está quem contém o cartão. É o que a confirmação mostra (change publicar-noticias).
+ */
 function contorno(alvo: Locator) {
   return alvo.evaluate((elemento) => {
     const tela = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
@@ -159,10 +164,17 @@ function contorno(alvo: Locator) {
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
+    const proprio = getComputedStyle(elemento)
+    const daCamada = getComputedStyle(elemento, '::after')
+    const naCamada =
+      proprio.outlineStyle === 'none' &&
+      daCamada.outlineStyle !== 'none' &&
+      daCamada.position === 'absolute'
+    const { outlineStyle, outlineWidth, outlineColor } = naCamada ? daCamada : proprio
+    const contornado = naCamada ? (elemento as HTMLElement).offsetParent : elemento
     const fundos: string[] = []
-    for (let no = elemento.parentElement; no; no = no.parentElement)
+    for (let no = contornado?.parentElement; no; no = no.parentElement)
       fundos.unshift(getComputedStyle(no).backgroundColor)
-    const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(elemento)
     const [a, b] = [luz(['white', ...fundos]), luz(['white', ...fundos, outlineColor])]
     return {
       desenhado: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
@@ -210,11 +222,16 @@ export function cores(alvo: Locator) {
   })
 }
 
-/** Com a dica à vista: em quantos textos da página ela encosta, de quantos, e se cabe na janela. */
-export function dicaSobreOTexto(link: Locator) {
-  return link.evaluate((elemento) => {
+/**
+ * Com a dica à vista: em quantos textos e em quantos outros controles ela encosta, de quantos, e se ela
+ * aparece inteira: dentro da janela, e sem nada por cima nem uma caixa que a corte (change
+ * publicar-noticias, 4.2).
+ */
+export function dicaSobreOVizinho(link: Locator) {
+  return link.evaluate((elemento, clicaveis) => {
     const balao = elemento.nextElementSibling?.firstElementChild
     if (!balao) throw new Error('o ícone não tem dica')
+    balao.scrollIntoView({ block: 'nearest' })
     const dica = balao.getBoundingClientRect()
     const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     const cobertos: string[] = []
@@ -232,11 +249,27 @@ export function dicaSobreOTexto(link: Locator) {
           cobertos.push(no.textContent.trim().slice(0, 40))
       }
     }
+    let controles = 0
+    for (const outro of document.querySelectorAll(clicaveis)) {
+      if (outro === elemento) continue
+      if (!outro.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+      const { left, right, top, bottom, width } = outro.getBoundingClientRect()
+      if (width <= 1) continue
+      controles += 1
+      if (left < dica.right && right > dica.left && top < dica.bottom && bottom > dica.top)
+        cobertos.push(`o controle "${outro.getAttribute('aria-label') ?? outro.textContent}"`)
+    }
+    const meio = (dica.top + dica.bottom) / 2
+    const inteira = [dica.left + 2, (dica.left + dica.right) / 2, dica.right - 2].every(
+      (x) => document.elementFromPoint(x, meio) === balao
+    )
     return {
       visivel: getComputedStyle(balao).visibility === 'visible' && dica.width > 0,
       cabe: dica.left >= 0 && dica.right <= document.documentElement.clientWidth,
+      inteira,
       lidos,
+      controles,
       cobertos,
     }
-  })
+  }, CLICAVEIS)
 }

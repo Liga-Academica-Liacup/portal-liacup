@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { QUE_CAI } from '../../playwright.painel.config'
 import {
   MENSAGENS_DA_RECUPERACAO,
@@ -7,8 +8,11 @@ import {
 import {
   AVISOS_DA_LISTA,
   CONTEUDO_DAS_NOTICIAS,
+  ROTULO_DA_ACAO,
   ROTULO_DA_SITUACAO,
+  TEXTOS_DA_BUSCA,
   TEXTOS_DA_LISTA,
+  TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
 import {
   acoesDoBuild,
@@ -25,6 +29,7 @@ import {
   entrar,
   ENTRADA,
   esperarAVez,
+  esperarOJavaScript,
   esperarSemAcesso,
   expect,
   NA_PREVIA,
@@ -33,6 +38,7 @@ import {
   PAINEL,
   PASTA_DO_SITE,
   test,
+  type NoticiaNoBanco,
 } from './apoio'
 import {
   abrirTroca,
@@ -40,22 +46,26 @@ import {
   esperarNoCaminho,
   esperarNoPainel,
   PEDIDO,
+  soNoBancoLocal,
   TROCA,
 } from './apoio-da-recuperacao'
 import {
+  abrirEmOutraAba,
   avisoCom,
+  botaoDaAcao,
   botaoDeSalvar,
   campo,
   esperarALista,
   esperarAviso,
+  iconeDe,
   lerCampos,
   linhaDe,
-  linkDaEdicao,
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
 import { abrirIntermediario, type LinhaInventada } from './intermediario'
-import { CONTRASTE_MINIMO, cores, dicaSobreOTexto, JANELAS, Medicao } from './medir-tela'
+import { esperarAssentar } from '../e2e/refluxo'
+import { CONTRASTE_MINIMO, cores, dicaSobreOVizinho, JANELAS, Medicao } from './medir-tela'
 
 /*
  * O SERVIÇO DE CONTAS CAI NO MEIO (change recuperar-a-senha, 4.1; spec entrada-no-painel, "O serviço
@@ -256,6 +266,16 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
  */
 const { indisponivel, acoes: acoesDaLista } = CONTEUDO_DAS_NOTICIAS.estadosDaLista
 const ESCREVER = /^(POST|PATCH) \/rest\/v1\/noticias/
+/** Escritas aqui, e não lidas do site: com a frase de antes, o teste fica vermelho (Q5 (a) da publicar-noticias). */
+const SEM_CONFIRMACAO_AO_EDITAR =
+  'Não recebemos a confirmação. A mudança pode ter sido salva: abra a versão salva antes de tentar de novo.'
+const NA_SEGUNDA_TENTATIVA =
+  'Esta notícia mudou depois que você a abriu, e este envio não foi gravado. Se você já tinha tentado salvar, a mudança pode ser a sua.'
+/** Na lista, depois de uma das quatro ações (D9). */
+const SEM_CONFIRMACAO_NA_LISTA =
+  'Não recebemos a confirmação. Confira a situação da notícia antes de tentar de novo.'
+const MUDOU_ANTES =
+  'Esta notícia mudou depois que você a abriu, e este pedido não fez nada. Confira a situação dela antes de tentar de novo.'
 /** O banco inteiro fora: nem grava, nem se lê. */
 const TUDO = /^(GET|POST|PATCH) \/rest\/v1\/noticias/
 const tentarDeNovo = { name: acoesDaLista.tentarDeNovo }
@@ -271,7 +291,8 @@ for (const javaScriptEnabled of [true, false])
     await entrar(page, conta)
     let caidos = 0
     let telas = 0
-    /* Ao criar, ninguém sabe se o banco gravou antes de cair: a frase manda olhar a lista. Na edição, uma
+    /* Ao criar, ninguém sabe se o banco gravou antes de cair: a frase manda olhar a lista. Na edição
+       também não se sabe, e ela manda abrir a versão salva (publicar-noticias, Q5). Uma
        vez só a gravação cai, e na outra, a leitura também: sem JavaScript, a página roda de novo depois do
        envio e lê a notícia, e o texto não pode ir embora com essa leitura. */
     for (const [tela, fora, aviso, titulo] of [
@@ -286,6 +307,12 @@ for (const javaScriptEnabled of [true, false])
       servico.barrar(fora)
       await botaoDeSalvar(page).click()
       await esperarAviso(page, aviso)
+      if (aviso === 'indisponivel') {
+        await expect(avisoCom(page, SEM_CONFIRMACAO_AO_EDITAR)).toBeVisible()
+        await expect(
+          page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.abrirVersaoSalva })
+        ).toBeVisible()
+      }
       expect(await lerCampos(page), `o que foi digitado em ${tela}`).toEqual(digitado)
       /* Sem JavaScript, a leitura da edição tem de ter caído também: senão, nada disso foi provado. */
       const leituraCai = fora === TUDO && tela !== NOTICIA_NOVA && !javaScriptEnabled
@@ -327,6 +354,214 @@ test('o banco grava e não responde a tempo, ao criar: a tela manda olhar a list
   await expect(linhaDe(page, digitado.titulo)).toHaveCount(1)
 })
 
+/*
+ * O BANCO GRAVA E NÃO RESPONDE, E A PESSOA TENTA DE NOVO (change publicar-noticias, 4.1; spec
+ * painel-de-noticias, "A segunda tentativa da mesma pessoa" e "O banco grava e não responde"). O aviso da
+ * segunda não pode acusar outra pessoa: quem mudou foi ela mesma.
+ */
+const DAS_QUATRO = [
+  ['publicar', { publicado: false, arquivado: false }, { publicado: true, arquivado: false }],
+  ['tirar-do-ar', { publicado: true, arquivado: false }, { publicado: false, arquivado: false }],
+  ['arquivar', { publicado: false, arquivado: false }, { publicado: false, arquivado: true }],
+  ['restaurar', { publicado: false, arquivado: true }, { publicado: false, arquivado: false }],
+] as const
+/** O botão da ação, na tela dela. */
+const abrirAAcao = async (
+  page: Page,
+  acao: (typeof DAS_QUATRO)[number][0],
+  { id, titulo }: NoticiaNoBanco,
+  comJavaScript: boolean
+) => {
+  await page.goto(acao === 'restaurar' ? NOTICIAS : `${NOTICIAS}/${id}/${acao}`)
+  const botao = acao === 'restaurar' ? iconeDe(page, acao, titulo) : botaoDaAcao(page, acao)
+  if (comJavaScript) await esperarOJavaScript(botao)
+  return botao
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const como = `${javaScriptEnabled ? 'com' : 'sem'} JavaScript`
+
+  test(`o banco grava a edição e não responde, ${como}: a tela diz que pode ter sido salva, e a segunda tentativa não grava nem acusa ninguém`, async ({
+    cenario,
+    abrirOutro,
+  }) => {
+    test.slow()
+    const conta = await cenario.novaConta('editor')
+    const noticia = await cenario.novaNoticia(conta)
+    const page = await abrirOutro({ baseURL: QUE_CAI.origem, javaScriptEnabled })
+    await entrar(page, conta)
+    await page.goto(`${NOTICIAS}/${noticia.id}`)
+    const digitado = seisCampos(cenario.tituloNovo('Gravada sem resposta'))
+    await preencher(page, digitado, javaScriptEnabled)
+    servico.calar(ESCREVER)
+    await botaoDeSalvar(page).click()
+    await expect(avisoCom(page, SEM_CONFIRMACAO_AO_EDITAR)).toBeVisible({ timeout: 15_000 })
+    expect(servico.barrados(), 'pedidos sem resposta').toBe(1)
+    expect(await lerCampos(page), 'o que foi digitado').toEqual(digitado)
+    servico.calar(null)
+    const gravada = await cenario.noticias()
+    expect(gravada[0], 'a edição não foi gravada').toMatchObject({ titulo: digitado.titulo })
+
+    await botaoDeSalvar(page).click()
+    await expect(avisoCom(page, NA_SEGUNDA_TENTATIVA)).toBeVisible()
+    await expect(page.getByText(/outra pessoa/)).toHaveCount(0)
+    expect(await cenario.noticias(), 'a segunda tentativa gravou').toEqual(gravada)
+    const aSalva = await abrirEmOutraAba(
+      page,
+      page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.abrirVersaoSalva })
+    )
+    await expect(campo(aSalva, 'titulo')).toHaveValue(digitado.titulo)
+    expect(await lerCampos(page), 'o digitado, depois de abrir a salva').toEqual(digitado)
+  })
+
+  soNoBancoLocal(
+    `o banco faz a mudança e não responde, nas quatro ações, ${como}: a lista diz que não houve confirmação, e a segunda tentativa não muda nada (só no banco local)`,
+    async ({ cenario, abrirOutro }) => {
+      test.slow()
+      const conta = await cenario.novaConta('editor')
+      const primeira = await abrirOutro({ baseURL: QUE_CAI.origem, javaScriptEnabled })
+      await entrar(primeira, conta)
+      /* As quatro ao mesmo tempo, cada uma na sua aba: a espera do banco, de 5 segundos, é uma só. */
+      const prontas = []
+      for (const [acao, parte, fica] of DAS_QUATRO) {
+        const noticia = await cenario.novaNoticia(conta, parte)
+        /* A outra aba, aberta antes: é de onde vem a segunda tentativa. */
+        const [page, deAntes] = [
+          await primeira.context().newPage(),
+          await primeira.context().newPage(),
+        ]
+        const outraVez = await abrirAAcao(deAntes, acao, noticia, javaScriptEnabled)
+        const botao = await abrirAAcao(page, acao, noticia, javaScriptEnabled)
+        prontas.push({ acao, fica, noticia, page, deAntes, outraVez, botao })
+      }
+      servico.calar(ESCREVER)
+      await Promise.all(
+        prontas.map(async ({ acao, page, botao }) => {
+          await botao.click()
+          await expect(avisoCom(page, SEM_CONFIRMACAO_NA_LISTA), acao).toBeVisible({
+            timeout: 15_000,
+          })
+          await esperarALista(page)
+        })
+      )
+      expect(servico.barrados(), 'pedidos sem resposta').toBe(4)
+      servico.calar(null)
+
+      let provadas = 0
+      for (const { acao, fica, noticia, deAntes, outraVez } of prontas) {
+        const linha = async () =>
+          (await cenario.noticias()).find(({ id }) => id === noticia.id) ?? noticia
+        const depois = await linha()
+        expect(depois, `${acao}: o banco não mudou`).toMatchObject(fica)
+        expect(depois.alterado_em, `${acao}: a versão`).not.toBe(noticia.alterado_em)
+
+        await outraVez.click()
+        await expect(avisoCom(deAntes, MUDOU_ANTES), `${acao}, outra vez`).toBeVisible()
+        await expect(deAntes.getByText(/outra pessoa/)).toHaveCount(0)
+        expect(await linha(), `${acao}: a segunda tentativa mudou`).toEqual(depois)
+        provadas += 1
+      }
+      console.log(`grava e não responde, ${como}: ações ${provadas} · segundas que mudaram 0`)
+      expect(provadas).toBe(4)
+    }
+  )
+
+  soNoBancoLocal(
+    `o banco fora nas quatro ações, ${como}: a lista diz que não houve confirmação, nada muda, e com ele de volta a ação acontece (só no banco local)`,
+    async ({ cenario, abrirOutro }) => {
+      test.slow()
+      const conta = await cenario.novaConta('editor')
+      const page = await abrirOutro({ baseURL: QUE_CAI.origem, javaScriptEnabled })
+      await entrar(page, conta)
+      let provadas = 0
+      for (const [acao, parte, fica] of DAS_QUATRO) {
+        const noticia = await cenario.novaNoticia(conta, parte)
+        for (const fora of [ESCREVER, TUDO]) {
+          const botao = await abrirAAcao(page, acao, noticia, javaScriptEnabled)
+          const antes = await cenario.noticias()
+          servico.barrar(fora)
+          await botao.click()
+          await expect(avisoCom(page, SEM_CONFIRMACAO_NA_LISTA), acao).toBeVisible()
+          /* Com a leitura fora também, a lista diz que não carregou, e nunca que está vazia. */
+          await expect(page.getByRole('heading', { name: indisponivel.titulo })).toHaveCount(
+            fora === TUDO ? 1 : 0
+          )
+          await expect(page.getByText(TEXTOS_DA_LISTA.vazia)).toHaveCount(0)
+          expect(servico.barrados(), `${acao}: pedidos que caíram`).toBeGreaterThan(0)
+          servico.barrar(null)
+          expect(await cenario.noticias(), `${acao}: mudou com o banco fora`).toEqual(antes)
+          provadas += 1
+        }
+        await (await abrirAAcao(page, acao, noticia, javaScriptEnabled)).click()
+        await esperarALista(page)
+        await expect
+          .poll(async () => (await cenario.noticias()).find(({ id }) => id === noticia.id))
+          .toMatchObject(fica)
+      }
+      console.log(`banco fora, ${como}: ações 4 · envios ${provadas} · mudaram 0`)
+      expect(provadas).toBe(8)
+    }
+  )
+}
+
+soNoBancoLocal(
+  'sem internet, na lista e na confirmação: o aviso, a tela continua, e com ela de volta a ação acontece (só no banco local)',
+  async ({ page, cenario }) => {
+    test.slow()
+    const conta = await cenario.novaConta('editor')
+    await entrar(page, conta)
+    let provadas = 0
+    for (const [acao, parte, fica] of DAS_QUATRO) {
+      const noticia = await cenario.novaNoticia(conta, parte)
+      const botao = await abrirAAcao(page, acao, noticia, true)
+      const tela = page.url()
+      const antes = await cenario.noticias()
+      await page.context().setOffline(true)
+      await botao.click()
+      const aviso = avisoCom(page, SEM_CONFIRMACAO_NA_LISTA)
+      await expect(aviso, acao).toBeVisible()
+      await expect(aviso, `${acao}: o aviso fora da janela`).toBeInViewport()
+      expect(page.url(), `${acao}: saiu da tela`).toBe(tela)
+      await expect(botao).toBeVisible()
+      await page.context().setOffline(false)
+      expect(await cenario.noticias(), `${acao}: mudou sem internet`).toEqual(antes)
+      await botao.click()
+      await esperarALista(page)
+      await expect(aviso, `${acao}: o aviso antigo`).toHaveCount(0)
+      await expect
+        .poll(async () => (await cenario.noticias()).find(({ id }) => id === noticia.id))
+        .toMatchObject(fica)
+      provadas += 1
+    }
+    console.log(`sem internet: ações ${provadas} · mudaram 0 · com ela de volta, ${provadas}`)
+    expect(provadas).toBe(4)
+  }
+)
+
+test('o banco fora com uma busca: a tela diz, nunca que nada foi encontrado, e "Tentar de novo" mantém a busca', async ({
+  page,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('editor')
+  const noticia = await cenario.novaNoticia(conta)
+  const outra = await cenario.novaNoticia(conta)
+  await entrar(page, conta)
+  /* O fim do título, que só esta tem. */
+  const busca = noticia.titulo.slice(-24)
+  servico.barrar(/^GET \/rest\/v1\/noticias/)
+  await page.goto(`${NOTICIAS}?busca=${encodeURIComponent(busca)}&situacao=rascunho`)
+  await expect(page.getByRole('heading', { name: indisponivel.titulo })).toBeVisible()
+  await expect(page.getByText(TEXTOS_DA_BUSCA.semResultado.titulo)).toHaveCount(0)
+  await expect(page.getByText(TEXTOS_DA_LISTA.vazia)).toHaveCount(0)
+  await expect(page.getByText(/(item|itens) (nesta seção|encontrados?)/)).toHaveCount(0)
+  servico.barrar(null)
+  await page.getByRole('link', tentarDeNovo).click()
+  await expect(page.getByText(TEXTOS_DA_LISTA.encontradas(1))).toBeVisible()
+  await expect(linhaDe(page, noticia.titulo)).toHaveCount(1)
+  await expect(linhaDe(page, outra.titulo)).toHaveCount(0)
+  await expect(page.getByLabel(TEXTOS_DA_BUSCA.rotulo)).toHaveValue(busca)
+})
+
 /* A guarda não confirma a sessão, e leva à entrada: o que foi digitado se perde. É o limite declarado. */
 test('o serviço de contas fora ao salvar: nada se grava, e a tela é a de entrada', async ({
   page,
@@ -360,7 +595,7 @@ test('o banco fora ao abrir a lista e a edição: a tela diz, nunca que não há
     await page.goto(tela)
     await expect(page.getByRole('heading', { name: indisponivel.titulo })).toBeVisible()
     await expect(page.getByText(TEXTOS_DA_LISTA.vazia)).toHaveCount(0)
-    await expect(page.getByText(/itens? nesta seção/)).toHaveCount(0)
+    await expect(page.getByText(/(item|itens) nesta seção/)).toHaveCount(0)
     expect(servico.barrados(), 'pedidos que caíram').toBeGreaterThan(0)
     servico.barrar(null)
     await page.getByRole('link', tentarDeNovo).click()
@@ -378,6 +613,7 @@ const linhaInventada = (i: number, resto: Partial<LinhaInventada> = {}): LinhaIn
   link_externo: null,
   publicado: false,
   arquivado: false,
+  alterado_em: '2026-12-01T12:00:00+00:00',
   ...resto,
 })
 const EM_CADA_SITUACAO = [
@@ -390,7 +626,7 @@ const EM_CADA_SITUACAO = [
   linhaInventada(3, { arquivado: true, link_externo: 'https://exemplo.org.br' }),
 ]
 
-test('a lista medida nas nove janelas: com as três situações e o aviso, vazia e fora do ar', async ({
+test('a lista medida nas nove janelas: com as três situações e o aviso, vazia, sem resultado e fora do ar', async ({
   page,
   cenario,
 }) => {
@@ -413,62 +649,113 @@ test('a lista medida nas nove janelas: com as três situações e o aviso, vazia
     await expect(page.getByRole('cell', { name: rotulo, exact: true })).toHaveCount(1)
   await nasJanelas('três situações, com o aviso')
 
-  /* A dica, com o foco do teclado, em cada janela: à vista, inteira, sem encostar em texto nenhum. */
+  /* Cada ícone das três linhas: dois ou três por linha, com a dica embaixo (publicar-noticias, D8). */
+  const { editar, abrir } = TEXTOS_DA_LISTA
+  const { publicar, arquivar, restaurar } = ROTULO_DA_ACAO
+  const daLinha = [
+    [editar, publicar, arquivar],
+    [editar, ROTULO_DA_ACAO['tirar-do-ar'], arquivar],
+    [abrir, restaurar],
+  ]
+  const icones = daLinha.flatMap((rotulos, i) =>
+    rotulos.map((rotulo) => ({
+      nome: `${rotulo}, linha ${i + 1}`,
+      icone: page.getByLabel(`${rotulo}: ${EM_CADA_SITUACAO[i]!.titulo.trim()}`, { exact: true }),
+    }))
+  )
+  for (const [i, rotulos] of daLinha.entries())
+    await expect(
+      page
+        .getByRole('row')
+        .nth(i + 1)
+        .locator('a, button'),
+      `os ícones da linha ${i + 1}`
+    ).toHaveCount(rotulos.length)
+
+  /* A dica, com o foco do teclado, em cada janela: à vista, inteira, sem encostar em texto nem em ícone. */
   let dicas = 0
   let textos = 0
-  const icones = [
-    linkDaEdicao(page, EM_CADA_SITUACAO[0]!.titulo),
-    linkDaEdicao(page, EM_CADA_SITUACAO[1]!.titulo),
-    page.getByRole('link', { name: `${TEXTOS_DA_LISTA.abrir}: ${EM_CADA_SITUACAO[2]!.titulo}` }),
-  ]
+  let vizinhos = 0
   for (const janela of JANELAS) {
     await page.setViewportSize(janela)
-    for (const [i, icone] of icones.entries()) {
+    for (const { nome, icone } of icones) {
       await icone.focus()
       await page.keyboard.press('Shift+Tab')
       await page.keyboard.press('Tab')
       await expect(icone).toBeFocused()
-      const onde = `a dica ${i + 1} em ${janela.width}`
-      await expect
-        .poll(async () => (await dicaSobreOTexto(icone)).visivel, { message: onde })
-        .toBe(true)
-      const { cabe, lidos, cobertos } = await dicaSobreOTexto(icone)
+      const onde = `a dica de ${nome}, em ${janela.width}`
+      await esperarAssentar(page)
+      const { visivel, cabe, inteira, lidos, controles, cobertos } = await dicaSobreOVizinho(icone)
+      expect(visivel, `${onde}: não aparece`).toBe(true)
       expect(cabe, `${onde}: passa da janela`).toBe(true)
-      expect(cobertos, `${onde}: cobre texto`).toEqual([])
+      expect(cobertos, `${onde}: cobre o vizinho`).toEqual([])
+      expect(inteira, `${onde}: algo a corta ou a cobre`).toBe(true)
       expect(lidos, onde).toBeGreaterThan(10)
+      expect(controles, onde).toBeGreaterThan(10)
       dicas += 1
       textos += lidos
+      vizinhos += controles
     }
   }
-  console.log(`dica: ${dicas} medidas · textos comparados ${textos} · cobertos 0`)
-  expect(dicas).toBe(3 * JANELAS.length)
+  console.log(
+    `dica: ${dicas} medidas · textos comparados ${textos} · controles comparados ${vizinhos} · cobertos 0`
+  )
+  expect(dicas).toBe(8 * JANELAS.length)
 
-  /* As cores do ícone, em repouso e com o ponteiro, e as da dica. */
+  /* As cores de cada ícone, na tabela e no cartão, em quatro estados, e as da dica. */
   let lidas = 0
+  let menor = Infinity
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 })
-    const icone = icones[0]!
-    const balao = icone.locator('xpath=following-sibling::span[1]/span')
-    const ler = async (nome: string, alvo: typeof icone) => {
-      const { cor, superficie, contraste } = await cores(alvo)
-      console.log(`${nome}, ${width} px: ${cor} sobre ${superficie} · ${contraste.toFixed(2)}:1`)
-      expect(contraste, `${nome}, ${width} px`).toBeGreaterThanOrEqual(CONTRASTE_MINIMO)
-      lidas += 1
+    for (const { nome, icone } of icones) {
+      const vistas: string[] = []
+      const ler = async (estado: string, alvo: typeof icone) => {
+        await esperarAssentar(page)
+        const { cor, superficie, contraste } = await cores(alvo)
+        vistas.push(`${estado} ${cor} sobre ${superficie} ${contraste.toFixed(2)}:1`)
+        expect(contraste, `${nome}, ${estado}, ${width} px`).toBeGreaterThanOrEqual(
+          CONTRASTE_MINIMO
+        )
+        lidas += 1
+        menor = Math.min(menor, contraste)
+      }
+      const desenho = icone.locator('svg')
+      await page.mouse.move(0, 0)
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await ler('em repouso', desenho)
+      await icone.focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      expect(await icone.evaluate((e) => e.matches(':focus-visible')), nome).toBe(true)
+      await ler('com foco', desenho)
+      await icone.hover()
+      await ler('com o ponteiro', desenho)
+      await ler('dica', icone.locator('xpath=following-sibling::span[1]/span'))
+      /* Aperta, lê e solta fora do ícone, para o toque não acontecer. */
+      await page.mouse.down()
+      expect(await icone.evaluate((e) => e.matches(':active')), nome).toBe(true)
+      await ler('pressionado', desenho)
+      await page.mouse.move(0, 0)
+      await page.mouse.up()
+      console.log(`${nome}, ${width} px: ${vistas.join(' · ')}`)
     }
-    await page.mouse.move(0, 0)
-    await ler('ícone de editar', icone.locator('svg'))
-    await icone.hover()
-    await ler('ícone de editar, com o ponteiro', icone.locator('svg'))
-    await expect(balao).toBeVisible()
-    await ler('dica', balao)
   }
-  expect(lidas).toBe(6)
+  console.log(`cores dos ícones: ${lidas} lidas · a menor ${menor.toFixed(2)}:1`)
+  expect(lidas).toBe(2 * 8 * 5)
 
   servico.inventarLista([])
   await page.goto(NOTICIAS)
   await expect(page.getByRole('heading', { name: TEXTOS_DA_LISTA.vazia })).toBeVisible()
   await expect(page.getByRole('link', { name: TEXTOS_DA_LISTA.nova })).toBeVisible()
+  await expect(page.getByRole('search'), 'a busca, sem ter o que buscar').toHaveCount(0)
   await nasJanelas('vazia')
+
+  await page.goto(`${NOTICIAS}?busca=nada&situacao=rascunho`)
+  await expect(
+    page.getByRole('heading', { name: TEXTOS_DA_BUSCA.semResultado.titulo })
+  ).toBeVisible()
+  await expect(page.getByText(TEXTOS_DA_LISTA.vazia)).toHaveCount(0)
+  await nasJanelas('sem resultado')
 
   servico.inventarLista(null)
   servico.barrar(/^GET \/rest\/v1\/noticias/)
@@ -478,7 +765,28 @@ test('a lista medida nas nove janelas: com as três situações e o aviso, vazia
 
   console.log(medicao.registro())
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
-  expect(medicao.estados).toHaveLength(3 * JANELAS.length)
+  expect(medicao.estados).toHaveLength(4 * JANELAS.length)
+})
+
+test('a edição sem confirmação do banco, medida nas nove janelas', async ({ page, cenario }) => {
+  test.slow()
+  const medicao = new Medicao(page, 'edição sem confirmação')
+  const conta = await cenario.novaConta('editor')
+  const { id } = await cenario.novaNoticia(conta)
+  await entrar(page, conta)
+  await page.goto(`${NOTICIAS}/${id}`)
+  await preencher(page, { titulo: cenario.tituloNovo('Sem confirmação') })
+  servico.barrar(ESCREVER)
+  await botaoDeSalvar(page).click()
+  await esperarAviso(page, 'indisponivel')
+  for (const janela of JANELAS) {
+    await page.setViewportSize(janela)
+    await medicao.tela(`em ${janela.width}`)
+  }
+  await medicao.foco('na última')
+  console.log(medicao.registro())
+  expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
+  expect(medicao.estados).toHaveLength(JANELAS.length)
 })
 
 test('mais de cem notícias: a lista mostra as cem mais novas e diz quantas existem, em 390 e 1280', async ({

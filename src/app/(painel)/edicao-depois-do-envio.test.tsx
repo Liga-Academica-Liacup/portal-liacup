@@ -19,7 +19,7 @@ import type {
   LeituraDaNoticia,
   SituacaoDaNoticia,
 } from '@/features/noticias/tipos'
-import PaginaDaEdicao from './painel/noticias/[id]/page'
+import PaginaDaEdicao, { generateMetadata } from './painel/noticias/[id]/page'
 
 const { acao } = vi.hoisted(() => {
   /* Uma ação do Next, para o React do servidor: ela se escreve no formulário e se reconhece na volta. */
@@ -55,6 +55,16 @@ const DIGITADO = { ...SALVOS, titulo: 'O que digitei', resumo: 'Um texto longo' 
 const encontrada = (situacao: SituacaoDaNoticia, versao = ABERTA): LeituraDaNoticia => ({
   situacao: 'encontrada',
   noticia: { id: ID, valores: SALVOS, situacao, versao },
+  cartao: {
+    id: ID,
+    titulo: SALVOS.titulo,
+    resumo: SALVOS.resumo,
+    imagemUrl: null,
+    linkExterno: null,
+    dataNoticia: SALVOS.data_noticia,
+    categoria: 'liga',
+    fonte: null,
+  },
 })
 const FORA: LeituraDaNoticia = { situacao: 'indisponivel' }
 const resposta = (aviso: AvisoDoFormulario): EstadoDoFormulario => ({
@@ -122,6 +132,9 @@ describe('sem JavaScript', () => {
         document.body.textContent?.includes(frase)
       )
       expect(ditas.map(([qual]) => qual)).toEqual(situacao ? [situacao] : [])
+      /* O título da aba é o da tela, também com o que se leu depois do envio. */
+      const { title } = await generateMetadata({ params: Promise.resolve({ id: ID }) })
+      expect(title).toBe(`${document.querySelector('h1')?.textContent} · LIACUP`)
     }
   )
 

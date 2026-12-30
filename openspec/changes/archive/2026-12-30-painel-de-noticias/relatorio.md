@@ -641,3 +641,12 @@ O texto da Q14 (que passagens fazer depois desse conserto) e o da Q15 (aceitar o
 - "a edição de uma publicada, que diz que ela está no site (só no banco local)", em `telas-das-noticias.painel.ts`.
 
 O destino dos achados foi aceito, e está nas linhas da `publicar-noticias` e da `painel-de-eventos` do PLANO. Nenhum é risco aceito.
+
+## Portão 2 local · aprovação do gestor, literal (30/12/2026 01:02, na ponte)
+
+> **Sha aprovado: `7ab6ffddb62998cba850014c5f0c13ed4f457943`.** Conferi: topo da branch igual ao remoto, um commit só sobre o `7626cee`, árvore limpa; `.github`, `package.json`, `package-lock.json`, migrações, `.claude` e o retrato da R1 sem mudança; busca do link da Vercel vazia no commit; `main` em `7626cee` e o conjunto `21128245` ativo, com PR e `Verificacoes` obrigatórios (a resposta não trouxe a lista de dispensa: **não lida** por mim); os vereditos e os destinos no relatório e no PLANO. Os contadores das suítes são os seus: não as rodei.
+>
+> - É aprovação do commit na branch, e **não** o aval do Gabriel. A Q9 (7.1) continua aberta, e nada vai à `main` sem ela.
+> - Aceito os dois desvios (as duas invocações do guardião e o escopo a seu pedido).
+> - **Certo não rodar o `test:painel` no projeto de teste** até o Gabriel ler o aviso de senha trocada. Até lá, a `publicar-noticias` usa o banco da máquina, e a entrega diz "não rodado", com o motivo.
+> - A lista PEDE AO GABRIEL vai a ele agora, por mim. A resposta vem na ponte, literal.

@@ -7,7 +7,8 @@
  * Num formulário, para poucos valores que não mudam, como a categoria de uma notícia.
  *
  * QUANDO NÃO USAR
- * Para filtrar uma página: as opções do filtro são links. Para digitar, o Campo.
+ * Para filtrar uma página, sozinha: as opções do filtro são links. Ao lado de uma busca, no mesmo
+ * formulário, ela serve, como na lista do painel. Para digitar, o Campo.
  *
  * ARMADILHA
  * Sem `valorInicial`, ou com um que não está nas opções, nada fica escolhido: a primeira opção, vazia, é

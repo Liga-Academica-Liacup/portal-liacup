@@ -1,14 +1,16 @@
 /*
  * O APOIO DOS TESTES DAS NOTÍCIAS NO PAINEL (change painel-de-noticias, 4.1 e 4.2). Não é teste.
  */
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import {
   AVISOS_DO_FORMULARIO,
+  ROTULO_DA_ACAO,
   TEXTOS_DA_LISTA,
   TEXTOS_DA_MOLDURA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
 import type { AvisoDoFormulario } from '../../src/features/noticias/tipos'
+import type { AcaoSobreANoticia } from '../../src/lib/supabase/ciclo-de-vida'
 import { expect, esperarOJavaScript, telasEm } from './apoio'
 
 /** Na ordem da tela, que é a do teclado e a do leitor de tela. */
@@ -40,6 +42,22 @@ export const linhaDe = (page: Page, titulo: string) =>
   page.getByRole('row').filter({ hasText: titulo })
 export const linkDaEdicao = (page: Page, titulo: string) =>
   page.getByRole('link', { name: `${TEXTOS_DA_LISTA.editar}: ${titulo}`, exact: true })
+
+/** O ícone de uma ação na linha da notícia: link para a confirmação, ou o botão de restaurar. */
+export const iconeDe = (page: Page, acao: AcaoSobreANoticia, titulo: string) =>
+  page.getByRole(acao === 'restaurar' ? 'button' : 'link', {
+    name: `${ROTULO_DA_ACAO[acao]}: ${titulo}`,
+    exact: true,
+  })
+/** O botão da confirmação, que faz a ação. */
+export const botaoDaAcao = (page: Page, acao: AcaoSobreANoticia) =>
+  page.getByRole('main').getByRole('button', { name: ROTULO_DA_ACAO[acao], exact: true })
+
+/** Toca num link que abre outra aba, e devolve a aba. */
+export async function abrirEmOutraAba(page: Page, link: Locator): Promise<Page> {
+  const [aba] = await Promise.all([page.waitForEvent('popup'), link.click()])
+  return aba
+}
 
 /** Uma notícia que preenche os seis campos. */
 export const seisCampos = (titulo: string): Valores => ({

@@ -105,17 +105,23 @@ describe.each(TABELAS)('%s', (tabela) => {
     }
   })
 
-  it('todo endereço com a regra de https do banco tem a mesma regra aqui', () => {
+  /* Mais estreita que a do banco, que aceita `https://a` e `https://` (change publicar-noticias, D10). */
+  it('todo endereço com a regra de https do banco pede, aqui, também um domínio', () => {
     const enderecos = [...dito.matchAll(/check \((\w+) ~ '\^https:\/\/'\)/g)]
       .map(([, campo = '']) => campo)
       .filter((campo) => Object.hasOwn(contrato, campo))
     expect(enderecos).toHaveLength(1)
     for (const campo of enderecos) {
-      const valores = ['https://a', 'https://', 'HTTPS://a', ' https://a', 'http://a', '']
-      expect(valores.filter((valor) => aceita(tabela, campo, valor))).toEqual([
+      const valores = [
+        'https://a.org',
         'https://a',
         'https://',
-      ])
+        'HTTPS://a.org',
+        ' https://a.org',
+        'http://a.org',
+        '',
+      ]
+      expect(valores.filter((valor) => aceita(tabela, campo, valor))).toEqual(['https://a.org'])
     }
   })
 })

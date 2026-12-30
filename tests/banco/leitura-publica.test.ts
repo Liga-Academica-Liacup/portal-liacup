@@ -101,6 +101,8 @@ afterAll(() => {
 /* ---------- as linhas da suíte, em 2031 ------------------------------------------- */
 
 const MARCA = '[TESTE-DE-LEITURA]'
+/** O banco aceita este endereço, e a leitura não o deixa sair (change publicar-noticias, D10). */
+const SEM_DOMINIO = 'https://'
 const id = (n: number) => `20310000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
 /*
@@ -135,7 +137,13 @@ const NOTICIAS = [
   // Rascunho e arquivada com a data mais nova: se o filtro falhar, eles vêm primeiro.
   { id: N.rascunho, data_noticia: '2031-03-15', ordem: 0, publicado: false, arquivado: false },
   { id: N.arquivada, data_noticia: '2031-03-14', ordem: 0, publicado: true, arquivado: true },
-].map((linha) => ({ ...linha, titulo: `${MARCA} notícia`, categoria: 'liga', autor_id: null }))
+].map((linha) => ({
+  ...linha,
+  titulo: `${MARCA} notícia`,
+  categoria: 'liga',
+  link_externo: linha.id === N.maisVelha ? SEM_DOMINIO : null,
+  autor_id: null,
+}))
 
 /*
  * Eventos, com o dia D = 10/06/2031. Brasília em 2031 é UTC−3 (sem horário de verão desde
@@ -168,7 +176,7 @@ const EVENTOS = [
   arquivado: false,
   ...linha,
   titulo: `${MARCA} evento`,
-  inscricao_url: linha.id === E.amanha0030 ? INSCRICAO : null,
+  inscricao_url: { [E.amanha0030]: INSCRICAO, [E.hoje20h]: SEM_DOMINIO }[linha.id] ?? null,
   autor_id: null,
 }))
 
@@ -306,6 +314,17 @@ describe('a leitura das notícias, no banco', () => {
     ])
     expect(primeira).toMatchObject({ id: N.maisNova, dataNoticia: '2031-03-12' })
   })
+})
+
+/* ---------- o endereço sem domínio ------------------------------------------------- */
+
+it('o endereço sem domínio, que o banco aceita, não sai: nem na notícia nem no evento', async () => {
+  const noticias = itensDe(await listarNoticiasPublicadas({ limite: 50 }))
+  const eventos = itensDe(await listarProximosEventos({ limite: 50, agora: AS_15H_DE_D }))
+  expect(noticias.find((item) => item.id === N.maisVelha)).toMatchObject({ linkExterno: null })
+  expect(eventos.find((item) => item.id === E.hoje20h)).toMatchObject({ inscricaoUrl: null })
+  expect(eventos.find((item) => item.id === E.amanha0030)?.inscricaoUrl).toBe(INSCRICAO)
+  recusas += 2
 })
 
 /* ---------- os eventos ------------------------------------------------------------ */

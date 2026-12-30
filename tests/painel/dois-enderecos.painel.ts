@@ -19,7 +19,13 @@ import {
   problemasDosCabecalhos,
   tudoDe,
 } from '../dois-enderecos'
-import { acoesDoBuild, CAMPOS_DAS_NOTICIAS, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import {
+  acoesDoBuild,
+  CAMPOS_DAS_NOTICIAS,
+  chamarAcao,
+  FORMAS_DE_CHAMAR,
+  ID_INVENTADO,
+} from '../acoes-do-painel'
 import { LINK_PARA_A_INICIAL, TITULO_DA_404 } from '../e2e/nao-encontrada'
 import { esperarAssentar, medir } from '../e2e/refluxo'
 import type { Resposta } from '../pedido-fora-do-navegador'
@@ -147,6 +153,12 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   [`${NOTICIAS}?categoria=liga`, '307 /entrar'],
   ...ABAIXO_DE_NOTICIAS.map((endereco): [string, string] => [endereco, '307 /entrar']),
   ['/noticias/malformado', '307 /entrar'],
+  /* A confirmação do que não existe responde como a do que existe. Um passo desconhecido não é tela
+     nenhuma, e restaurar não pede confirmação (publicar-noticias, D3). */
+  ['/noticias/malformado/publicar', '307 /entrar'],
+  [`${NOTICIAS}/${ID_INVENTADO}/apagar`, '404'],
+  [`${NOTICIAS}/${ID_INVENTADO}/restaurar`, '404'],
+  [`${NOTICIAS}/${ID_INVENTADO}/publicar/abaixo`, '404'],
   ['/noticias/nova/abaixo', '404'],
   /* O Next só acha a página pelo nome escrito por extenso. */
   ['/%65ntrar', '404'],

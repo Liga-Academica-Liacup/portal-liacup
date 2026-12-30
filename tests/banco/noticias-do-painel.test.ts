@@ -1,5 +1,6 @@
 /*
- * AS NOTÍCIAS DO PAINEL CONTRA O BANCO DE VERDADE (change painel-de-noticias, D3 e D4): as funções que
+ * AS NOTÍCIAS DO PAINEL CONTRA O BANCO DE VERDADE (changes painel-de-noticias, D3 e D4, e
+ * publicar-noticias, D2, D3 e D7): as funções que
  * as ações e as telas chamam, com a sessão que o portal abre. A guarda e a origem, que vêm antes delas,
  * estão em src/features/noticias/acoes.test.ts.
  *
@@ -28,6 +29,7 @@ vi.mock('next/server', async (original) => ({
 
 type Camada = typeof import('@/features/noticias/dados')
 let camada: Camada
+let filtroDaLista: (typeof import('@/features/noticias/regras'))['filtroDaLista']
 let navegador: (typeof import('./navegador-falso'))['navegador']
 
 let servico: Cliente
@@ -68,6 +70,7 @@ const itensDe = (lista: ListaDoPainel) => {
 beforeAll(async () => {
   vi.resetModules()
   camada = await import('@/features/noticias/dados')
+  ;({ filtroDaLista } = await import('@/features/noticias/regras'))
   ;({ navegador } = await import('./navegador-falso'))
   const { criarSessao } = await import('@/lib/supabase/sessao')
 
@@ -167,6 +170,29 @@ describe('a diretoria', () => {
     }
   })
 
+  /* As 12 combinações de ação e situação estão em ciclo-de-vida.test.ts. */
+  it('publica, tira do ar, arquiva e restaura, com a versão que a leitura traz', async () => {
+    usar('diretoria')
+    const criada = await camada.guardarNoticiaNova(conteudo())
+    if (!criada.ok) throw new Error('a preparação não criou')
+    for (const [acao, situacao] of [
+      ['publicar', 'publicada'],
+      ['tirar-do-ar', 'rascunho'],
+      ['arquivar', 'arquivada'],
+      ['restaurar', 'rascunho'],
+    ] as const) {
+      const lida = await camada.lerNoticiaDoPainel(criada.id)
+      if (lida.situacao !== 'encontrada') throw new Error('a notícia sumiu')
+      const r = await camada.mudarSituacao(acao, criada.id, lida.noticia.versao)
+      permitiu(comoResposta(r), `noticias: a diretoria pode ${acao} pelo painel`)
+      expect(await camada.lerNoticiaDoPainel(criada.id)).toMatchObject({ noticia: { situacao } })
+      /* A mesma versão de novo: o segundo envio não faz nada. */
+      expect(await camada.mudarSituacao(acao, criada.id, lida.noticia.versao)).toMatchObject({
+        motivo: 'conflito',
+      })
+    }
+  })
+
   it('a que não existe é não encontrada', async () => {
     usar('diretoria')
     expect(await camada.lerNoticiaDoPainel(randomUUID())).toEqual({ situacao: 'nao-encontrada' })
@@ -198,6 +224,20 @@ describe.each([
       expect(await lerLinha(antes.id)).toEqual(antes)
     }
   )
+
+  it.each([
+    ['publicar', 'rascunho'],
+    ['tirar-do-ar', 'publicado'],
+    ['arquivar', 'rascunho'],
+    ['restaurar', 'arquivado'],
+  ] as const)('não pode %s, e a linha fica igual', async (acao, qual) => {
+    usar(quem)
+    const antes = await lerLinha(linhas[qual])
+    const r = await camada.mudarSituacao(acao, antes.id, antes.alterado_em)
+    recusou(comoResposta(r), `noticias: ${nome} tenta ${acao} pelo painel`)
+    expect(r).toMatchObject({ motivo: quem === 'semPapel' ? 'conflito' : 'recusada' })
+    expect(await lerLinha(antes.id)).toEqual(antes)
+  })
 
   it('não vê rascunho nem arquivada, na lista nem pelo identificador', async () => {
     usar(quem)
@@ -246,4 +286,108 @@ it('com mais de 100 no banco: as 100 mais novas, na ordem, e o total de todas', 
   expect(itens).toHaveLength(camada.TETO_DA_LISTA_DO_PAINEL)
   expect(itens.map(({ id }) => id)).toEqual(todas.data?.slice(0, 100).map(({ id }) => id))
   expect(itens[0]?.id).toBe(criada.ok ? criada.id : 'não criou')
+})
+
+/* Depois do caso de cima, de propósito: há mais de 100 notícias mais novas que todas estas. */
+describe('a busca e o filtro da lista', () => {
+  /* Uma palavra só destas linhas, para as de outros casos não entrarem na conta. */
+  const SO_DAQUI = 'zq7k'
+  const titulo = (texto: string) => `${MARCA} ${SO_DAQUI} ${texto}`
+  const NOTICIA_JUNTA = 'Not\u00edcia'
+  const NOTICIA_SEPARADA = 'Noti\u0301cia'
+  const COM_SINAIS = 'a.*b (c) [d] \\e 50% f_g, "h" \'i\' {2} ^j$ k|l m+ n? #o'
+  const TITULOS = {
+    junta: titulo(`${NOTICIA_JUNTA} da a\u00e7\u00e3o`),
+    separada: titulo(`${NOTICIA_SEPARADA} da ac\u0327a\u0303o`),
+    maiuscula: titulo('NOT\u00cdCIA DA A\u00c7\u00c3O'),
+    semAcento: titulo('noticia da acao'),
+    sinais: titulo(COM_SINAIS),
+    outra: titulo('axxb outra coisa'),
+  }
+  const ids: Record<string, string> = {}
+
+  beforeAll(async () => {
+    const { data, error } = await servico
+      .from('noticias')
+      .insert(
+        Object.values(TITULOS).map((texto, n) => ({
+          ...linhaMinima('noticias'),
+          titulo: texto,
+          categoria: 'liga',
+          data_noticia: '2031-01-01',
+          publicado: n === 1,
+          arquivado: n === 2,
+        }))
+      )
+      .select('id, titulo')
+    if (error) throw new Error(`preparação falhou (${error.code})`)
+    for (const [nome, texto] of Object.entries(TITULOS))
+      ids[nome] = data.find((linha) => linha.titulo === texto)?.id ?? 'não gravou'
+  })
+
+  const procurar = async (pedido: Parameters<typeof filtroDaLista>[0]) => {
+    usar('diretoria')
+    const lista = await camada.listarNoticiasDoPainel(filtroDaLista(pedido))
+    const achados = new Set(itensDe(lista).map(({ id }) => id))
+    if (lista.situacao === 'disponivel') expect(lista.total).toBe(achados.size)
+    return Object.keys(ids).filter((nome) => achados.has(ids[nome]!))
+  }
+  const AS_QUATRO = ['junta', 'separada', 'maiuscula', 'semAcento']
+
+  it('acha a que está fora das 100 mais novas', async () => {
+    usar('diretoria')
+    const primeiras = new Set(itensDe(await camada.listarNoticiasDoPainel()).map(({ id }) => id))
+    for (const id of Object.values(ids)) expect(primeiras.has(id)).toBe(false)
+    expect(await procurar({ busca: SO_DAQUI })).toEqual(Object.keys(TITULOS))
+  })
+
+  /* O gravado das duas formas, e o digitado das duas (ajuste 3 do gestor). */
+  it.each([
+    ['sem acento', 'noticia'],
+    ['com acento', NOTICIA_JUNTA],
+    ['com o acento separado', NOTICIA_SEPARADA],
+    ['em maiúsculas', 'NOT\u00cdCIA'],
+    ['em maiúsculas, sem acento', 'NOTICIA'],
+    ['com cedilha e til', 'not\u00edcia da a\u00e7\u00e3o'],
+    ['com cedilha e til separados', 'noticia da ac\u0327a\u0303o'],
+    ['com cedilha e til, sem acento', 'NOTICIA DA ACAO'],
+    ['só um pedaço, que acaba na vogal', `${SO_DAQUI} noti`],
+  ])('digitado %s, acha os quatro jeitos de gravar', async (_, busca) => {
+    expect(await procurar({ busca })).toEqual(AS_QUATRO)
+  })
+
+  it.each([
+    ...['.*', '(', '(c)', '[d', '[d]', '\\', '\\e', '%', '50%', 'f_g', ',', '"h"', "'i'"],
+    ...['{2}', '^j$', 'k|l', 'm+', 'n?', '#o', '$', COM_SINAIS],
+  ])('o sinal vale por ele mesmo: %s', async (sinal) => {
+    expect(await procurar({ busca: sinal })).toEqual(['sinais'])
+  })
+
+  it.each(['\\d', '***', '%zq7k%', 'acao$', 'x,publicado.eq.true', '***:(?i)a'])(
+    'o que não está em título nenhum não acha nada, e não dá erro: %s',
+    async (busca) => {
+      expect(await procurar({ busca })).toEqual([])
+    }
+  )
+
+  it('60 vogais com acento: o banco responde, sem erro', async () => {
+    expect(await procurar({ busca: 'ã'.repeat(60), situacao: 'rascunho' })).toEqual([])
+  })
+
+  it.each([
+    ['rascunho', ['junta', 'semAcento', 'sinais', 'outra']],
+    ['publicada', ['separada']],
+    ['arquivada', ['maiuscula']],
+  ])('com a busca, só a situação %s', async (situacao, esperadas) => {
+    expect(await procurar({ busca: SO_DAQUI, situacao })).toEqual(esperadas)
+  })
+
+  it('a conta sem papel não acha rascunho nem arquivada pela busca', async () => {
+    usar('semPapel')
+    const lista = await camada.listarNoticiasDoPainel(filtroDaLista({ busca: SO_DAQUI }))
+    const achados = lista.situacao === 'disponivel' ? lista.itens.map(({ id }) => id) : []
+    contagem.recusas += 1
+    for (const nome of ['junta', 'maiuscula', 'semAcento', 'sinais', 'outra'])
+      expect(achados, nome).not.toContain(ids[nome])
+  })
 })

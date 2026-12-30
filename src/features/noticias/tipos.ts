@@ -41,10 +41,21 @@ export type NoticiaDaLista = {
   readonly fonte: string | null
   readonly temLink: boolean
   readonly situacao: SituacaoDaNoticia
+  /** A marca da versao mostrada, para o campo escondido `versao` de "Restaurar". */
+  readonly versao: string
+}
+
+/** O que a pessoa procura na lista, ja conferido por `filtroDaLista` (change publicar-noticias, D7). */
+export type FiltroDaLista = {
+  /** O texto procurado no titulo, para continuar no campo. Vazio e "sem busca". */
+  readonly busca: string
+  /** `null` e "Todas". */
+  readonly situacao: SituacaoDaNoticia | null
 }
 
 /**
- * O que a lista do painel recebe. `total` e quantas existem no banco, e pode passar do que veio:
+ * O que a lista do painel recebe. `total` e quantas existem no banco e batem com a busca e o filtro, e
+ * pode passar do que veio:
  * `total > itens.length` e "ha mais do que aparece". `indisponivel` nunca e "nenhuma noticia".
  */
 export type ListaDoPainel =
@@ -79,9 +90,16 @@ export type NoticiaParaEditar = {
   readonly versao: string
 }
 
-/** `nao-encontrada` vale para o identificador malformado e para o que nao existe. */
+/**
+ * `nao-encontrada` vale para o identificador malformado e para o que nao existe. `cartao` e a noticia como
+ * o site a mostraria, montada pela regra da leitura publica: a confirmacao o desenha com `CartaoDaNoticia`.
+ */
 export type LeituraDaNoticia =
-  | { readonly situacao: 'encontrada'; readonly noticia: NoticiaParaEditar }
+  | {
+      readonly situacao: 'encontrada'
+      readonly noticia: NoticiaParaEditar
+      readonly cartao: NoticiaPublica
+    }
   | { readonly situacao: 'nao-encontrada' }
   | { readonly situacao: 'indisponivel' }
 
@@ -99,15 +117,22 @@ export type ConteudoDaNoticia = {
  * Por que nao salvou. A frase de cada um esta em `AVISOS_DO_FORMULARIO` (conteudo.ts).
  *
  * - `invalida`: ha erro em algum campo, e `erros` diz qual. E o unico com erro de campo.
- * - `conflito`: outra pessoa salvou antes, e nada foi gravado. A tela oferece o link para a mesma
- *   edicao, que abre a versao salva. So em `salvarNoticia`.
+ * - `conflito`: a noticia mudou depois de aberta, e este envio nao foi gravado. Pode ter sido a propria
+ *   pessoa, numa tentativa que ficou sem resposta. A tela oferece a versao salva. So em `salvarNoticia`.
  * - `sem-origem`: o pedido nao diz de onde veio. Nada foi gravado.
- * - `indisponivel`: o banco nao respondeu ou falhou ao salvar. So em `salvarNoticia`.
- * - `sem-confirmacao`: o mesmo, ao criar. A noticia PODE ter sido gravada. So em `criarNoticia`.
- * - `recusada`: o banco negou, a sessao acabou no meio, ou o pedido nao veio desta tela.
+ * - `indisponivel`: ao editar, o banco nao confirmou. A mudanca PODE ter sido gravada, e a tela oferece a
+ *   versao salva (change publicar-noticias, D6). So em `salvarNoticia`.
+ * - `sem-confirmacao`: o mesmo, ao criar. A tela manda olhar a lista. So em `criarNoticia`.
+ * - `recusada`: o banco negou, a sessao acabou no meio, ou o pedido nao veio desta tela. Nada foi gravado.
  */
 export type AvisoDoFormulario =
   'invalida' | 'conflito' | 'sem-origem' | 'indisponivel' | 'sem-confirmacao' | 'recusada'
+
+/**
+ * O campo que leva o formulario a confirmacao de publicar, em vez da lista (change publicar-noticias,
+ * D4): o `name` e o `value` do botao "Revisar e publicar". Outro valor, ou nenhum, leva a lista.
+ */
+export const DESTINO_DO_FORMULARIO = { campo: 'destino', revisar: 'revisar-e-publicar' } as const
 
 /**
  * O estado do formulario, para `useActionState`. As duas acoes so o devolvem quando NAO salvaram: no

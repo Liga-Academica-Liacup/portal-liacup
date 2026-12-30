@@ -18,9 +18,26 @@ import { TelaDoPainel } from '../../../TelaDoPainel'
  * A edição de uma notícia (change painel-de-noticias, D7). A arquivada abre só para leitura. O
  * identificador vem do endereço: o que não existe e o malformado dão a mesma página de não encontrada.
  */
-export const metadata: Metadata = { title: TEXTOS_DO_FORMULARIO.tituloDaEdicao + FIM_DO_TITULO }
-
 type PropsDaPagina = { params: Promise<{ id: string }> }
+
+const { tituloDaArquivada, tituloDaEdicao, subtitulo } = TEXTOS_DO_FORMULARIO
+
+const situacaoLida = (leitura: LeituraDaNoticia) =>
+  leitura.situacao === 'encontrada' ? leitura.noticia.situacao : null
+const tituloDaTela = (leitura: LeituraDaNoticia) =>
+  situacaoLida(leitura) === 'arquivada' ? tituloDaArquivada : tituloDaEdicao
+
+/**
+ * O título da aba é o da tela, também na arquivada e no conflito: os dois saem da mesma leitura, que o
+ * `lerNoticiaDoPainel` só faz uma vez por página. Só se lê depois da guarda.
+ */
+export async function generateMetadata({ params }: PropsDaPagina): Promise<Metadata> {
+  await exigirPapelDaDiretoria()
+  const leitura = await lerNoticiaDoPainel((await params).id)
+  return leitura.situacao === 'nao-encontrada'
+    ? {}
+    : { title: tituloDaTela(leitura) + FIM_DO_TITULO }
+}
 
 export default async function PaginaDaEdicao({ params }: PropsDaPagina) {
   const { email } = await exigirPapelDaDiretoria()
@@ -28,14 +45,13 @@ export default async function PaginaDaEdicao({ params }: PropsDaPagina) {
   const leitura = await lerNoticiaDoPainel(id)
   if (leitura.situacao === 'nao-encontrada') notFound()
   const lado = await ladoDestePedido()
-  const lida = leitura.situacao === 'encontrada' ? leitura.noticia.situacao : null
-  const { tituloDaArquivada, tituloDaEdicao, subtitulo } = TEXTOS_DO_FORMULARIO
+  const lida = situacaoLida(leitura)
   return (
     <TelaDoPainel
       conta={email}
       lado={lado}
       atual="noticias"
-      titulo={lida === 'arquivada' ? tituloDaArquivada : tituloDaEdicao}
+      titulo={tituloDaTela(leitura)}
       subtitulo={lida && lida !== 'arquivada' ? subtitulo : undefined}
     >
       <Conteudo id={id} leitura={leitura} lado={lado} />

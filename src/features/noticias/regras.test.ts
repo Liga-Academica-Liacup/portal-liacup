@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { conferirAlteracao } from '@/lib/supabase/contrato-de-escrita'
-import { AVISOS_DO_FORMULARIO } from './conteudo'
+import { AVISOS_DA_LISTA_DE_NOTICIAS } from '@/lib/utils/painel-publicado'
+import { AVISOS_DA_LISTA, AVISOS_DO_FORMULARIO } from './conteudo'
 import {
   ROTULO_DA_CATEGORIA,
   avisoDaLista,
+  avisoDaMudanca,
   categoriaDaBusca,
   conferirFormulario,
   contagemDaLista,
@@ -12,9 +14,12 @@ import {
   enderecoDaCategoria,
   estadoDaEdicao,
   estadoDaNoticiaNova,
+  estaFiltrando,
+  filtroDaLista,
   formatarDataDaNoticia,
   hojeEmBrasilia,
   linhaDaDataEFonte,
+  padraoDaBusca,
   situacaoDaNoticia,
   valoresDigitados,
 } from './regras'
@@ -163,7 +168,7 @@ describe('o erro de cada campo', () => {
     ['resumo', ' \r\n ', 'Campo obrigatório.'],
     ['resumo', 'x'.repeat(501), 'Use até 500 caracteres.'],
     ['fonte', 'x'.repeat(121), 'Use até 120 caracteres.'],
-    ['link_externo', 'https://'.padEnd(2_001, 'x'), 'Use até 2.000 caracteres.'],
+    ['link_externo', 'https://exemplo.org/'.padEnd(2_001, 'x'), 'Use até 2.000 caracteres.'],
     ['link_externo', 'http://exemplo.org', 'Informe um endereço completo, começando com https://.'],
     [
       'link_externo',
@@ -182,11 +187,29 @@ describe('o erro de cada campo', () => {
     })
   })
 
+  /* Change publicar-noticias, D10: a frase é a do endereço, e não a do tamanho. */
+  it.each([
+    'https://',
+    'https:///caminho',
+    'https://?a=b',
+    'https://semponto',
+    'https:// exemplo.org',
+    'https://'.padEnd(2_001, 'x'),
+  ])('link_externo = %j, sem domínio: pede um endereço completo', (link_externo) => {
+    expect(conferirFormulario({ ...CERTOS, link_externo })).toEqual({
+      aceito: false,
+      erros: {
+        ...SEM_ERRO,
+        link_externo: 'Informe um endereço completo, começando com https://.',
+      },
+    })
+  })
+
   it.each([
     ['titulo', 'x'.repeat(200)],
     ['resumo', 'x'.repeat(500)],
     ['fonte', 'x'.repeat(120)],
-    ['link_externo', 'https://'.padEnd(2_000, 'x')],
+    ['link_externo', 'https://exemplo.org/'.padEnd(2_000, 'x')],
     ['data_noticia', '2032-02-29'],
   ])('%s no limite passa', (campo, valor) => {
     expect(conferirFormulario({ ...CERTOS, [campo]: valor }).aceito).toBe(true)
@@ -198,10 +221,11 @@ it('as frases de quando não salva são as do design, uma para cada aviso', () =
   expect(AVISOS_DO_FORMULARIO).toEqual({
     invalida: 'Confira os campos destacados antes de salvar.',
     conflito:
-      'Outra pessoa salvou esta notícia antes de você. Nada do que você escreveu foi gravado.',
+      'Esta notícia mudou depois que você a abriu, e este envio não foi gravado. Se você já tinha tentado salvar, a mudança pode ser a sua.',
     'sem-confirmacao':
       'Não recebemos a confirmação. Olhe a lista antes de tentar de novo: a notícia pode ter sido salva.',
-    indisponivel: naoSalvou,
+    indisponivel:
+      'Não recebemos a confirmação. A mudança pode ter sido salva: abra a versão salva antes de tentar de novo.',
     recusada: naoSalvou,
     'sem-origem': naoSalvou,
   })
@@ -256,8 +280,7 @@ it.each([
 })
 
 it('o aviso da lista vem de uma lista fechada', () => {
-  expect(avisoDaLista('rascunho-salvo')).toBe('rascunho-salvo')
-  expect(avisoDaLista('alteracoes-salvas')).toBe('alteracoes-salvas')
+  for (const aviso of AVISOS_DA_LISTA_DE_NOTICIAS) expect(avisoDaLista(aviso)).toBe(aviso)
   for (const outro of [
     '',
     'Rascunho-salvo',
@@ -267,6 +290,106 @@ it('o aviso da lista vem de uma lista fechada', () => {
     ['rascunho-salvo'],
   ])
     expect(avisoDaLista(outro)).toBeNull()
+})
+
+/* Change publicar-noticias, D2, D6 e D9. */
+describe('o aviso de depois de mudar a situação', () => {
+  it.each([
+    ['publicar', 'publicada', 'Notícia publicada. Confira no site, recarregando a página.'],
+    [
+      'tirar-do-ar',
+      'fora-do-ar',
+      'Notícia fora do ar: ela voltou a ser rascunho. Confira no site, recarregando a página.',
+    ],
+    ['arquivar', 'arquivada', 'Notícia arquivada. Ela não aparece no site.'],
+    ['restaurar', 'restaurada', 'Notícia restaurada como rascunho.'],
+  ] as const)('%s, feito: %s', (acao, aviso, frase) => {
+    expect(avisoDaMudanca(acao, { ok: true })).toBe(aviso)
+    expect(AVISOS_DA_LISTA[aviso]).toBe(frase)
+  })
+
+  it.each([
+    [
+      'indisponivel',
+      'sem-confirmacao',
+      'Não recebemos a confirmação. Confira a situação da notícia antes de tentar de novo.',
+    ],
+    [
+      'conflito',
+      'mudou-antes',
+      'Esta notícia mudou depois que você a abriu, e este pedido não fez nada. Confira a situação dela antes de tentar de novo.',
+    ],
+    [
+      'recusada',
+      'nao-feito',
+      'Não foi possível fazer isso agora. Tente de novo em alguns minutos.',
+    ],
+    [
+      'invalida',
+      'nao-feito',
+      'Não foi possível fazer isso agora. Tente de novo em alguns minutos.',
+    ],
+  ] as const)('%s, em qualquer ação: %s', (motivo, aviso, frase) => {
+    for (const acao of ['publicar', 'tirar-do-ar', 'arquivar', 'restaurar'] as const)
+      expect(avisoDaMudanca(acao, { ok: false, motivo })).toBe(aviso)
+    expect(AVISOS_DA_LISTA[aviso]).toBe(frase)
+  })
+})
+
+/* Change publicar-noticias, D7. O que o banco acha com cada padrão está em
+   tests/banco/noticias-do-painel.test.ts. */
+describe('a busca e o filtro da lista', () => {
+  const SEM_FILTRO = { busca: '', situacao: null }
+
+  it('nada pedido, ou pedido repetido: a lista inteira', () => {
+    for (const pedido of [{}, { busca: '', situacao: '' }, { busca: ['a', 'b'], situacao: ['x'] }])
+      expect(filtroDaLista(pedido)).toEqual(SEM_FILTRO)
+    expect(estaFiltrando(SEM_FILTRO)).toBe(false)
+  })
+
+  it.each(['rascunho', 'publicada', 'arquivada'] as const)('a situação %s', (situacao) => {
+    const filtro = filtroDaLista({ situacao })
+    expect(filtro).toEqual({ busca: '', situacao })
+    expect(estaFiltrando(filtro)).toBe(true)
+  })
+
+  it.each(['Rascunho', 'todas', 'toString', 'rascunho,arquivado.eq.true', ['rascunho']])(
+    'a situação %j é "Todas"',
+    (situacao) => {
+      expect(filtroDaLista({ situacao }).situacao).toBeNull()
+    }
+  )
+
+  it.each([
+    ['os espaços das pontas saem', '  um título \n', 'um título'],
+    ['a letra e o acento separados se juntam', 'Noti\u0301cia', 'Not\u00edcia'],
+    ['o caractere nulo anula a busca', 'a\0b', ''],
+    ['só espaços é sem busca', '   ', ''],
+    ['corta em 60', 'x'.repeat(61), 'x'.repeat(60)],
+    ['corta por caractere inteiro', '\u{1F98B}'.repeat(61), '\u{1F98B}'.repeat(60)],
+    ['o acento separado não gasta dois dos 60', 'a\u0301'.repeat(60), '\u00e1'.repeat(60)],
+  ])('%s', (_caso, digitado, busca) => {
+    const filtro = filtroDaLista({ busca: digitado })
+    expect(filtro).toEqual({ busca, situacao: null })
+    expect(estaFiltrando(filtro)).toBe(busca !== '')
+  })
+
+  it('a letra com acento em português vira o conjunto das formas, com a marca separada opcional', () => {
+    const doI = '[iíIÍ][\u0300-\u036f]?'
+    for (const letra of 'iíIÍ') expect(padraoDaBusca(letra)).toBe(doI)
+    expect(padraoDaBusca('ç')).toBe('[cçCÇ][\u0300-\u036f]?')
+    expect(padraoDaBusca('b7 ñ')).toBe('b7 ñ')
+  })
+
+  it('todo sinal leva a barra, e letra e número nunca', () => {
+    const ascii = Array.from({ length: 95 }, (_, n) => String.fromCharCode(32 + n))
+    const sinais = ascii.filter((caractere) => !/[ \w]|_/.test(caractere)).concat('_')
+    expect(sinais).toHaveLength(32)
+    for (const sinal of sinais) expect(padraoDaBusca(sinal)).toBe(`\\${sinal}`)
+    const outros = ascii.filter((caractere) => !sinais.includes(caractere))
+    for (const outro of outros) expect(padraoDaBusca(outro), outro).not.toContain('\\')
+    expect(padraoDaBusca('\\d')).toBe('\\\\d')
+  })
 })
 
 it('a versão tem a forma da data do banco', () => {
@@ -284,6 +407,7 @@ describe('a contagem embaixo do título da lista', () => {
     fonte: null,
     temLink: false,
     situacao: 'rascunho',
+    versao: 'v',
   }
   const comItens = (quantos: number, total = quantos): ListaDoPainel => ({
     situacao: 'disponivel',
@@ -302,5 +426,18 @@ describe('a contagem embaixo do título da lista', () => {
     ['do que não se leu', { situacao: 'indisponivel' } as const, undefined],
   ])('%s', (_, lista, frase) => {
     expect(contagemDaLista(lista)).toBe(frase)
+    expect(contagemDaLista(lista, { busca: '', situacao: null })).toBe(frase)
+  })
+
+  const MAIS = 'Mostrando as 100 mais novas. Escreva mais do título para achar as outras.'
+  it.each([
+    ['nenhuma', comItens(0), '0 itens encontrados'],
+    ['uma', comItens(1), '1 item encontrado'],
+    ['duas', comItens(2), '2 itens encontrados'],
+    ['mais do que aparece', comItens(100, 1234), `1.234 itens encontrados · ${MAIS}`],
+    ['o que não se leu', { situacao: 'indisponivel' } as const, undefined],
+  ])('com busca ou filtro, diz as encontradas: %s', (_, lista, frase) => {
+    expect(contagemDaLista(lista, { busca: 'oi', situacao: null })).toBe(frase)
+    expect(contagemDaLista(lista, { busca: '', situacao: 'rascunho' })).toBe(frase)
   })
 })

@@ -1,6 +1,6 @@
 # Padrões de código — Portal LIACUP
 
-**Versão 2 · 1º de setembro de 2026 · §§1 e 4 atualizadas em 29/12/2026**
+**Versão 2 · 1º de setembro de 2026 · §§1 e 4 atualizadas em 30/12/2026**
 Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. O `design.md` de toda change segue este arquivo, e o checklist de validação cobra o cumprimento.
 
 O princípio por trás de tudo: **um estudante de saúde, daqui a dois anos, sem nos conhecer, precisa conseguir abrir este código e entender.** Quando uma regra abaixo parecer excessiva, é essa a pergunta que a justifica.
@@ -26,13 +26,16 @@ src/
     noticias/
       componentes/          Componentes que só fazem sentido em notícias
       dados.ts              Toda leitura e escrita no banco
+      acoes.ts              As ações de servidor, quando a tela grava: a guarda, a origem, a conferência e o banco
+      conteudo.ts           Os textos da tela, num lugar só
       tipos.ts              Tipos do domínio
       regras.ts             Regra de negócio pura, testável sem banco
     eventos/  equipe/  materiais/  galeria/  mensagens/  ...
   lib/
     supabase/               Clientes de servidor e de navegador
     email/                  Envio de e-mail, isolado atrás de uma única interface
-    utils/                  Funções puras genéricas, e o contexto que diz às telas do painel o lado do pedido
+    utils/                  Funções puras genéricas; o contexto que diz às telas do painel o lado do pedido; e as que leem os
+                            cabeçalhos dele, só no servidor: lado-do-pedido.ts e origem-do-pedido.ts
   estilos/
     tokens.css              Única fonte de cor, espaçamento, raio, sombra e tipografia
     global.css
@@ -160,7 +163,7 @@ composição, hierarquia e acabamento; o CI não a automatiza nem a substitui.
 
 - **Acesso ao banco vive só em `features/X/dados.ts`.** Componente nenhum chama Supabase direto.
 - Regra de negócio vive em `regras.ts`, como função pura, sem banco e sem React — porque assim ela é testável de verdade.
-- **Toda entrada é conferida no servidor, num lugar só, e a tela mostra o erro que ele devolve.** O conteúdo passa pelo contrato de escrita, `src/lib/supabase/contrato-de-escrita.ts`, que diz os campos, os tipos e os tamanhos de cada coleção e é comparado com o banco por teste. A conferência não tem cópia na tela: não há duas regras para divergir. Sem Zod nem outra biblioteca de validação (Q4 (a) da `painel-de-noticias`, gestor, 29/12/2026).
+- **Toda entrada é conferida no servidor, e a tela mostra o erro que ele devolve.** São dois lugares, cada um com a sua parte. O contrato de escrita, `src/lib/supabase/contrato-de-escrita.ts`, diz os campos, os tipos e os tamanhos de cada coleção e é comparado com o banco por teste. O `regras.ts` da feature diz o que só aquela tela pede, como o campo obrigatório e a mensagem de cada campo. A conferência não tem cópia na tela: não há duas regras para divergir. Sem Zod nem outra biblioteca de validação (Q4 (a) da `painel-de-noticias`, gestor, 29/12/2026).
 - Escrita passa por Server Action ou rota de API, nunca direto do navegador para o banco.
 - Toda consulta traz só as colunas que usa. `select('*')` é preguiça que vira lentidão.
 

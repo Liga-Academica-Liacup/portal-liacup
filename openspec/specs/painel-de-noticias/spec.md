@@ -1,9 +1,10 @@
 # painel-de-noticias Specification
 
 ## Purpose
-Como a diretoria cuida das notícias no painel: a lista com todas elas, a notícia nova, que nasce rascunho, e a edição, que
-não muda a situação. Diz o que a tela mostra em cada estado, inclusive quando não consegue salvar, e que quem visita o
-site não vê o rascunho.
+Como a diretoria cuida das notícias no painel: a lista com todas elas e a busca, a notícia nova, que nasce rascunho, a edição,
+que não muda a situação, e as quatro ações que a mudam: publicar, tirar do ar, arquivar e restaurar. Diz o que cada tela
+mostra em cada estado, inclusive quando não consegue salvar, o que se confirma antes de agir, e que quem visita o site só
+vê a notícia publicada.
 
 ## Requirements
 
@@ -43,14 +44,14 @@ Ela NÃO SHALL depender do interruptor das páginas da R2, e a leitura SHALL ser
 
 #### Scenario: A ação de cada notícia
 
-- **WHEN** a pessoa chega à ação de uma notícia na lista, com o mouse, com o teclado ou com o leitor de tela
-- **THEN** encontra um ícone com o foco visível, a dica ao passar o mouse e um nome que diz a ação e o título da notícia
-- **AND** a área de toque tem pelo menos 44 px
+- **WHEN** a pessoa chega a uma das ações de uma notícia na lista, com o mouse, com o teclado ou com o leitor de tela
+- **THEN** encontra um ícone com o foco visível, a dica ao passar o mouse e ao chegar pelo teclado, e um nome que diz a ação e o título da notícia
+- **AND** a área de toque tem pelo menos 44 px, e a dica não cobre outro ícone nem outro texto
 
 #### Scenario: As páginas da R2 desligadas
 
 - **WHEN** a pessoa abre a lista com o interruptor das páginas da R2 desligado
-- **THEN** a lista, o formulário novo e a edição funcionam do mesmo jeito
+- **THEN** a lista, o formulário novo, a edição e as ações funcionam do mesmo jeito
 - **AND** a página pública de Notícias continua fora do ar
 
 #### Scenario: Mais de 100 notícias
@@ -65,7 +66,7 @@ Ela NÃO SHALL depender do interruptor das páginas da R2, e a leitura SHALL ser
 
 #### Scenario: O banco não responde
 
-- **WHEN** o banco está fora ou demora demais
+- **WHEN** o banco está fora ou demora demais, com ou sem busca
 - **THEN** a tela diz que não foi possível carregar, oferece tentar de novo e não diz que não há notícias
 
 #### Scenario: No celular
@@ -102,8 +103,8 @@ que traga a situação. A tela SHALL dizer, antes de salvar, que quem visita o s
 ### Requirement: O formulário diz o erro no campo certo e mantém o que foi digitado
 
 Título, categoria, resumo e data SHALL ser obrigatórios; fonte e link, opcionais. O servidor SHALL conferir o título até 200 caracteres, o resumo
-até 500, a fonte até 120, e o link, só `https`, até 2.000. Recusado, o formulário SHALL mostrar o erro em cada campo errado, com o que foi
-digitado no lugar.
+até 500, a fonte até 120, e o link, só `https` e com domínio, até 2.000. Recusado, o formulário SHALL mostrar o erro em cada campo errado, com o que
+foi digitado no lugar.
 
 #### Scenario: Campos vazios
 
@@ -116,6 +117,11 @@ digitado no lugar.
 - **WHEN** o pedido chega com um texto acima do limite, um link que não é `https`, uma categoria que não existe ou uma data que não existe
 - **THEN** nada é guardado, e a resposta diz cada campo errado
 
+#### Scenario: Um link sem domínio
+
+- **WHEN** a pessoa salva com o link `https://` sozinho, ou seguido só de um caminho
+- **THEN** nada é guardado, e o campo pede um endereço completo
+
 #### Scenario: Um pedido grande demais
 
 - **WHEN** o pedido inteiro passa de 1 MB
@@ -123,14 +129,15 @@ digitado no lugar.
 
 #### Scenario: O banco não responde
 
-- **WHEN** a pessoa salva uma edição e o banco está fora
-- **THEN** a tela diz que não foi possível salvar agora, sem detalhe técnico, e o que foi digitado continua nela, com e sem JavaScript
+- **WHEN** a pessoa salva uma edição e o banco está fora, ou grava e não responde a tempo
+- **THEN** a tela diz que não houve confirmação e que a mudança pode ter sido salva, sem detalhe técnico, e oferece a versão salva
+- **AND** o que foi digitado continua nela, com e sem JavaScript
 - **AND** ao criar uma notícia, vale o cenário "O tempo acaba ao criar"
 
 ### Requirement: Editar muda o conteúdo e não muda a situação
 
 Editar SHALL abrir a notícia com os valores salvos e gravar só os campos do formulário. A situação NÃO SHALL mudar. Numa notícia publicada, a tela
-SHALL dizer que ela está no site. A arquivada SHALL abrir só para leitura.
+SHALL dizer que ela está no site. A arquivada SHALL abrir só para leitura, e nenhum pedido SHALL alterá-la antes de ser restaurada.
 
 #### Scenario: Editar um rascunho
 
@@ -140,13 +147,19 @@ SHALL dizer que ela está no site. A arquivada SHALL abrir só para leitura.
 #### Scenario: Editar uma notícia que está no site
 
 - **WHEN** a pessoa abre uma notícia publicada
-- **THEN** lê, junto de "Salvar", que ela está no site e que a mudança aparece lá em alguns minutos
+- **THEN** lê, junto de "Salvar", que ela está no site, que salvar leva a mudança para lá e que quem está com a página aberta só a vê ao recarregar
 - **AND** depois de salvar, ela continua "Publicada"
 
 #### Scenario: Abrir uma arquivada
 
 - **WHEN** a pessoa abre uma notícia arquivada
 - **THEN** lê o conteúdo e que ela está arquivada, e a tela não oferece "Salvar"
+- **AND** o título da aba do navegador é o mesmo da tela, e não o da edição
+
+#### Scenario: Salvar uma arquivada sem passar pela tela
+
+- **WHEN** alguém com sessão manda direto o pedido de editar uma arquivada, com a versão certa
+- **THEN** nada é gravado
 
 #### Scenario: Uma notícia que não existe
 
@@ -155,14 +168,25 @@ SHALL dizer que ela está no site. A arquivada SHALL abrir só para leitura.
 
 ### Requirement: Quem salva por último não apaga a mudança de outra pessoa sem saber
 
-Se a notícia mudou depois de a pessoa a ter aberto, salvar NÃO SHALL gravar nada. A tela SHALL dizer que outra pessoa salvou antes, manter o que
-foi digitado e oferecer um link para a versão salva.
+Se a notícia mudou depois de a pessoa a ter aberto, salvar NÃO SHALL gravar nada. A tela SHALL dizer que a notícia mudou e que este envio não foi gravado, sem
+afirmar quem a mudou, manter o que foi digitado e oferecer um link para a versão salva, em outra aba.
 
 #### Scenario: Duas pessoas na mesma notícia
 
 - **WHEN** duas pessoas abrem a mesma notícia, a primeira salva, e a segunda salva depois
 - **THEN** a versão da primeira continua no banco
 - **AND** a segunda vê o aviso, o próprio texto ainda nos campos e o link para a versão salva
+
+#### Scenario: A segunda tentativa da mesma pessoa
+
+- **WHEN** o banco grava a edição sem responder a tempo, e a mesma pessoa salva de novo
+- **THEN** a segunda não grava nada, e a tela diz que a mudança pode ser a dela
+- **AND** abrir a versão salva não tira da tela o que ela digitou
+
+#### Scenario: O título da aba
+
+- **WHEN** a tela mostra o conflito, com ou sem JavaScript
+- **THEN** o título da aba do navegador é o mesmo título da tela
 
 ### Requirement: A fonte é um setor ou um veículo, e a tela avisa
 
@@ -195,11 +219,153 @@ dia escolhido SHALL ser o mesmo que o site mostra.
 
 ### Requirement: As telas das notícias cumprem as medidas das páginas públicas
 
-O início, a lista, o formulário novo e a edição SHALL ter zero violações de acessibilidade e zero rolagem horizontal nas sete larguras, em 320 px
-e com o zoom de 200%, com alvos de toque de pelo menos 44 px, e SHALL funcionar só pelo teclado, com o foco visível.
+O início, a lista, o formulário novo, a edição e a confirmação SHALL ter zero violações de acessibilidade e zero rolagem horizontal nas sete larguras, em
+320 px e com o zoom de 200%, com alvos de toque de pelo menos 44 px, e SHALL funcionar só pelo teclado, com o foco visível.
 
 #### Scenario: A medição
 
-- **WHEN** os testes abrem cada tela em cada largura, com o menu fechado e aberto, com a lista cheia, vazia e fora do ar, e com o formulário vazio,
-  com erro, em conflito e só para leitura
+- **WHEN** os testes abrem cada tela em cada largura, com o menu fechado e aberto, com a lista cheia, vazia, sem resultado e fora do ar, com o formulário
+  vazio, com erro, em conflito, sem confirmação e só para leitura, e com a confirmação de cada ação e a do passo que não vale mais
 - **THEN** não há violação, rolagem nem alvo pequeno, e a saída diz quantas telas, estados e larguras mediu
+
+### Requirement: Cada ação sobre a notícia parte de uma situação e leva a outra
+
+O painel SHALL oferecer publicar, do rascunho para publicada; tirar do ar, da publicada para rascunho; arquivar, do rascunho ou da publicada para
+arquivada; e restaurar, da arquivada sempre para rascunho. A lista SHALL oferecer em cada notícia só as que valem para a situação dela. Nenhuma ação
+SHALL apagar a notícia nem mudar o conteúdo dela.
+
+#### Scenario: Publicar e desfazer
+
+- **WHEN** a pessoa publica um rascunho e depois o tira do ar, com ou sem JavaScript
+- **THEN** a lista mostra "Publicada" depois da primeira ação e "Rascunho" depois da segunda, cada uma com um aviso
+- **AND** o conteúdo da notícia é o mesmo do começo
+
+#### Scenario: Restaurar uma que estava no site
+
+- **WHEN** a pessoa arquiva uma notícia publicada e depois a restaura
+- **THEN** ela volta como "Rascunho", e o site não a mostra
+- **AND** isso vale também para uma arquivada antes desta regra, ainda marcada como publicada
+
+#### Scenario: Duas pessoas
+
+- **WHEN** duas pessoas abrem a mesma notícia, a primeira a muda, e a segunda publica, tira do ar, arquiva ou restaura a partir do que tinha aberto
+- **THEN** a ação da segunda não muda nada, e ela lê que a notícia mudou depois de aberta
+- **AND** a lista mostra a situação de agora
+
+#### Scenario: Um pedido fora da situação de partida
+
+- **WHEN** alguém com sessão manda direto o pedido de publicar uma arquivada, com a versão certa
+- **THEN** nada muda
+
+#### Scenario: O banco grava e não responde
+
+- **WHEN** o banco faz a mudança, mas a resposta não chega a tempo
+- **THEN** a pessoa lê que não houve confirmação e que precisa conferir a situação antes de tentar de novo
+- **AND** a segunda tentativa não muda nada, e o aviso dela não diz que foi outra pessoa
+
+#### Scenario: Depois da ação
+
+- **WHEN** qualquer uma das quatro termina, com sucesso ou não
+- **THEN** a pessoa chega à lista inteira, sem busca nem filtro, com um aviso que não volta ao recarregar
+- **AND** nada do pedido escolhe esse destino nem escreve esse aviso
+
+### Requirement: O que muda o site ou esconde a notícia pede confirmação
+
+Publicar, tirar do ar e arquivar SHALL passar por uma tela de confirmação, com o título da notícia, o efeito em uma frase, o cartão como o visitante o vê,
+"Cancelar" e o botão da ação. A ação SHALL valer só para a versão que essa tela mostrou. Restaurar NÃO SHALL pedir confirmação. Tudo SHALL funcionar sem
+JavaScript.
+
+#### Scenario: Ler o que vai ao ar
+
+- **WHEN** a pessoa escolhe publicar um rascunho
+- **THEN** vê, antes de publicar, o título, que qualquer pessoa vai poder ver e o cartão igual ao que o site vai mostrar
+- **AND** abrir essa tela não muda nada
+
+#### Scenario: Cancelar
+
+- **WHEN** a pessoa escolhe "Cancelar"
+- **THEN** volta à lista, e a notícia fica como estava
+
+#### Scenario: Tirar do ar
+
+- **WHEN** a pessoa escolhe tirar uma notícia do ar
+- **THEN** lê que ela sai do site e volta a ser rascunho, que quem está com a página aberta ainda a vê e que cópias já feitas não mudam
+- **AND** a tela não promete prazo
+
+#### Scenario: A notícia mudou com a confirmação aberta
+
+- **WHEN** outra pessoa edita o rascunho enquanto a confirmação de publicar está aberta, e a primeira confirma
+- **THEN** nada é publicado, e ela lê que a notícia mudou
+
+#### Scenario: O passo não vale mais
+
+- **WHEN** alguém abre a confirmação de publicar de uma notícia que já está publicada ou arquivada
+- **THEN** lê a situação de agora e encontra a volta à lista, sem o botão de publicar
+
+#### Scenario: Um endereço que não existe
+
+- **WHEN** alguém com sessão abre a confirmação com um identificador que não existe, malformado, ou com um passo desconhecido
+- **THEN** recebe a página de não encontrada do painel
+
+### Requirement: Do formulário, a pessoa chega à publicação lendo o que vai ao ar
+
+Na notícia nova e no rascunho, o formulário SHALL oferecer, além de "Salvar", um botão que salva e abre a confirmação de publicar, e SHALL dizer o que cada
+um faz. Esse botão NÃO SHALL publicar. Numa publicada, ele NÃO SHALL aparecer, e a tela SHALL dizer que salvar muda o site.
+
+#### Scenario: Da notícia nova ao ar
+
+- **WHEN** a pessoa escreve uma notícia nova, escolhe "Revisar e publicar" e confirma, com ou sem JavaScript
+- **THEN** a notícia é guardada como rascunho, a confirmação mostra o que ela escreveu, e só depois de confirmar a notícia está publicada
+
+#### Scenario: Parar no meio
+
+- **WHEN** a pessoa escolhe "Revisar e publicar" e depois "Cancelar"
+- **THEN** o rascunho continua guardado, e o site não o mostra
+
+#### Scenario: Um campo errado
+
+- **WHEN** a pessoa escolhe "Revisar e publicar" com um campo obrigatório vazio
+- **THEN** nada é guardado, e o formulário mostra o erro como em "Salvar"
+
+#### Scenario: A tecla Enter
+
+- **WHEN** a pessoa aperta Enter num campo de uma linha do formulário
+- **THEN** acontece o mesmo que em "Salvar"
+
+### Requirement: A busca e o filtro procuram em todas as notícias
+
+A lista SHALL ter uma busca pelo título e um filtro por situação, que se somam. Os dois SHALL procurar em todas as notícias do banco, e não só nas
+mostradas, sem diferenciar acento nem maiúscula. O que a pessoa digita SHALL ser procurado como texto comum, até 60 caracteres. A tela SHALL avisar,
+junto do campo, para não escrever nome de pessoa.
+
+#### Scenario: Uma notícia fora das 100
+
+- **WHEN** o banco tem 101 notícias mais novas que "Encontro de abertura", e a pessoa busca "encontro"
+- **THEN** a lista mostra "Encontro de abertura" e quantas foram encontradas
+
+#### Scenario: Acento e maiúscula
+
+- **WHEN** a pessoa busca "noticia", "NOTÍCIA" ou "notícia"
+- **THEN** o resultado é o mesmo nas três
+
+#### Scenario: Sinais digitados
+
+- **WHEN** a pessoa busca um texto com sinais, como `.*`, `(`, `%` ou uma barra invertida
+- **THEN** a lista mostra só as notícias com esses sinais no título, e nenhum erro
+
+#### Scenario: Mais de 100 encontradas
+
+- **WHEN** a busca encontra 120 notícias
+- **THEN** a lista mostra as 100 mais novas, diz que são 120 e sugere escrever mais do título
+
+#### Scenario: Nada encontrado
+
+- **WHEN** nenhuma notícia bate com a busca e o filtro
+- **THEN** a tela diz que nenhuma foi encontrada e oferece ver todas
+- **AND** essa frase é diferente da de quando não há notícia nenhuma e da de quando o banco não responde
+
+#### Scenario: Só uma situação
+
+- **WHEN** a pessoa escolhe "Rascunho" no filtro, com ou sem JavaScript
+- **THEN** a lista e a contagem trazem só os rascunhos, e a busca e o filtro escolhidos continuam nos campos
+- **AND** uma situação desconhecida no endereço vale como todas
