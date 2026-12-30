@@ -7,7 +7,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { COLECOES_DE_CONTEUDO, conferirAlteracao, CONTRATOS } from './contrato-de-escrita'
+import {
+  COLECOES_DE_CONTEUDO,
+  conferirAlteracao,
+  conferirCriacao,
+  CONTRATOS,
+  tamanhoMaximo,
+} from './contrato-de-escrita'
 
 const PASTA = join(process.cwd(), 'supabase', 'migrations')
 const SQL = readdirSync(PASTA)
@@ -76,6 +82,13 @@ describe.each(TABELAS)('%s', (tabela) => {
     }
   })
 
+  it('o tamanho que a tela diz é o do banco', () => {
+    const limites = [...dito.matchAll(/length\((\w+)\) (?:between \d+ and|<=) (\d+)/g)]
+    expect(limites).toHaveLength(3)
+    for (const [, campo = '', maximo] of limites)
+      expect(tamanhoMaximo(tabela, campo), campo).toBe(Number(maximo))
+  })
+
   it('nulo, e obrigatório ao criar, como na tabela', () => {
     for (const [campo, regra] of Object.entries(contrato)) {
       const linha = new RegExp(
@@ -104,5 +117,37 @@ describe.each(TABELAS)('%s', (tabela) => {
         'https://',
       ])
     }
+  })
+})
+
+/* Change painel-de-noticias, D3: a pessoa corrige tudo de uma vez, e não um campo a cada envio. */
+describe('todos os campos recusados de uma vez', () => {
+  const ERRADOS = { titulo: '', resumo: 'certo', categoria: 'outra', autor_id: 'x', fonte: '' }
+  const RECUSADOS = ['titulo', 'categoria', 'autor_id', 'fonte']
+
+  it('na alteração e na criação', () => {
+    expect(conferirAlteracao('noticias', ERRADOS)).toEqual({ aceito: false, recusados: RECUSADOS })
+    expect(conferirCriacao('noticias', ERRADOS)).toEqual({ aceito: false, recusados: RECUSADOS })
+  })
+
+  it('na criação, também os obrigatórios que faltam; na alteração, não', () => {
+    expect(conferirCriacao('noticias', { fonte: '' })).toEqual({
+      aceito: false,
+      recusados: ['fonte', 'titulo', 'categoria'],
+    })
+    expect(conferirCriacao('noticias', {})).toEqual({
+      aceito: false,
+      recusados: ['titulo', 'categoria'],
+    })
+    expect(conferirCriacao('eventos', { titulo: 'T' })).toEqual({
+      aceito: false,
+      recusados: ['data_evento'],
+    })
+    expect(conferirAlteracao('noticias', { resumo: 'R' }).aceito).toBe(true)
+  })
+
+  it('coleção sem contrato: recusada, sem campo a dizer', () => {
+    for (const colecao of ['projetos', 'mensagens', 'constructor'])
+      expect(conferirCriacao(colecao, { titulo: 'T' })).toEqual({ aceito: false, recusados: [] })
   })
 })

@@ -1,0 +1,144 @@
+/* A moldura do painel: o menu ao lado e o conteúdo. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. O menu está no MenuDoPainel.module.css. OS DOIS DETÊM O PONTO DE TROCA
+   DE 1024 px, o do site.
+
+   Sobre --color-bg #f5ead8 (RP-09): título --color-accent-800 #4e3260, 9,05:1; subtítulo
+   --color-neutral-700 #645c50, 5,53:1. */
+
+/* A coluna do menu é pintada aqui até o fim da página, porque o menu só tem a altura da janela. */
+.moldura {
+  display: grid;
+  grid-template-columns: var(--largura-do-menu-do-painel) minmax(0, 1fr);
+  min-height: var(--altura-da-janela);
+  background: linear-gradient(
+    to right,
+    var(--color-accent-800) var(--largura-do-menu-do-painel),
+    var(--color-bg) var(--largura-do-menu-do-painel)
+  );
+}
+
+/* Protótipo: 30 px em cima e 38 px dos lados; aqui, 30,8 px e 39,6 px, nos degraus. */
+.conteudo {
+  grid-column: 2;
+  min-width: 0;
+  padding: calc(var(--space-3) + var(--space-4)) calc(var(--space-1) + var(--space-8))
+    var(--espaco-fim-do-conteudo-do-painel);
+  background: var(--color-bg);
+}
+
+/* Protótipo: 20 px entre as partes e 28 px embaixo; aqui, 17,6 px e 26,4 px, nos degraus. */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--font-size-titulo-do-conteudo-do-painel);
+  color: var(--color-accent-800);
+}
+
+/* A fonte dos títulos não tem o "·": ver o TituloDoPainel.tsx. */
+.ponto {
+  font-family: var(--font-ponto-do-titulo-do-painel);
+}
+
+.subtitulo {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-texto-do-painel);
+  color: var(--color-neutral-700);
+}
+
+.acoes {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+/* No computador, o menu está à vista, e o botão não existe. */
+.abrir {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .moldura {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    background: var(--color-bg);
+  }
+
+  /* Protótipo: 20 px dos lados; aqui, 22 px, a soma de dois degraus. */
+  .conteudo {
+    grid-column: 1;
+    padding-inline: calc(var(--space-1) + var(--space-4));
+  }
+
+  .topo {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .titulo {
+    font-size: var(--font-size-titulo-do-conteudo-do-painel-celular);
+  }
+
+  .acoes {
+    flex: 1 0 100%;
+  }
+
+  .acoes > * {
+    flex: 1;
+  }
+
+  /* Só com o recurso que esconde o menu: sem ele, o menu está à vista, e não há o que abrir. */
+  @supports selector(:popover-open) {
+    .abrir {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: var(--alvo-de-toque);
+      height: var(--alvo-de-toque);
+      padding: 0;
+      color: var(--color-text);
+      background: transparent;
+      border: var(--largura-borda) solid var(--color-neutral-600);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+  }
+
+  .abrir:active {
+    background: var(--color-fundo-pressionado);
+  }
+
+  /* Com o menu aberto, o toque fora só o fecha: ele não chega ao link que estiver embaixo. O cursor
+     também é para o iPhone, que só avisa do toque em elemento que parece clicável. */
+  .moldura:has(:popover-open) {
+    cursor: pointer;
+  }
+
+  .moldura:has(:popover-open) .conteudo {
+    pointer-events: none;
+  }
+}
+
+@media (hover: hover) {
+  .abrir:hover {
+    background: var(--color-fundo-hover);
+  }
+}
+
+/* Protótipo: 18 px dos lados; aqui, 17,6 px, no degrau. */
+@media (max-width: 480px) {
+  .conteudo {
+    padding-inline: var(--space-4);
+  }
+}

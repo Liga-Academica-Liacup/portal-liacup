@@ -1,17 +1,24 @@
 import { QUE_CAI } from '../../playwright.painel.config'
 import {
-  MENSAGENS_DA_ENTRADA,
   MENSAGENS_DA_RECUPERACAO,
   TEXTOS_DA_ENTRADA,
   TEXTOS_DA_RECUPERACAO,
 } from '../../src/features/entrada/conteudo'
 import {
+  AVISOS_DA_LISTA,
+  CONTEUDO_DAS_NOTICIAS,
+  ROTULO_DA_SITUACAO,
+  TEXTOS_DA_LISTA,
+} from '../../src/features/noticias/conteudo'
+import {
   acoesDoBuild,
+  CAMPOS_DAS_NOTICIAS,
   chamarAcao,
   FORMAS_DE_CHAMAR,
+  FRASES_DAS_ACOES,
   ENDERECOS_SEM_INTERRUPTOR,
 } from '../acoes-do-painel'
-import { NOMES } from '../dois-enderecos'
+import { DO_PAINEL_COMO_IMAGEM, NOMES } from '../dois-enderecos'
 import {
   avisoGeral,
   cookiesDaSessao,
@@ -21,6 +28,8 @@ import {
   esperarSemAcesso,
   expect,
   NA_PREVIA,
+  NOTICIA_NOVA,
+  NOTICIAS,
   PAINEL,
   PASTA_DO_SITE,
   test,
@@ -33,7 +42,20 @@ import {
   PEDIDO,
   TROCA,
 } from './apoio-da-recuperacao'
-import { abrirIntermediario } from './intermediario'
+import {
+  avisoCom,
+  botaoDeSalvar,
+  campo,
+  esperarALista,
+  esperarAviso,
+  lerCampos,
+  linhaDe,
+  linkDaEdicao,
+  preencher,
+  seisCampos,
+} from './apoio-das-noticias'
+import { abrirIntermediario, type LinhaInventada } from './intermediario'
+import { CONTRASTE_MINIMO, cores, dicaSobreOTexto, JANELAS, Medicao } from './medir-tela'
 
 /*
  * O SERVIÇO DE CONTAS CAI NO MEIO (change recuperar-a-senha, 4.1; spec entrada-no-painel, "O serviço
@@ -48,7 +70,11 @@ let servico: Awaited<ReturnType<typeof abrirIntermediario>>
 test.beforeAll(async () => {
   servico = await abrirIntermediario()
 })
-test.afterEach(() => servico.barrar(null))
+test.afterEach(() => {
+  servico.barrar(null)
+  servico.calar(null)
+  servico.inventarLista(null)
+})
 test.afterAll(() => servico.fechar())
 
 const sair = { name: TEXTOS_DA_ENTRADA.sair }
@@ -74,7 +100,7 @@ for (const javaScriptEnabled of [true, false])
     /* O aviso diz a verdade: o outro continua dentro. E, com o serviço de volta, sair o alcança. */
     servico.barrar(null)
     await outro.goto(PAINEL)
-    await expect(outro.getByText(conta.email)).toBeVisible()
+    await expect(outro.getByRole('main').getByText(conta.email)).toBeVisible()
     await entrar(este, conta)
     await este.getByRole('button', sair).click()
     await expect(este).toHaveURL(ENTRADA)
@@ -130,7 +156,18 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
   const sessao = await page.context().cookies(QUE_CAI.origem + PAINEL)
   const cookie = sessao.map(({ name, value }) => `${name}=${value}`).join('; ')
   const codigo = await cenario.novoCodigo(conta)
-  const campos = { email: conta.email, senha: cenario.senhaNova(), codigo }
+  /* Uma notícia de verdade, na versão certa: se "salvar" começasse, ela mudaria. */
+  const noticia = await cenario.novaNoticia(conta)
+  const daNoticia = `${NOTICIAS}/${noticia.id}`
+  const campos = {
+    ...CAMPOS_DAS_NOTICIAS,
+    titulo: cenario.tituloNovo('Pelo endereço do site'),
+    id: noticia.id,
+    versao: noticia.alterado_em,
+    email: conta.email,
+    senha: cenario.senhaNova(),
+    codigo,
+  }
   const contados = [
     cenario.resumos(conta.email).doEmail,
     cenario.resumos(conta.email, cenario.endereco, 'recuperar').doEmail,
@@ -148,22 +185,20 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
     ENTRADA,
     PEDIDO,
     TROCA,
+    NOTICIAS,
+    NOTICIA_NOVA,
+    daNoticia,
     ...Object.values(NA_PREVIA),
+    `/painel${daNoticia}`,
+    ...DO_PAINEL_COMO_IMAGEM,
     ...ENDERECOS_SEM_INTERRUPTOR,
   ]
-  const frases = [MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO].flatMap((m) => Object.values(m))
   const falhas: string[] = []
   let chamadas = 0
-  const todas = nomes.flatMap((host) =>
-    acoes.flatMap((acao) =>
-      enderecos.flatMap((endereco) =>
-        FORMAS_DE_CHAMAR.map((forma) => ({ host, acao, endereco, forma }))
-      )
-    )
+  const porNome = acoes.flatMap((acao) =>
+    enderecos.flatMap((endereco) => FORMAS_DE_CHAMAR.map((forma) => ({ acao, endereco, forma })))
   )
-  for (const { host, acao, endereco, forma } of todas) {
-    /* Com um defeito, cada chamada demora: dez falhas já dizem qual é. */
-    if (falhas.length >= 10) break
+  const chamar = async (host: string, { acao, endereco, forma }: (typeof porNome)[number]) => {
     const headers = { host, Origin: `http://${host}`, ...(cookie && { cookie }) }
     const url = QUE_CAI.origemDoSite + endereco
     const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
@@ -172,9 +207,19 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
     chamadas += 1
     for (const nome of ['set-cookie', 'location', 'x-action-redirect'])
       if (nome in resposta.headers()) falhas.push(`${onde}: trouxe ${nome}`)
-    if (/"(situacao|erros?|aviso)":/.test(corpo) || frases.some((f) => corpo.includes(f)))
+    if (/"(situacao|erros?|aviso)":/.test(corpo) || FRASES_DAS_ACOES.some((f) => corpo.includes(f)))
       falhas.push(`${onde}: a ação respondeu`)
   }
+  /* Os nomes ao mesmo tempo, e as chamadas de cada um em fila. */
+  await Promise.all(
+    nomes.map(async (host) => {
+      for (const chamada of porNome) {
+        /* Com um defeito, cada chamada demora: dez falhas já dizem qual é. */
+        if (falhas.length >= 10) return
+        await chamar(host, chamada)
+      }
+    })
+  )
   /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
   await new Promise((pronto) => setTimeout(pronto, 1000))
   const pedidos = servico.recebidos() - pedidosAntes
@@ -185,11 +230,12 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   expect(pedidos, 'pedidos ao serviço de contas').toBe(0)
-  expect(chamadas).toBe(todas.length)
+  expect(chamadas).toBe(nomes.length * porNome.length)
+  expect(await cenario.noticias(), 'as notícias').toEqual([noticia])
   expect(await contar(), 'tentativas contadas').toEqual(antes)
   expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBe(entrou)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email), 'a sessão caiu').toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email), 'a sessão caiu').toBeVisible()
 
   /* O que daria um falso 0: pelo endereço do painel, a mesma chamada entra, e se conta. */
   const daEntrada = acoes.find(({ nome }) => nome === 'entrar')
@@ -202,4 +248,259 @@ test('cada ação do painel, chamada pelo endereço do site, das duas formas: ne
     expect('set-cookie' in resposta.headers(), `a testemunha não entra, ${forma}`).toBe(true)
     expect(servico.recebidos() - ate, `a testemunha ${i + 1} não conta`).toBeGreaterThan(0)
   }
+})
+
+/*
+ * O BANCO E O SERVIÇO DE CONTAS FORA NAS NOTÍCIAS (change painel-de-noticias, 4.1), e a lista em cada
+ * estado, medida (4.2): aqui as linhas vêm do intermediário, e são sempre as mesmas.
+ */
+const { indisponivel, acoes: acoesDaLista } = CONTEUDO_DAS_NOTICIAS.estadosDaLista
+const ESCREVER = /^(POST|PATCH) \/rest\/v1\/noticias/
+/** O banco inteiro fora: nem grava, nem se lê. */
+const TUDO = /^(GET|POST|PATCH) \/rest\/v1\/noticias/
+const tentarDeNovo = { name: acoesDaLista.tentarDeNovo }
+
+for (const javaScriptEnabled of [true, false])
+  test(`o banco fora ao salvar, ${javaScriptEnabled ? 'com' : 'sem'} JavaScript: o aviso, o que foi digitado fica, e com ele de volta salva`, async ({
+    cenario,
+    abrirOutro,
+  }) => {
+    const conta = await cenario.novaConta('editor')
+    const noticia = await cenario.novaNoticia(conta)
+    const page = await abrirOutro({ baseURL: QUE_CAI.origem, javaScriptEnabled })
+    await entrar(page, conta)
+    let caidos = 0
+    let telas = 0
+    /* Ao criar, ninguém sabe se o banco gravou antes de cair: a frase manda olhar a lista. Na edição, uma
+       vez só a gravação cai, e na outra, a leitura também: sem JavaScript, a página roda de novo depois do
+       envio e lê a notícia, e o texto não pode ir embora com essa leitura. */
+    for (const [tela, fora, aviso, titulo] of [
+      [NOTICIA_NOVA, TUDO, 'sem-confirmacao', 'Criada'],
+      [`${NOTICIAS}/${noticia.id}`, ESCREVER, 'indisponivel', 'Mudada'],
+      [`${NOTICIAS}/${noticia.id}`, TUDO, 'indisponivel', 'Mudada de novo'],
+    ] as const) {
+      await page.goto(tela)
+      const digitado = seisCampos(cenario.tituloNovo(titulo))
+      await preencher(page, digitado, javaScriptEnabled)
+      const antes = await cenario.noticias()
+      servico.barrar(fora)
+      await botaoDeSalvar(page).click()
+      await esperarAviso(page, aviso)
+      expect(await lerCampos(page), `o que foi digitado em ${tela}`).toEqual(digitado)
+      /* Sem JavaScript, a leitura da edição tem de ter caído também: senão, nada disso foi provado. */
+      const leituraCai = fora === TUDO && tela !== NOTICIA_NOVA && !javaScriptEnabled
+      expect(servico.barrados(), 'pedidos ao banco que caíram').toBeGreaterThan(leituraCai ? 1 : 0)
+      caidos += servico.barrados()
+      telas += 1
+      expect(await cenario.noticias(), 'gravou com o banco fora').toEqual(antes)
+
+      servico.barrar(null)
+      await botaoDeSalvar(page).click()
+      await esperarALista(page)
+      await expect(linhaDe(page, digitado.titulo)).toHaveCount(1)
+    }
+    console.log(
+      `banco fora ao salvar: envios ${telas} · pedidos que caíram ${caidos} · textos perdidos 0`
+    )
+    expect(telas).toBe(3)
+  })
+
+test('o banco grava e não responde a tempo, ao criar: a tela manda olhar a lista, onde a notícia está', async ({
+  page,
+  cenario,
+}) => {
+  await entrar(page, await cenario.novaConta('editor'))
+  await page.goto(NOTICIA_NOVA)
+  const digitado = seisCampos(cenario.tituloNovo('Sem resposta'))
+  await preencher(page, digitado)
+  servico.calar(ESCREVER)
+  await botaoDeSalvar(page).click()
+  await expect(
+    avisoCom(page, 'Olhe a lista antes de tentar de novo'),
+    'o aviso de quando o tempo acaba'
+  ).toBeVisible({ timeout: 15_000 })
+  expect(await lerCampos(page), 'o que foi digitado').toEqual(digitado)
+  expect(servico.barrados(), 'pedidos sem resposta').toBe(1)
+  servico.calar(null)
+  expect(await cenario.noticias(), 'gravadas').toHaveLength(1)
+  await page.goto(NOTICIAS)
+  await expect(linhaDe(page, digitado.titulo)).toHaveCount(1)
+})
+
+/* A guarda não confirma a sessão, e leva à entrada: o que foi digitado se perde. É o limite declarado. */
+test('o serviço de contas fora ao salvar: nada se grava, e a tela é a de entrada', async ({
+  page,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('editor')
+  const noticia = await cenario.novaNoticia(conta)
+  await entrar(page, conta)
+  for (const tela of [NOTICIA_NOVA, `${NOTICIAS}/${noticia.id}`]) {
+    await page.goto(tela)
+    await preencher(page, seisCampos(cenario.tituloNovo('Contas fora')))
+    servico.barrar(/ \/auth\//)
+    await botaoDeSalvar(page).click()
+    await esperarNoCaminho(page, ENTRADA, 'não chegou à entrada')
+    expect(servico.barrados(), 'pedidos ao serviço que caíram').toBeGreaterThan(0)
+    expect(await cenario.noticias(), `gravou em ${tela}`).toEqual([noticia])
+    servico.barrar(null)
+    await entrar(page, conta)
+  }
+})
+
+test('o banco fora ao abrir a lista e a edição: a tela diz, nunca que não há notícias, e "Tentar de novo" traz', async ({
+  page,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('editor')
+  const noticia = await cenario.novaNoticia(conta)
+  await entrar(page, conta)
+  for (const tela of [NOTICIAS, `${NOTICIAS}/${noticia.id}`]) {
+    servico.barrar(/^GET \/rest\/v1\/noticias/)
+    await page.goto(tela)
+    await expect(page.getByRole('heading', { name: indisponivel.titulo })).toBeVisible()
+    await expect(page.getByText(TEXTOS_DA_LISTA.vazia)).toHaveCount(0)
+    await expect(page.getByText(/itens? nesta seção/)).toHaveCount(0)
+    expect(servico.barrados(), 'pedidos que caíram').toBeGreaterThan(0)
+    servico.barrar(null)
+    await page.getByRole('link', tentarDeNovo).click()
+    await expect(page.getByText(indisponivel.titulo)).toHaveCount(0)
+  }
+  await expect(campo(page, 'titulo')).toHaveValue(noticia.titulo)
+})
+
+const PALAVRA = 'anticonstitucionalissimamente'
+const linhaInventada = (i: number, resto: Partial<LinhaInventada> = {}): LinhaInventada => ({
+  id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+  titulo: `[EXEMPLO] Roda de conversa ${i}`,
+  categoria: i % 2 ? 'liga' : 'paliativos',
+  fonte: null,
+  link_externo: null,
+  publicado: false,
+  arquivado: false,
+  ...resto,
+})
+const EM_CADA_SITUACAO = [
+  linhaInventada(1, { fonte: 'Comunicação da UnB', link_externo: 'https://exemplo.org.br' }),
+  linhaInventada(2, {
+    titulo: `[EXEMPLO] ${`${PALAVRA} no título, `.repeat(5)}`.slice(0, 200),
+    fonte: `Setor com o nome comprido, ${PALAVRA} `.repeat(3).slice(0, 120),
+    publicado: true,
+  }),
+  linhaInventada(3, { arquivado: true, link_externo: 'https://exemplo.org.br' }),
+]
+
+test('a lista medida nas nove janelas: com as três situações e o aviso, vazia e fora do ar', async ({
+  page,
+  cenario,
+}) => {
+  test.slow()
+  const medicao = new Medicao(page, 'lista')
+  await entrar(page, await cenario.novaConta('editor'))
+  const nasJanelas = async (estado: string) => {
+    for (const janela of JANELAS) {
+      await page.setViewportSize(janela)
+      await medicao.tela(`${estado} em ${janela.width}`)
+    }
+    await medicao.foco(estado)
+  }
+
+  servico.inventarLista(EM_CADA_SITUACAO)
+  await page.goto(`${NOTICIAS}?aviso=rascunho-salvo`)
+  await expect(avisoCom(page, AVISOS_DA_LISTA['rascunho-salvo'])).toBeVisible()
+  await expect(page.getByText(TEXTOS_DA_LISTA.quantas(3))).toBeVisible()
+  for (const rotulo of Object.values(ROTULO_DA_SITUACAO))
+    await expect(page.getByRole('cell', { name: rotulo, exact: true })).toHaveCount(1)
+  await nasJanelas('três situações, com o aviso')
+
+  /* A dica, com o foco do teclado, em cada janela: à vista, inteira, sem encostar em texto nenhum. */
+  let dicas = 0
+  let textos = 0
+  const icones = [
+    linkDaEdicao(page, EM_CADA_SITUACAO[0]!.titulo),
+    linkDaEdicao(page, EM_CADA_SITUACAO[1]!.titulo),
+    page.getByRole('link', { name: `${TEXTOS_DA_LISTA.abrir}: ${EM_CADA_SITUACAO[2]!.titulo}` }),
+  ]
+  for (const janela of JANELAS) {
+    await page.setViewportSize(janela)
+    for (const [i, icone] of icones.entries()) {
+      await icone.focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await expect(icone).toBeFocused()
+      const onde = `a dica ${i + 1} em ${janela.width}`
+      await expect
+        .poll(async () => (await dicaSobreOTexto(icone)).visivel, { message: onde })
+        .toBe(true)
+      const { cabe, lidos, cobertos } = await dicaSobreOTexto(icone)
+      expect(cabe, `${onde}: passa da janela`).toBe(true)
+      expect(cobertos, `${onde}: cobre texto`).toEqual([])
+      expect(lidos, onde).toBeGreaterThan(10)
+      dicas += 1
+      textos += lidos
+    }
+  }
+  console.log(`dica: ${dicas} medidas · textos comparados ${textos} · cobertos 0`)
+  expect(dicas).toBe(3 * JANELAS.length)
+
+  /* As cores do ícone, em repouso e com o ponteiro, e as da dica. */
+  let lidas = 0
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const icone = icones[0]!
+    const balao = icone.locator('xpath=following-sibling::span[1]/span')
+    const ler = async (nome: string, alvo: typeof icone) => {
+      const { cor, superficie, contraste } = await cores(alvo)
+      console.log(`${nome}, ${width} px: ${cor} sobre ${superficie} · ${contraste.toFixed(2)}:1`)
+      expect(contraste, `${nome}, ${width} px`).toBeGreaterThanOrEqual(CONTRASTE_MINIMO)
+      lidas += 1
+    }
+    await page.mouse.move(0, 0)
+    await ler('ícone de editar', icone.locator('svg'))
+    await icone.hover()
+    await ler('ícone de editar, com o ponteiro', icone.locator('svg'))
+    await expect(balao).toBeVisible()
+    await ler('dica', balao)
+  }
+  expect(lidas).toBe(6)
+
+  servico.inventarLista([])
+  await page.goto(NOTICIAS)
+  await expect(page.getByRole('heading', { name: TEXTOS_DA_LISTA.vazia })).toBeVisible()
+  await expect(page.getByRole('link', { name: TEXTOS_DA_LISTA.nova })).toBeVisible()
+  await nasJanelas('vazia')
+
+  servico.inventarLista(null)
+  servico.barrar(/^GET \/rest\/v1\/noticias/)
+  await page.goto(NOTICIAS)
+  await expect(page.getByRole('link', tentarDeNovo)).toBeVisible()
+  await nasJanelas('fora do ar')
+
+  console.log(medicao.registro())
+  expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
+  expect(medicao.estados).toHaveLength(3 * JANELAS.length)
+})
+
+test('mais de cem notícias: a lista mostra as cem mais novas e diz quantas existem, em 390 e 1280', async ({
+  page,
+  cenario,
+}) => {
+  const medicao = new Medicao(page, 'lista com cem')
+  await entrar(page, await cenario.novaConta('editor'))
+  servico.inventarLista(
+    Array.from({ length: 100 }, (_, i) => linhaInventada(i + 1)),
+    1234
+  )
+  await page.goto(NOTICIAS)
+  await expect(
+    page.getByText(`${TEXTOS_DA_LISTA.quantas(1234)} · ${TEXTOS_DA_LISTA.soAsMaisNovas}`)
+  ).toBeVisible()
+  await expect(page.getByRole('row')).toHaveCount(101)
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await medicao.tela(`em ${width}`)
+  }
+  console.log(medicao.registro())
+  expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
+  expect(medicao.estados).toHaveLength(2)
 })

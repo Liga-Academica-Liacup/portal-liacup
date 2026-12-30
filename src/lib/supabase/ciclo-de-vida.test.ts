@@ -17,7 +17,7 @@ import {
   vi,
   type MockInstance,
 } from 'vitest'
-import { alterarComVersao, arquivar, restaurar } from './ciclo-de-vida'
+import { alterarComVersao, arquivar, criar, restaurar } from './ciclo-de-vida'
 
 const ONZE = [
   'noticias',
@@ -307,5 +307,75 @@ describe('o motivo da falha', () => {
   it('o nome do campo recusado sai no resultado, e não no registro', async () => {
     await alterar('noticias', { [TEXTO]: 'x' })
     expect(linhasDoRegistro()).toEqual(['[noticias] escrita nao feita: invalida'])
+  })
+})
+
+/* Change painel-de-noticias, D3; spec escrita-de-conteudo, "Criar passa pela mesma conferência". */
+describe('criar', () => {
+  const NOTICIA = { titulo: TEXTO, categoria: 'liga', resumo: 'R', data_noticia: '2031-06-10' }
+
+  it('num pedido só, com os campos do contrato, e devolve o identificador do banco', async () => {
+    responder([{ id: ID }], 201)
+    expect(await criar(cliente, 'noticias', NOTICIA)).toEqual({ ok: true, id: ID })
+    expect(rede.pedidos).toEqual([{ metodo: 'POST', tabela: 'noticias', corpo: NOTICIA }])
+    expect(registro).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, string, Record<string, unknown>, string[]]>([
+    ['falta o título', 'noticias', { categoria: 'liga' }, ['titulo']],
+    ['faltam os dois obrigatórios', 'noticias', { resumo: 'R' }, ['titulo', 'categoria']],
+    ['nada veio', 'noticias', {}, ['titulo', 'categoria']],
+    ['o identificador', 'noticias', { ...NOTICIA, id: ID }, ['id']],
+    ['a autoria', 'noticias', { ...NOTICIA, autor_id: ID }, ['autor_id']],
+    ['a data de criação', 'noticias', { ...NOTICIA, criado_em: VERSAO }, ['criado_em']],
+    ['a situação de arquivada', 'noticias', { ...NOTICIA, arquivado: false }, ['arquivado']],
+    ['dois errados', 'noticias', { ...NOTICIA, titulo: '', fonte: '' }, ['titulo', 'fonte']],
+    ['coleção sem contrato', 'projetos', { titulo: 'T' }, []],
+    ['coleção que não existe', TEXTO, { titulo: 'T' }, []],
+  ])('%s: recusada, sem pedido, com cada campo', async (_caso, colecao, conteudo, campos) => {
+    expect(await criar(cliente, colecao, conteudo)).toEqual({
+      ok: false,
+      motivo: 'invalida',
+      campos,
+    })
+    expect(rede.pedidos, 'o banco recebeu pedido').toHaveLength(0)
+    expect(linhasDoRegistro().join()).not.toContain(TEXTO)
+    recusasSemPedido += 1
+  })
+
+  it.each([
+    ['permissão negada', () => erroDoBanco('42501', 403), 'recusada'],
+    ['sessão vencida', () => erroDoBanco('PGRST303', 401), 'recusada'],
+    ['restrição da tabela', () => erroDoBanco('23514', 400), 'invalida'],
+    ['serviço fora', () => responder({ message: MENSAGEM_DO_BANCO }, 503), 'indisponivel'],
+    ['resposta sem a linha criada', () => responder([], 201), 'indisponivel'],
+    [
+      'rede',
+      () => {
+        rede.responder = () => Promise.reject(new TypeError(MENSAGEM_DO_BANCO))
+      },
+      'indisponivel',
+    ],
+  ])('%s: o motivo, sem a mensagem do banco', async (_caso, preparar, motivo) => {
+    preparar()
+    const resultado = await criar(cliente, 'noticias', NOTICIA)
+    expect(resultado).toEqual({
+      ok: false,
+      motivo,
+      ...(motivo === 'invalida' ? { campos: [] } : {}),
+    })
+    expect(linhasDoRegistro()).toEqual([`[noticias] escrita nao feita: ${motivo}`])
+    expect(rede.pedidos, 'criar não se repete sozinho').toHaveLength(1)
+  })
+
+  it('o banco que não responde: em 5 segundos, indisponível', async () => {
+    vi.useFakeTimers()
+    rede.responder = () => new Promise(() => {})
+    const visto: { resultado: unknown } = { resultado: 'esperando' }
+    void criar(cliente, 'noticias', NOTICIA).then((r) => (visto.resultado = r))
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(visto.resultado).toBe('esperando')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(visto.resultado).toEqual({ ok: false, motivo: 'indisponivel' })
   })
 })

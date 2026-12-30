@@ -1,0 +1,29 @@
+/* A seta da Selecao. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. O resto é do
+   Campo.module.css. A seta, --color-neutral-700 sobre --color-surface: 4,88:1 (RP-09). */
+
+.caixa {
+  position: relative;
+  display: block;
+  color: var(--color-neutral-700);
+}
+
+.selecao {
+  padding-right: calc(var(--padding-campo-x) * 2 + var(--space-2));
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Dois lados de um quadrado girado. O toque passa por ela, e abre a lista. */
+.caixa::after {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--padding-campo-x) + var(--space-1) / 2);
+  width: var(--space-2);
+  height: var(--space-2);
+  border: solid currentColor;
+  border-width: 0 var(--espessura-linha-do-tempo) var(--espessura-linha-do-tempo) 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+  content: '';
+}

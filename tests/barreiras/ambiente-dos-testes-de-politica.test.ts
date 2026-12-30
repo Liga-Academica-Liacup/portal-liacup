@@ -106,14 +106,14 @@ describe('o ambiente dos testes de politica', () => {
   it('exigir aceita o de outro projeto e o do banco local, e recusa o resto', () => {
     for (const aceito of [
       `https://${'t'.repeat(20)}.supabase.co`,
-      'http://127.0.0.1:54321',
-      'http://localhost:54321',
+      'http://127.0.0.1:24321',
+      'http://localhost:24321',
     ]) {
       expect(exigirEndereco(aceito)).toBe(aceito)
     }
     for (const recusado of [
-      'http://192.168.0.10:54321',
-      'http://127.0.0.1.exemplo.invalid:54321',
+      'http://192.168.0.10:24321',
+      'http://127.0.0.1.exemplo.invalid:24321',
       `https://${IDENTIFICADOR_DE_PRODUCAO}.supabase.co:443`,
       `https://${IDENTIFICADOR_DE_PRODUCAO.toUpperCase()}.supabase.co`,
     ]) {

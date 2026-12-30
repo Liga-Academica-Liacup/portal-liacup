@@ -94,16 +94,16 @@ test('o aviso no painel: uma vez só, também ao recarregar, voltar e avançar',
   const aviso = page.getByText(trocouMasOutros)
   await chegarComAviso(page, PAINEL, trocouMasOutros)
   await page.reload()
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   await expect(aviso, 'ao recarregar').toHaveCount(0)
   await page.goto(PEDIDO)
   await page.goBack()
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   await expect(aviso, 'ao voltar').toHaveCount(0)
   await page.goForward()
   await expect(page).toHaveURL(PEDIDO)
   await page.goBack()
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   await expect(aviso, 'ao avançar e voltar').toHaveCount(0)
 })
 
@@ -132,7 +132,7 @@ test('"Voltar para a entrada" leva à entrada, e mostrá-lo não encerra a sess�
   expect(naEntrada, 'pedidos antecipados à tela de entrada').toEqual([])
   expect(await cookiesDaSessao(page)).toEqual(antes)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email), 'a sessão caiu').toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email), 'a sessão caiu').toBeVisible()
 
   /* O que daria um falso 0: tocado, ele leva à entrada, e o pedido se vê. */
   await page.goto(TROCA)

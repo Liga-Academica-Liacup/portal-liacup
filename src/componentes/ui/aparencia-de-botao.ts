@@ -9,8 +9,10 @@
  * botão de destaque do cabeçalho precisa do LinkDaNavegacao, que marca a página
  * atual, e o hero usa o Link comum. Esta função não conhece rota.
  *
- * Link é <a>, porque navega (PADROES-DE-CODIGO.md, 5). A variante de ícone fica
- * só no Botao, que cobra o rótulo acessível pelo tipo.
+ * Link é <a>, porque navega (PADROES-DE-CODIGO.md, 5). A variante de ícone, no
+ * Botao, cobra o rótulo acessível pelo tipo. Num link, quem a usa escreve o
+ * `aria-label`, e o teste dele confere: hoje, só a ação de cada notícia na lista
+ * do painel (change painel-de-noticias, D7).
  */
 import estilos from './Botao.module.css'
 

@@ -31,9 +31,15 @@ const CABECALHOS_DE_SEGURANCA = [
 
 /*
  * Os endereços que escapam do interruptor: o espelho do config.matcher de
- * src/proxy.ts (_next/static, _next/image e as 9 extensões de imagem e fonte).
+ * src/proxy.ts (_next/static, _next/image e as 9 extensões de imagem e fonte,
+ * menos abaixo de /painel, onde o interruptor roda sempre).
  * Só eles levam a política sem nonce; o resto já leva a com nonce do proxy, e
- * uma política a mais lá dobraria a regra (as duas valeriam).
+ * uma política a mais lá dobraria a regra (as duas valeriam). Quem confere que
+ * as duas listas combinam é o src/alcance-do-interruptor.test.ts.
+ *
+ * Aqui, maiúsculas e minúsculas são iguais, e o endereço não é decodificado. Em
+ * /x.PNG e em /painel%2Fx.png as duas políticas se encontram, e a do proxy
+ * substitui esta (medido com next start).
  *
  * Por que aqui e não no proxy (guardião, A3): a 404 de /qualquer.png é HTML e
  * precisa do frame-ancestors 'none'. Pôr esses endereços no proxy faria ele
@@ -41,7 +47,7 @@ const CABECALHOS_DE_SEGURANCA = [
  * inclusive a 404, e a política sem nonce é a da documentação do Next.
  */
 const ENDERECOS_FORA_DO_INTERRUPTOR =
-  '/:caminho(_next/(?:static|image).*|.*\\.(?:png|jpg|jpeg|webp|avif|svg|ico|woff|woff2))'
+  '/:caminho(_next/(?:static|image).*|(?!painel/).*\\.(?:png|jpg|jpeg|webp|avif|svg|ico|woff|woff2))'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

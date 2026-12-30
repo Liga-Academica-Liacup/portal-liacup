@@ -29,6 +29,7 @@ type Categoria =
   | 'configuração ausente'
   | 'em pausa'
   | 'resposta guardada'
+  | 'sem sessão'
 
 /**
  * A falha, só com a categoria e o código HTTP. O Next escreve este erro inteiro no registro

@@ -119,12 +119,30 @@ falar direto com o serviço de contas.
 ### Requirement: Sair encerra a sessão
 
 Sair SHALL encerrar todas as sessões da conta, em todos os aparelhos, apagar o cookie e levar à tela de entrada. Se o serviço de contas não
-responder, o cookie SHALL ser apagado do mesmo jeito, e a pessoa SHALL ser avisada de que os outros aparelhos podem continuar abertos.
+responder, o cookie SHALL ser apagado do mesmo jeito, e a pessoa SHALL ser avisada de que os outros aparelhos podem continuar abertos. A opção de
+sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro do menu.
 
 #### Scenario: A pessoa sai
 
 - **WHEN** a pessoa escolhe sair
 - **THEN** chega à tela de entrada, e voltar pelo botão do navegador não mostra o painel
+
+#### Scenario: Sair de qualquer tela
+
+- **WHEN** a pessoa escolhe sair no início, na lista de notícias, no formulário novo ou na edição, com e sem JavaScript
+- **THEN** o resultado é o mesmo em todas
+
+#### Scenario: Sair enviado a uma tela que não o oferece
+
+- **WHEN** alguém com sessão manda direto o pedido de sair, no endereço do painel, a uma tela que não o oferece, como o pedido do link
+- **THEN** a ação não acontece, e as sessões da conta continuam valendo
+- **AND** a resposta não mostra uma página do site nem nada de uma tela com sessão
+
+#### Scenario: Uma ação enviada a outra tela, na prévia
+
+- **WHEN** na prévia, onde o site e o painel têm o mesmo endereço, o pedido de sair ou o de criar notícia chega a uma tela que não o oferece
+- **THEN** a ação só acontece com a sessão e a origem certas, e só na conta de quem enviou o pedido
+- **AND** sem sessão, ou vinda de outra origem, nada muda
 
 #### Scenario: Havia outro aparelho aberto
 

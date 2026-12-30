@@ -1,13 +1,19 @@
 /*
- * Os doze estados do Campo. É o componente com mais superfície de
+ * Os estados do Campo e da Selecao. É o componente com mais superfície de
  * acessibilidade do conjunto, e os casos de borda da spec vivem aqui: erro
  * combinado com desabilitado, rótulo escondido, e dois campos com o mesmo
  * rótulo — se não aparecem, ninguém nunca os vê.
  */
 import { Campo } from '@/componentes/ui/Campo'
+import { Selecao } from '@/componentes/ui/Selecao'
 import { Amostra, Secao } from './Secao'
 
 const ROTULOS_DA_SENHA = { mostrar: 'Mostrar senha', ocultar: 'Ocultar senha' }
+
+const TURNOS = [
+  { valor: 'manha', rotulo: 'Manhã' },
+  { valor: 'tarde', rotulo: 'Tarde' },
+]
 
 export function CampoDemo() {
   return (
@@ -16,6 +22,13 @@ export function CampoDemo() {
         <Campo rotulo="Seu nome" />
         <Campo rotulo="Seu e-mail" tipo="email" />
         <Campo rotulo="Sua mensagem" tipo="textarea" />
+      </Amostra>
+
+      <Amostra rotulo="Data, link e escolha numa lista">
+        <Campo rotulo="Dia do encontro" tipo="data" valorInicial="2026-12-31" />
+        <Campo rotulo="Endereço do site" tipo="link" />
+        <Selecao rotulo="Turno" opcoes={TURNOS} valorInicial="manha" />
+        <Selecao rotulo="Outro turno" opcoes={TURNOS} erro="Escolha um turno." />
       </Amostra>
 
       <Amostra rotulo="Com ajuda">

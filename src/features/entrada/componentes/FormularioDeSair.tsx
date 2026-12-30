@@ -1,7 +1,7 @@
 'use client'
 
 /*
- * "Sair", na página do painel (change recuperar-a-senha, D6).
+ * "Sair", no menu do painel, que é escuro (changes recuperar-a-senha, D6, e painel-de-noticias, D2).
  *
  * SEM JAVASCRIPT, o navegador envia o formulário direto à ação. Com ele, o envio passa por aqui só
  * por um motivo: sem internet, o pedido nem chega ao servidor, e a pessoa precisa saber que ainda
@@ -38,8 +38,10 @@ export function FormularioDeSair() {
 
   return (
     <form action={sair} onSubmit={enviar} className={estilos.sair}>
-      {semInternet ? <AvisoDaEntrada aviso={MENSAGENS_DA_RECUPERACAO.aindaNaoSaiu} /> : null}
-      <Botao type="submit" variante="secundario" aria-disabled={saindo ? true : undefined}>
+      {semInternet ? (
+        <AvisoDaEntrada fundo="escuro" aviso={MENSAGENS_DA_RECUPERACAO.aindaNaoSaiu} />
+      ) : null}
+      <Botao type="submit" variante="contorno" aria-disabled={saindo ? true : undefined}>
         {TEXTOS_DA_ENTRADA.sair}
       </Botao>
     </form>

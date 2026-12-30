@@ -13,7 +13,8 @@ só o tipo do resultado e as constantes da leitura.
 | `leitura.ts`             | A leitura pública: o `ResultadoDeLeitura`, o teto de 50 itens e a espera de quem chama            |
 | `pedido-ao-banco.ts`     | As três regras do pedido, abaixo, e a linha que a falha deixa no registro                         |
 | `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos. É o único que usa o `unstable_cache` do Next          |
-| `ciclo-de-vida.ts`       | Arquivar, restaurar e a edição concorrente, comuns a todas as coleções                            |
+| `ciclo-de-vida.ts`       | Criar, arquivar, restaurar e a edição concorrente, comuns a todas as coleções                     |
+| `banco-da-sessao.ts`     | O cliente do painel, com a sessão de quem pede, abaixo                                            |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                               |
 | `guarda-do-painel.ts`    | As duas guardas do painel, abaixo                                                                 |
 | `sessao.ts`              | A sessão do painel: perguntar quem pede, criar e encerrar                                         |
@@ -29,6 +30,9 @@ só o tipo do resultado e as constantes da leitura.
   notícias e dos eventos, sempre por `lerDoBanco`, que aplica as regras abaixo e guarda a resposta.
 - **`criarClienteDeServidor`**: leitura ou escrita comum, com a chave publicável, respeitando as
   políticas de acesso.
+- **`abrirBancoDaSessao`** (`banco-da-sessao.ts`): leitura e escrita de conteúdo pelo painel. O banco recebe a
+  sessão da pessoa, e as políticas de acesso decidem o que ela lê e grava. Não renova o token nem guarda
+  resposta, e não é guarda: a página ou a ação já conferiu quem pede.
 - **`criarClienteSemSessao`**: só para pedir o link de troca da senha. Não lê nem grava cookie.
 - **`criarClienteDeServico`**: ignora as políticas. Só para purga de dado pessoal e para preparar e
   limpar os testes de política. Nunca numa leitura do site.
@@ -63,8 +67,9 @@ resposta, para a visita seguinte já ter os dados.
 
 ## A escrita
 
-`alterarComVersao` só grava os campos do contrato, hoje de notícias e de eventos. Campo fora dele, valor
-fora do tipo ou do tamanho e alteração vazia recusam tudo, sem pedido ao banco. `arquivar` e `restaurar`
+`criar` e `alterarComVersao` só gravam os campos do contrato, hoje de notícias e de eventos. Campo fora dele,
+valor fora do tipo ou do tamanho, alteração vazia e, ao criar, campo obrigatório que falta recusam tudo, sem
+pedido ao banco. `criar` devolve o código que o banco deu, e sem `publicado` a linha nasce rascunho. `arquivar` e `restaurar`
 valem nas onze coleções e só escrevem `arquivado`.
 
 A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
@@ -72,9 +77,10 @@ A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
 - **`conflito`**: outra pessoa salvou antes. Volta também o que se tentou salvar. A conta sem papel recebe
   este motivo, porque o banco esconde a linha dela sem dar erro.
 - **`recusada`**: o banco negou a permissão, ou a sessão não vale mais.
-- **`invalida`**: fora do contrato, com o nome do campo, ou uma restrição do banco.
+- **`invalida`**: fora do contrato, com o nome do campo (ao criar, de todos os recusados), ou uma restrição do banco.
 - **`indisponivel`**: o resto, como rede, erro do serviço e mais de 5 segundos sem resposta. Nesse último
-  caso o banco pode ter gravado.
+  caso o banco pode ter gravado. Ao criar, não há versão que barre a repetição: a tela manda olhar a lista antes
+  de tentar de novo.
 
 Campo novo entra no contrato, na concessão por coluna (migração) e no tamanho do banco. Um teste compara
 os três. A data de um evento sai de `dataDoEventoParaGravar`, em `features/eventos/regras.ts`.

@@ -53,8 +53,8 @@ type PropsDaMensagem = {
   apresentacao?: Apresentacao
   /** Título curto. */
   titulo: string
-  /** A frase de apoio: o texto, ou ele com um link dentro (FraseComInstagram). */
-  texto: ReactNode
+  /** A frase de apoio, se houver: o texto, ou ele com um link dentro (FraseComInstagram). */
+  texto?: ReactNode
   /** Os links ou botões do estado, ou nada. */
   acoes?: ReactNode
   /** 2 numa página com h1 e cartões h2; 3 dentro de uma seção com h2. */
@@ -103,7 +103,7 @@ export function EstadoDaLista(props: PropsDoEstadoDaLista) {
       </span>
       <div role="status" className={partes.mensagem}>
         <Titulo className={partes.titulo}>{titulo}</Titulo>
-        <p className={partes.texto}>{texto}</p>
+        {texto ? <p className={partes.texto}>{texto}</p> : null}
       </div>
       {acoes ? <div className={partes.acoes}>{acoes}</div> : null}
     </div>

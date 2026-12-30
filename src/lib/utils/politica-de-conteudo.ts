@@ -97,8 +97,9 @@ export function montarPoliticaDeConteudo(
 /*
  * A POLÍTICA DOS ENDEREÇOS QUE NÃO PASSAM PELO INTERRUPTOR (guardião, A3)
  *
- * Os arquivos de imagem e de fonte, _next/static e _next/image escapam do
- * src/proxy.ts (config.matcher), e por isso não ganham a política com nonce.
+ * Os arquivos de imagem e de fonte, menos abaixo de /painel, _next/static e
+ * _next/image escapam do src/proxy.ts (config.matcher), e por isso não ganham
+ * a política com nonce.
  * Um endereço desses que não existe, como /qualquer.png, responde a 404 em
  * HTML, e ela precisa do frame-ancestors 'none' como toda página. Esta é a
  * política que o next.config.ts põe só nesses endereços.

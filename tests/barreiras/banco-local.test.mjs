@@ -23,8 +23,8 @@ const junto = (...pedacos) => pedacos.join('')
 const PUBLICA = junto('sb_publi', 'shable_', 'P'.repeat(24))
 const SECRETA = junto('sb_se', 'cret_', 'S'.repeat(24))
 const ESTADO = {
-  API_URL: 'http://127.0.0.1:54321',
-  DB_URL: junto('postgres', 'ql://', 'postgres:postgres', '@127.0.0.1:54322/postgres'),
+  API_URL: 'http://127.0.0.1:24321',
+  DB_URL: junto('postgres', 'ql://', 'postgres:postgres', '@127.0.0.1:24322/postgres'),
   PUBLISHABLE_KEY: PUBLICA,
   SECRET_KEY: SECRETA,
 }
@@ -182,7 +182,7 @@ describe('o endereço que não é o da própria máquina: código 2, sem nenhum 
   const remoto = ESTADO.DB_URL.replace('127.0.0.1', 'db.exemplo.invalid')
   for (const [nome, mudar] of [
     ['a API na hospedagem', { API_URL: hospedagem }],
-    ['a API em outra máquina', { API_URL: 'http://192.168.0.10:54321' }],
+    ['a API em outra máquina', { API_URL: 'http://192.168.0.10:24321' }],
     ['o banco em outra máquina', { DB_URL: remoto }],
   ]) {
     it(nome, () => {
@@ -193,7 +193,7 @@ describe('o endereço que não é o da própria máquina: código 2, sem nenhum 
     })
   }
   it('o que conta como local', () => {
-    for (const sim of ['http://127.0.0.1:54321', 'http://localhost:1']) {
+    for (const sim of ['http://127.0.0.1:24321', 'http://localhost:1']) {
       expect(ehLocal(sim, ['http:'])).toBe(true)
     }
     for (const nao of [

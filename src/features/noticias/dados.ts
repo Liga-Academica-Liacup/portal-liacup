@@ -6,19 +6,35 @@
  * do resultado, o limite, a espera e as regras do pedido são comuns às coleções, em
  * `lib/supabase/leitura.ts`.
  *
- * A leitura das arquivadas saiu nesta change: é leitura do painel (F16, R3), e sem sessão
- * devolvia sempre vazio. A R3 escreve a dela, com o cliente da sessão.
+ * O PAINEL VEM DEPOIS, na segunda metade (change painel-de-noticias, D3 e D4), e não divide a
+ * resposta guardada com ela. A pública guarda a resposta por 5 minutos e junta os pedidos de visitas
+ * diferentes: um rascunho que passasse por ali apareceria no site.
  */
+import { abrirBancoDaSessao } from '@/lib/supabase/banco-da-sessao'
+import {
+  alterarComVersao,
+  criar,
+  type ResultadoDaCriacao,
+  type ResultadoDeEscrita,
+} from '@/lib/supabase/ciclo-de-vida'
 import {
   lerDoBanco,
   limiteDaLeitura,
   TETO_DE_ITENS,
   type ResultadoDeLeitura,
 } from '@/lib/supabase/leitura'
+import { esperarNoMaximo, FalhaDeLeitura, registrar } from '@/lib/supabase/pedido-ao-banco'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
-import { ehCategoriaDaNoticia } from './regras'
-import type { CategoriaDaNoticia, NoticiaPublica } from './tipos'
+import { ehIdentificador } from '@/lib/utils/identificador'
+import { ehCategoriaDaNoticia, situacaoDaNoticia } from './regras'
+import type {
+  CategoriaDaNoticia,
+  ConteudoDaNoticia,
+  LeituraDaNoticia,
+  ListaDoPainel,
+  NoticiaPublica,
+} from './tipos'
 
 /*
  * Só as colunas do cartão (Seção 4 dos padrões). Não vão `corpo`, que nenhuma página
@@ -108,4 +124,140 @@ function lerNoticias(
       fonte: linha.fonte,
     }),
   })
+}
+
+/* ---------- O PAINEL (change painel-de-noticias) ---------------------------------------- */
+
+/** Quantas notícias a lista do painel mostra. As que passam disso só entram na contagem. */
+export const TETO_DA_LISTA_DO_PAINEL = 100
+
+type BancoDaSessao = Awaited<ReturnType<typeof abrirBancoDaSessao>>
+type RespostaDaLeitura = { error: unknown; status: number }
+
+/**
+ * Lê com a sessão de quem pede, em no máximo 5 segundos, e devolve a resposta sem erro. Falha vira
+ * `null`, com uma linha fixa no registro. Cada chamada é um pedido próprio, sem resposta guardada.
+ */
+async function lerComASessao<Resposta extends RespostaDaLeitura>(
+  consultar: (banco: BancoDaSessao, sinal: AbortSignal) => PromiseLike<Resposta>
+): Promise<Resposta | null> {
+  try {
+    const banco = await abrirBancoDaSessao()
+    const cancelar = new AbortController()
+    const resposta = await esperarNoMaximo(consultar(banco, cancelar.signal), cancelar)
+    if (!resposta.error) return resposta
+    throw resposta.status > 0
+      ? new FalhaDeLeitura('resposta do banco', resposta.status)
+      : new FalhaDeLeitura('rede')
+  } catch (motivo) {
+    registrar('noticias', motivo instanceof FalhaDeLeitura ? motivo : new FalhaDeLeitura('rede'))
+    return null
+  }
+}
+
+/**
+ * As notícias do painel, inclusive rascunhos e arquivadas, da data mais nova para a mais antiga e, na
+ * mesma data, da criada por último para a primeira. Vêm até 100, e `total` diz quantas existem.
+ *
+ * Quem decide o que a conta vê é o banco. Chame só depois da guarda. Nunca lança.
+ */
+export async function listarNoticiasDoPainel(): Promise<ListaDoPainel> {
+  const resposta = await lerComASessao((banco, sinal) =>
+    banco
+      .from('noticias')
+      .select('id, titulo, categoria, fonte, link_externo, publicado, arquivado', {
+        count: 'exact',
+      })
+      .order('data_noticia', { ascending: false })
+      .order('criado_em', { ascending: false })
+      /* Só para a ordem ser sempre a mesma em empate total. */
+      .order('id', { ascending: true })
+      .limit(TETO_DA_LISTA_DO_PAINEL)
+      .abortSignal(sinal)
+  )
+  /* Sem a contagem, a tela diria um total que ninguém conferiu. */
+  if (!resposta?.data || resposta.count === null) return { situacao: 'indisponivel' }
+  return {
+    situacao: 'disponivel',
+    total: resposta.count,
+    itens: resposta.data.map((linha) => ({
+      id: linha.id,
+      titulo: linha.titulo,
+      categoria: ehCategoriaDaNoticia(linha.categoria) ? linha.categoria : null,
+      fonte: linha.fonte,
+      temLink: linha.link_externo !== null,
+      situacao: situacaoDaNoticia(linha),
+    })),
+  }
+}
+
+/**
+ * Uma notícia, para o formulário de edição, com a versão que a pessoa está abrindo. O identificador vem
+ * do endereço: malformado, a resposta é `nao-encontrada`, sem perguntar ao banco. Nunca lança.
+ */
+export async function lerNoticiaDoPainel(id: string): Promise<LeituraDaNoticia> {
+  if (!ehIdentificador(id)) return { situacao: 'nao-encontrada' }
+  const resposta = await lerComASessao((banco, sinal) =>
+    banco
+      .from('noticias')
+      .select(
+        'id, titulo, categoria, resumo, data_noticia, fonte, link_externo, publicado, arquivado, alterado_em'
+      )
+      .eq('id', id)
+      .limit(1)
+      .abortSignal(sinal)
+  )
+  if (!resposta?.data) return { situacao: 'indisponivel' }
+  const [linha] = resposta.data
+  if (!linha) return { situacao: 'nao-encontrada' }
+  return {
+    situacao: 'encontrada',
+    noticia: {
+      id: linha.id,
+      valores: {
+        titulo: linha.titulo,
+        categoria: linha.categoria,
+        resumo: linha.resumo ?? '',
+        data_noticia: linha.data_noticia,
+        fonte: linha.fonte ?? '',
+        link_externo: linha.link_externo ?? '',
+      },
+      situacao: situacaoDaNoticia(linha),
+      versao: linha.alterado_em,
+    },
+  }
+}
+
+/** O banco da sessão para gravar, ou `null`, com a falha no registro. Nada foi pedido ainda. */
+async function bancoParaGravar(): Promise<BancoDaSessao | null> {
+  try {
+    return await abrirBancoDaSessao()
+  } catch (motivo) {
+    registrar('noticias', motivo instanceof FalhaDeLeitura ? motivo : new FalhaDeLeitura('rede'))
+    return null
+  }
+}
+
+/**
+ * Guarda uma notícia nova, como rascunho: a situação, a autoria e o identificador são do banco. Só numa
+ * ação, depois da guarda. `recusada` garante que nada foi gravado; `indisponivel`, não. Nunca lança.
+ */
+export async function guardarNoticiaNova(conteudo: ConteudoDaNoticia): Promise<ResultadoDaCriacao> {
+  const banco = await bancoParaGravar()
+  return banco ? criar(banco, 'noticias', conteudo) : { ok: false, motivo: 'recusada' }
+}
+
+/**
+ * Guarda a mudança de uma notícia, se ela ainda está na versão que a pessoa abriu. A situação não muda.
+ * Só numa ação, depois da guarda. Nunca lança.
+ */
+export async function guardarAlteracoes(
+  id: string,
+  versao: string,
+  conteudo: ConteudoDaNoticia
+): Promise<ResultadoDeEscrita<ConteudoDaNoticia>> {
+  const banco = await bancoParaGravar()
+  return banco
+    ? alterarComVersao(banco, 'noticias', id, versao, conteudo)
+    : { ok: false, motivo: 'recusada' }
 }

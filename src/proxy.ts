@@ -83,8 +83,9 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *
  * So escapam do interruptor os estilos e scripts compilados, o otimizador de
  * imagem e os arquivos de imagem ou de fonte. Todo o resto passa por aqui,
- * inclusive endereco com extensao, como /vitrine.rsc. A lista e o motivo estao
- * no `config.matcher`, no fim do arquivo (D4, Q6).
+ * inclusive endereco com extensao, como /vitrine.rsc, e tudo o que esta abaixo
+ * de /painel, ate /painel/noticias/x.png. A lista e o motivo estao no
+ * `config.matcher`, no fim do arquivo (D4, Q6).
  */
 
 const RAIZ = '/'
@@ -226,11 +227,19 @@ function decidir(
  *   - _next/image: o otimizador de imagem, por onde a logo passa;
  *   - endereco terminado em uma destas 9 extensoes de imagem ou fonte:
  *     png, jpg, jpeg, webp, avif, svg, ico, woff, woff2. Ex.:
- *     /logo-liacup-256.png, da pasta public/.
+ *     /logo-liacup-256.png, da pasta public/. Abaixo de /painel, nao vale.
  * Sem isso, a pagina em construcao perderia a logo e o estilo. Esses
  * enderecos levam a politica sem nonce do next.config.ts, por causa da 404 em
  * HTML de um arquivo que nao existe, como /qualquer.png (guardiao, A3). Quem
- * mudar esta lista muda tambem ENDERECOS_FORA_DO_INTERRUPTOR, la.
+ * mudar esta lista muda tambem ENDERECOS_FORA_DO_INTERRUPTOR, la; quem confere
+ * as duas e o alcance-do-interruptor.test.ts.
+ *
+ * ABAIXO DE /painel, RODA SEMPRE (change painel-de-noticias, Q12 (a)): e o
+ * segundo endereco da lista. A tela da edicao tem endereco variavel, e
+ * /painel/noticias/x.png chegava a ela sem passar por aqui. Nao ha arquivo de
+ * public/ ali, e nao pode haver. No endereco do painel, a tela se pede sem o
+ * /painel: /noticias/x.png continua de fora, e como so este arquivo poe o
+ * /painel na frente, ele nao chega a tela nenhuma e recebe 404.
  *
  * Por que so essas, e nao "qualquer arquivo": o Next guarda o conteudo das
  * paginas tambem em arquivos com extensao, como /vitrine.rsc e /vitrine.html.
@@ -246,10 +255,13 @@ function decidir(
  * Maiusculas contam: a comparacao diferencia maiusculas de minusculas. Um
  * endereco como /LOGO.PNG nao esta na lista, entao passa pelo interruptor e,
  * com o site nao publicado, leva 307 para / (falha fechada: esconde, nao
- * vaza). Nomeie os arquivos de public/ com extensao em minusculas.
+ * vaza). Nomeie os arquivos de public/ com extensao em minusculas. So o
+ * /painel aceita as duas formas: o next.config.ts nao as distingue, e sem isso
+ * /PAINEL/x.png ficaria sem politica nenhuma.
  */
 export const config = {
   matcher: [
     '/((?!_next/static|_next/image|.*\\.(?:png|jpg|jpeg|webp|avif|svg|ico|woff|woff2)$).*)',
+    '/([pP][aA][iI][nN][eE][lL]/.*)',
   ],
 }

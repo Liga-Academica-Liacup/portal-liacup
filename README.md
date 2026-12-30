@@ -675,7 +675,8 @@ escrito à pergunta do gestor sobre a chave de produção continuar no `.env` co
 
 **Quem sai da diretoria perde o papel.** Banir ou apagar a conta no painel do Supabase também fecha o banco na
 consulta seguinte, mesmo com a sessão aberta (migração `0018`), mas o papel sai do mesmo jeito: um banimento com prazo
-termina sozinho.
+termina sozinho. Depois disso, apague a conta de vez: só assim se desfaz a ligação dela com o que criou
+(`docs/DADOS-PESSOAIS.md`, 1.5).
 
 O banco preenche sozinho quem criou, quando e o identificador de cada linha, e recusa quem tentar gravá-los. **Coluna
 nova só é gravada pela diretoria depois de uma concessão na migração**, e o verificador confere a lista.
@@ -1018,7 +1019,7 @@ src/
     padroes/      Composicoes reutilizaveis
   features/       Uma pasta por dominio. Uma NUNCA importa da outra
     exemplo/      Modelo a copiar: dados.ts, regras.ts, tipos.ts, componentes/
-  lib/            Supabase, validacao, e-mail, funcoes puras
+  lib/            Supabase, e-mail, funcoes puras
   estilos/        tokens.css (unica fonte de cor e medida) e global.css
 tests/e2e/        Testes de ponta a ponta
 scripts/          Verificacoes proprias do projeto
@@ -1215,12 +1216,15 @@ no código, em `src/lib/utils/lado-do-pedido.ts`, e não numa variável.
 | Prévia         | o endereço da prévia    | o mesmo endereço, com `/painel` no fim                     |
 | Na sua máquina | `http://localhost:3000` | `http://painel.localhost:3000`, com o `npm run dev` aberto |
 
-- **As telas**, em `painel.liacup.com.br` e na sua máquina: `/` (o início do painel), `/entrar`, `/recuperar-senha` e `/nova-senha`
-  (change `enderecos-do-painel`, decisão do Gabriel de 28/12/2026). Com o painel no ar, um endereço ali que comece por `/painel` não
+- **As telas**, em `painel.liacup.com.br` e na sua máquina: `/` (o início do painel), `/noticias` (a lista, a notícia nova e a
+  edição), `/entrar`, `/recuperar-senha` e `/nova-senha` (change `enderecos-do-painel`, decisão do Gabriel de 28/12/2026). Ali, `/noticias` é
+  a lista da diretoria; em `liacup.com.br`, continua a página do site. Com o painel no ar, um endereço ali que comece por `/painel` não
   existe: dá "página não encontrada".
-- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
+- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/noticias`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
   junto do site. Por isso ela não prova os endereços curtos: na Vercel, a primeira prova deles é com o domínio e o painel ligado, na
   `aceite-da-r3`. Na máquina e no CI, os testes os conferem.
+- **Limite da prévia:** ali, uma ação do painel enviada a outra tela, até a uma página do site, acontece, porque os dois têm o mesmo endereço. Só com
+  a sessão e a origem certas, e só na conta de quem a enviou. Em `painel.liacup.com.br`, nada acontece. Os testes conferem os dois casos.
 - **`/painel` ainda aparece por dentro**, com o painel no ar: a pasta do código chama-se assim, e o Next a escreve em cabeçalhos internos e
   nos dados da página. Não abre nada.
 - Na sua máquina, `http://localhost:3000/painel` responde "página não encontrada", de propósito. O Chrome, o Edge e o Firefox acham
@@ -1327,6 +1331,21 @@ npm run banco:prova -- registrar --projeto teste --rotulo previas
 **Para trocar o sal sem trancar ninguém, nesta ordem:** sorteie o novo; registre a prova dele com um rótulo novo; troque o
 valor na Vercel e peça uma nova implantação; entre no painel para conferir; e só então apague o registro antigo. A troca zera
 a contagem das tentativas, e nada mais.
+
+### Notícias pelo painel
+
+Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cria com _Nova notícia_ e altera pelo lápis. Por enquanto, a
+notícia nova **fica como rascunho**: publicar, tirar do ar e arquivar chegam na change seguinte, e a imagem, na outra.
+
+- **Fonte é setor ou veículo**, como "Comunicação da UnB", e nunca o nome de uma pessoa. O portal não tem como conferir isso.
+- **A mudança numa notícia publicada** demora alguns minutos para aparecer no site. Para conferir, espere 5 minutos e
+  abra a página duas vezes, com alguns segundos entre elas: a primeira visita ainda pode trazer a versão antiga.
+- **"Outra pessoa salvou esta notícia antes de você":** o que você escreveu continua na tela, e nada foi gravado. Copie o seu texto antes de
+  abrir a versão salva.
+- **"Não recebemos a confirmação":** olhe a lista antes de tentar de novo, porque a notícia pode ter sido salva. Se ficarem dois rascunhos
+  iguais, um deles se arquiva quando a change seguinte entrar.
+- **Depois de 12 horas sem usar o painel**, salvar leva à tela de entrada, e o que estava escrito se perde. Texto longo, escreva antes
+  noutro lugar.
 
 ### Quem esqueceu a senha do painel
 

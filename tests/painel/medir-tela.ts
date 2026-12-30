@@ -33,14 +33,15 @@ export class Medicao {
 
   /**
    * Rolagem, texto cortado, sobreposição, axe, alvos e fonte dos campos. `noSite` são os pares que já
-   * se cruzam na mesma página do site: só eles não falham aqui.
+   * se cruzam na mesma página do site: só eles não falham aqui. `escopo` é onde se procura texto cortado e
+   * sobreposto: com o menu do celular aberto, ele cobre a página de propósito.
    */
-  async tela(estado: string, noSite: readonly string[] = []) {
+  async tela(estado: string, noSite: readonly string[] = [], escopo = 'body') {
     const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
     await esperarAssentar(this.page)
     /* Na troca de página, o título pode chegar depois da tela. Sem título, a medida fica vermelha. */
     await expect(this.page, `${this.onde}, ${estado}: o título da página`).toHaveTitle(/\S/)
-    const medida = await medir(this.page, 'body')
+    const medida = await medir(this.page, escopo)
     if (medida.scrollWidth > medida.clientWidth)
       falhou(
         `rolagem horizontal, ${medida.scrollWidth} em ${medida.clientWidth} px, por ${medida.passamDaJanela.join(' | ')}`
@@ -82,10 +83,15 @@ export class Medicao {
     if (medida.textos === 0 || passes.length === 0) falhou('nada foi medido')
   }
 
-  /** Só pelo Tab: chega a todo clicável, na ordem, com contorno que se vê e que o ponteiro não dá. */
-  async foco(estado: string) {
+  /**
+   * Só pelo Tab: chega a todo clicável, na ordem, com contorno que se vê e que o ponteiro não dá. No menu
+   * aberto do celular, `escopo`, o Tab dá a volta: parte-se do último controle dele.
+   */
+  async foco(estado: string, escopo?: string) {
     const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
-    const alvos = await this.page.locator(CLICAVEIS).filter({ visible: true }).all()
+    const onde = escopo ? this.page.locator(escopo) : this.page
+    const alvos = await onde.locator(CLICAVEIS).filter({ visible: true }).all()
+    if (alvos.length === 0) return falhou('nenhum alvo para o Tab')
     await this.page.mouse.move(0, 0)
     /* Só tirar o foco não basta: o Tab seguiria de onde ele estava. */
     await this.page.evaluate(() => {
@@ -93,8 +99,18 @@ export class Medicao {
       document.body.focus()
       document.body.removeAttribute('tabindex')
     })
+    if (escopo) await alvos.at(-1)?.focus()
     for (const [i, alvo] of alvos.entries()) {
       await this.page.keyboard.press('Tab')
+      /* O campo de data tem uma parada para o dia, o mês, o ano e o calendário. */
+      const anterior = alvos[i - 1]
+      for (let parada = 0; anterior && parada < 4; parada += 1) {
+        const naData = await anterior.evaluate(
+          (elemento) => elemento.matches('[type="date"]') && elemento === document.activeElement
+        )
+        if (!naData) break
+        await this.page.keyboard.press('Tab')
+      }
       const nome = (await alvo.getAttribute('name')) ?? (await alvo.textContent())
       if (!(await alvo.evaluate((elemento) => elemento === document.activeElement))) {
         falhou(`o Tab ${i + 1} não chegou a "${nome}"`)
@@ -151,6 +167,76 @@ function contorno(alvo: Locator) {
     return {
       desenhado: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
       contraste: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+    }
+  })
+}
+
+/** O contraste mínimo do texto e do ícone que diz algo (RP-09). */
+export const CONTRASTE_MINIMO = 4.5
+
+/** A cor do texto, ou do traço, de um elemento, a da superfície atrás dele e o contraste entre elas. */
+export function cores(alvo: Locator) {
+  return alvo.evaluate((elemento) => {
+    const tela = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    if (!tela) throw new Error('sem canvas para ler a cor')
+    /* O navegador compõe cada cor sobre a anterior, em qualquer notação. */
+    const compor = (camadas: string[]) => {
+      for (const camada of camadas) {
+        tela.fillStyle = camada
+        tela.fillRect(0, 0, 1, 1)
+      }
+      return Array.from(tela.getImageData(0, 0, 1, 1).data).slice(0, 3)
+    }
+    const luz = (rgb: number[]) => {
+      const [r = 0, g = 0, b = 0] = rgb.map((valor) => {
+        const v = valor / 255
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const emHexadecimal = (rgb: number[]) =>
+      `#${rgb.map((valor) => valor.toString(16).padStart(2, '0')).join('')}`
+    const fundos: string[] = []
+    for (let no: Element | null = elemento; no; no = no.parentElement)
+      fundos.unshift(getComputedStyle(no).backgroundColor)
+    const superficie = compor(['white', ...fundos])
+    const cor = compor(['white', ...fundos, getComputedStyle(elemento).color])
+    const [a, b] = [luz(superficie), luz(cor)]
+    return {
+      cor: emHexadecimal(cor),
+      superficie: emHexadecimal(superficie),
+      contraste: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+    }
+  })
+}
+
+/** Com a dica à vista: em quantos textos da página ela encosta, de quantos, e se cabe na janela. */
+export function dicaSobreOTexto(link: Locator) {
+  return link.evaluate((elemento) => {
+    const balao = elemento.nextElementSibling?.firstElementChild
+    if (!balao) throw new Error('o ícone não tem dica')
+    const dica = balao.getBoundingClientRect()
+    const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    const cobertos: string[] = []
+    let lidos = 0
+    for (let no = textos.nextNode(); no; no = textos.nextNode()) {
+      const dono = no.parentElement
+      if (!no.textContent?.trim() || !dono || balao.contains(dono)) continue
+      if (!dono.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+      const trecho = document.createRange()
+      trecho.selectNodeContents(no)
+      for (const { left, right, top, bottom, width, height } of trecho.getClientRects()) {
+        if (width <= 1 || height <= 1) continue
+        lidos += 1
+        if (left < dica.right && right > dica.left && top < dica.bottom && bottom > dica.top)
+          cobertos.push(no.textContent.trim().slice(0, 40))
+      }
+    }
+    return {
+      visivel: getComputedStyle(balao).visibility === 'visible' && dica.width > 0,
+      cabe: dica.left >= 0 && dica.right <= document.documentElement.clientWidth,
+      lidos,
+      cobertos,
     }
   })
 }

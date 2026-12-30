@@ -5,16 +5,21 @@ import {
   ORIGEM_PUBLICADO,
   ORIGEM_R2_LIGADA,
 } from '../../playwright.config'
-import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO } from '../../src/features/entrada/conteudo'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import {
   acoesDoBuild,
+  CAMPOS_DAS_NOTICIAS,
   chamarAcao,
   ENDERECOS_SEM_INTERRUPTOR,
   FORMAS_DE_CHAMAR,
+  FRASES_DAS_ACOES as FRASES,
+  SESSAO_INVENTADA,
 } from '../acoes-do-painel'
 import {
+  ABAIXO_DE_NOTICIAS,
   CODIGO_INVENTADO as CODIGO,
+  conferirComoImagem,
+  DO_PAINEL_COMO_IMAGEM,
   ENDERECOS_CURTOS,
   ENDERECOS_DO_PAINEL as ENDERECOS,
   FORMAS_DE_ABRIR as FORMAS,
@@ -42,7 +47,8 @@ import { lerBancoFalso } from './r2-ligada'
  * tests/painel/. Tudo aqui se pede no endereço do site; o do painel, com ele desligado, está em
  * painel-desligado-dois-enderecos.spec.ts. As duas listas vêm de tests/dois-enderecos.ts.
  *
- * As duas telas e as duas ações da recuperação da senha entraram na change recuperar-a-senha, 4.3.
+ * As duas telas e as duas ações da recuperação da senha entraram na change recuperar-a-senha, 4.3, e as
+ * telas e as duas ações das notícias, na painel-de-noticias, 4.1.
  */
 
 const SERVIDORES = [
@@ -62,7 +68,8 @@ test.describe.configure({ mode: 'default' })
 const pedinte = abrirPedinte()
 
 /** As páginas do painel, no endereço exato: a resposta de cada uma é fixada, e não só comparada. */
-const PAGINA_DO_PAINEL = /^\/(painel|(painel\/)?(entrar|recuperar-senha|nova-senha))(\?.*)?$/
+const PAGINA_DO_PAINEL =
+  /^\/(painel|painel\/noticias|(painel\/)?(entrar|recuperar-senha|nova-senha|noticias\/(nova|[\da-f-]{36}))|painel\/(noticias\/)?x\.(png|woff2))(\?.*)?$/
 
 test('cada endereço do painel responde como um que não existe, nos quatro servidores', async ({
   request,
@@ -100,6 +107,24 @@ test('cada endereço do painel responde como um que não existe, nos quatro serv
   )
   expect(falhas, falhas.join('\n')).toEqual([])
   expect(comparadas).toBe(SERVIDORES.length * ENDERECOS.length * FORMAS.length)
+})
+
+test('um endereço do painel terminado como imagem responde como os outros dele, e nada o cita', async ({
+  request,
+}) => {
+  const falhas: string[] = []
+  let comparadas = 0
+  for (const { origem } of SERVIDORES) {
+    const conferido = await conferirComoImagem(request, origem)
+    falhas.push(...conferido.falhas)
+    comparadas += conferido.comparadas
+  }
+  console.log(
+    `painel desligado, terminado como imagem: servidores ${SERVIDORES.length} · endereços ` +
+      `${DO_PAINEL_COMO_IMAGEM.length} · respostas comparadas ${comparadas} · falhas ${falhas.length}`
+  )
+  expect(falhas, falhas.join('\n')).toEqual([])
+  expect(comparadas).toBe(SERVIDORES.length * DO_PAINEL_COMO_IMAGEM.length * FORMAS.length)
 })
 
 /*
@@ -165,28 +190,48 @@ test('o cabeçalho que o Next escreve ao mostrar o 404 não diz que o endereço 
  * (RP-12 da 4.3 da recuperar-a-senha). Quem cobra a guarda em cada ação é a AS-11
  * (tests/barreiras/acoes-e-rotas-com-guarda.test.mjs).
  */
-const ACOES_CONHECIDAS = ['entrar', 'pedirLink', 'sair', 'trocarSenha']
+const ACOES_CONHECIDAS = [
+  'criarNoticia',
+  'entrar',
+  'pedirLink',
+  'sair',
+  'salvarNoticia',
+  'trocarSenha',
+]
+
+/*
+ * O QUE FARIA CADA AÇÃO AGIR, para o "com efeito 0" provar algo (painel-de-noticias, 4.1):
+ *   - os campos de todas, na forma certa: errados, a ação pararia neles, sem pedir nada;
+ *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as duas das notícias parariam na guarda sem
+ *     perguntar ao serviço de contas, e a contagem de pedidos seria 0 com o painel aberto;
+ *   - as telas que as conhecem, entre os endereços: em outra, o Next não acha a ação.
+ */
+const CAMPOS = {
+  email: 'ninguem@example.com',
+  senha: 'uma frase de teste',
+  codigo: CODIGO,
+  ...CAMPOS_DAS_NOTICIAS,
+}
+const COM_SESSAO = { Cookie: `__Host-liacup-painel=${SESSAO_INVENTADA}` }
+const TELAS_COM_ACAO = [
+  '/painel',
+  '/painel/entrar',
+  '/painel/recuperar-senha',
+  `/painel/nova-senha?codigo=${CODIGO}`,
+  ...ABAIXO_DE_NOTICIAS.map((endereco) => `/painel${endereco}`),
+  '/entrar',
+  '/recuperar-senha',
+  `/nova-senha?codigo=${CODIGO}`,
+  ...ABAIXO_DE_NOTICIAS,
+  ...DO_PAINEL_COMO_IMAGEM,
+]
 
 test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servidores', async ({
   request,
 }) => {
   const acoes = acoesDoBuild(process.cwd())
   const nomes = acoes.map(({ nome }) => nome)
-  const enderecos = [
-    '/',
-    '/sobre',
-    '/painel',
-    '/painel/entrar',
-    '/painel/recuperar-senha',
-    `/painel/nova-senha?codigo=${CODIGO}`,
-    '/entrar',
-    '/recuperar-senha',
-    `/nova-senha?codigo=${CODIGO}`,
-    ...ENDERECOS_SEM_INTERRUPTOR,
-  ]
-  /* Os campos de todas as ações, na forma certa: errados, a ação pararia neles, sem pedir nada. */
-  const campos = { email: 'ninguem@example.com', senha: 'uma frase de teste', codigo: CODIGO }
-  const frases = [MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO].flatMap((m) => Object.values(m))
+  const enderecos = ['/', '/sobre', ...TELAS_COM_ACAO, ...ENDERECOS_SEM_INTERRUPTOR]
   const { contas: antes } = await lerBancoFalso()
   const falhas: string[] = []
   let chamadas = 0
@@ -195,7 +240,8 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
       for (const endereco of enderecos)
         for (const forma of FORMAS_DE_CHAMAR) {
           const onde = `${nome} · ${acao.nome} em ${endereco}, ${forma}`
-          const resposta = await chamarAcao(request, origem + endereco, acao, forma, campos)
+          const url = origem + endereco
+          const resposta = await chamarAcao(request, url, acao, forma, CAMPOS, COM_SESSAO)
           const cabecalhos = resposta.headers()
           const corpo = await resposta.text()
           chamadas += 1
@@ -205,7 +251,7 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
             if (/painel|entrar|;/.test(cabecalhos[nomeDoDestino] ?? ''))
               falhas.push(`${onde}: levou ao painel`)
           /* O estado que a ação devolve à tela, e as frases que a tela escreve com ele. */
-          if (/"(situacao|erros?|aviso)":/.test(corpo) || frases.some((f) => corpo.includes(f)))
+          if (/"(situacao|erros?|aviso)":/.test(corpo) || FRASES.some((f) => corpo.includes(f)))
             falhas.push(`${onde}: a ação respondeu`)
         }
   /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
@@ -256,22 +302,7 @@ test('nenhuma página pública, nem o robots.txt nem o sitemap.xml, cita o paine
 /* Mora aqui, e não com os outros do endereço do painel, porque o contador do banco falso é um só. */
 test('no endereço do painel, outro método recebe 404 sem corpo, e nenhuma ação acontece', async () => {
   const acoes = acoesDoBuild(process.cwd())
-  const campos = {
-    email: 'ninguem@example.com',
-    senha: 'uma frase de teste',
-    codigo: CODIGO,
-  }
-  const enderecos = [
-    '/',
-    '/sobre',
-    '/painel',
-    '/painel/entrar',
-    '/painel/recuperar-senha',
-    `/painel/nova-senha?codigo=${CODIGO}`,
-    '/entrar',
-    '/recuperar-senha',
-    `/nova-senha?codigo=${CODIGO}`,
-  ]
+  const enderecos = ['/', '/sobre', ...TELAS_COM_ACAO]
   const { contas: antes } = await lerBancoFalso()
   const falhas: string[] = []
   let chamadas = 0
@@ -295,10 +326,10 @@ test('no endereço do painel, outro método recebe 404 sem corpo, e nenhuma aç�
         }
         for (const acao of acoes)
           for (const forma of FORMAS_DE_CHAMAR) {
-            const headers = { host, Origin: `http://${host}` }
+            const headers = { host, Origin: `http://${host}`, ...COM_SESSAO }
             await conferir(
               `${nome} · ${acao.nome} em ${host}${endereco}, ${forma}`,
-              await chamarAcao(pedinte, origem + endereco, acao, forma, campos, headers)
+              await chamarAcao(pedinte, origem + endereco, acao, forma, CAMPOS, headers)
             )
             chamadas += 1
           }
@@ -321,8 +352,6 @@ test('no endereço do painel, outro método recebe 404 sem corpo, e nenhuma aç�
  */
 test('no endereço do painel, onde o interruptor não roda, nenhuma ação acontece', async () => {
   const acoes = acoesDoBuild(process.cwd())
-  const campos = { email: 'ninguem@example.com', senha: 'uma frase de teste', codigo: CODIGO }
-  const frases = [MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO].flatMap((m) => Object.values(m))
   const { contas: antes } = await lerBancoFalso()
   const falhas: string[] = []
   const status: Record<string, number> = {}
@@ -336,15 +365,15 @@ test('no endereço do painel, onde o interruptor não roda, nenhuma ação acont
             /* Com um defeito, cada chamada demora: dez falhas já dizem qual é. */
             if (falhas.length >= 10) continue
             const onde = `${nome} · ${acao.nome} em ${host}${endereco}, ${forma}`
-            const headers = { host, Origin: `http://${host}` }
+            const headers = { host, Origin: `http://${host}`, ...COM_SESSAO }
             const url = origem + endereco
-            const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
+            const resposta = await chamarAcao(pedinte, url, acao, forma, CAMPOS, headers)
             const corpo = await resposta.text()
             chamadas += 1
             status[resposta.status()] = (status[resposta.status()] ?? 0) + 1
             for (const cabecalho of ['set-cookie', 'location', 'x-action-redirect'])
               if (cabecalho in resposta.headers()) falhas.push(`${onde}: trouxe ${cabecalho}`)
-            if (/"(situacao|erros?|aviso)":/.test(corpo) || frases.some((f) => corpo.includes(f)))
+            if (/"(situacao|erros?|aviso)":/.test(corpo) || FRASES.some((f) => corpo.includes(f)))
               falhas.push(`${onde}: a ação respondeu`)
           }
   /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */

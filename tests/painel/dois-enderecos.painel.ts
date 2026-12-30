@@ -1,9 +1,13 @@
-import { NO_AR, PREVIA } from '../../playwright.painel.config'
+import { NAO_PUBLICADO, NO_AR, PREVIA, R2_LIGADA } from '../../playwright.painel.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import {
+  ABAIXO_DE_NOTICIAS,
   CABECALHOS_DO_PAINEL,
   CODIGO_INVENTADO,
+  conferirComoImagem,
+  DA_MOLDURA,
+  DO_PAINEL_COMO_IMAGEM,
   ENDERECOS_CURTOS,
   ENDERECOS_DO_PAINEL,
   ENDERECOS_SO_DO_SITE,
@@ -15,7 +19,7 @@ import {
   problemasDosCabecalhos,
   tudoDe,
 } from '../dois-enderecos'
-import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import { acoesDoBuild, CAMPOS_DAS_NOTICIAS, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
 import { LINK_PARA_A_INICIAL, TITULO_DA_404 } from '../e2e/nao-encontrada'
 import { esperarAssentar, medir } from '../e2e/refluxo'
 import type { Resposta } from '../pedido-fora-do-navegador'
@@ -32,6 +36,8 @@ import {
   expect,
   NA_PREVIA,
   NOME_DO_COOKIE,
+  NOTICIA_NOVA,
+  NOTICIAS,
   PASTA_DO_SITE,
   test,
 } from './apoio'
@@ -45,14 +51,31 @@ import { JANELAS, Medicao } from './medir-tela'
  */
 
 const semFalhas = (falhas: string[]) => expect(falhas, falhas.join('\n')).toEqual([])
-/** O que só a moldura do site tem: o rodapé, o menu e os links dele. */
-const DA_MOLDURA = ['<footer', '<nav', 'href="/sobre"', 'href="/contato"']
 /** O caminho reservado é o que o Next conta de um endereço fora do ar, como em /noticias desligada. */
 const DA_REESCRITA = [
   'nenhum',
   'x-middleware-rewrite: /_sem-pagina',
   'x-middleware-rewrite: /_sem-pagina · x-nextjs-rewritten-path: /_sem-pagina',
 ]
+
+test('no endereço do site, com o painel ligado, o terminado como imagem responde como os outros, e nada o cita', async ({
+  pedinte,
+}) => {
+  const falhas: string[] = []
+  let comparadas = 0
+  /* Com o site publicado e não publicado. */
+  for (const { origemDoSite } of [NO_AR, NAO_PUBLICADO]) {
+    const conferido = await conferirComoImagem(pedinte, origemDoSite)
+    falhas.push(...conferido.falhas)
+    comparadas += conferido.comparadas
+  }
+  console.log(
+    `painel ligado, no endereço do site, terminado como imagem: respostas comparadas ${comparadas} · ` +
+      `falhas ${falhas.length}`
+  )
+  semFalhas(falhas)
+  expect(comparadas).toBe(2 * DO_PAINEL_COMO_IMAGEM.length * FORMAS_DE_ABRIR.length)
+})
 
 test('no endereço do site, com o painel no ar, ele responde como o que não existe, e nada o cita', async ({
   pedinte,
@@ -118,6 +141,13 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   ['/robots.txt', '200'],
   ['/nao-existe', '404'],
   ['/entrar/abaixo', '404'],
+  /* As telas das notícias (painel-de-noticias, D6). Sem sessão, a resposta é a mesma para a edição de
+     uma que não existe e para o endereço malformado: nada diz se a notícia existe. */
+  [NOTICIAS, '307 /entrar'],
+  [`${NOTICIAS}?categoria=liga`, '307 /entrar'],
+  ...ABAIXO_DE_NOTICIAS.map((endereco): [string, string] => [endereco, '307 /entrar']),
+  ['/noticias/malformado', '307 /entrar'],
+  ['/noticias/nova/abaixo', '404'],
   /* O Next só acha a página pelo nome escrito por extenso. */
   ['/%65ntrar', '404'],
   /* Com o prefixo, não existem (enderecos-do-painel, D2). */
@@ -131,7 +161,13 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   ['/p%61inel/entrar', '404'],
   ['/painel/nao-existe', '404'],
   ['/painel/entrar/abaixo', '404'],
-  ...ENDERECOS_SO_DO_SITE.map((endereco): [string, string] => [endereco, '404']),
+  ['/painel/noticias', '404'],
+  ['/painel/noticias/nova', '404'],
+  ...DO_PAINEL_COMO_IMAGEM.map((endereco): [string, string] => [endereco, '404']),
+  /* `/noticias` está nos dois lados, e a resposta daqui é a de cima. */
+  ...ENDERECOS_SO_DO_SITE.filter((endereco) => endereco !== NOTICIAS).map(
+    (endereco): [string, string] => [endereco, '404']
+  ),
 ]
 const dizer = (resposta: Resposta) => {
   const destino = resposta.headers()['location']
@@ -146,11 +182,13 @@ test('no endereço do painel, só ele responde, com cada cabeçalho uma vez só 
   const falhas: string[] = []
   const porStatus: Record<string, number> = {}
   let respostas = 0
-  const pedirTudo = async (host: string) => {
+  /* Com as páginas da R2 desligadas e ligadas: `/noticias` do site só existe no segundo. */
+  const servidores = [NO_AR, R2_LIGADA]
+  const pedirTudo = async (origem: string, host: string) => {
     for (const [endereco, esperado] of NO_PAINEL)
       for (const method of ['GET', 'HEAD']) {
         const onde = `${method} ${host}${endereco}`
-        const resposta = await pedinte.fetch(NO_AR.origem + endereco, { method, headers: { host } })
+        const resposta = await pedinte.fetch(origem + endereco, { method, headers: { host } })
         respostas += 1
         porStatus[resposta.status()] = (porStatus[resposta.status()] ?? 0) + 1
         if (dizer(resposta) !== esperado)
@@ -170,13 +208,18 @@ test('no endereço do painel, só ele responde, com cada cabeçalho uma vez só 
         if (links.join() !== '/') falhas.push(`${onde}: links ${links.join(' ')}`)
       }
   }
-  await Promise.all(NOMES.painel(String(NO_AR.porta)).map(pedirTudo))
+  await Promise.all(
+    servidores.flatMap(({ origem, porta }) =>
+      NOMES.painel(String(porta)).map((host) => pedirTudo(origem, host))
+    )
+  )
   console.log(
-    `painel no ar, lado painel: servidores 1 · nomes 3 · endereços ${NO_PAINEL.length} · respostas ` +
+    `painel no ar, lado painel: servidores ${servidores.length} · nomes 3 · endereços ${NO_PAINEL.length} · respostas ` +
       `${respostas} · status ${JSON.stringify(porStatus)} · cabeçalhos em cada uma ` +
       `${CABECALHOS_DO_PAINEL.length} · falhas ${falhas.length}`
   )
   semFalhas(falhas)
+  expect(respostas).toBe(servidores.length * 3 * NO_PAINEL.length * 2)
   expect(Object.keys(porStatus)).toEqual(['200', '307', '404'])
 })
 
@@ -259,7 +302,7 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   const falhas: string[] = []
   const contagem = { comEla: 0, semEla: 0, acoes: 0, comBarra: 0 }
   const enderecos = ['/', '/sobre', '/robots.txt', '/endereco-que-nao-existe']
-  enderecos.push(ENTRADA, PEDIDO, TROCA, ...Object.values(NA_PREVIA))
+  enderecos.push(ENTRADA, PEDIDO, TROCA, NOTICIAS, NOTICIA_NOVA, ...Object.values(NA_PREVIA))
   const lados = [
     { lado: 'site', origem: NO_AR.origemDoSite, hosts: NOMES.site(String(NO_AR.porta)) },
     { lado: 'painel', origem: NO_AR.origem, hosts: NOMES.painel(String(NO_AR.porta)) },
@@ -308,9 +351,9 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   /* As ações, no endereço do site: com campos certos, se uma começasse, contaria a tentativa. */
   const conta = await cenario.novaConta('editor')
   const codigo = await cenario.novoCodigo(conta)
-  const campos = { email: conta.email, senha: conta.senha, codigo }
+  const campos = { ...CAMPOS_DAS_NOTICIAS, email: conta.email, senha: conta.senha, codigo }
   for (const acao of acoesDoBuild(PASTA_DO_SITE))
-    for (const endereco of ['/', ENTRADA, NA_PREVIA.entrada])
+    for (const endereco of ['/', ENTRADA, NA_PREVIA.entrada, NOTICIA_NOVA])
       for (const forma of FORMAS_DE_CHAMAR) {
         const onde = `${acao.nome} em ${endereco}, ${forma}, com a marca`
         const url = NO_AR.origemDoSite + endereco
@@ -371,6 +414,15 @@ test('na prévia, o site e o painel respondem no mesmo endereço, e só o painel
     ['/painel/recuperar-senha', '200'],
     ['/painel/nova-senha', '200'],
     ['/painel/nao-existe', '404'],
+    ['/painel/noticias', '307 /painel/entrar'],
+    /* Terminados como imagem: o primeiro não existe, e os outros são a edição, com a guarda (Q12). */
+    ['/painel/x.png', '404'],
+    ['/painel/noticias/x.png', '307 /painel/entrar'],
+    ['/painel/noticias/x.woff2', '307 /painel/entrar'],
+    ...ABAIXO_DE_NOTICIAS.flatMap((endereco): [string, string][] => [
+      [`/painel${endereco}`, '307 /painel/entrar'],
+      [endereco, '404'],
+    ]),
     /* Os curtos são só do endereço do painel: aqui, não existem. */
     ['/entrar', '404'],
     ['/recuperar-senha', '404'],
@@ -418,7 +470,7 @@ test('na prévia, o cookie só vai àquele endereço, e acompanha também as pá
   await esperarAVez()
   await botaoDeEntrar(page).click()
   await expect(page).toHaveURL(PREVIA.origem + NA_PREVIA.inicio)
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
 
   expect((await cookiesDaSessao(page, PREVIA.origem)).length, 'na prévia').toBeGreaterThan(0)
   const levou: Record<string, boolean> = {}
@@ -436,7 +488,7 @@ test('na prévia, o cookie só vai àquele endereço, e acompanha também as pá
   }
   expect(Object.values(levou), 'quem recebeu o cookie').toEqual([true, false, false, false])
   await page.goto(PREVIA.origem + NA_PREVIA.inicio)
-  await expect(page.getByText(conta.email), 'a sessão da prévia').toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email), 'a sessão da prévia').toBeVisible()
 })
 
 test('"Voltar ao site" leva à raiz do endereço oficial do site, e a página não encontrada, ao começo do painel', async ({

@@ -21,7 +21,7 @@
  */
 import estilos from './Icone.module.css'
 
-type NomeDoIcone = 'instagram' | 'email' | 'seta' | 'externo' | 'olho' | 'olho-riscado'
+type NomeDoIcone = 'instagram' | 'email' | 'seta' | 'externo' | 'olho' | 'olho-riscado' | 'lapis'
 
 type PropsDoIcone = {
   /** Qual desenho mostrar. Nome fora da uniao nao compila. */
@@ -70,6 +70,14 @@ const DESENHOS: Record<NomeDoIcone, React.ReactNode> = {
     <>
       {OLHO}
       <path d="m4 4 16 16" stroke="currentColor" />
+    </>
+  ),
+  /* O lápis de "Editar", na lista do painel: pedido do Gabriel, 29/12/2026 (change
+     painel-de-noticias, D7). Desenho novo, no traço dos outros. */
+  lapis: (
+    <>
+      <path d="M16.5 4.2a2.33 2.33 0 0 1 3.3 3.3L8.2 19.1 4 20l.9-4.2Z" stroke="currentColor" />
+      <path d="m14 6.7 3.3 3.3" stroke="currentColor" />
     </>
   ),
 }

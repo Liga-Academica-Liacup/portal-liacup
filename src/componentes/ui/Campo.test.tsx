@@ -110,6 +110,25 @@ describe('Campo', () => {
     fireEvent.change(controle, { target: { value: 'bia@example.com' } })
     expect(controle).toHaveValue('bia@example.com')
   })
+
+  it.each([
+    ['data', 'date', '2026-12-31'],
+    ['link', 'url', 'https://example.com'],
+  ] as const)(
+    'o tipo %s usa o campo do navegador, com o valor de partida',
+    (tipo, tipoNativo, valor) => {
+      render(<Campo rotulo="Campo" tipo={tipo} nome="campo" valorInicial={valor} />)
+      const controle = screen.getByLabelText('Campo')
+      expect(controle).toHaveAttribute('type', tipoNativo)
+      expect(controle).toHaveValue(valor)
+    }
+  )
+
+  it('o obrigatório chega ao leitor de tela, sem o balão do navegador', () => {
+    render(<Campo rotulo="Título" obrigatorio />)
+    expect(screen.getByLabelText('Título')).toHaveAttribute('aria-required', 'true')
+    expect(screen.getByLabelText('Título')).not.toHaveAttribute('required')
+  })
 })
 
 /* O tipo `senha` (change recuperar-a-senha, D7; spec entrada-no-painel, "Mostrar a

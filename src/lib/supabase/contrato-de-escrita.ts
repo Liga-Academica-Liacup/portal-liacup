@@ -6,8 +6,8 @@
  * Os limites repetem os do banco, e `contrato-de-escrita.test.ts` compara os dois com as
  * migrações. Só o tamanho dos endereços não existe lá (Q7 (a)).
  *
- * FORA DE PROPÓSITO, até a change `painel-de-noticias`: `corpo`, que não tem limite no banco, e
- * `imagem_url`, que ainda será decidida.
+ * FORA DE PROPÓSITO (change painel-de-noticias, Q2 e Q3): `corpo`, porque o site não tem página de
+ * notícia que o mostre, e `imagem_url`, que entra com o envio de fotos, na `imagem-das-noticias`.
  */
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
 
@@ -31,6 +31,8 @@ type Campo = {
   opcional: boolean
   /** Criar uma linha sem ele é recusado: o banco não tem valor padrão para pôr no lugar. */
   obrigatorioAoCriar: boolean
+  /** Quantos caracteres cabem, nos campos de texto. É daqui que sai o número da mensagem da tela. */
+  maximo?: number
   confere: (valor: unknown) => boolean
 }
 
@@ -49,11 +51,15 @@ const texto = (minimo: number, maximo: number) => (valor: unknown) => {
   return caracteres >= minimo && caracteres <= maximo
 }
 
+/** O tamanho e a conferência dele, juntos: um não muda sem o outro. */
+const ate = (maximo: number, minimo = 1) => ({ maximo, confere: texto(minimo, maximo) })
+
 const TAMANHO_DO_ENDERECO = 2_000
 const cabeNoEndereco = texto(1, TAMANHO_DO_ENDERECO)
 /** A regra de endereço é a da leitura e do banco (0015): começa com `https://`. */
 const endereco = (valor: unknown) =>
   cabeNoEndereco(valor) && enderecoSeguro(valor as string) !== null
+const ENDERECO: Campo = { ...OPCIONAL, maximo: TAMANHO_DO_ENDERECO, confere: endereco }
 
 /**
  * O instante na forma única do JavaScript, em UTC: "2027-08-22T22:00:00.000Z". Sem fuso, o banco
@@ -78,30 +84,30 @@ const umDe =
   (valor: unknown) =>
     (valores as readonly unknown[]).includes(valor)
 
-const TITULO: Campo = { ...OBRIGATORIO, confere: texto(1, 200) }
+const TITULO: Campo = { ...OBRIGATORIO, ...ate(200) }
 const ORDEM: Campo = { ...COM_PADRAO, confere: inteiro }
 const PUBLICADO: Campo = { ...COM_PADRAO, confere: logico }
 
 export const CONTRATOS: Readonly<Record<string, Readonly<Record<string, Campo>>>> = {
   noticias: {
     titulo: TITULO,
-    resumo: { ...OPCIONAL, confere: texto(0, 500) },
-    link_externo: { ...OPCIONAL, confere: endereco },
+    resumo: { ...OPCIONAL, ...ate(500, 0) },
+    link_externo: ENDERECO,
     data_noticia: { ...COM_PADRAO, confere: dia },
     /* Os mesmos códigos de `features/noticias/tipos.ts`, que `lib` não pode importar. */
     categoria: { ...OBRIGATORIO, confere: umDe('liga', 'paliativos') },
     /* Setor ou veículo, nunca nome de pessoa: o texto não diz qual é, e quem confere é gente. */
-    fonte: { ...OPCIONAL, confere: texto(1, 120) },
+    fonte: { ...OPCIONAL, ...ate(120) },
     ordem: ORDEM,
     publicado: PUBLICADO,
   },
   eventos: {
     titulo: TITULO,
-    descricao: { ...OPCIONAL, confere: texto(1, 2_000) },
+    descricao: { ...OPCIONAL, ...ate(2_000) },
     /* Sai de `dataDoEventoParaGravar`, em `features/eventos/regras.ts`. */
     data_evento: { ...OBRIGATORIO, confere: instante },
-    local: { ...OPCIONAL, confere: texto(1, 200) },
-    inscricao_url: { ...OPCIONAL, confere: endereco },
+    local: { ...OPCIONAL, ...ate(200) },
+    inscricao_url: ENDERECO,
     ordem: ORDEM,
     publicado: PUBLICADO,
   },
@@ -109,25 +115,63 @@ export const CONTRATOS: Readonly<Record<string, Readonly<Record<string, Campo>>>
 
 type Conferencia =
   | { aceito: true; campos: Record<string, unknown> }
-  /** `campo` nulo: a coleção não tem contrato, ou não veio campo nenhum. */
-  | { aceito: false; campo: string | null }
+  /** Todos os campos recusados. Nenhum: a coleção não tem contrato, ou não veio campo nenhum. */
+  | { aceito: false; recusados: readonly string[] }
+
+type Contrato = Readonly<Record<string, Campo>>
+
+/* `hasOwn`: `constructor` e `__proto__` existem em todo objeto, e não são coleções nem campos. */
+const contratoDe = (colecao: string): Contrato | undefined =>
+  Object.hasOwn(CONTRATOS, colecao) ? CONTRATOS[colecao] : undefined
+
+const camposDe = (conteudo: unknown) =>
+  typeof conteudo === 'object' && conteudo ? Object.entries(conteudo) : []
+
+/** Os campos recebidos que o contrato recusa, na ordem em que vieram. */
+function recusadosPor(contrato: Contrato, recebidos: [string, unknown][]): string[] {
+  return recebidos
+    .filter(([nome, valor]) => {
+      const campo = Object.hasOwn(contrato, nome) ? contrato[nome] : undefined
+      return !campo || !(valor === null ? campo.opcional : campo.confere(valor))
+    })
+    .map(([nome]) => nome)
+}
 
 /**
- * Confere uma alteração inteira: um campo recusado recusa todos. Devolve uma cópia só com os
- * campos conferidos, e é ela que vai ao banco, e não o objeto recebido.
+ * Confere uma alteração inteira: um campo recusado recusa todos, e o resultado diz cada um deles.
+ * Devolve uma cópia só com os campos conferidos, e é ela que vai ao banco, e não o objeto recebido.
  */
 export function conferirAlteracao(colecao: string, conteudo: unknown): Conferencia {
-  const contrato = Object.hasOwn(CONTRATOS, colecao) ? CONTRATOS[colecao] : undefined
-  const recebidos = typeof conteudo === 'object' && conteudo ? Object.entries(conteudo) : []
-  if (!contrato || recebidos.length === 0) return { aceito: false, campo: null }
+  const contrato = contratoDe(colecao)
+  const recebidos = camposDe(conteudo)
+  if (!contrato || recebidos.length === 0) return { aceito: false, recusados: [] }
 
-  for (const [nome, valor] of recebidos) {
-    /* `hasOwn`: `constructor` e `__proto__` existem em todo objeto, e não são campos. */
-    const campo = Object.hasOwn(contrato, nome) ? contrato[nome] : undefined
-    const aceito = campo && (valor === null ? campo.opcional : campo.confere(valor))
-    if (!aceito) return { aceito: false, campo: nome }
-  }
+  const recusados = recusadosPor(contrato, recebidos)
+  if (recusados.length > 0) return { aceito: false, recusados }
   return { aceito: true, campos: Object.fromEntries(recebidos) }
+}
+
+/**
+ * Confere uma criação: a mesma regra da alteração e, além dela, os campos obrigatórios que faltam.
+ * Os recusados saem primeiro, e os que faltam, depois.
+ */
+export function conferirCriacao(colecao: string, conteudo: unknown): Conferencia {
+  const contrato = contratoDe(colecao)
+  if (!contrato) return { aceito: false, recusados: [] }
+
+  const recebidos = camposDe(conteudo)
+  const vieram = new Set(recebidos.map(([nome]) => nome))
+  const faltam = Object.keys(contrato).filter(
+    (nome) => contrato[nome]?.obrigatorioAoCriar && !vieram.has(nome)
+  )
+  const recusados = [...recusadosPor(contrato, recebidos), ...faltam]
+  if (recusados.length > 0) return { aceito: false, recusados }
+  return { aceito: true, campos: Object.fromEntries(recebidos) }
+}
+
+/** Quantos caracteres cabem num campo de texto, para a mensagem da tela dizer o mesmo número. */
+export function tamanhoMaximo(colecao: string, campo: string): number | undefined {
+  return contratoDe(colecao)?.[campo]?.maximo
 }
 
 /** Diz se o nome é o de uma das onze coleções. */

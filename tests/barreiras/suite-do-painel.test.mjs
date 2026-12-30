@@ -45,7 +45,7 @@ const PROVA = provaDaContagem(SAL)
 const DA_TELA = 'valor-da-credencial'
 const DAS_PREVIAS = 'previas-2026-12'
 const LOCAL = {
-  SUPABASE_TESTE_URL: 'http://127.0.0.1:54321',
+  SUPABASE_TESTE_URL: 'http://127.0.0.1:24321',
   SUPABASE_TESTE_ANON_KEY: PUBLICA,
   SUPABASE_TESTE_SERVICE_ROLE_KEY: SECRETA,
 }

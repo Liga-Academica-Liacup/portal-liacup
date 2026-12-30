@@ -3,6 +3,7 @@ import {
   caminhoDeDentro,
   ehAEntradaDoPainel,
   ehDaRecuperacao,
+  enderecoDaNoticia,
   enderecoDoPainel,
   enderecosDoPainel,
   painelNoAr,
@@ -83,6 +84,10 @@ describe('o interruptor do painel', () => {
       entradaComAviso: '/entrar?aviso=outros-aparelhos',
       pedido: '/recuperar-senha',
       troca: '/nova-senha',
+      noticias: '/noticias',
+      noticiasComRascunhoSalvo: '/noticias?aviso=rascunho-salvo',
+      noticiasComAlteracoesSalvas: '/noticias?aviso=alteracoes-salvas',
+      noticiaNova: '/noticias/nova',
     }
     expect(enderecosDoPainel('painel')).toEqual(curtos)
     /* No do site o painel não responde: só a prévia é o caso especial (D3). */
@@ -94,7 +99,22 @@ describe('o interruptor do painel', () => {
       entradaComAviso: '/painel/entrar?aviso=outros-aparelhos',
       pedido: '/painel/recuperar-senha',
       troca: '/painel/nova-senha',
+      noticias: '/painel/noticias',
+      noticiasComRascunhoSalvo: '/painel/noticias?aviso=rascunho-salvo',
+      noticiasComAlteracoesSalvas: '/painel/noticias?aviso=alteracoes-salvas',
+      noticiaNova: '/painel/noticias/nova',
     })
+  })
+
+  /* Change painel-de-noticias, D6. */
+  it('a edição: o identificador conferido entra no endereço, e o de fora leva à lista', () => {
+    const id = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+    expect(enderecoDaNoticia('painel', id)).toBe(`/noticias/${id}`)
+    expect(enderecoDaNoticia('junto', id)).toBe(`/painel/noticias/${id}`)
+    for (const deFora of ['', '../entrar', '/outro.site', `${id}/../../entrar`, `${id}?aviso=x`]) {
+      expect(enderecoDaNoticia('painel', deFora), deFora).toBe('/noticias')
+      expect(enderecoDaNoticia('junto', deFora), deFora).toBe('/painel/noticias')
+    }
   })
 
   it('o caminho de dentro de cada endereço curto é o da prévia, e nenhum sai do painel', () => {

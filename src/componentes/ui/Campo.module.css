@@ -93,3 +93,13 @@
   flex-shrink: 0;
   font-weight: 700;
 }
+
+/* No Safari, o campo de data tem largura e altura próprias, e o texto no meio. */
+.data {
+  min-width: 0;
+  appearance: none;
+}
+
+.data::-webkit-date-and-time-value {
+  text-align: start;
+}

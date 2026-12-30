@@ -52,7 +52,10 @@ async function enviarDe(page: Page, outro: string, painel: string, conta: Conta)
   const gravou = 'set-cookie' in ((await resposta?.allHeaders()) ?? {})
 
   await page.goto(painel + PAINEL)
-  await expect(page.getByText(conta.email), 'a sessão caiu com o envio').toBeVisible()
+  await expect(
+    page.getByRole('main').getByText(conta.email),
+    'a sessão caiu com o envio'
+  ).toBeVisible()
   return { status, gravou, levouOCookie: cookie.includes(NOME_DO_COOKIE) }
 }
 

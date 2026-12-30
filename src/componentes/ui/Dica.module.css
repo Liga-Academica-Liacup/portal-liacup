@@ -1,0 +1,51 @@
+/* A dica do controle de ícone. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css.
+   Texto --color-bg #f5ead8 sobre --color-accent-800 #4e3260: 9,05:1 (RP-09). */
+.comDica {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Encostada no controle, com o vão por dentro: o mouse chega à dica sem ela sumir. O vão conta a
+   partir do contorno do foco, e não do controle: senão os dois, da mesma cor, parecem uma peça só. */
+.dica {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-right: calc(var(--focus-ring-offset) + var(--focus-ring-width) + var(--space-2));
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--duracao-destaque-do-cartao) var(--curva-destaque-do-cartao),
+    visibility var(--duracao-destaque-do-cartao);
+}
+
+.balao {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-rotulo);
+  line-height: var(--line-height-controle);
+  white-space: nowrap;
+  color: var(--color-bg);
+  background: var(--color-accent-800);
+  border-radius: var(--radius-pill);
+}
+
+.comDica :focus-visible ~ .dica {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .comDica:hover .dica {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dica {
+    transition: none;
+  }
+}

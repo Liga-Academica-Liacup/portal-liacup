@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { NAO_PUBLICADO, NO_AR, registroDe, SEM_SAL } from '../../playwright.painel.config'
 import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import { acoesDoBuild, CAMPOS_DAS_NOTICIAS, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import { DO_PAINEL_COMO_IMAGEM } from '../dois-enderecos'
 import {
   abrirEntrada,
   avisoGeral,
@@ -11,6 +12,8 @@ import {
   esperarAVez,
   expect,
   NA_PREVIA,
+  NOTICIA_NOVA,
+  NOTICIAS,
   PAINEL,
   PASTA_DO_SITE,
   PEDIDO,
@@ -54,10 +57,13 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
   const enderecos = [
     ...Object.values(NA_PREVIA),
     '/painel/x',
+    ...DO_PAINEL_COMO_IMAGEM,
     '/painel.rsc',
     ENTRADA,
     PEDIDO,
     TROCA,
+    NOTICIAS,
+    NOTICIA_NOVA,
     `${ENTRADA}.rsc`,
   ]
   /* `/` fica para o fim: no endereço do site, ele é a página em construção. */
@@ -81,13 +87,19 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
 
   const acoes = acoesDoBuild(PASTA_DO_SITE)
   const codigo = await cenario.novoCodigo(conta)
-  const campos = { email: conta.email, senha: conta.senha, codigo }
+  const campos = { ...CAMPOS_DAS_NOTICIAS, email: conta.email, senha: conta.senha, codigo }
   let chamadas = 0
   for (const acao of acoes)
-    for (const endereco of ['/', '/sobre', ENTRADA, TROCA, NA_PREVIA.entrada].flatMap((e) => [
-      origemDoSite + e,
-      origem + e,
-    ]))
+    for (const endereco of [
+      '/',
+      '/sobre',
+      ENTRADA,
+      TROCA,
+      NOTICIA_NOVA,
+      NA_PREVIA.entrada,
+      NA_PREVIA.nova,
+      ...DO_PAINEL_COMO_IMAGEM,
+    ].flatMap((e) => [origemDoSite + e, origem + e]))
       for (const forma of FORMAS_DE_CHAMAR) {
         const resposta = await chamarAcao(pedinte, endereco, acao, forma, campos)
         const onde = `${acao.nome} em ${endereco}, ${forma}`

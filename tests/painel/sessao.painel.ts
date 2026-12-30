@@ -127,7 +127,7 @@ test('cada visita estende as 12 horas, e depois delas é preciso entrar de novo'
   /* Como se faltasse um minuto: a visita vale, e o prazo volta a ser de 12 horas. */
   await faltando(60)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   for (const { expires } of await lerCookies(page))
     expect(expires - agora(), 'segundos até vencer, depois da visita').toBeGreaterThan(
       DOZE_HORAS - 60
@@ -150,11 +150,11 @@ test('o token vencido se renova sozinho, e com a renovação que não vale é pr
   await esperarAVez()
   const antes = await mudarSessao(page, vencida)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   const [depois] = await lerCookies(page)
   expect(depois?.value !== antes, 'o token não foi renovado').toBe(true)
   await page.reload()
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
 
   await esperarAVez()
   await mudarSessao(page, { ...vencida, refresh_token: 'nao-vale' })

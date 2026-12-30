@@ -1,6 +1,7 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.28 · 29 de dezembro de 2026** · fechamento do segundo grupo, no PR 46: na §3, os limites dos endereços do painel escritos por
+**Versão 3.29 · 30 de dezembro de 2026** · change `painel-de-noticias`: na §3, as primeiras ações que gravam conteúdo, a recusa do pedido sem
+origem, os limites da escrita pelo painel e o interruptor em tudo abaixo de `/painel`; na §7, os prints da change. A versão 3.28, de 29/12, veio do fechamento do segundo grupo, no PR 46: na §3, os limites dos endereços do painel escritos por
 inteiro; na §6, a LB-16 e a LB-27 fora dos riscos em aberto; na §7, a origem dos navegadores no CI. A versão 3.27, do mesmo dia, veio da change `enderecos-do-painel`: na §3, os endereços do painel sem `/painel`, a marca do pedido interno e os
 limites deles; na §7, a aprovação dos prints da `painel-em-subdominio` e os prints desta. A versão 3.26, de 28/12, veio da change `painel-em-subdominio`: na §3, o painel no endereço próprio, o cookie preso a ele, os
 cabeçalhos mais fechados e os limites dos dois endereços; na §4, no AS-17, a troca de versão do Next e o `next upgrade`; na §7, os prints da
@@ -396,9 +397,11 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     `noindex, nofollow`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` e a política de conteúdo sem `data:`. Na
     resposta de uma ação, que é `POST`, o Next escreve o `Cache-Control` dele, com `no-store` e sem `private`;
   - **o que não passa pelo interruptor:** os arquivos do Next e os endereços terminados nas extensões de imagem e de fonte da lista do
-    `src/proxy.ts`. Um endereço desses que não existe, como `/painel/x.png`, responde 404 com os cabeçalhos comuns do site, também com o painel
-    desligado, e sem dado nenhum de conta. Uma ação chamada por ali nem começa: a página não
-    encontrada não conhece nenhuma. Se um dia conhecer, sobra a guarda, que recusa (medido nos dois casos).
+    `src/proxy.ts`, **fora os de `/painel` e abaixo**, que passam por ele desde a `painel-de-noticias` (Q12 (a), gestor, 29/12/2026): a edição é a
+    primeira tela com endereço variável, e `/painel/noticias/x.png` chegava a ela por fora. Um dos que não passam e não existe, como `/x.png`, responde
+    404 com os cabeçalhos comuns do site, também com o painel desligado. Uma ação chamada por ali nem começa: a página não encontrada não conhece nenhuma.
+    No endereço do painel é igual, sem os cabeçalhos dele: `/noticias/x.png` não chega à edição, porque só o interruptor põe `/painel` na frente. Medido com
+    o `next start`; na Vercel, que compara os endereços com código próprio, confere-se na prévia do PR do grupo.
 
   Desde a `enderecos-do-painel` (29/12/2026), também fora do ar:
   - **os endereços sem `/painel`** em `painel.liacup.com.br`: o interruptor acha a página por dentro, acrescentando `/painel` a todo caminho, menos
@@ -409,6 +412,17 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **a marca `x-pedido-do-painel`:** depois de uma ação, o Next busca o destino por dentro, e no `next start` essa busca chega como pedido ao
     site. Sem a marca, quem entrasse veria a página inicial do site. Com ela, o lado do site responde 404 sem corpo. Ela só fecha: mandada de fora,
     dá esse 404 e não abre nada. O lado continua vindo só do `Host`, e ela não sai em resposta nenhuma.
+
+  Desde a `painel-de-noticias` (29/12/2026), também fora do ar, a diretoria lê todas as notícias, cria e edita:
+  - **a ordem de cada ação que grava** (AS-11): a guarda da diretoria, na primeira linha; a origem do pedido; a conferência dos campos; e só então o
+    banco, com a sessão da pessoa, e nunca com a chave secreta. Quem decide o que a conta lê e grava são as políticas do banco;
+  - **do pedido só saem os seis campos do formulário** (AS-03). A situação, a ordem, a autoria e o identificador nunca são gravados a partir dele: a
+    notícia nova nasce rascunho, e editar não muda a situação. O link só entra com `https`;
+  - **o pedido sem `Origin` é recusado** antes de gravar (Q5 (a), gestor, 29/12/2026). A origem diferente e a `null`, o Next já recusava. Entrar, sair
+    e a recuperação da senha não gravam conteúdo e ficam como estavam;
+  - **o rascunho não passa pela resposta guardada do site:** a leitura do painel é outra, com `no-store`, e a política do banco nega o rascunho a
+    quem não é da diretoria;
+  - **a tela recebe um código fechado**, e nunca a mensagem do banco; o registro leva só a coleção e o motivo (AS-06).
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -417,8 +431,15 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
 - **Limite declarado da origem do pedido:** para o navegador, `www` e `painel` são o mesmo site, e o cookie `Lax` acompanha um formulário enviado
   de lá. Quem recusa é a conferência de `Origin` do Next, que barra a origem diferente e a `null`, mas só avisa quando o cabeçalho **falta**. Os
-  navegadores atuais o mandam em todo `POST`, e hoje o que se poderia forçar é "Sair". A `painel-de-noticias`, que traz as primeiras ações que
-  gravam, decide o que elas fazem sem `Origin`, com teste.
+  navegadores atuais o mandam em todo `POST`. Desde a `painel-de-noticias`, a ação que grava conteúdo recusa o pedido sem ele, com teste; o que
+  se poderia forçar continua sendo só "Sair".
+- **Limites declarados da escrita pelo painel** (`painel-de-noticias`):
+  - com a sessão vencida, ou o serviço de contas sem resposta, salvar leva à entrada, e o que foi digitado se perde;
+  - se o tempo acaba ao criar, ou se a pessoa envia duas vezes sem JavaScript, podem ficar dois rascunhos. A mensagem manda olhar a lista;
+  - a arquivada só para leitura é regra da tela: quem já é da diretoria e manda o pedido direto a altera, sem a pôr no site;
+  - o que se muda numa notícia publicada demora a aparecer no site, sem prazo máximo: a versão antiga vale por 5 minutos, a primeira visita depois
+    disso ainda a recebe e é ela que traz a nova para as seguintes, e com o banco fora a antiga continua. Cada lista tem o próprio prazo. Tirar algo do
+    ar com pressa é da `publicar-noticias`.
 - **Limites declarados do login** (`entrar-no-painel`):
   - o tempo da recusa é igual enquanto o serviço de contas responde em menos de 1 segundo. Mais lento que isso, a diferença entre quem tem
     conta e quem não tem volta a aparecer. Antes da `recuperar-a-senha`, a mediana era de 119 ms com conta e 35,5 ms sem, no banco local;
@@ -497,7 +518,12 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **`/painel` ainda aparece por dentro**, só com o painel no ar: em `x-middleware-rewrite`, em `x-nextjs-rewritten-path` e nos dados da página, porque
     é o nome da pasta. Não abre nada. O primeiro repete também a busca do endereço, com o código do link (acima);
   - **uma ação enviada a uma tela que não a conhece não acontece** no endereço do painel: o Next a repassa ao caminho de dentro, que não existe
-    nesse endereço; se o repasse for ao lado do site, como no `next start`, quem o fecha é a marca (lido no código dele, não medido). Hoje cada tela conhece as suas. Quem usar a mesma ação em mais de uma tela escreve o teste (`painel-de-noticias`).
+    nesse endereço; se o repasse for ao lado do site, como no `next start`, quem o fecha é a marca. Medido na `painel-de-noticias` com "Sair", a primeira ação que serve a mais de uma tela: 8 chamadas, 0 com efeito.
+    **Limite da prévia, onde acontece com toda ação do painel** (Q11 (a), gestor, 29/12/2026): os dois lados têm o mesmo endereço, o repasse chega e a
+    ação roda inteira, com as conferências dela. As que exigem sessão só agem com a sessão e a origem certas, e só na conta do próprio pedido: "criar"
+    enviado a `/sobre` grava com as duas, e não grava sem uma delas; "salvar" não foi medido. Entrar, pedir o link e trocar a senha não exigem sessão, e
+    agem como na tela delas. "Sair" enviado com JavaScript a outra tela, até a uma pública, encerra a
+    sessão de quem o enviou (6 de 6), e só a dele. Quem criar outra ação escreve o mesmo teste, começando pela `publicar-noticias`.
 
 ### R4 · formulário público e e-mail
 
@@ -1559,6 +1585,8 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/{recuperar,nova-senha,painel-avisos}-{390,1280}.png` | 6 | Folhas só do site: quatro estados de `/painel/recuperar-senha`, quatro de `/painel/nova-senha` e os dois avisos de `/painel`, tirados do mesmo jeito. Cada print foi aberto e conferido sem código de link nem dado real. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta, no commit `f4dd164`: `recuperar-390`, `recuperar-1280`, `nova-senha-390`, `nova-senha-1280`, `painel-avisos-390` e `painel-avisos-1280` |
 | `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/antes/{criar-senha-nova,troca-sem-acesso,entrar-aviso,painel-aviso}-{390,1280}.png` | 8 | Quatro telas do painel antes da change (`3dd34eb`), em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` dela (script temporário, não versionado), num banco criado na máquina, com o e-mail fictício `ana@example.com`. São o estado anterior à change, sem aprovação a pedir |
 | `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/depois/{criar-senha-nova,troca-sem-acesso,troca-sem-acesso-teclado,entrar-aviso,painel-aviso,nao-encontrada-do-painel,lado-a-lado}-{390,1280}.png` | 14 | As mesmas telas depois, a do foco pelo teclado, a página não encontrada do painel e a folha lado a lado, tiradas do mesmo jeito, com serviço de contas falso na própria máquina. Nenhuma mostra código de link nem dado real. **Aprovados pelo Gabriel em 28/12/2026 20:51**, resposta literal: "aprovado", à pergunta do gestor, trazida por ele na ponte, com os dois lado a lado (390 e 1280): "Você aprova essas três mudanças nas telas do painel?" São as três: "Voltar para a entrada" em "Criar uma senha nova"; "Pedir outro link" no lugar do formulário quando a conta não tem acesso; e a não encontrada do painel sem o menu e o rodapé do site. São os do commit `d12860f`: `criar-senha-nova-390`, `criar-senha-nova-1280`, `troca-sem-acesso-390`, `troca-sem-acesso-1280`, `troca-sem-acesso-teclado-390`, `troca-sem-acesso-teclado-1280`, `entrar-aviso-390`, `entrar-aviso-1280`, `painel-aviso-390`, `painel-aviso-1280`, `nao-encontrada-do-painel-390`, `nao-encontrada-do-painel-1280`, `lado-a-lado-390` e `lado-a-lado-1280` |
+| `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/prototipo/*.png` | 9 | As telas de Notícias do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, o gabarito da change, tiradas pelo líder técnico no Portão 1 (script temporário, não versionado). A conta e a credencial de demonstração foram escondidas antes da captura |
+| `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/{lado-a-lado-*,melhorias-propostas,depois/*}.png` | 31 | As telas de notícias do painel, 23 em `depois/`, 7 folhas lado a lado com o protótipo e a das cinco melhorias, em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. Cada uma foi aberta e conferida sem credencial, código nem dado real. **O aval do Gabriel foi pedido em 29/12/2026 e está ainda sem resposta** (Q9 da `painel-de-noticias`). Há só a recomendação do gestor, à espera da conferência do Gabriel. |
 | `openspec/changes/archive/2026-12-29-enderecos-do-painel/prints/{antes/,depois/,lado-a-lado-}recuperar-sem-internet-{390,1280}.png` | 6 | "Recuperar a senha" sem internet, antes (`d12860f`) e depois, em 390 × 844 e 1280 × 800, e as duas folhas lado a lado, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina. Nenhuma mostra credencial, código, e-mail nem dado real. **Aprovados pelo Gabriel em 29/12/2026 01:26**, resposta literal: "APROVO", à pergunta do gestor, trazida por ele na ponte, com `lado-a-lado-recuperar-sem-internet-390` e `lado-a-lado-recuperar-sem-internet-1280`: "Você aprova o botão "Voltar para a entrada" na tela "Recuperar a senha" sem internet?" |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -1568,8 +1596,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio` e os 6 da `enderecos-do-painel`.
-Total: 308 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel` e os 40 da `painel-de-noticias`.
+Total: 348 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

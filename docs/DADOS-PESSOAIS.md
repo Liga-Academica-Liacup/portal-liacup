@@ -15,7 +15,7 @@ Ele descreve o que o **banco de dados** guarda (seções 1 a 5) e os **nomes que
 ## 1. O que o banco de dados guarda
 
 De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. De quem tenta entrar no
-painel, um resumo que dura um dia (seção 1.4). O nome das pessoas da liga não fica no banco: ver a seção 6.3.
+painel, um resumo que dura um dia (seção 1.4). De quem escreve no painel, qual conta criou cada conteúdo (seção 1.5). O nome das pessoas da liga não fica no banco: ver a seção 6.3.
 
 ### 1.1 A mensagem
 
@@ -35,7 +35,10 @@ verdadeira, ao pé da letra, a frase do ADR-0001 §3.
 
 O campo `fonte` de uma notícia é público. Ele diz o **setor ou o veículo** que publicou ("Comunicação da UnB"),
 e **nunca o nome de uma pessoa**. O banco não consegue conferir se um texto é nome de gente: quem barra é o
-aviso no campo do painel e quem publica. Nome que entrar ali por engano se troca no painel, na hora.
+aviso no campo do painel, "Setor ou veículo, como Comunicação da UnB. Nunca o nome de uma pessoa.", e quem escreve.
+Nome que entrar ali por engano se troca no painel. O site guarda a versão antiga por 5 minutos, e a primeira visita
+depois disso ainda a recebe. **Para confirmar que o nome saiu:** espere 5 minutos, abra a página inicial e a de Notícias,
+espere alguns segundos e abra as duas de novo. Se o nome continuar, o banco pode estar fora: repita mais tarde.
 
 ### 1.3 O controle de origem
 
@@ -69,6 +72,19 @@ dado pessoal, porque quem tem o sal consegue conferir um e-mail contra ele. Por 
 
 O painel ainda não está no ar, e em produção nada disto é guardado.
 
+### 1.5 Quem criou cada conteúdo
+
+Cada notícia criada no painel fica ligada à **conta de quem a criou**, por um código, sem nome e sem e-mail. É o próprio
+banco que grava, e quem escreve não consegue mudar. Vale para todas as coleções de conteúdo, desde a migração `0018`; a
+primeira tela que cria conteúdo é a das notícias (change `painel-de-noticias`).
+
+Serve para uma coisa só: saber, dentro da diretoria, que conta criou um conteúdo, se for preciso. Quem visita o site não
+recebe esse código, e nenhuma tela o mostra, nem a do painel. Quando a conta é **apagada de vez**, a ligação se apaga
+sozinha, e o conteúdo continua. Conta só banida, ou só marcada como apagada, continua ligada ao que criou: quem tira
+alguém da diretoria apaga a conta de vez no painel do Supabase.
+
+O painel ainda não está no ar, e em produção não há conta: nada disto é guardado hoje.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -79,6 +95,9 @@ O painel ainda não está no ar, e em produção nada disto é guardado.
 | **Base legal** | Legítimo interesse na comunicação institucional |
 | **Finalidade das tentativas no painel** | Conter quem tenta adivinhar a senha de alguém da diretoria ou encher a caixa dela de links |
 | **Base legal das tentativas** | Legítimo interesse em proteger as contas do painel. **Esta escolha não passou por revisão jurídica** |
+| **Finalidade da autoria do conteúdo** | Saber que conta da diretoria criou cada conteúdo |
+| **Base legal da autoria** | Legítimo interesse em cuidar do que o portal publica. **Esta escolha não passou por revisão jurídica** |
+| **Prazo da autoria** | Até a conta ser apagada de vez |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
 | **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |

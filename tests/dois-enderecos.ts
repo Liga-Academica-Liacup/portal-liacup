@@ -6,7 +6,8 @@
  *
  * O nome do painel está escrito, e não importado do site: se alguém o mudar lá, os testes acusam.
  */
-import { PAGINAS_PUBLICAS } from '../src/lib/utils/paginas-publicas'
+import { TODAS_AS_PAGINAS } from '../src/lib/utils/paginas-publicas'
+import { ID_INVENTADO } from './acoes-do-painel'
 import type { Pedinte, Resposta } from './pedido-fora-do-navegador'
 
 /** Os nomes pelos quais se chega a cada lado, para um servidor de teste numa porta. */
@@ -32,6 +33,17 @@ export const NOMES = {
 
 /** Um código inventado, com a forma dos do link (src/features/entrada/regras.ts). */
 export const CODIGO_INVENTADO = 'codigo-inventado-para-o-painel-desligado'
+
+/**
+ * Endereços do painel terminados como imagem ou fonte (change painel-de-noticias, Q12 (a)). No resto do
+ * site, quem termina assim escapa do interruptor; aqui, não. O segundo cai na tela da edição, com "x.png"
+ * no lugar do identificador: sem o interruptor, ela respondia com o painel desligado, e o citava.
+ */
+export const DO_PAINEL_COMO_IMAGEM = [
+  '/painel/x.png',
+  '/painel/noticias/x.png',
+  '/painel/noticias/x.woff2',
+]
 
 /** Como as telas se chamavam em todo lado, e ainda se chamam na prévia. */
 const COM_O_PREFIXO = [
@@ -72,6 +84,16 @@ const COM_O_PREFIXO = [
   '/painel/%6Eova-senha',
   `/p%61inel/nova-senha?codigo=${CODIGO_INVENTADO}`,
   '/painel%2Fnova-senha',
+  /* As telas das notícias (change painel-de-noticias, D6). */
+  '/painel/noticias',
+  '/painel/noticias/',
+  '/painel/noticias.rsc',
+  '/painel/noti%63ias',
+  '/painel/noticias/nova',
+  '/painel/noticias/nova.rsc',
+  `/painel/noticias/${ID_INVENTADO}`,
+  '/painel/noticias/malformado',
+  ...DO_PAINEL_COMO_IMAGEM,
 ]
 
 /**
@@ -100,8 +122,14 @@ export const ENDERECOS_CURTOS = [
   '/%6Eova-senha',
 ]
 
+/**
+ * O que o painel tem abaixo de `/noticias`, que no site é a página pública (change painel-de-noticias,
+ * D6). Não entram nos curtos: com a R2 desligada, o interruptor os reescreve junto com ela.
+ */
+export const ABAIXO_DE_NOTICIAS = ['/noticias/nova', `/noticias/${ID_INVENTADO}`]
+
 /** Tudo o que se pede dos dois lados: nenhum responde no endereço do site. */
-export const ENDERECOS_DO_PAINEL = [...COM_O_PREFIXO, ...ENDERECOS_CURTOS]
+export const ENDERECOS_DO_PAINEL = [...COM_O_PREFIXO, ...ENDERECOS_CURTOS, ...ABAIXO_DE_NOTICIAS]
 
 /**
  * A marca que o interruptor põe no pedido, por dentro (change enderecos-do-painel, D1). Escrita aqui, e
@@ -109,9 +137,13 @@ export const ENDERECOS_DO_PAINEL = [...COM_O_PREFIXO, ...ENDERECOS_CURTOS]
  */
 export const MARCA_DO_PAINEL = 'x-pedido-do-painel'
 
-/** O que é só do site: no endereço do painel, com ele no ar, nada disto responde. */
+/**
+ * O que é só do site: no endereço do painel, com ele no ar, nada disto responde. As da R2 também estão
+ * aqui, ligadas ou não. `/noticias` é a exceção: existe nos dois lados, e a tabela do lado do painel, em
+ * tests/painel/dois-enderecos.painel.ts, a troca.
+ */
 export const ENDERECOS_SO_DO_SITE = [
-  ...PAGINAS_PUBLICAS.map(({ endereco }) => endereco).filter((endereco) => endereco !== '/'),
+  ...TODAS_AS_PAGINAS.map(({ endereco }) => endereco).filter((endereco) => endereco !== '/'),
   '/sobre.html',
   '/sobre.rsc',
   '/vitrine',
@@ -127,13 +159,25 @@ const PARES = [
   ['inel', 'inex'],
   ['ntrar', 'ntrax'],
   ['-senha', '-senhx'],
+  ['nova', 'novx'],
+  ['3b4a5f60', '3b4a5f6x'],
 ] as const
+/** Fora de `/painel`, o que termina como imagem escapa do interruptor: o par perde também o ponto. */
+const PARES_DE_IMAGEM = [
+  ['x.png', 'x-png'],
+  ['x.woff2', 'x-woff2'],
+] as const
+const TODOS_OS_PARES = [...PARES, ...PARES_DE_IMAGEM]
+const QUE_NAO_EXISTEM = new RegExp(TODOS_OS_PARES.map(([, par]) => par).join('|'), 'g')
 
 /** O mesmo endereço com um nome que não existe, do mesmo tamanho. */
 export function gemeo(endereco: string): string {
   const par = PARES.find(([nome]) => endereco.includes(nome))
   if (!par) throw new Error(`${endereco} não tem um par que não existe`)
-  return endereco.replace(par[0], par[1])
+  return PARES_DE_IMAGEM.reduce(
+    (trocado, [nome, outro]) => trocado.replace(nome, outro),
+    endereco.replace(par[0], par[1])
+  )
 }
 
 export const FORMAS_DE_ABRIR = [
@@ -161,7 +205,10 @@ export async function lerResposta(
   const texto = `${cabecalhos.join('\n')}\n\n${await resposta.text()}`
     .replace(/nonce(-|=\\?"|\\?":\\?")[\w+/=-]+/g, 'nonce')
     .replace(/"[\w-]{21}([vmh])"/g, '"sorteada-$1"')
-    .replace(/inex|ntrax|-senhx/g, (trocado) => PARES.find(([, par]) => par === trocado)?.[0] ?? '')
+    .replace(
+      QUE_NAO_EXISTEM,
+      (trocado) => TODOS_OS_PARES.find(([, par]) => par === trocado)?.[0] ?? ''
+    )
   const daReescrita = lidos
     .filter(([nome = '']) => DA_REESCRITA.includes(nome))
     .map(([nome, valor]) => `${nome}: ${valor}`)
@@ -171,6 +218,55 @@ export async function lerResposta(
     texto,
     daReescrita: daReescrita.sort().join(' · ') || 'nenhum',
   }
+}
+
+/** O endereço que a pessoa pediu, repetido nos dados da página. É o único lugar onde ele pode estar. */
+const O_PEDIDO_REPETIDO = /\\?"c\\?":\[[^\]]*\]/g
+
+/**
+ * O cenário "Um endereço do painel terminado como imagem", da spec publicacao-do-site: a mesma resposta do
+ * endereço sem a extensão, e nada que cite o painel. Vale com ele desligado e no endereço do site.
+ */
+export async function conferirComoImagem(
+  pedinte: Pick<Pedinte, 'get'>,
+  origem: string,
+  jeito: Record<string, string> = {}
+) {
+  const falhas: string[] = []
+  let comparadas = 0
+  for (const endereco of DO_PAINEL_COMO_IMAGEM)
+    for (const forma of FORMAS_DE_ABRIR) {
+      const [, extensao = ''] = /(\.\w+)$/.exec(endereco) ?? []
+      const headers = { ...forma.headers, ...jeito }
+      const [comEla, semEla] = await Promise.all([
+        lerResposta(pedinte, origem + endereco, headers),
+        lerResposta(pedinte, origem + endereco.replace(extensao, ''), headers),
+      ])
+      comparadas += 1
+      const onde = `${origem}${endereco} · ${forma.nome}`
+      const igualada = { ...comEla, texto: comEla.texto.replaceAll(`x${extensao}`, 'x') }
+      if (JSON.stringify(igualada) !== JSON.stringify(semEla))
+        falhas.push(`${onde}: ${comEla.status}, e sem a extensão, ${semEla.status}, ou outro texto`)
+      const tudo = `${comEla.destino} ${comEla.daReescrita} ${comEla.texto.replace(O_PEDIDO_REPETIDO, '')}`
+      const achado = /.{0,50}(painel|Editar Not).{0,50}/i.exec(tudo)
+      if (achado) falhas.push(`${onde}: cita o painel, em ${achado[0]}`)
+    }
+  return { falhas, comparadas }
+}
+
+/** O que só a moldura do site tem: o rodapé, o menu e os links dele. */
+export const DA_MOLDURA = ['<footer', '<nav', 'href="/sobre"', 'href="/contato"'] as const
+/** As mesmas partes como o Next as escreve nos dados da página, onde não há HTML. */
+const NOS_DADOS: Record<(typeof DA_MOLDURA)[number], string> = {
+  '<footer': '["$","footer"',
+  '<nav': '["$","nav"',
+  'href="/sobre"': '"endereco":"/sobre"',
+  'href="/contato"': '"endereco":"/contato"',
+}
+/** As partes da moldura do site que estão num corpo, em HTML ou nos dados da página. */
+export const partesDaMoldura = (corpo: string) => {
+  const semBarras = corpo.replaceAll('\\"', '"')
+  return DA_MOLDURA.filter((p) => semBarras.includes(p) || semBarras.includes(NOS_DADOS[p]))
 }
 
 /** Tudo o que uma resposta diz: o código, cada cabeçalho e o corpo. */

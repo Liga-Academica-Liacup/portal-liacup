@@ -4,9 +4,11 @@ import {
   MENSAGENS_DA_RECUPERACAO,
   TEXTOS_DA_ENTRADA,
 } from '../../src/features/entrada/conteudo'
+import { TEXTOS_DA_MOLDURA } from '../../src/features/noticias/conteudo'
 import { AVISO_DOS_OUTROS_APARELHOS } from '../../src/lib/utils/painel-publicado'
 import {
   abrirEntrada,
+  abrirMenu,
   avisoGeral,
   botaoDeEntrar,
   campoDaSenha,
@@ -16,6 +18,7 @@ import {
   entrar,
   enviar,
   esperarAVez,
+  esperarOJavaScript,
   esperarRecusa,
   expect,
   PAINEL,
@@ -29,7 +32,7 @@ import { JANELAS, Medicao } from './medir-tela'
  * telas-da-recuperacao.painel.ts.
  */
 
-const { email, entrando, entrar: enviarForm, mostrar, ocultar, sair } = TEXTOS_DA_ENTRADA
+const { email, entrando, entrar: enviarForm, mostrar, ocultar, sair, voltar } = TEXTOS_DA_ENTRADA
 
 for (const janela of JANELAS)
   test.describe(`em ${janela.width} × ${janela.height}`, () => {
@@ -111,16 +114,31 @@ test('nas mesmas janelas: a página do painel com os dois avisos, o dos outros a
   await entrar(page, await cenario.novaConta('administrador'))
   await page.goto(`${PAINEL}?aviso=${AVISO_DOS_OUTROS_APARELHOS}`)
   await expect(page.getByText(MENSAGENS_DA_RECUPERACAO.trocouMasOutros)).toBeVisible()
+  await esperarOJavaScript(page.getByRole('button', { name: sair }))
   await page.context().setOffline(true)
   await page.getByRole('button', { name: sair }).click()
-  await expect(page.getByText(MENSAGENS_DA_RECUPERACAO.aindaNaoSaiu)).toBeVisible()
+  /* O aviso de sair está no menu, junto do botão. Onde o menu se abre, há duas medidas: com ele aberto, só
+     dentro dele, porque ele cobre a página de propósito, e com ele fechado, a página. */
+  const doMenu = '#menu-do-painel'
+  const deSair = page.locator(doMenu).getByText(MENSAGENS_DA_RECUPERACAO.aindaNaoSaiu)
+  await expect(deSair).toBeVisible()
+  let abertos = 0
   for (const janela of JANELAS) {
     await page.setViewportSize(janela)
+    if (!(await deSair.isVisible())) {
+      await abrirMenu(page)
+      await expect(deSair, `o aviso no menu, em ${janela.width}`).toBeVisible()
+      await medicao.tela(`menu com o aviso em ${janela.width}`, [], doMenu)
+      await page.keyboard.press('Escape')
+      await expect(deSair).toBeHidden()
+      abertos += 1
+    }
     await medicao.tela(`painel com avisos em ${janela.width}`)
   }
   console.log(medicao.registro())
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
-  expect(medicao.estados).toHaveLength(JANELAS.length)
+  expect(abertos, 'janelas em que o menu se abre').toBe(JANELAS.length - 1)
+  expect(medicao.estados).toHaveLength(JANELAS.length + abertos)
 })
 
 test('só pelo teclado: entrar, mostrar a senha, errar, corrigir e sair', async ({
@@ -167,6 +185,11 @@ test('só pelo teclado: entrar, mostrar a senha, errar, corrigir e sair', async 
   await expect(page).toHaveURL(PAINEL)
 
   await expect(page.getByRole('button', { name: sair })).toBeVisible()
+  /* O menu, na ordem: os dois destinos, a volta ao site e "Sair". */
+  for (const name of [TEXTOS_DA_MOLDURA.inicio, TEXTOS_DA_MOLDURA.noticias, voltar]) {
+    await keyboard.press('Tab')
+    await expect(page.getByRole('link', { name })).toBeFocused()
+  }
   await keyboard.press('Tab')
   await expect(page.getByRole('button', { name: sair })).toBeFocused()
   await keyboard.press('Enter')

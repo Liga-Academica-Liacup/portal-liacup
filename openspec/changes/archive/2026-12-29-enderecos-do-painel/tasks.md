@@ -92,7 +92,7 @@ o push; e o **Portão 2 local** na ponte, onde ele para. As tarefas 7.1 e 7.2 fi
 
 As sete obrigações do fim do segundo grupo, copiadas do PLANO, com o número de lá.
 
-- [ ] 7.1 **O PR único**, com as três changes do grupo.
+- [x] 7.1 **O PR único**, com as três changes do grupo.
 
       **Líder técnico, no PR:**
       - antes de abrir, a busca de segredo de novo, com o corpo do pedido gravado; e o CI, uma vez;
@@ -112,7 +112,7 @@ As sete obrigações do fim do segundo grupo, copiadas do PLANO, com o número d
 
       Verificar: o CI verde no sha final, com a soma dos casos igual à da suíte inteira; cada obrigação com a saída no relatório; e o **Portão 2 do
       grupo** aprovado na ponte, nesse sha.
-- [ ] 7.2 **O merge e o depois.** O grupo não tem migração nem conta em produção.
+- [x] 7.2 **O merge e o depois**, com o domínio "não feito, à espera do domínio" (29/12/2026, no relatório). O grupo não tem migração nem conta em produção.
 
       **Líder técnico, no merge:** o `headRefOid` igual ao sha aprovado e a base `main`; o merge preso a esse sha; e o PR lido de novo.
       **Líder técnico, depois do merge:** o CI da `main`, em todos os jobs; e (4) o job "Tipos do banco" verde nela, com a ferramenta nova.

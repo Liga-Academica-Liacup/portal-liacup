@@ -38,6 +38,15 @@ describe('Icone', () => {
     expect(riscado.querySelectorAll('path')).toHaveLength(olho.querySelectorAll('path').length + 1)
   })
 
+  it('desenha o lápis, no traço dos outros e diferente deles', () => {
+    const lapis = render(<Icone nome="lapis" />).container
+    expect(lapis.querySelector('svg')).toHaveAttribute('data-icone', 'lapis')
+    expect(lapis.querySelector('svg')).toHaveAttribute('viewBox', '0 0 24 24')
+    for (const traco of lapis.querySelectorAll('path'))
+      expect(traco).toHaveAttribute('stroke', 'currentColor')
+    expect(lapis.innerHTML).not.toEqual(render(<Icone nome="olho" />).container.innerHTML)
+  })
+
   it('e escondido de leitor de tela, porque o texto do link ja diz tudo', () => {
     const { container } = render(<Icone nome="email" />)
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')

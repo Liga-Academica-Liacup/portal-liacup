@@ -1,6 +1,6 @@
 import { NO_AR } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR, SESSAO_INVENTADA } from '../acoes-do-painel'
 import {
   entrar,
   ENTRADA,
@@ -19,24 +19,12 @@ import {
  * pede").
  */
 
-/** Uma sessão com a forma certa e um token que ninguém emitiu. */
-const inventada = `base64-${Buffer.from(
-  JSON.stringify({
-    access_token: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.eA',
-    refresh_token: 'inventado',
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: { id: 'x', email: 'inventada@example.com', app_metadata: { papel: 'administrador' } },
-  })
-).toString('base64url')}`
-
 test('sem sessão, ou com uma inventada: a página não abre, como documento e na troca de página', async ({
   page,
   pedinte,
 }) => {
   let respostas = 0
-  for (const cookie of ['', `${NOME_DO_COOKIE}=${inventada}`, `${NOME_DO_COOKIE}=lixo`])
+  for (const cookie of ['', `${NOME_DO_COOKIE}=${SESSAO_INVENTADA}`, `${NOME_DO_COOKIE}=lixo`])
     for (const forma of ['documento', 'troca de página']) {
       const url = `${NO_AR.origem}${PAINEL}${forma === 'documento' ? '' : '?_rsc=1'}`
       const cabecalhos: Record<string, string> = forma === 'documento' ? {} : { RSC: '1' }
@@ -97,6 +85,7 @@ for (const { nome, perder } of PERDAS)
     await esperarSemAcesso(page, conta)
   })
 
+/* As duas ações das notícias, com os campos que as fariam gravar: pedidos-das-noticias.painel.ts. */
 test('a ação de sair, chamada sem sessão em cinco endereços, não acontece', async ({
   page,
   pedinte,
@@ -117,6 +106,9 @@ test('a ação de sair, chamada sem sessão em cinco endereços, não acontece',
       }
   expect(doPainel.length, 'ações com a guarda do papel').toBeGreaterThan(0)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email), 'a sessão de outra pessoa caiu').toBeVisible()
+  await expect(
+    page.getByRole('main').getByText(conta.email),
+    'a sessão de outra pessoa caiu'
+  ).toBeVisible()
   console.log(`ações: ${doPainel.length} · chamadas sem sessão: ${chamadas} · 0 aconteceram`)
 })

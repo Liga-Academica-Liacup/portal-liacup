@@ -1,5 +1,6 @@
 /*
- * T050, T052 e T053 — arquivar, restaurar e edicao concorrente (FR-028 a FR-032).
+ * T050, T052 e T053 — arquivar, restaurar e edicao concorrente (FR-028 a FR-032). E criar, desde
+ * a change painel-de-noticias (D3).
  *
  * Mora em `lib/supabase/` porque as regras aqui valem para TODAS as colecoes de
  * conteudo, e nao para um dominio. Quem chama e `features/<dominio>/dados.ts`,
@@ -15,7 +16,7 @@
  * mensagem do banco (change seguranca-do-painel, D5 e D6; LB-32, LB-33).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { conferirAlteracao, ehColecaoDeConteudo } from './contrato-de-escrita'
+import { conferirAlteracao, conferirCriacao, ehColecaoDeConteudo } from './contrato-de-escrita'
 import { esperarNoMaximo } from './pedido-ao-banco'
 
 /**
@@ -25,8 +26,8 @@ import { esperarNoMaximo } from './pedido-ao-banco'
  *   dar erro, e por isso a conta sem papel tambem recebe `conflito`. Quem separa os dois e
  *   a guarda da sessao e do papel, que roda antes.
  * - `recusada`: o banco negou a permissao, ou a sessao nao vale mais.
- * - `invalida`: campo ou colecao fora do contrato, com o nome do campo se for um campo; ou
- *   restricao do banco, sem campo.
+ * - `invalida`: campo ou colecao fora do contrato, com o nome do primeiro campo recusado se for um
+ *   campo; ou restricao do banco, sem campo. Quem precisa de todos confere antes, pelo contrato.
  * - `indisponivel`: todo o resto, como rede, tempo e erro do servico. Se o tempo acabou, o
  *   banco PODE ter gravado: tentar de novo com a mesma versao da entao `conflito`.
  */
@@ -46,20 +47,35 @@ export type FalhaDeEscrita<T> =
  */
 export type ResultadoDeEscrita<T> = { ok: true; alteradoEm: string } | FalhaDeEscrita<T>
 
+/**
+ * O que aconteceu ao criar. Os motivos sao os mesmos, menos o `conflito`: ninguem mais tem aberta
+ * uma linha que ainda nao existe. `invalida` diz TODOS os campos recusados e os que faltam; sem
+ * nenhum, foi a colecao sem contrato ou uma restricao do banco.
+ *
+ * `indisponivel` NAO QUER DIZER QUE NADA FOI GRAVADO. Aqui nao ha versao que barre a repeticao:
+ * criar de novo pode deixar dois. A tela manda olhar a lista antes.
+ */
+export type ResultadoDaCriacao =
+  | { ok: true; id: string }
+  | { ok: false; motivo: 'recusada' | 'indisponivel' }
+  | { ok: false; motivo: 'invalida'; campos: readonly string[] }
+
 type Cliente = SupabaseClient
 
 /**
  * Deixa no registro uma linha fixa, so com a colecao e o motivo (AS-06), e devolve a falha.
  * O nome que nao e de uma colecao nao sai: ele pode trazer qualquer coisa.
  */
-function falhar<T>(colecao: string, falha: FalhaDeEscrita<T>): FalhaDeEscrita<T> {
+function falhar<const Falha extends { motivo: string }>(colecao: string, falha: Falha): Falha {
   const nome = ehColecaoDeConteudo(colecao) ? colecao : 'colecao desconhecida'
   console.error(`[${nome}] escrita nao feita: ${falha.motivo}`)
   return falha
 }
 
 /** O motivo de um erro do banco, so pelo codigo: a mensagem dele nao sai daqui. */
-function falhaDoBanco(codigo: string | undefined): FalhaDeEscrita<never> {
+function falhaDoBanco(
+  codigo: string | undefined
+): Exclude<FalhaDeEscrita<never>, { motivo: 'conflito' }> {
   /* 42501 e permissao negada; PGRST301 a 303, sessao vencida ou que nao vale. */
   if (codigo === '42501' || /^PGRST30[1-3]$/.test(codigo ?? '')) {
     return { ok: false, motivo: 'recusada' }
@@ -89,9 +105,52 @@ export async function alterarComVersao<T extends Record<string, unknown>>(
 ): Promise<ResultadoDeEscrita<T>> {
   const conferencia = conferirAlteracao(colecao, conteudo)
   if (!conferencia.aceito) {
-    return falhar(colecao, { ok: false, motivo: 'invalida', campo: conferencia.campo })
+    const [campo = null] = conferencia.recusados
+    return falhar(colecao, { ok: false, motivo: 'invalida', campo })
   }
   return gravar(cliente, colecao, id, versaoQueAbriu, conferencia.campos, conteudo)
+}
+
+/**
+ * Cria um registro e devolve o identificador que o banco deu. Faltando um campo obrigatorio, ou com
+ * um campo fora do contrato, a criacao inteira e recusada, sem pedido ao banco.
+ *
+ * O identificador, a autoria e as datas sao do banco, e a situacao tambem: sem `publicado` no
+ * conteudo, nasce rascunho.
+ */
+export async function criar(
+  cliente: Cliente,
+  colecao: string,
+  conteudo: Record<string, unknown>
+): Promise<ResultadoDaCriacao> {
+  const conferencia = conferirCriacao(colecao, conteudo)
+  if (!conferencia.aceito) {
+    return falhar(colecao, { ok: false, motivo: 'invalida', campos: conferencia.recusados })
+  }
+  const cancelar = new AbortController()
+  try {
+    const { data, error } = await esperarNoMaximo(
+      cliente
+        .from(colecao)
+        /* Como em `gravar`: quem conferiu os campos foi o contrato. */
+        .insert(conferencia.campos as never)
+        .select('id')
+        .abortSignal(cancelar.signal),
+      cancelar
+    )
+    if (error) {
+      const { motivo } = falhaDoBanco(error.code)
+      return falhar(
+        colecao,
+        motivo === 'invalida' ? { ok: false, motivo, campos: [] } : { ok: false, motivo }
+      )
+    }
+    const [criada] = data as { id: string }[]
+    if (!criada) return falhar(colecao, { ok: false, motivo: 'indisponivel' })
+    return { ok: true, id: criada.id }
+  } catch {
+    return falhar(colecao, { ok: false, motivo: 'indisponivel' })
+  }
 }
 
 /**

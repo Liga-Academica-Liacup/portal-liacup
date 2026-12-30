@@ -660,4 +660,37 @@
   --largura-do-quadro-do-painel: 430px; /* protótipo: max-width do cartão central */
   --font-size-subtitulo-do-painel: 12px; /* protótipo: "Acesso restrito à diretoria" */
   --font-size-aviso-do-painel: 13.5px; /* protótipo: a linha de erro, acima do botão */
+
+  /* ── Tokens da change painel-de-noticias (R3, 29/12/2026) ───────────────────
+     Nenhum token existente foi alterado, e nenhuma cor nova: as duas misturas saem da cor do
+     texto. "Protótipo" é prototipo/Portal-LIACUP.html, nas telas do painel: o valor é o do estilo
+     do elemento citado. Como nas changes anteriores, onde o protótipo usa um preenchimento, margem
+     ou vão a 2 px ou menos de um degrau --space-* (ou de uma soma de dois), o componente usa o
+     degrau, e não um token novo. */
+  --largura-do-menu-do-painel: 250px; /* protótipo: 1ª coluna da grade do painel */
+  --largura-do-menu-do-painel-celular: min(
+    86vw,
+    300px
+  ); /* protótipo: o menu do painel, até 1024 px */
+  --tamanho-logo-do-menu-do-painel: 36px; /* protótipo: a logo no alto do menu */
+  --tamanho-circulo-da-conta: 34px; /* protótipo: o círculo com a inicial, no fim do menu */
+  --font-size-lugar-no-menu-do-painel: 10.5px; /* protótipo: "PAINEL", embaixo de "LIACUP" */
+  --espaco-fim-do-conteudo-do-painel: 90px; /* protótipo: padding-bottom do conteúdo */
+  --font-size-titulo-do-conteudo-do-painel: 30px; /* protótipo: h1 de cada tela do painel */
+  --font-size-titulo-do-conteudo-do-painel-celular: 22px; /* protótipo: o mesmo h1, até 1024 px */
+  --font-ponto-do-titulo-do-painel:
+    system-ui, sans-serif; /* protótipo: quem desenha o "·" do h1, que a Caprasimo não tem */
+  --colunas-do-formulario-do-painel: minmax(0, 1fr) 300px; /* protótipo: os campos e o cartão ao lado */
+  --font-size-texto-do-painel: 14px; /* protótipo: a tabela, o subtítulo e os itens do menu */
+  --font-weight-da-tabela: 600; /* protótipo: .table th e o título de cada notícia */
+  --color-linha-da-tabela: color-mix(
+    in srgb,
+    var(--color-text) 8%,
+    transparent
+  ); /* protótipo: .table td, a borda de baixo */
+  --color-fundo-da-linha-da-tabela: color-mix(
+    in srgb,
+    var(--color-text) 4%,
+    transparent
+  ); /* protótipo: .table tr:hover */
 }

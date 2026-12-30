@@ -3,6 +3,10 @@
  *
  * O servidor `que-cai` fala com o banco por ele. Ele repassa tudo, menos o que o teste mandar
  * barrar: nesse pedido, a conexão cai, como com o serviço fora do ar. O resto da suíte não o usa.
+ *
+ * Também pode calar um pedido, que chega ao banco e fica sem resposta, e inventar a lista das notícias,
+ * que assim não depende do que os outros testes, ao mesmo tempo, põem e tiram do banco (change
+ * painel-de-noticias, 4.1 e 4.2). Com o banco de verdade, a lista é provada em tests/banco/.
  */
 import { createServer } from 'node:http'
 import { PORTA_DO_INTERMEDIARIO } from '../../playwright.painel.config'
@@ -13,18 +17,46 @@ const DA_CONEXAO = ['host', 'connection', 'content-length', 'transfer-encoding',
 const semOsDaConexao = (cabecalhos: Iterable<[string, string]>) =>
   Object.fromEntries([...cabecalhos].filter(([nome]) => !DA_CONEXAO.includes(nome)))
 
+/** O pedido da lista do painel: é o único que vem com o teto de 100. */
+const DA_LISTA = /^GET \/rest\/v1\/noticias\?.*limit=100\b/
+
+export type LinhaInventada = {
+  id: string
+  titulo: string
+  categoria: string
+  fonte: string | null
+  link_externo: string | null
+  publicado: boolean
+  arquivado: boolean
+}
+
 export async function abrirIntermediario() {
   const destino = exigir('SUPABASE_TESTE_URL')
   let proibido: RegExp | null = null
+  let mudo: RegExp | null = null
+  let lista: { linhas: readonly LinhaInventada[]; total: number } | null = null
   let barrados = 0
   let recebidos = 0
   const servidor = createServer(async (pedido, resposta) => {
     recebidos += 1
-    if (proibido?.test(`${pedido.method} ${pedido.url}`)) {
+    const qual = `${pedido.method} ${pedido.url}`
+    if (proibido?.test(qual)) {
       barrados += 1
       pedido.socket.destroy()
       return
     }
+    if (lista && DA_LISTA.test(qual)) {
+      const { linhas, total } = lista
+      const quais = linhas.length > 0 ? `0-${linhas.length - 1}` : '*'
+      resposta
+        .writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'content-range': `${quais}/${total}`,
+        })
+        .end(JSON.stringify(linhas))
+      return
+    }
+    const semResposta = mudo?.test(qual) ?? false
     try {
       const partes: Buffer[] = []
       for await (const parte of pedido) partes.push(parte)
@@ -36,6 +68,10 @@ export async function abrirIntermediario() {
         ...(partes.length > 0 && { body: Buffer.concat(partes) }),
       })
       const corpo = Buffer.from(await recebida.arrayBuffer())
+      if (semResposta) {
+        barrados += 1
+        return
+      }
       resposta.writeHead(recebida.status, semOsDaConexao(recebida.headers)).end(corpo)
     } catch {
       pedido.socket.destroy()
@@ -50,6 +86,16 @@ export async function abrirIntermediario() {
       proibido = quais
       barrados = 0
     },
+    /** Entrega ao banco os pedidos que casarem, e nunca responde. `null` volta a responder. */
+    calar: (quais: RegExp | null) => {
+      mudo = quais
+      barrados = 0
+    },
+    /** Responde estas linhas a quem pede a lista do painel. `null` volta a perguntar ao banco. */
+    inventarLista: (linhas: readonly LinhaInventada[] | null, total = linhas?.length ?? 0) => {
+      lista = linhas && { linhas, total }
+    },
+    /** Quantos caíram ou ficaram sem resposta desde a última ordem. */
     barrados: () => barrados,
     /** Todos os pedidos do servidor `que-cai` ao Supabase, desde o começo. */
     recebidos: () => recebidos,

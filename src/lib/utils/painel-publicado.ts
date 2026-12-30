@@ -9,6 +9,7 @@
  * (src/lib/supabase/guarda-do-painel.ts), porque uma ação de servidor pode ser chamada por
  * qualquer endereço do site. O passo a passo está no README.
  */
+import { ehIdentificador } from './identificador'
 /* Só o tipo: aquele arquivo lê o pedido no servidor, e este também vai ao navegador. */
 import type { Lado } from './lado-do-pedido'
 import { sitePublicado } from './site-publicado'
@@ -27,6 +28,16 @@ const CAMINHO_DA_TROCA = '/painel/nova-senha'
 /** O nome e o único valor do aviso que viaja no endereço (D6). Outro valor é ignorado pela tela. */
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
 
+/**
+ * Os dois avisos de depois de salvar uma notícia, pelo nome (change painel-de-noticias, D6). A frase é
+ * da tela, e nunca vem do endereço.
+ */
+export const AVISOS_DA_LISTA_DE_NOTICIAS = ['rascunho-salvo', 'alteracoes-salvas'] as const
+
+export type AvisoDaListaDeNoticias = (typeof AVISOS_DA_LISTA_DE_NOTICIAS)[number]
+
+const comAviso = (endereco: string, aviso: AvisoDaListaDeNoticias) => `${endereco}?aviso=${aviso}`
+
 const comecandoPor = (prefixo: string) => ({
   /** O início do painel. */
   inicio: prefixo || '/',
@@ -40,6 +51,14 @@ const comecandoPor = (prefixo: string) => ({
   pedido: `${prefixo}/recuperar-senha`,
   /** A tela da senha nova, aberta pelo link do e-mail com `?codigo=`. */
   troca: `${prefixo}/nova-senha`,
+  /** A lista das notícias, com os rascunhos. Na prévia, `/noticias` continua a ser a página pública. */
+  noticias: `${prefixo}/noticias`,
+  /** Guardou uma notícia nova. */
+  noticiasComRascunhoSalvo: comAviso(`${prefixo}/noticias`, 'rascunho-salvo'),
+  /** Guardou a mudança de uma notícia que já existia. */
+  noticiasComAlteracoesSalvas: comAviso(`${prefixo}/noticias`, 'alteracoes-salvas'),
+  /** O formulário vazio. */
+  noticiaNova: `${prefixo}/noticias/nova`,
 })
 
 export type EnderecosDoPainel = Readonly<ReturnType<typeof comecandoPor>>
@@ -53,6 +72,19 @@ const NA_PREVIA: EnderecosDoPainel = comecandoPor('/painel')
  */
 export function enderecosDoPainel(lado: Lado): EnderecosDoPainel {
   return lado === 'junto' ? NA_PREVIA : NO_ENDERECO_DO_PAINEL
+}
+
+/**
+ * O endereço da edição de uma notícia. O identificador é conferido, porque ele pode ter vindo do
+ * endereço ou de um formulário: o que não tem a forma do que o banco cria leva à lista, e nunca entra
+ * no endereço (AS-05).
+ *
+ * É uma função à parte, e não mais um campo de `enderecosDoPainel`, para aquele objeto continuar só
+ * com textos: assim uma página pode passá-lo inteiro a um componente do navegador.
+ */
+export function enderecoDaNoticia(lado: Lado, id: string): string {
+  const { noticias } = enderecosDoPainel(lado)
+  return ehIdentificador(id) ? `${noticias}/${id}` : noticias
 }
 
 /** O caminho de dentro do que foi pedido em painel.liacup.com.br: `/entrar` é `/painel/entrar`. */
