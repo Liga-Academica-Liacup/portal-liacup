@@ -18,7 +18,8 @@ export type NoticiaPublica = {
   id: string
   titulo: string
   resumo: string | null
-  imagemUrl: string | null
+  /** Nula sem foto. Para o endereco dela, `enderecoDaFoto` (endereco-da-foto.ts). */
+  foto: FotoGuardada | null
   linkExterno: string | null
   dataNoticia: string
   /** Nulo so se o banco tiver um codigo que esta versao do site ainda nao conhece. */
@@ -88,7 +89,63 @@ export type NoticiaParaEditar = {
   readonly situacao: SituacaoDaNoticia
   /** A marca da versao aberta. So se devolve como veio: nao e para mostrar nem para calcular. */
   readonly versao: string
+  /** Ausente: a noticia nao tem foto. */
+  readonly foto?: FotoGuardada
 }
+
+/* ---------- A FOTO (change imagem-das-noticias, D5) -------------------------------------- */
+
+/** A foto que a noticia tem. `arquivo` e o identificador dela, sorteado pelo servidor. */
+export type FotoGuardada = { readonly arquivo: string; readonly descricao: string }
+
+/**
+ * O que uma das portas da foto achou. `nao-encontrada` vale para a que nao existe, a que quem pede nao pode ver e
+ * o identificador malformado: nao se distingue.
+ */
+export type LeituraDaFoto =
+  | { readonly situacao: 'aberta'; readonly foto: Blob }
+  | { readonly situacao: 'nao-encontrada' }
+  | { readonly situacao: 'indisponivel' }
+
+/**
+ * O `name` de cada campo da foto no formulario: o arquivo, a descricao, e a caixa "Tirar a foto", que vai com o
+ * `value` de `sim`. Um pedido sem nenhum dos tres nao mexe na foto.
+ */
+export const CAMPOS_DA_FOTO = {
+  arquivo: 'foto',
+  descricao: 'foto_descricao',
+  tirar: 'tirar_foto',
+  sim: 'sim',
+} as const
+
+/** A frase de cada campo recusado, ou `null`. A caixa "Tirar a foto" nunca tem erro. */
+export type ErrosDaFoto = Readonly<Record<'foto' | 'foto_descricao', string | null>>
+
+/** A parte da foto no estado do formulario. */
+export type EstadoDaFoto = {
+  /** O que a pessoa digitou, sem mudar nada. */
+  readonly descricao: string
+  /** A caixa "Tirar a foto" estava marcada. */
+  readonly tirar: boolean
+  readonly erros: ErrosDaFoto
+  /**
+   * O envio trouxe uma foto. Sem JavaScript, o navegador nao a devolve, e a tela pede para escolher de novo.
+   * Com ele, a escolha continua no campo, e a tela nao diz nada.
+   */
+  readonly escolherDeNovo: boolean
+  /**
+   * O armazenamento nao guardou a foto, ou ela nao saiu da fila do tratamento, e nada foi salvo. Vem sempre com o
+   * aviso `recusada`: a tela pode mostrar `TEXTOS_DA_FOTO.naoGuardada` no lugar da frase dele.
+   */
+  readonly naoGuardada: boolean
+}
+
+/** O que a gravacao faz com a foto, ja conferido. */
+export type MudancaDaFoto =
+  | { readonly fazer: 'nada' }
+  | { readonly fazer: 'por'; readonly webp: Buffer; readonly descricao: string }
+  | { readonly fazer: 'descrever'; readonly descricao: string }
+  | { readonly fazer: 'tirar' }
 
 /**
  * `nao-encontrada` vale para o identificador malformado e para o que nao existe. `cartao` e a noticia como
@@ -103,7 +160,10 @@ export type LeituraDaNoticia =
   | { readonly situacao: 'nao-encontrada' }
   | { readonly situacao: 'indisponivel' }
 
-/** O que vai ao banco, ja conferido. Nada alem destes seis campos sai do pedido. */
+/**
+ * O que vai ao banco, ja conferido. Do pedido saem os seis primeiros e a descricao da foto. `foto_arquivo` e
+ * sorteado pelo servidor. Sem os dois da foto, ela fica como esta.
+ */
 export type ConteudoDaNoticia = {
   readonly titulo: string
   readonly categoria: string
@@ -111,6 +171,8 @@ export type ConteudoDaNoticia = {
   readonly data_noticia: string
   readonly fonte: string | null
   readonly link_externo: string | null
+  readonly foto_arquivo?: string | null
+  readonly foto_descricao?: string | null
 }
 
 /**
@@ -120,8 +182,9 @@ export type ConteudoDaNoticia = {
  * - `conflito`: a noticia mudou depois de aberta, e este envio nao foi gravado. Pode ter sido a propria
  *   pessoa, numa tentativa que ficou sem resposta. A tela oferece a versao salva. So em `salvarNoticia`.
  * - `sem-origem`: o pedido nao diz de onde veio. Nada foi gravado.
- * - `indisponivel`: ao editar, o banco nao confirmou. A mudanca PODE ter sido gravada, e a tela oferece a
- *   versao salva (change publicar-noticias, D6). So em `salvarNoticia`.
+ * - `indisponivel`: ao editar, o banco nao confirmou, ou a foto guardada nao pode ser lida antes de gravar. A
+ *   mudanca PODE ter sido gravada, e a tela oferece a versao salva (change publicar-noticias, D6). So em
+ *   `salvarNoticia`.
  * - `sem-confirmacao`: o mesmo, ao criar. A tela manda olhar a lista. So em `criarNoticia`.
  * - `recusada`: o banco negou, a sessao acabou no meio, ou o pedido nao veio desta tela. Nada foi gravado.
  */
@@ -152,4 +215,10 @@ export type EstadoDoFormulario = {
   readonly erros: Readonly<Record<CampoDoFormulario, string | null>>
   /** `null` antes do primeiro envio. */
   readonly aviso: AvisoDoFormulario | null
+  /**
+   * A foto (change imagem-das-noticias). Ausente: a noticia nao tem foto, e o envio nao trouxe os campos dela;
+   * leia com `estado.foto ?? FOTO_VAZIA`, de regras-da-foto.ts. A foto guardada nao vem aqui: quem a mostra le
+   * `NoticiaParaEditar.foto`, porque o identificador nunca sai do pedido.
+   */
+  readonly foto?: EstadoDaFoto
 }

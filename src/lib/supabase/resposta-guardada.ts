@@ -93,7 +93,7 @@ export async function lerComRespostaGuardada<Linha>(
 export function expirarRespostas(dominio: string): void {
   semInterromper(dominio, () => {
     updateTag(dominio)
-    repetirDepois(() => revalidateTag(dominio, { expire: 0 }))
+    repetirDepois(dominio, () => revalidateTag(dominio, { expire: 0 }))
   })
 }
 
@@ -109,24 +109,30 @@ export function renovarRespostasPorTras(dominio: string): void {
   semInterromper(dominio, () => {
     const renovar = () => revalidateTag(etiquetaSemConfirmacao(dominio), 'max')
     renovar()
-    repetirDepois(renovar)
+    repetirDepois(dominio, renovar)
   })
 }
 
-/** Roda depois da resposta, sem segurar quem fez a mudança. */
-function repetirDepois(avisar: () => void): void {
+/** Roda depois da resposta, sem segurar quem fez a mudança. A falha daqui tem a linha dela no registro. */
+function repetirDepois(dominio: string, avisar: () => void): void {
   after(async () => {
     await new Promise((seguir) => setTimeout(seguir, MILISSEGUNDOS_ATE_REPETIR))
-    avisar()
+    semInterromper(dominio, avisar, ': segunda vez')
   })
 }
 
 /* A mudança já está no banco: um defeito do cache não pode dizer à pessoa que ela não aconteceu. Sobra o
-   prazo dos 5 minutos, e uma linha fixa no registro. */
-function semInterromper(dominio: string, expirar: () => void): void {
+   prazo dos 5 minutos, e uma linha fixa no registro.
+   LIMITE: `updateTag` e `revalidateTag` só anotam o pedido, e o Next o entrega ao lugar onde guarda depois que
+   a função acaba. A falha dessa entrega não passa por aqui: quem a recebe é o próprio Next. */
+function semInterromper(
+  dominio: string,
+  expirar: () => void,
+  tipo: '' | ': segunda vez' = ''
+): void {
   try {
     expirar()
   } catch {
-    console.error(`[${dominio}] resposta guardada nao expirada`)
+    console.error(`[${dominio}] resposta guardada nao expirada${tipo}`)
   }
 }

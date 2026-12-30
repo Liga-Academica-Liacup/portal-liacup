@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { NoticiaPublica } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
@@ -10,7 +10,7 @@ const noticia = (extra: Partial<NoticiaPublica> = {}): NoticiaPublica => ({
   id: 'a',
   titulo: 'Liga abre inscrições para o Cine Paliativo',
   resumo: 'Sessão comentada seguida de roda de conversa.',
-  imagemUrl: null,
+  foto: null,
   linkExterno: null,
   dataNoticia: '2026-08-10',
   categoria: 'liga',
@@ -59,11 +59,78 @@ describe('CartaoDaNoticia', () => {
   })
 
   it('é um artigo, sem área de imagem (Q6 (a))', () => {
-    const { container } = render(
-      <CartaoDaNoticia noticia={noticia({ imagemUrl: 'https://example.com/i.png' })} />
-    )
+    const { container } = render(<CartaoDaNoticia noticia={noticia({ foto: null })} />)
     expect(screen.getByRole('article')).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
+  })
+})
+
+/* A faixa da foto (change imagem-das-noticias, D8). O CSS se confere no texto dele, como logo abaixo. */
+describe('CartaoDaNoticia: com foto', () => {
+  const FOTO = { arquivo: 'a', descricao: 'Estudantes conversam em roda.' }
+  const LINK = 'https://example.com/a'
+  const comFoto = (extra: Partial<NoticiaPublica> = {}) => (
+    <CartaoDaNoticia
+      noticia={noticia({ foto: FOTO, linkExterno: LINK, ...extra })}
+      enderecoDaFoto="/noticias/foto/a"
+    />
+  )
+
+  it('a foto vem antes do texto, com a descrição, e só é pedida quando a pessoa chega perto', () => {
+    render(comFoto())
+    const imagem = screen.getByRole('img', { name: FOTO.descricao })
+    expect(imagem).toHaveAttribute('src', '/noticias/foto/a')
+    expect(imagem).toHaveAttribute('loading', 'lazy')
+    expect(screen.getByRole('article').firstElementChild).toContainElement(imagem)
+  })
+
+  it('o lugar dela está reservado: 180 px, ou 16 por 10 no celular, sem margem', () => {
+    const faixa = regra('.foto')
+    expect(faixa).toMatch(/height:\s*var\(--altura-da-foto-da-noticia\)/)
+    expect(faixa).toMatch(/margin:\s*calc\(\(var\(--space-2\) \+ var\(--space-3\)\) \* -1\)/)
+    expect(regra('.foto', blocoDaMidia('(max-width:'))).toMatch(
+      /aspect-ratio:\s*var\(--proporcao-da-foto-da-noticia-celular\)/
+    )
+    const tokens = readFileSync('src/estilos/tokens.css', 'utf8')
+    expect(tokens).toMatch(/--altura-da-foto-da-noticia: 180\s?px;/)
+    expect(tokens).toMatch(/--proporcao-da-foto-da-noticia-celular: 16 \/ 10;/)
+  })
+
+  it('a foto que não carrega não muda nada de lugar: o que está em volta dela é o mesmo', () => {
+    render(comFoto())
+    const faixa = screen.getByRole('article').firstElementChild!
+    const antes = faixa.cloneNode()
+    fireEvent.error(screen.getByRole('img'))
+    expect(faixa.cloneNode()).toEqual(antes)
+    expect(within(faixa as HTMLElement).getByText(FOTO.descricao)).toBeInTheDocument()
+  })
+
+  it('o link do título cobre também a foto: ela vem antes dele e não sobe de camada', () => {
+    render(comFoto())
+    const link = within(screen.getByRole('article')).getByRole('link')
+    const depois = screen.getByRole('img').compareDocumentPosition(link)
+    expect(depois & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const daFoto = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'FotoDaNoticia.module.css'),
+      'utf8'
+    )
+    expect(regra('.link::after')).toMatch(/inset:\s*0/)
+    expect(CSS + daFoto).not.toMatch(/z-index/)
+    /* Um pai posicionado prenderia a camada do link ao título. */
+    for (const seletor of ['.titulo', '.link']) expect(regra(seletor)).not.toMatch(/position:/)
+  })
+
+  it.each([
+    ['sem foto', { foto: null }, '/noticias/foto/a'],
+    ['sem o endereço dela', { foto: FOTO }, null],
+  ])('%s, o cartão é o mesmo de antes, sem faixa nem espaço no lugar', (_, extra, endereco) => {
+    const { container: antes } = render(<CartaoDaNoticia noticia={noticia()} />)
+    const { container } = render(
+      <CartaoDaNoticia noticia={noticia(extra)} enderecoDaFoto={endereco} />
+    )
+    expect(container.innerHTML).toBe(antes.innerHTML)
+    expect(container.querySelector('img, [class*="foto"]')).toBeNull()
+    expect(container.querySelector('article')!.children).toHaveLength(4)
   })
 })
 

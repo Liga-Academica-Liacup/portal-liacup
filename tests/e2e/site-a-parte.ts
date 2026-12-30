@@ -8,10 +8,19 @@
  * projeto, ela usa as dependências dele.
  */
 import { spawn } from 'node:child_process'
-import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { connect } from 'node:net'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { VARIAVEIS_DO_BANCO_FALSO, buildComProjetoReal } from './banco-falso/constantes.mjs'
 
@@ -23,6 +32,31 @@ export const PORTA_DO_RELOGIO_A_PARTE = 3992
 
 const apagarACopia = () =>
   rmSync(PASTA, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+
+/*
+ * Copia o build. O Next põe nele um atalho para a pasta de cada biblioteca com parte nativa, como a
+ * `sharp`, e o `cpSync` faz um atalho comum, que o Windows recusa a quem não é administrador (EPERM).
+ * Aqui cada um é refeito à parte, como junção, que ele aceita. Fora do Windows, o tipo não conta, e sai o
+ * mesmo atalho de antes. Os dois levam à mesma pasta: um atalho partido faz falhar, e não é pulado.
+ */
+function copiarOBuild(doBuild: string, copia: string) {
+  const deFora = ['cache', 'dev', 'diagnostics', 'types'].map((nome) => join(doBuild, nome))
+  const atalhos: string[] = []
+  cpSync(doBuild, copia, {
+    recursive: true,
+    filter: (caminho) => {
+      if (deFora.includes(caminho)) return false
+      if (!lstatSync(caminho).isSymbolicLink()) return true
+      atalhos.push(caminho)
+      return false
+    },
+  })
+  for (const atalho of atalhos) {
+    const novo = join(copia, relative(doBuild, atalho))
+    mkdirSync(dirname(novo), { recursive: true })
+    symlinkSync(realpathSync(atalho), novo, 'junction')
+  }
+}
 
 /* Pergunta conectando, nos dois endereços de `localhost` (IPv4 e IPv6). */
 const portaOcupada = (porta: number) =>
@@ -52,12 +86,7 @@ export async function subirSiteAParte(): Promise<SiteAParte> {
     if (await portaOcupada(porta))
       throw new Error(`a porta ${porta} já está ocupada: o site à parte não sobe`)
   apagarACopia()
-  const doBuild = join(RAIZ, '.next')
-  const deFora = ['cache', 'dev', 'diagnostics', 'types'].map((nome) => join(doBuild, nome))
-  cpSync(doBuild, join(PASTA, '.next'), {
-    recursive: true,
-    filter: (caminho) => !deFora.includes(caminho),
-  })
+  copiarOBuild(join(RAIZ, '.next'), join(PASTA, '.next'))
   cpSync(join(RAIZ, 'public'), join(PASTA, 'public'), { recursive: true })
   cpSync(join(RAIZ, 'package.json'), join(PASTA, 'package.json'))
   /* Sem uma dele, o Next procura a configuração nas pastas de cima. O que ela decide, os

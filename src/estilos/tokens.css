@@ -693,4 +693,14 @@
     var(--color-text) 4%,
     transparent
   ); /* protótipo: .table tr:hover */
+
+  /* ── Tokens da change imagem-das-noticias (R3, 30/12/2026) ──────────────────
+     Nenhum token existente foi alterado, e nenhuma cor nova. "Protótipo" é
+     prototipo/Portal-LIACUP.html, no cartão de notícia e no formulário do painel. O filtro da foto
+     é o --filtro-foto-esmaecida, que já existia. */
+  --altura-da-foto-da-noticia: 180px; /* protótipo: .card-media */
+  --proporcao-da-foto-da-noticia-celular: 16 / 10; /* protótipo: .card-media image-slot, até 768 px */
+  --altura-da-previa-da-foto: 150px; /* protótipo: a imagem do cartão "Imagem" */
+  --radius-da-previa-da-foto: 18px; /* protótipo: radius da imagem do cartão "Imagem" */
+  --espera-da-descricao-da-foto: 1s; /* design, ajuste 4 do gestor: a descrição só aparece no lugar da foto se ela demora ou falha; antes disso, piscaria em toda visita */
 }

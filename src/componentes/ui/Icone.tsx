@@ -92,20 +92,24 @@ const DESENHOS: Record<NomeDoIcone, React.ReactNode> = {
     </>
   ),
   /* As quatro ações da lista do painel (change publicar-noticias, D8). Desenhos novos, no traço dos
-     outros, PROVISÓRIOS até o aval do Gabriel. Publicar: a seta reta, que sobe. */
+     outros, PROVISÓRIOS até o aval do Gabriel. Publicar: o globo, "aparece para o mundo". Era uma seta
+     que sobe, o desenho comum de enviar arquivo, e a tela agora envia foto (imagem-das-noticias, D13). */
   publicar: (
-    <path
-      d="M12 15.5V4m-4.5 4.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
-      stroke="currentColor"
-    />
+    <>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" stroke="currentColor" />
+      <path d="M3 12h18" stroke="currentColor" />
+    </>
   ),
-  /* O sinal de transmissão, riscado como o olho. As ondas param antes do risco. */
+  /* O MESMO globo, riscado como o olho. As linhas dele se abrem em volta do risco (os `strokeDash`):
+     inteiras, elas o escondem no tamanho da lista. Mudou um globo, muda o outro. */
   'tirar-do-ar': (
     <>
-      <path
-        d="M8.6 16.3a5.5 5.5 0 0 1-1.9-5.7M15.4 7.7a5.5 5.5 0 0 1 1.9 5.7M6.2 19.5A9.5 9.5 0 0 1 3.6 7.5M17.8 4.5a9.5 9.5 0 0 1 2.6 12"
-        stroke="currentColor"
-      />
+      <g stroke="currentColor">
+        <circle cx="12" cy="12" r="9" strokeDasharray="22.52 5.76" strokeDashoffset="18.33" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" strokeDasharray="10.6" strokeDashoffset="10.6" />
+        <path d="M3 12h18" strokeDasharray="5 8" />
+      </g>
       <path d="m4 4 16 16" stroke="currentColor" />
     </>
   ),

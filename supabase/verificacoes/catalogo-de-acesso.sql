@@ -9,7 +9,12 @@
 --
 -- Cada linha e um fato: tipo, objeto, papel e detalhe. O dono de cada objeto fica de
 -- fora das concessoes: ele sempre pode tudo. O papel PUBLIC e "qualquer um". Os tipos
--- esquema, alcance e graphql nao vao a lista nominal: o verificador os usa nas regras.
+-- esquema, alcance, graphql e armazenamento nao vao a lista nominal: o verificador os usa nas
+-- regras.
+--
+-- O ARMAZENAMENTO (imagem-das-noticias, D1): cada balde e cada regra de acesso aos arquivos. As
+-- concessoes que a plataforma da as tabelas dele nao entram: nao sao nossas, e podem mudar sem
+-- aviso.
 with esquemas as (
   select oid, nspname from pg_catalog.pg_namespace
   where nspname in ('public', 'graphql_public', 'privado')
@@ -156,5 +161,40 @@ fatos as (
       (select 'ligado ' || extversion from pg_catalog.pg_extension where extname = 'pg_graphql'),
       'desligado'
     )
+
+  -- Os baldes. Lista de tipos vazia e, para o armazenamento, o mesmo que nenhuma: qualquer um.
+  union all
+  select
+    'balde', b.id, '',
+    case when coalesce(b.public, false) then 'publico' else 'privado' end
+      || ', ' || coalesce('ate ' || b.file_size_limit || ' bytes', 'sem limite proprio de tamanho')
+      || ', ' || coalesce(
+        'so ' || nullif(array_to_string(
+          array(select t from unnest(b.allowed_mime_types) as t order by t), ' e '
+        ), ''),
+        'qualquer tipo'
+      )
+  from storage.buckets b
+
+  -- As regras de todas as tabelas do armazenamento, com o nome, para quem le achar a que sobra.
+  union all
+  select
+    'regra', p.schemaname || '.' || p.tablename || ' "' || p.policyname || '"',
+    array_to_string(p.roles, ','),
+    p.cmd || ' ' || lower(p.permissive)
+      || ' using ' || coalesce(p.qual, '-')
+      || ' check ' || coalesce(p.with_check, '-')
+  from pg_catalog.pg_policies p
+  where p.schemaname = 'storage'
+
+  -- As duas tabelas que guardam os baldes e os arquivos. Com o controle por linha desligado, as
+  -- regras deixariam de valer; e sem estas linhas, nada prova que o armazenamento foi lido.
+  union all
+  select
+    'armazenamento', 'storage.' || c.relname, '',
+    case when c.relrowsecurity then 'rls ativo' else 'rls ausente' end
+  from pg_catalog.pg_class c
+  join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'storage' and c.relname in ('buckets', 'objects')
 )
 select distinct tipo, objeto, papel, detalhe from fatos order by tipo, objeto, papel, detalhe;

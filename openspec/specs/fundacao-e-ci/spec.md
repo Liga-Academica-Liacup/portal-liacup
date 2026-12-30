@@ -678,6 +678,12 @@ SHALL começar pela conferência de que ele está no ar.
 - **WHEN** a verificação encontra a rota da imagem de compartilhamento, que é pública e só devolve uma imagem
 - **THEN** ela passa, e a saída a mostra como exceção, com o motivo
 
+#### Scenario: A foto da notícia, que é pública
+
+- **WHEN** a verificação encontra a rota pública da foto de uma notícia, que só lê, e lê como visitante
+- **THEN** ela passa, e a saída a mostra como exceção, com o motivo
+- **AND** a rota da foto do painel passa pela guarda, e qualquer outro método na rota pública reprova
+
 #### Scenario: Nada fora da regra
 
 - **WHEN** toda ação, toda rota e toda página do painel passam pela guarda ou são exceção nomeada

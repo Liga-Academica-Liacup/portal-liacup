@@ -1,6 +1,7 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
 import type { AcaoSobreANoticia } from '@/lib/supabase/ciclo-de-vida'
 import type { AvisoDaListaDeNoticias, PassoComConfirmacao } from '@/lib/utils/painel-publicado'
+import type { RecusaDaFoto } from '@/lib/utils/tratar-foto'
 import type { AvisoDoFormulario, SituacaoDaNoticia } from './tipos'
 
 /*
@@ -265,4 +266,40 @@ export const EXPLICACAO_DA_SITUACAO: Readonly<Record<SituacaoDaNoticia, string>>
   publicada:
     'Esta notícia está no site. Ao salvar, a mudança vai para lá. Quem está com a página aberta só a vê depois de recarregar.',
   arquivada: 'Esta notícia está arquivada. Aqui, ela só pode ser lida.',
+}
+
+/*
+ * A FOTO NO FORMULÁRIO (change imagem-das-noticias, D9). Todos PROVISÓRIOS, à espera do aval do Gabriel.
+ * Os dois primeiros são do protótipo, sem mudança.
+ */
+export const TEXTOS_DA_FOTO = {
+  /* Protótipo. */
+  titulo: 'Imagem',
+  descricao: 'Descrição da imagem',
+  /* Novos. */
+  escolher: 'Escolher foto',
+  trocar: 'Trocar a foto',
+  ajuda: 'JPG, PNG ou WebP. Se houver foto, a descrição é obrigatória.',
+  /** Só sem JavaScript: com ele, a foto grande é reduzida antes do envio. */
+  limiteSemJavaScript:
+    'A foto pode ter até 3,5 MB. Com um arquivo maior que isso, a página pode perder o que você escreveu.',
+  ajudaDaDescricao:
+    'Conte o que se vê, para quem não vê a foto: as pessoas, o lugar e o que acontece. Não escreva nomes. Exemplo: Estudantes conversam em roda numa sala de aula.',
+  tirar: 'Tirar a foto',
+  ajudaDeTirar: 'Ao salvar, ela é apagada e não dá para recuperar.',
+  previa: 'Prévia da foto escolhida',
+  /** Só depois de uma recusa sem JavaScript. */
+  escolherDeNovo: 'Escolha a foto de novo: o navegador não a guardou.',
+  naoGuardada:
+    'Não foi possível guardar a foto agora, e nada foi salvo. Tente de novo em alguns minutos.',
+} as const
+
+/** As recusas da foto e da descrição. A do tamanho da descrição é `ERROS_DOS_CAMPOS.tamanho`. */
+export const ERROS_DA_FOTO: Readonly<Record<RecusaDaFoto | 'semDescricao' | 'semFoto', string>> = {
+  'nao-e-foto': 'Este arquivo não é uma foto JPG, PNG ou WebP.',
+  'nao-abre': 'Não conseguimos abrir esta foto. Escolha outra.',
+  'grande-demais': 'Esta foto é grande demais. Escolha uma menor.',
+  'com-movimento': 'Esta imagem tem movimento. Escolha uma foto parada.',
+  semDescricao: 'Descreva a foto.',
+  semFoto: 'Escolha a foto ou apague a descrição.',
 }

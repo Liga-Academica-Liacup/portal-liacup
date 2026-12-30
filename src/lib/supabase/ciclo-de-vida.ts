@@ -124,7 +124,7 @@ export async function alterarComVersao<T extends Record<string, unknown>>(
  * um campo fora do contrato, a criacao inteira e recusada, sem pedido ao banco.
  *
  * O identificador, a autoria e as datas sao do banco, e a situacao tambem: sem `publicado` no
- * conteudo, nasce rascunho.
+ * conteudo, nasce rascunho. A noticia nasce sempre rascunho, porque o contrato dela recusa esse campo.
  */
 export async function criar(
   cliente: Cliente,
@@ -264,7 +264,8 @@ const MUDANCAS = {
 export type AcaoSobreANoticia = keyof typeof MUDANCAS
 
 /**
- * Publica, tira do ar, arquiva ou restaura uma noticia. Nenhum outro campo muda.
+ * Publica, tira do ar, arquiva ou restaura uma noticia. Nenhum outro campo muda. E a unica funcao que
+ * grava `publicado` em `noticias` (change imagem-das-noticias, D10).
  *
  * A versao e a situacao de partida vao no mesmo comando que grava. Se uma das duas nao bate, nada e
  * escrito, e o motivo e `conflito`: o banco nao diz qual das duas foi.

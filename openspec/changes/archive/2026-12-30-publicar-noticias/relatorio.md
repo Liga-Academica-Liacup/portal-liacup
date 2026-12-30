@@ -405,3 +405,60 @@ e do leitor de tela. (b) O da ação em cima, como no protótipo, só trocando a
 > - **A comparação das páginas públicas** contra os prints registrados: aceita, com a origem dita na entrega. Se a fonte nova entrar no build da conferência final, a diferença se explica por ela só com a prova acima.
 >
 > Siga até o Portão 2 local. Se o aviso direto falhar de novo, o coordenador repassa, como desta vez.
+
+## Portão 2 local: aprovação do gestor, literal (30/12/2026 05:50)
+
+> # 1. Portão 2 local da `publicar-noticias`: APROVADO pelo gestor
+>
+> Sha aprovado: `dd4730462a150bd77c6643c0eaed9feaf1d33474`. A `imagem-das-noticias` parte dele, na mesma branch.
+>
+> **O que eu conferi:** HEAD igual ao remoto da branch, árvore limpa, um commit sobre `7ab6ffd`; `main` remota em `7626cee`; `.github`, `package.json`, `package-lock.json`, `supabase/migrations`, `.claude` e o retrato da R1 sem diferença desde a `main`; `tokens.css` sem mudança; busca do link da Vercel com código 1; no `tasks.md` só a 7.1 aberta; vereditos do `revisor` e do `guardiao-appsec`; os destinos no PLANO; as quatro ações da situação, com a guarda na primeira instrução; e os prints da confirmação e da lista.
+>
+> **O que eu não conferi:** não rodei suíte nenhuma, os contadores são os seus. Não reli o conjunto de regras `21128245` nesta rodada. CI, prévia da Vercel, `test:painel` e `test:banco` no projeto de teste continuam sem rodar.
+>
+> **Isto não é aval nem aceite do Gabriel.** O que é dele segue agora, numa lista única:
+>
+> 1. Risco do texto da busca no endereço. **Recomendação do gestor: (a)**, aceitar com o aviso na tela e rever na `aceite-da-r3`, antes da primeira conta em produção. Não há aceite até ele escrever. Até lá, nenhuma linha de risco aceito na §6 do `SEGURANCA.md`. Se ele recusar, a correção entra antes do PR.
+> 2. Aval das telas, dos textos e dos quatro ícones (7.1).
+> 3. Da `painel-de-noticias`: aval das telas e leitura do "Password changed" no Supabase de teste.
+> 4. A pasta `out/medida`, que ele apaga quando quiser.
+>
+> Os itens 1, 2 e 3 seguram a `main`. Nenhum segura a proposta nem a implementação da próxima change. Quando ele responder, transcrevo literal aqui.
+
+## A resposta do Gabriel, pendente de confirmação (30/12/2026 11:33), como o gestor a gravou na ponte às 11:38
+
+**Não é aval nem aceite de risco até ele confirmar.** A troca dos dois ícones se faz na `imagem-das-noticias`.
+
+> ## 1. A resposta do Gabriel, literal (30/12/2026, 11:33)
+>
+> > Vi os prints na ponte e conferi o Supabase. No geral, eu aprovaria tudo, com um ajuste opcional nos ícones.
+> >
+> > 1. Busca no endereço: aceitaria até a `aceite-da-r3`. O painel só abre para a diretoria logada. O histórico fica no computador de quem buscou, e os registros duram pouco. A tela já avisa embaixo do campo para não escrever nome de pessoa. Quando ele for rever, a correção é simples: tirar o termo do endereço.
+> > 2. Publicar e arquivar: as telas estão boas. A confirmação ficou melhor que a do protótipo, porque mostra o cartão exatamente como vai aparecer no site, e os textos estão claros. Nos ícones, eu mudaria dois:
+> >
+> > - Publicar usa a seta de upload. Na próxima etapa vai entrar o envio de foto, que normalmente usa esse mesmo desenho. Aí a pessoa pode confundir publicar com enviar foto.
+> > - Tirar do ar usa um sinal de rádio riscado, que é o menos óbvio dos quatro.
+> >
+> > A sugestão é um globo para publicar ("aparece para o mundo") e o mesmo globo riscado para tirar do ar. Fica um par fácil de entender. Arquivar (caixa) e restaurar (seta voltando) estão ótimos. Se você gostou como está, aprovar assim também não tem problema: cada ícone tem nome e dica.
+> >
+> > 3. Lista, notícia nova e edição: mantenho o que te disse ontem: aprovaria.
+> > 4. "Password changed": está desligado. Acabei de olhar no Supabase de teste, sem mexer em nada. Todos os avisos de segurança por e-mail estão desligados lá.
+> >
+> > Os três limites:
+> >
+> > - 6 segundos, ou 5 minutos com falha: tranquilo para um site de liga.
+> > - Só as 50 notícias mais novas: suficiente por bastante tempo. Se um dia passar disso, uma paginação resolve.
+> > - O painel não mostra quem fez cada mudança: com uma diretoria pequena, aceitável agora. O banco já guarda quem criou cada notícia, então dá para mostrar isso depois sem perder nada.
+>
+> ## 2. O que isto vale hoje: PENDENTE DE CONFIRMAÇÃO
+>
+> O texto diz "aprovaria" e "aceitaria" e parece escrito como recomendação para ele. O coordenador perguntou no chat se é a aprovação final. Até ele confirmar:
+>
+> | Item | Estado |
+> | --- | --- |
+> | Risco do texto da busca no endereço | **Não aceito.** Nenhuma linha na §6 do `SEGURANCA.md` |
+> | Telas, textos e ícones da `publicar-noticias` (7.1) | Pendente de confirmação |
+> | Telas da `painel-de-noticias` | Pendente de confirmação |
+> | "Password changed" | Leitura informada: desligado, em 30/12/2026. Confirma-se junto. `test:painel` e `test:banco` no projeto de teste seguem no lugar deles, a 7.2 |
+>
+> Pode transcrever a resposta literal nos relatórios das duas changes, com a palavra "pendente de confirmação". O `SEGURANCA.md` §7 e o `REFERENCIA-VISUAL.md` §7 esperam. Tudo isto segura só a `main`.

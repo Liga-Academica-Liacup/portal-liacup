@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { lisa } from '../banco/fotos-geradas'
+import { BALDE, nomeDeTeste, nomesNoBalde } from '../politicas/arquivos'
 import {
   LISTA_DE_CONTAS,
   MARCA_DAS_NOTICIAS,
@@ -7,6 +9,7 @@ import {
   PEDIDOS_DE_LINK,
   servico,
 } from './apoio'
+import { soNoBancoLocal } from './apoio-da-recuperacao'
 
 /*
  * NENHUM E-MAIL PEDIDO PARA FORA (change recuperar-a-senha; spec fundacao-e-ci, "No projeto de
@@ -54,3 +57,23 @@ test('no fim da suíte: nenhuma notícia dos testes ficou no banco', async () =>
   expect(sobraram).toBe(0)
   expect((await daSuite()).count, 'a testemunha ficou').toBe(0)
 })
+
+/* Só no banco local: ali, tudo o que há no armazenamento é da suíte. */
+soNoBancoLocal(
+  'no fim da suíte: nenhuma foto dos testes ficou no armazenamento (só no banco local)',
+  async () => {
+    const sobraram = await nomesNoBalde(servico)
+    /* O que daria um falso 0: com uma de propósito, a mesma contagem a vê. */
+    const testemunha = nomeDeTeste()
+    const webp = await lisa(8, 8).webp().toBuffer()
+    const balde = servico.storage.from(BALDE)
+    const { error } = await balde.upload(testemunha, webp, { contentType: 'image/webp' })
+    const comATestemunha = await nomesNoBalde(servico)
+    await balde.remove([testemunha])
+    console.log(`fotos da suíte que ficaram no armazenamento: ${sobraram.length}`)
+    expect(error, 'pôr a testemunha').toBeNull()
+    expect(comATestemunha.length, 'a contagem não vê a testemunha').toBe(sobraram.length + 1)
+    expect(sobraram.length).toBe(0)
+    expect(await nomesNoBalde(servico), 'a testemunha ficou').toEqual([])
+  }
+)

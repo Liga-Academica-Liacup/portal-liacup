@@ -5,6 +5,7 @@ import { NoticiaArquivada } from '@/features/noticias/componentes/NoticiaArquiva
 import { NoticiaForaDoAr } from '@/features/noticias/componentes/NoticiaForaDoAr'
 import { TEXTOS_DO_FORMULARIO } from '@/features/noticias/conteudo'
 import { lerNoticiaDoPainel } from '@/features/noticias/dados'
+import { enderecoDaFoto } from '@/features/noticias/endereco-da-foto'
 import { OPCOES_DE_CATEGORIA } from '@/features/noticias/opcoes-de-categoria'
 import { estadoDaEdicao, estadoDaNoticiaNova } from '@/features/noticias/regras'
 import type { LeituraDaNoticia } from '@/features/noticias/tipos'
@@ -71,18 +72,25 @@ type PropsDoConteudo = {
 function Conteudo({ id, leitura, lado }: PropsDoConteudo) {
   const noticia = leitura.situacao === 'encontrada' ? leitura.noticia : null
   const situacao = noticia && noticia.situacao !== 'arquivada' ? noticia.situacao : null
+  const foto = noticia?.foto
+    ? {
+        endereco: enderecoDaFoto(lado, noticia.foto.arquivo),
+        descricao: noticia.foto.descricao,
+      }
+    : null
   const noLugar = !noticia ? (
     <NoticiaForaDoAr endereco={enderecoDaNoticia(lado, id)} />
   ) : situacao === null ? (
     <NoticiaArquivada
       valores={noticia.valores}
+      foto={foto}
       enderecoDaLista={enderecosDoPainel(lado).noticias}
     />
   ) : null
   return (
     <FormularioDaNoticia
       key={id}
-      noticia={{ id, situacao }}
+      noticia={{ id, situacao, foto }}
       estadoInicial={noticia ? estadoDaEdicao(noticia) : estadoDaNoticiaNova('')}
       categorias={OPCOES_DE_CATEGORIA}
       noLugar={noLugar}

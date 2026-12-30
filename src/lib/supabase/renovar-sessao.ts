@@ -9,15 +9,20 @@
  *   - Nas duas telas da recuperação da senha, NÃO FAZ NADA, nem ao abrir nem no envio (change
  *     recuperar-a-senha, D5). Quem troca a senha recebe uma sessão nova, gravada pela ação, e uma
  *     renovação da antiga aqui disputaria o mesmo cookie. O antigo é trocado inteiro pela ação.
- *   - Nos outros endereços, RENOVA o token vencido e estende as 12 horas.
+ *   - Nos outros endereços, RENOVA o token vencido e estende as 12 horas. Na porta da foto, só grava se o
+ *     token mudou, e aí com as 12 horas inteiras (change imagem-das-noticias, D2). Com o token ainda válido,
+ *     quem estende é a página que a mostra.
+ *
+ * SE O SERVIÇO DE CONTAS FALHA, o cookie fica como veio. Só a recusa dele apaga a sessão: o limite de pedidos
+ * (429) e a chave errada (401) não são recusa, e a biblioteca, sozinha, os trata como se fossem.
  *
  * NO ENVIO DE FORMULÁRIO (POST) só se grava o token que mudou. A ação também escreve este cookie
  * (entrar cria, sair apaga), e as duas escritas disputariam a mesma resposta.
  */
 import type { NextRequest, NextResponse } from 'next/server'
-import { ehAEntradaDoPainel, ehDaRecuperacao } from '../utils/painel-publicado'
+import { ehAEntradaDoPainel, ehAPortaDaFoto, ehDaRecuperacao } from '../utils/painel-publicado'
 import { abrirPote, apagarDe, comOServicoDeContas, cookiesDaSessao } from './cookie-da-sessao'
-import { FalhaDeLeitura, registrar } from './pedido-ao-banco'
+import { indisponivel, recusou } from './sessao'
 
 type GravarNaResposta = (resposta: NextResponse) => void
 
@@ -49,15 +54,16 @@ export async function cuidarDaSessao(
   let temSessao: boolean
   try {
     temSessao = await comOServicoDeContas(pote, { podeRenovar: true }, async (contas) => {
-      const { data } = await contas.getSession()
+      const { data, error } = await contas.getSession()
+      if (error && !recusou(error)) throw error
       return data.session !== null
     })
   } catch (motivo) {
-    registrar('painel', motivo instanceof FalhaDeLeitura ? motivo : new FalhaDeLeitura('rede'))
+    indisponivel(motivo)
     return NADA
   }
 
-  if (!pote.mudou() && (envio || !temSessao)) return NADA
+  if (!pote.mudou() && (envio || !temSessao || ehAPortaDaFoto(caminho))) return NADA
   for (const { name } of daSessao) pedido.cookies.delete(name)
   for (const { name, value } of pote.conteudo()) pedido.cookies.set(name, value)
   return (resposta) => pote.gravarEm(resposta.cookies)

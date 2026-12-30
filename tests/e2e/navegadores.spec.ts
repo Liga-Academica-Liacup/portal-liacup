@@ -21,6 +21,7 @@ import {
   medirRecusas,
   prepararDetector,
 } from './fora-do-interruptor'
+import { faltasDoSalto, medirOSalto, type DestinoDaFoto } from './salto-da-foto'
 
 /*
  * O MOTOR DO IPHONE (homologacao-r1, design.md D4; spec fundacao-e-ci, "O motor
@@ -576,4 +577,38 @@ test('no motor do iPhone, a inicial com a R2 ligada: blocos, listas, axe, rolage
       `${comToque ? 'toque' : 'clique'} no canto da linha: ${destino}`
   )
   expect(falhas, `inicial com a R2 ligada, ${browserName}:\n${falhas.join('\n')}`).toEqual([])
+})
+
+/*
+ * O salto da foto no motor do iPhone (change imagem-das-noticias, 4.2). O WebKit não conta o próprio salto: aqui
+ * vale só o lugar de cada elemento, antes e depois.
+ */
+test('no motor do iPhone, a foto da notícia chega ou falha, e nada muda de lugar', async ({
+  browser,
+  browserName,
+}, informacoes) => {
+  /* Cada visita num navegador novo: na segunda, o WebKit usaria a cópia da foto, sem a pedir. */
+  const visitar = async (endereco: string, destino: DestinoDaFoto, opcoes = {}) => {
+    const contexto = await browser.newContext()
+    try {
+      return await medirOSalto(await contexto.newPage(), endereco, destino, opcoes)
+    } finally {
+      await contexto.close()
+    }
+  }
+  const faltas: string[] = []
+  let caixas = 0
+  for (const caminho of ['/noticias', '/'])
+    for (const destino of ['chega', 'falha'] as const) {
+      const salto = await visitar(ORIGEM_R2_LIGADA + caminho, destino)
+      faltas.push(...faltasDoSalto(`${caminho}, a foto ${destino}`, salto))
+      caixas += salto.caixas
+    }
+  const semReserva = await visitar(`${ORIGEM_R2_LIGADA}/noticias`, 'chega', { semReserva: true })
+  console.log(
+    `[${informacoes.project.name}] motor ${browserName} · salto da foto: visitas 4 · elementos comparados ${caixas} · ` +
+      `mudaram ${faltas.length} · sem o lugar guardado, mudaram ${semReserva.mudaram.length} de ${semReserva.caixas}`
+  )
+  expect(faltas.join('\n')).toBe('')
+  expect(semReserva.mudaram.length, 'a régua não vê o salto').toBeGreaterThan(0)
 })

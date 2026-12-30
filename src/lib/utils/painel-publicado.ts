@@ -24,6 +24,7 @@ const CAMINHO_DO_PAINEL = '/painel'
 const CAMINHO_DA_ENTRADA = '/painel/entrar'
 const CAMINHO_DO_PEDIDO = '/painel/recuperar-senha'
 const CAMINHO_DA_TROCA = '/painel/nova-senha'
+const CAMINHO_DAS_FOTOS = '/painel/noticias/foto/'
 
 /** O nome e o único valor do aviso que viaja no endereço (D6). Outro valor é ignorado pela tela. */
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
@@ -182,4 +183,9 @@ export function ehAEntradaDoPainel(caminho: string): boolean {
 export function ehDaRecuperacao(caminho: string): boolean {
   const endereco = paraComparar(caminho)
   return endereco === CAMINHO_DO_PEDIDO || endereco === CAMINHO_DA_TROCA
+}
+
+/** O mesmo, para a porta da foto de uma notícia, que não é uma tela. */
+export function ehAPortaDaFoto(caminho: string): boolean {
+  return paraComparar(caminho).startsWith(CAMINHO_DAS_FOTOS)
 }

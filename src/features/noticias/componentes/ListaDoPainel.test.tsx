@@ -340,4 +340,25 @@ describe('o aviso de depois de uma ação', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Notícia restaurada como rascunho.')
     expect(screen.getByRole('alert')).not.toBe(primeiro)
   })
+
+  /* Restaurar volta a esta mesma tela, e a linha da notícia muda: o botão usado some com o foco dentro. */
+  it('depois de restaurar, o foco vai ao aviso, e não ao começo da página', () => {
+    const arquivada = cheia([noticia(1, { situacao: 'arquivada' })])
+    const { rerender } = mostrar(arquivada)
+    const botao = screen.getByRole('button', { name: /^Restaurar/ })
+    botao.focus()
+    rerender(naTela(cheia([noticia(1)]), { nome: 'restaurada', chave: 'foco' }))
+    expect(botao).not.toBeInTheDocument()
+    expect(document.activeElement).toHaveTextContent(/^Notícia restaurada como rascunho\.$/)
+    expect(document.activeElement).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('o foco que está em algum lugar da tela não sai de lá', () => {
+    const { rerender } = mostrar(AS_TRES)
+    const campo = screen.getByLabelText('Buscar pelo título')
+    campo.focus()
+    rerender(naTela(AS_TRES, { nome: 'restaurada', chave: 'foco-no-campo' }))
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(campo).toHaveFocus()
+  })
 })

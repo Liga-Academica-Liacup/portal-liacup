@@ -35,12 +35,18 @@ funcionar sem JavaScript.
 
 A lista SHALL mostrar as notícias do banco, inclusive as que o site não mostra, da data mais nova para a mais antiga, com título, categoria,
 fonte, se tem link e situação: "Rascunho", "Publicada" ou "Arquivada". Ela SHALL dizer quantas existem, mostrar até 100 e avisar quando há mais.
-Ela NÃO SHALL depender do interruptor das páginas da R2, e a leitura SHALL ser feita com a conta de quem pede.
+"Com link" SHALL seguir a mesma regra de endereço do site. Ela NÃO SHALL depender do interruptor das páginas da R2, e a leitura SHALL ser feita com a
+conta de quem pede.
 
 #### Scenario: As três situações
 
 - **WHEN** a pessoa abre a lista com um rascunho, uma notícia publicada e uma arquivada no banco
 - **THEN** vê as três, cada uma com a sua situação escrita, e a contagem total
+
+#### Scenario: Um link que o site não mostraria
+
+- **WHEN** o banco tem uma notícia com o endereço `https://` sozinho, gravado por fora do portal
+- **THEN** a lista diz que ela não tem link, como o cartão do site
 
 #### Scenario: A ação de cada notícia
 
@@ -102,9 +108,9 @@ que traga a situação. A tela SHALL dizer, antes de salvar, que quem visita o s
 
 ### Requirement: O formulário diz o erro no campo certo e mantém o que foi digitado
 
-Título, categoria, resumo e data SHALL ser obrigatórios; fonte e link, opcionais. O servidor SHALL conferir o título até 200 caracteres, o resumo
-até 500, a fonte até 120, e o link, só `https` e com domínio, até 2.000. Recusado, o formulário SHALL mostrar o erro em cada campo errado, com o que
-foi digitado no lugar.
+Título, categoria, resumo e data SHALL ser obrigatórios; fonte, link e foto, opcionais. O servidor SHALL conferir o título até 200 caracteres, o resumo
+até 500, a fonte até 120, e o link, só `https`, com domínio e sem usuário nem senha, até 2.000. Recusado, o formulário SHALL mostrar o erro em cada campo
+errado, também no da foto, com o que foi digitado no lugar.
 
 #### Scenario: Campos vazios
 
@@ -119,13 +125,19 @@ foi digitado no lugar.
 
 #### Scenario: Um link sem domínio
 
-- **WHEN** a pessoa salva com o link `https://` sozinho, ou seguido só de um caminho
+- **WHEN** a pessoa salva com o link `https://` sozinho, seguido só de um caminho ou feito só de pontos
+- **THEN** nada é guardado, e o campo pede um endereço completo
+
+#### Scenario: Um link com usuário ou senha
+
+- **WHEN** a pessoa salva com um link que traz um nome ou uma senha antes do domínio, como `https://conhecido@outro.example/`
 - **THEN** nada é guardado, e o campo pede um endereço completo
 
 #### Scenario: Um pedido grande demais
 
-- **WHEN** o pedido inteiro passa de 1 MB
+- **WHEN** o pedido inteiro passa de 4 MB
 - **THEN** é recusado, e nada é guardado
+- **AND** com JavaScript, o que foi digitado continua na tela; sem ele, a tela avisou antes, junto do campo da foto, que isso pode se perder
 
 #### Scenario: O banco não responde
 
@@ -225,14 +237,15 @@ O início, a lista, o formulário novo, a edição e a confirmação SHALL ter z
 #### Scenario: A medição
 
 - **WHEN** os testes abrem cada tela em cada largura, com o menu fechado e aberto, com a lista cheia, vazia, sem resultado e fora do ar, com o formulário
-  vazio, com erro, em conflito, sem confirmação e só para leitura, e com a confirmação de cada ação e a do passo que não vale mais
+  vazio, com erro, em conflito, sem confirmação, só para leitura, com foto e com cada recusa da foto, e com a confirmação de cada ação, com e sem foto, e a
+  do passo que não vale mais
 - **THEN** não há violação, rolagem nem alvo pequeno, e a saída diz quantas telas, estados e larguras mediu
 
 ### Requirement: Cada ação sobre a notícia parte de uma situação e leva a outra
 
 O painel SHALL oferecer publicar, do rascunho para publicada; tirar do ar, da publicada para rascunho; arquivar, do rascunho ou da publicada para
 arquivada; e restaurar, da arquivada sempre para rascunho. A lista SHALL oferecer em cada notícia só as que valem para a situação dela. Nenhuma ação
-SHALL apagar a notícia nem mudar o conteúdo dela.
+SHALL apagar a notícia nem mudar o conteúdo dela, e a foto faz parte do conteúdo.
 
 #### Scenario: Publicar e desfazer
 
@@ -268,6 +281,11 @@ SHALL apagar a notícia nem mudar o conteúdo dela.
 - **WHEN** qualquer uma das quatro termina, com sucesso ou não
 - **THEN** a pessoa chega à lista inteira, sem busca nem filtro, com um aviso que não volta ao recarregar
 - **AND** nada do pedido escolhe esse destino nem escreve esse aviso
+
+#### Scenario: O foco depois de restaurar
+
+- **WHEN** a pessoa restaura uma notícia pelo teclado, e o botão que ela usou some da lista, no endereço do painel ou na prévia
+- **THEN** o foco vai ao aviso, e não ao começo da página
 
 ### Requirement: O que muda o site ou esconde a notícia pede confirmação
 
@@ -369,3 +387,61 @@ junto do campo, para não escrever nome de pessoa.
 - **WHEN** a pessoa escolhe "Rascunho" no filtro, com ou sem JavaScript
 - **THEN** a lista e a contagem trazem só os rascunhos, e a busca e o filtro escolhidos continuam nos campos
 - **AND** uma situação desconhecida no endereço vale como todas
+
+### Requirement: O formulário põe, troca e tira a foto, sempre com descrição
+
+O formulário novo e o da edição SHALL deixar escolher uma foto, trocá-la e tirá-la, com teclado, leitor de tela e toque, com e sem JavaScript. Com foto, a
+descrição SHALL ser obrigatória, até 200 caracteres; sem foto, NÃO SHALL ser aceita. A tela SHALL ensinar a escrever a descrição e NÃO SHALL
+pedir dado de quem aparece na foto.
+
+#### Scenario: Pôr uma foto
+
+- **WHEN** a pessoa escolhe uma foto, escreve a descrição e salva, com ou sem JavaScript
+- **THEN** a notícia guarda as duas, e a edição mostra a foto e a descrição salvas
+
+#### Scenario: A prévia
+
+- **WHEN** a pessoa escolhe uma foto com JavaScript
+- **THEN** vê a foto escolhida antes de salvar, na posição certa, e nada é enviado até ela salvar
+
+#### Scenario: Foto sem descrição, e descrição sem foto
+
+- **WHEN** a pessoa salva com uma foto e a descrição vazia ou só com espaços, ou com a descrição e sem foto
+- **THEN** nada é guardado, e o erro aparece no campo que falta e é anunciado pelo leitor de tela
+
+#### Scenario: Mudar só a descrição
+
+- **WHEN** a pessoa muda a descrição de uma foto que já está na notícia, sem escolher outra
+- **THEN** a descrição nova é guardada, e a foto continua a mesma
+
+#### Scenario: Antes de tirar
+
+- **WHEN** a pessoa chega a "Tirar a foto"
+- **THEN** lê que, ao salvar, a foto é apagada e não dá para recuperar
+
+#### Scenario: Uma foto recusada
+
+- **WHEN** o servidor recusa a foto por qualquer motivo
+- **THEN** a tela diz o motivo em uma frase simples, junto do campo, com tudo o que foi digitado no lugar
+- **AND** sem JavaScript, diz também que a foto precisa ser escolhida de novo
+
+#### Scenario: Ler antes de publicar
+
+- **WHEN** a pessoa abre a confirmação de publicar de um rascunho com foto
+- **THEN** o cartão mostra a foto como o site vai mostrar
+
+#### Scenario: Uma arquivada com foto
+
+- **WHEN** a pessoa abre uma notícia arquivada que tem foto
+- **THEN** vê a foto e a descrição, sem poder trocá-las
+
+### Requirement: Para quem fala direto com o banco, a trava é o papel
+
+A situação de partida, a versão e a confirmação SHALL valer para tudo o que passa pelo portal. Quem é da diretoria e fala direto com o banco, sem o portal, NÃO
+SHALL ganhar com isso nenhum poder que o papel não dá, e quem não tem o papel SHALL ser recusado. A documentação de segurança SHALL dizer esse limite.
+
+#### Scenario: Um pedido direto ao banco
+
+- **WHEN** uma conta com papel da diretoria muda a situação de uma notícia falando direto com o banco, sem a versão
+- **THEN** o banco aceita, porque a conta poderia fazer o mesmo pelo portal
+- **AND** o mesmo pedido, de uma conta sem papel, não muda nada

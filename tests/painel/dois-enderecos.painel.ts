@@ -83,59 +83,6 @@ test('no endereço do site, com o painel ligado, o terminado como imagem respond
   expect(comparadas).toBe(2 * DO_PAINEL_COMO_IMAGEM.length * FORMAS_DE_ABRIR.length)
 })
 
-test('no endereço do site, com o painel no ar, ele responde como o que não existe, e nada o cita', async ({
-  pedinte,
-}) => {
-  const falhas: string[] = []
-  let comparadas = 0
-  const { origemDoSite, porta } = NO_AR
-  const jeitos: Record<string, string>[] = NOMES.site(String(porta)).map((host) => ({ host }))
-  jeitos.push({ 'x-forwarded-host': 'painel.liacup.com.br' })
-  const comparar = async (jeito: Record<string, string>, endereco: string) => {
-    for (const forma of FORMAS_DE_ABRIR) {
-      const headers = { ...forma.headers, ...jeito }
-      const [doPainel, doGemeo] = await Promise.all([
-        lerResposta(pedinte, origemDoSite + endereco, headers),
-        lerResposta(pedinte, origemDoSite + gemeo(endereco), headers),
-      ])
-      comparadas += 1
-      const onde = `${Object.values(jeito)[0]}${endereco} · ${forma.nome}`
-      if (doPainel.status !== doGemeo.status || ![404, 308].includes(doPainel.status))
-        falhas.push(`${onde}: ${doPainel.status}, e o que não existe, ${doGemeo.status}`)
-      else if (doPainel.texto !== doGemeo.texto) falhas.push(`${onde}: a resposta é outra`)
-      if (!DA_REESCRITA.includes(doPainel.daReescrita))
-        falhas.push(`${onde}: ${doPainel.daReescrita}`)
-      /* O curto não tem regra nenhuma no site: nem esse cabeçalho o distingue. */
-      if (ENDERECOS_CURTOS.includes(endereco) && doPainel.daReescrita !== 'nenhum')
-        falhas.push(`${onde}: ${doPainel.daReescrita}, num endereço curto`)
-    }
-  }
-  for (const endereco of ENDERECOS_DO_PAINEL)
-    await Promise.all(jeitos.map((jeito) => comparar(jeito, endereco)))
-
-  let paginas = 0
-  for (const endereco of [
-    ...PAGINAS_PUBLICAS.map((pagina) => pagina.endereco),
-    '/robots.txt',
-    '/sitemap.xml',
-    '/endereco-que-nao-existe',
-  ]) {
-    const { texto } = await lerResposta(pedinte, origemDoSite + endereco, {})
-    paginas += 1
-    const achado = /.{0,60}painel.{0,60}/i.exec(texto)
-    if (achado) falhas.push(`${endereco} cita o painel, em ${achado[0]}`)
-    if (/^(cross-origin-opener-policy:|referrer-policy: same-origin)/m.test(texto))
-      falhas.push(`${endereco} tem cabeçalho do painel`)
-  }
-  console.log(
-    `painel no ar, lado site: servidores 1 · nomes ${jeitos.length} · endereços ` +
-      `${ENDERECOS_DO_PAINEL.length} · formas ${FORMAS_DE_ABRIR.length} · respostas comparadas ` +
-      `${comparadas} · páginas do site lidas ${paginas} · falhas ${falhas.length}`
-  )
-  semFalhas(falhas)
-  expect(comparadas).toBe(9 * ENDERECOS_DO_PAINEL.length * 2)
-})
-
 /** O que cada endereço do painel responde a quem não tem sessão, no endereço dele. */
 const NO_PAINEL: [endereco: string, resposta: string][] = [
   ['/', '307 /entrar'],
@@ -188,51 +135,122 @@ const dizer = (resposta: Resposta) => {
   return `${resposta.status()} ${pathname}`
 }
 
-test('no endereço do painel, só ele responde, com cada cabeçalho uma vez só no 200, no 404 e no desvio', async ({
-  pedinte,
-}) => {
-  const falhas: string[] = []
-  const porStatus: Record<string, number> = {}
-  let respostas = 0
-  /* Com as páginas da R2 desligadas e ligadas: `/noticias` do site só existe no segundo. */
-  const servidores = [NO_AR, R2_LIGADA]
-  const pedirTudo = async (origem: string, host: string) => {
-    for (const [endereco, esperado] of NO_PAINEL)
-      for (const method of ['GET', 'HEAD']) {
-        const onde = `${method} ${host}${endereco}`
-        const resposta = await pedinte.fetch(origem + endereco, { method, headers: { host } })
-        respostas += 1
-        porStatus[resposta.status()] = (porStatus[resposta.status()] ?? 0) + 1
-        if (dizer(resposta) !== esperado)
-          falhas.push(`${onde}: ${dizer(resposta)}, e não ${esperado}`)
-        for (const problema of problemasDosCabecalhos(resposta)) falhas.push(`${onde}: ${problema}`)
-        if (method === 'HEAD') continue
-        const corpo = await resposta.text()
-        for (const parte of DA_MOLDURA)
-          if (corpo.includes(parte)) falhas.push(`${onde}: traz ${parte}, do site`)
-        if (endereco === '/robots.txt' && (/sitemap/i.test(corpo) || !corpo.includes('Allow: /')))
-          falhas.push(`${onde}: ${JSON.stringify(corpo)}`)
-        const temPagina = resposta.headers()['content-type']?.startsWith('text/html')
-        if (esperado !== '404' || !temPagina) continue
-        if (!corpo.includes(TITULO_DA_404)) falhas.push(`${onde}: não é a página não encontrada`)
-        if (corpo.includes('<header')) falhas.push(`${onde}: tem o cabeçalho do site`)
-        const links = [...corpo.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(([, href]) => href)
-        if (links.join() !== '/') falhas.push(`${onde}: links ${links.join(' ')}`)
+test.describe(() => {
+  test.describe.configure({ mode: 'default' })
+
+  /*
+   * Um caso por forma de abrir, e outro para as páginas do site (change imagem-das-noticias, Q17 (b)): juntos, ficavam
+   * perto do limite de tempo. Os quatro casos grandes vão um depois do outro, e não ao mesmo tempo: todos pedem ao
+   * mesmo servidor, e cada um esperaria pelos outros.
+   */
+  for (const forma of FORMAS_DE_ABRIR)
+    test(`no endereço do site, com o painel no ar, ele responde como o que não existe, ${forma.nome}`, async ({
+      pedinte,
+    }) => {
+      const falhas: string[] = []
+      let comparadas = 0
+      const { origemDoSite, porta } = NO_AR
+      const jeitos: Record<string, string>[] = NOMES.site(String(porta)).map((host) => ({ host }))
+      jeitos.push({ 'x-forwarded-host': 'painel.liacup.com.br' })
+      const comparar = async (jeito: Record<string, string>, endereco: string) => {
+        const headers = { ...forma.headers, ...jeito }
+        const [doPainel, doGemeo] = await Promise.all([
+          lerResposta(pedinte, origemDoSite + endereco, headers),
+          lerResposta(pedinte, origemDoSite + gemeo(endereco), headers),
+        ])
+        comparadas += 1
+        const onde = `${Object.values(jeito)[0]}${endereco} · ${forma.nome}`
+        if (doPainel.status !== doGemeo.status || ![404, 308].includes(doPainel.status))
+          falhas.push(`${onde}: ${doPainel.status}, e o que não existe, ${doGemeo.status}`)
+        else if (doPainel.texto !== doGemeo.texto) falhas.push(`${onde}: a resposta é outra`)
+        if (!DA_REESCRITA.includes(doPainel.daReescrita))
+          falhas.push(`${onde}: ${doPainel.daReescrita}`)
+        /* O curto não tem regra nenhuma no site: nem esse cabeçalho o distingue. */
+        if (ENDERECOS_CURTOS.includes(endereco) && doPainel.daReescrita !== 'nenhum')
+          falhas.push(`${onde}: ${doPainel.daReescrita}, num endereço curto`)
       }
+      for (const endereco of ENDERECOS_DO_PAINEL)
+        await Promise.all(jeitos.map((jeito) => comparar(jeito, endereco)))
+      console.log(
+        `painel no ar, lado site: servidores 1 · nomes ${jeitos.length} · endereços ` +
+          `${ENDERECOS_DO_PAINEL.length} · forma ${forma.nome} · respostas comparadas ${comparadas} · falhas ${falhas.length}`
+      )
+      semFalhas(falhas)
+      expect(comparadas).toBe(9 * ENDERECOS_DO_PAINEL.length)
+    })
+
+  /* Com as páginas da R2 desligadas e ligadas: `/noticias` do site só existe no segundo. Um caso por servidor (Q17 (b)). */
+  for (const [r2, { origem, porta }] of [
+    ['com a R2 desligada', NO_AR],
+    ['com a R2 ligada', R2_LIGADA],
+  ] as const)
+    test(`no endereço do painel, ${r2}, só ele responde, com cada cabeçalho uma vez só no 200, no 404 e no desvio`, async ({
+      pedinte,
+    }) => {
+      const falhas: string[] = []
+      const porStatus: Record<string, number> = {}
+      let respostas = 0
+      const pedirTudo = async (host: string) => {
+        for (const [endereco, esperado] of NO_PAINEL)
+          for (const method of ['GET', 'HEAD']) {
+            const onde = `${method} ${host}${endereco}`
+            const resposta = await pedinte.fetch(origem + endereco, { method, headers: { host } })
+            respostas += 1
+            porStatus[resposta.status()] = (porStatus[resposta.status()] ?? 0) + 1
+            if (dizer(resposta) !== esperado)
+              falhas.push(`${onde}: ${dizer(resposta)}, e não ${esperado}`)
+            for (const problema of problemasDosCabecalhos(resposta))
+              falhas.push(`${onde}: ${problema}`)
+            if (method === 'HEAD') continue
+            const corpo = await resposta.text()
+            for (const parte of DA_MOLDURA)
+              if (corpo.includes(parte)) falhas.push(`${onde}: traz ${parte}, do site`)
+            if (
+              endereco === '/robots.txt' &&
+              (/sitemap/i.test(corpo) || !corpo.includes('Allow: /'))
+            )
+              falhas.push(`${onde}: ${JSON.stringify(corpo)}`)
+            const temPagina = resposta.headers()['content-type']?.startsWith('text/html')
+            if (esperado !== '404' || !temPagina) continue
+            if (!corpo.includes(TITULO_DA_404))
+              falhas.push(`${onde}: não é a página não encontrada`)
+            if (corpo.includes('<header')) falhas.push(`${onde}: tem o cabeçalho do site`)
+            const links = [...corpo.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(([, href]) => href)
+            if (links.join() !== '/') falhas.push(`${onde}: links ${links.join(' ')}`)
+          }
+      }
+      await Promise.all(NOMES.painel(String(porta)).map(pedirTudo))
+      console.log(
+        `painel no ar, lado painel: ${r2} · nomes 3 · endereços ${NO_PAINEL.length} · respostas ` +
+          `${respostas} · status ${JSON.stringify(porStatus)} · cabeçalhos em cada uma ` +
+          `${CABECALHOS_DO_PAINEL.length} · falhas ${falhas.length}`
+      )
+      semFalhas(falhas)
+      expect(respostas).toBe(3 * NO_PAINEL.length * 2)
+      expect(Object.keys(porStatus)).toEqual(['200', '307', '404'])
+    })
+})
+
+test('no endereço do site, com o painel no ar, nenhuma página o cita', async ({ pedinte }) => {
+  const falhas: string[] = []
+  const { origemDoSite } = NO_AR
+  let paginas = 0
+  for (const endereco of [
+    ...PAGINAS_PUBLICAS.map((pagina) => pagina.endereco),
+    '/robots.txt',
+    '/sitemap.xml',
+    '/endereco-que-nao-existe',
+  ]) {
+    const { texto } = await lerResposta(pedinte, origemDoSite + endereco, {})
+    paginas += 1
+    const achado = /.{0,60}painel.{0,60}/i.exec(texto)
+    if (achado) falhas.push(`${endereco} cita o painel, em ${achado[0]}`)
+    if (/^(cross-origin-opener-policy:|referrer-policy: same-origin)/m.test(texto))
+      falhas.push(`${endereco} tem cabeçalho do painel`)
   }
-  await Promise.all(
-    servidores.flatMap(({ origem, porta }) =>
-      NOMES.painel(String(porta)).map((host) => pedirTudo(origem, host))
-    )
-  )
-  console.log(
-    `painel no ar, lado painel: servidores ${servidores.length} · nomes 3 · endereços ${NO_PAINEL.length} · respostas ` +
-      `${respostas} · status ${JSON.stringify(porStatus)} · cabeçalhos em cada uma ` +
-      `${CABECALHOS_DO_PAINEL.length} · falhas ${falhas.length}`
-  )
+  console.log(`painel no ar: páginas do site lidas ${paginas} · falhas ${falhas.length}`)
   semFalhas(falhas)
-  expect(respostas).toBe(servidores.length * 3 * NO_PAINEL.length * 2)
-  expect(Object.keys(porStatus)).toEqual(['200', '307', '404'])
+  expect(paginas).toBe(PAGINAS_PUBLICAS.length + 3)
 })
 
 /** Os caminhos vão crus: `new URL` desfaria a volta de pasta antes de o servidor a ver. */

@@ -391,12 +391,17 @@ describe('a escrita com contrato (LB-32, LB-33)', () => {
     })
   })
 
-  it.each(['autor_id', 'inventado'])('%s, junto com o titulo: nada muda', async (campo) => {
+  it.each([
+    ['autor_id', null],
+    ['inventado', null],
+    /* So `mudarSituacaoDaNoticia` a grava (change imagem-das-noticias, D10). */
+    ['publicado', false],
+  ])('%s, junto com o titulo: nada muda', async (campo, valor) => {
     const { id } = await criarNoticia()
     const antes = await lerLinha('noticias', id)
     const r = await alterarComVersao(semTipos(diretoria), 'noticias', id, antes.alterado_em, {
       titulo: `${MARCA} trocado`,
-      [campo]: null,
+      [campo]: valor,
     })
     expect(r).toEqual({ ok: false, motivo: 'invalida', campo })
     expect(await lerLinha('noticias', id)).toEqual(antes)

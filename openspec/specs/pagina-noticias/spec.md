@@ -60,8 +60,8 @@ próprio, que funciona sem script e pode ser compartilhado.
 
 Cada cartão SHALL mostrar a categoria, o título, o resumo, a data no formato do protótipo e, se houver, a fonte. Com link
 externo, o título SHALL ser um link que abre a publicação original em outra aba, com `rel="noopener noreferrer"`, o ícone de link decorativo e o
-nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser texto, sem ícone. O cartão NÃO SHALL mostrar
-área de imagem até a R3.
+nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser texto, sem ícone. A foto, quando há, SHALL
+ficar numa faixa no alto, com descrição e espaço reservado. Sem foto, NÃO SHALL haver área de imagem.
 
 #### Scenario: Uma notícia com link externo
 
@@ -85,6 +85,28 @@ nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser text
 - **WHEN** a notícia tem fonte
 - **THEN** o cartão mostra a data e a fonte separadas por " · "
 - **AND** sem fonte, mostra só a data
+
+#### Scenario: Uma notícia com foto
+
+- **WHEN** alguém abre a inicial ou `/noticias` com uma notícia publicada que tem foto
+- **THEN** o cartão mostra a foto numa faixa de 180 px de altura no computador e na proporção de 16 por 10 no celular
+- **AND** o leitor de tela anuncia a descrição, e o cartão com link continua abrindo a publicação em qualquer ponto, também sobre a foto
+
+#### Scenario: A foto chega depois
+
+- **WHEN** a página aparece antes de a foto terminar de chegar, ou a foto não chega
+- **THEN** nada muda de lugar, e o resto do cartão pode ser lido e usado
+
+#### Scenario: Com foto e sem foto na mesma linha
+
+- **WHEN** a lista tem uma notícia com foto ao lado de uma sem foto
+- **THEN** a sem foto não mostra faixa, ícone nem espaço no lugar da imagem, e nada rola para o lado
+
+#### Scenario: O peso no celular
+
+- **WHEN** alguém abre `/noticias` no celular com várias notícias com foto
+- **THEN** as fotos fora da tela só são pedidas quando a pessoa chega perto delas
+- **AND** a página continua com os mínimos de desempenho, acessibilidade e SEO das outras
 
 ### Requirement: A página de Notícias chega pronta do servidor, sem depender de JavaScript
 

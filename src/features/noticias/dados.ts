@@ -1,10 +1,12 @@
 /*
- * Único lugar desta feature que fala com o banco (Princípio IX, zona Z1 do lint).
+ * Com `dados-da-foto.ts`, os únicos lugares desta feature que falam com o banco (Princípio IX, zona Z1 do lint).
  * Nenhum componente chama o banco direto.
  *
  * A leitura pública das notícias (change leitura-de-noticias-e-eventos, D2 e D3). A forma
  * do resultado, o limite, a espera e as regras do pedido são comuns às coleções, em
  * `lib/supabase/leitura.ts`.
+ *
+ * A FOTO, com o arquivo no armazenamento, está em `dados-da-foto.ts`, que usa as funções daqui.
  *
  * O PAINEL VEM DEPOIS, na segunda metade (change painel-de-noticias, D3 e D4), e não divide a
  * resposta guardada com ela. A pública guarda a resposta por 5 minutos e junta os pedidos de visitas
@@ -36,6 +38,7 @@ import type {
   CategoriaDaNoticia,
   ConteudoDaNoticia,
   FiltroDaLista,
+  FotoGuardada,
   LeituraDaNoticia,
   ListaDoPainel,
   NoticiaPublica,
@@ -45,21 +48,24 @@ import type {
 /*
  * Só as colunas do cartão (Seção 4 dos padrões). Não vão `corpo`, que nenhuma página
  * mostra ainda, nem `autor_id`, que o público nem pode ler (migração 0016). A categoria e a
- * fonte entraram na change pagina-noticias (migração 0017, D4).
+ * fonte entraram na change pagina-noticias (migração 0017, D4), e a foto e a descrição dela, na
+ * imagem-das-noticias (migração 0023), no lugar de `imagem_url`, que ninguém mais lê.
  */
-const COLUNAS = 'id, titulo, resumo, imagem_url, link_externo, data_noticia, categoria, fonte'
+const COLUNAS =
+  'id, titulo, resumo, foto_arquivo, foto_descricao, link_externo, data_noticia, categoria, fonte'
 
 /** O domínio destas leituras: o nome no registro, e a etiqueta das respostas guardadas. */
 const DOMINIO = 'noticias'
 
 /*
  * O nome de cada lista: quem lê a mesma divide o pedido e a resposta guardada. Escritos um a
- * um, e não montados com o que veio do endereço da página.
+ * um, e não montados com o que veio do endereço da página. Mudaram junto com as colunas da foto: com o nome de
+ * antes, a resposta guardada viria no formato velho.
  */
-const LISTA_DE_TODAS = 'noticias'
+const LISTA_DE_TODAS = 'noticias-com-foto'
 const LISTA_DA_CATEGORIA: Record<CategoriaDaNoticia, string> = {
-  liga: 'noticias-liga',
-  paliativos: 'noticias-paliativos',
+  liga: 'noticias-com-foto-liga',
+  paliativos: 'noticias-com-foto-paliativos',
 }
 
 /**
@@ -128,7 +134,8 @@ type LinhaPublica = {
   id: string
   titulo: string
   resumo: string | null
-  imagem_url: string | null
+  foto_arquivo: string | null
+  foto_descricao: string | null
   link_externo: string | null
   data_noticia: string
   categoria: string
@@ -144,13 +151,21 @@ function comoOSiteMostra(linha: LinhaPublica): NoticiaPublica {
     id: linha.id,
     titulo: linha.titulo,
     resumo: linha.resumo,
-    imagemUrl: enderecoSeguro(linha.imagem_url),
+    foto: fotoDaLinha(linha),
     linkExterno: enderecoSeguro(linha.link_externo),
     dataNoticia: linha.data_noticia,
     /* Código que esta versão do site não conhece sai nulo, sem etiqueta, e a notícia fica. */
     categoria: ehCategoriaDaNoticia(linha.categoria) ? linha.categoria : null,
     fonte: linha.fonte,
   }
+}
+
+/** O banco só aceita as duas juntas. Faltando uma, ou com o identificador malformado, não há foto. */
+function fotoDaLinha({
+  foto_arquivo: arquivo,
+  foto_descricao: descricao,
+}: Pick<LinhaPublica, 'foto_arquivo' | 'foto_descricao'>): FotoGuardada | null {
+  return ehIdentificador(arquivo) && descricao ? { arquivo, descricao } : null
 }
 
 /* ---------- O PAINEL (change painel-de-noticias) ---------------------------------------- */
@@ -165,7 +180,7 @@ type RespostaDaLeitura = { error: unknown; status: number }
  * Lê com a sessão de quem pede, em no máximo 5 segundos, e devolve a resposta sem erro. Falha vira
  * `null`, com uma linha fixa no registro. Cada chamada é um pedido próprio, sem resposta guardada.
  */
-async function lerComASessao<Resposta extends RespostaDaLeitura>(
+export async function lerComASessao<Resposta extends RespostaDaLeitura>(
   consultar: (banco: BancoDaSessao, sinal: AbortSignal) => PromiseLike<Resposta>
 ): Promise<Resposta | null> {
   try {
@@ -230,7 +245,8 @@ export async function listarNoticiasDoPainel(filtro?: FiltroDaLista): Promise<Li
       titulo: linha.titulo,
       categoria: ehCategoriaDaNoticia(linha.categoria) ? linha.categoria : null,
       fonte: linha.fonte,
-      temLink: linha.link_externo !== null,
+      /* A mesma regra do cartão do site: sem domínio, por exemplo, não há link. */
+      temLink: enderecoSeguro(linha.link_externo) !== null,
       situacao: situacaoDaNoticia(linha),
       versao: linha.alterado_em,
     })),
@@ -258,9 +274,11 @@ export const lerNoticiaDoPainel = cache(async (id: string): Promise<LeituraDaNot
   if (!resposta?.data) return { situacao: 'indisponivel' }
   const [linha] = resposta.data
   if (!linha) return { situacao: 'nao-encontrada' }
+  const foto = fotoDaLinha(linha)
   return {
     situacao: 'encontrada',
     noticia: {
+      ...(foto ? { foto } : {}),
       id: linha.id,
       valores: {
         titulo: linha.titulo,

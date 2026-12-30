@@ -1,7 +1,7 @@
 /*
  * O QUE UM CAMINHO PELO PAINEL ANOTA (changes enderecos-do-painel, 4.2, e painel-de-noticias, 4.1): cada
  * endereço pedido, cada desvio e cada link escrito, e o que neles tem a forma do outro lado. Não é teste:
- * usam-no caminho-inteiro.ts e caminho-das-noticias.ts.
+ * usam-no caminho-inteiro.ts, caminho-das-noticias.ts e caminho-da-publicacao.ts.
  */
 import type { Page } from '@playwright/test'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'

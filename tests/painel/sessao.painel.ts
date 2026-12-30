@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import {
@@ -8,6 +7,8 @@ import {
   ENTRADA,
   esperarSemAcesso,
   expect,
+  lerCookies,
+  mudarSessao,
   NA_PREVIA,
   NOME_DO_COOKIE,
   PAINEL,
@@ -21,24 +22,6 @@ import {
 
 const DOZE_HORAS = 12 * 60 * 60
 const agora = () => Date.now() / 1000
-
-const lerCookies = async (page: Page) =>
-  (await page.context().cookies(NO_AR.origem + PAINEL)).filter(({ name }) =>
-    name.startsWith(NOME_DO_COOKIE)
-  )
-
-/** Muda a sessão guardada no cookie, sem mudar o token de acesso. */
-async function mudarSessao(page: Page, mudanca: Record<string, unknown>) {
-  const [cookie, ...outros] = await lerCookies(page)
-  if (!cookie || outros.length > 0)
-    throw new Error(`cookies da sessão: ${outros.length + 1}, e não 1`)
-  const sessao = JSON.parse(
-    Buffer.from(cookie.value.slice('base64-'.length), 'base64url').toString()
-  )
-  const value = `base64-${Buffer.from(JSON.stringify({ ...sessao, ...mudanca })).toString('base64url')}`
-  await page.context().addCookies([{ ...cookie, value }])
-  return value
-}
 
 test('o cookie: nenhum script o lê, só conexão segura, só no painel, e 12 horas', async ({
   page,

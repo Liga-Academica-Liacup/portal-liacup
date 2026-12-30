@@ -72,11 +72,17 @@ token_verifications = 150
 enabled = true
 port = 24324
 
-# O que a suíte não usa.
-[realtime]
+# As fotos das notícias (change imagem-das-noticias, D1). O balde e os limites dele vêm da migração
+# 0023, como na hospedagem, e não daqui. A imagem deste serviço tem 1,43 GB, baixada só uma vez.
+[storage]
+enabled = true
+
+# O redimensionamento do Supabase é dos planos pagos, e o portal não o usa.
+[storage.image_transformation]
 enabled = false
 
-[storage]
+# O que a suíte não usa.
+[realtime]
 enabled = false
 
 [studio]

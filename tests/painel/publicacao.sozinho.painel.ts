@@ -8,6 +8,7 @@ import { entrar, expect, NOTICIAS, test } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
 import { avisoCom, esperarALista, iconeDe, linhaDe } from './apoio-das-noticias'
 import { publicarEDesfazer } from './caminho-da-publicacao'
+import { conferirOsTitulos, publicarATestemunha } from './no-site'
 
 /*
  * PUBLICAR, VISTO NO SITE, NO CHROMIUM (change publicar-noticias, 4.1). O caminho, e por que é um de cada
@@ -42,6 +43,7 @@ soNoBancoLocal(
     })
     const { origem, origemDoSite } = R2_LIGADA
     await entrar(page, conta, origem)
+    const testemunha = await publicarATestemunha(page, cenario, conta, origem, '2999-12-30')
     await page.goto(origem + NOTICIAS)
     await expect(linhaDe(page, antiga.titulo)).toContainText(ROTULO_DA_SITUACAO.arquivada)
     await expect(page.getByRole('link', { name: `${TEXTOS_DA_LISTA.abrir}: ` })).toHaveCount(1)
@@ -49,13 +51,16 @@ soNoBancoLocal(
     await expect(avisoCom(page, AVISOS_DA_LISTA.restaurada)).toBeVisible()
     await esperarALista(page, origem)
     await expect(linhaDe(page, antiga.titulo)).toContainText(ROTULO_DA_SITUACAO.rascunho)
-    const [depois] = await cenario.noticias()
+    const depois = (await cenario.noticias()).find(({ id }) => id === antiga.id)
     expect(depois).toMatchObject({ publicado: false, arquivado: false, titulo: antiga.titulo })
     let lidas = 0
     for (const endereco of ['/', NOTICIAS]) {
       const resposta = await pedinte.get(origemDoSite + endereco)
       expect(resposta.status()).toBe(200)
-      expect((await resposta.text()).includes(antiga.titulo), `${endereco} a mostra`).toBe(false)
+      conferirOsTitulos(await resposta.text(), endereco, {
+        testemunha: testemunha.titulo,
+        naoAparecem: [antiga.titulo],
+      })
       lidas += 1
     }
     console.log(

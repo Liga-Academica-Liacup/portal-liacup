@@ -135,7 +135,10 @@ function visitar(pagina = '/noticias', { dominio = 'noticias', lista = 'noticias
 }
 
 /** Uma ação do painel. O que ela deixou para o `after` roda depois, e `depoisDela` diz quando acabou. */
-async function mudar(expirar: (dominio: string) => void, dominio = 'noticias') {
+async function mudar(
+  expirar: (dominio: string) => void,
+  { dominio = 'noticias', cacheSomeDepois = false } = {}
+) {
   const visto = { depoisDela: 'ainda correndo' }
   const contexto = {
     route: '/painel/noticias',
@@ -152,6 +155,7 @@ async function mudar(expirar: (dominio: string) => void, dominio = 'noticias') {
     )
   await noContexto(async () => expirar(dominio))
   pedido.phase = 'after'
+  if (cacheSomeDepois) Object.assign(contexto, { incrementalCache: undefined })
   void noContexto(async () => {
     await Promise.all(depois.tarefas.splice(0).map((tarefa) => tarefa()))
   }).then(() => (visto.depoisDela = 'terminou'))
@@ -422,6 +426,18 @@ describe('depois de uma mudança no painel', () => {
     expect(await ver(), 'a guardada sai na hora, e a nova vem por trás').toEqual(com('a'))
     expect(await ver()).toEqual(com('b'))
   })
+
+  /* Change imagem-das-noticias, D10. Sem o lugar onde guarda, o Next lança dentro do `after`. */
+  it.each(['expirarRespostas', 'renovarRespostasPorTras'] as const)(
+    '%s: a segunda vez falha, e sai uma linha fixa no registro, sem a mensagem do Next',
+    async (nome) => {
+      const mudanca = await mudar(guardada[nome], { cacheSomeDepois: true })
+      expect(textoDoRegistro(), 'a primeira vez não falhou').toBe('')
+      await passar(6_000)
+      expect(textoDoRegistro()).toBe('[noticias] resposta guardada nao expirada: segunda vez')
+      expect(mudanca.depoisDela).toBe('terminou')
+    }
+  )
 
   it('fora de uma ação, nada lança: sai uma linha fixa no registro', () => {
     guardada.expirarRespostas('noticias')

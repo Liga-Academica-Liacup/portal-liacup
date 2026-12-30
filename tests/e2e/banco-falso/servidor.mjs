@@ -15,6 +15,10 @@
  *     Sem data: a camada lê os eventos de uma vez e os divide pelo dia (change
  *     banco-sempre-acordado, D4). Pedido com data é desconhecido.
  *     Filtra, ordena e corta as linhas abaixo, e devolve só as colunas pedidas.
+ *   GET /storage/v1/object/fotos-das-noticias/<identificador>
+ *     A foto (change imagem-das-noticias, D11), gerada aqui por programa. Como o armazenamento de
+ *     verdade, só abre a de uma notícia publicada e não arquivada, e responde a mesma coisa à que não
+ *     existe. Conta em `fotos`. Uma das três notícias tem foto, a 301.
  *   Qualquer outro caminho do banco: 404, contado como consulta desconhecida.
  *   Filtro, operador, coluna, ordem ou limite que ele não conhece: 400, contado como
  *   consulta desconhecida. Ele nunca responde ignorando uma parte do pedido.
@@ -43,6 +47,9 @@
  *   POST /__modo/noticias-fora    503 só na consulta de notícias
  *   POST /__modo/lento-curto      os exemplos, depois de ATRASO_DO_MODO_LENTO_CURTO
  *   POST /__modo/mudo             recebe o pedido e nunca responde
+ *   Os da foto (change imagem-das-noticias, D11), com as notícias e os eventos normais:
+ *   POST /__modo/fotos-fora       503 só no armazenamento
+ *   POST /__modo/fotos-mudas      o armazenamento nunca responde
  *   Os sem evento futuro (D3b). "sem-proximos", acima, tem dois anteriores:
  *   POST /__modo/um-anterior         só o de ontem, com inscrição gravada
  *   POST /__modo/tres-anteriores     os dois e um de outro ano
@@ -66,6 +73,7 @@
  * (`res.ok`), e a camada o serve sem guardar. É a única diferença declarada para o PostgREST.
  */
 import { createServer } from 'node:http'
+import sharp from 'sharp'
 import {
   ATRASO_DO_MODO_LENTO,
   ATRASO_DO_MODO_LENTO_CURTO,
@@ -77,7 +85,8 @@ import {
 /*
  * As notícias de supabase/dados-de-exemplo.sql (ids 301 a 303), com o mesmo texto e o
  * mesmo link_externo: só a 301 tem, num domínio que não existe (exemplo.invalid, RFC
- * 2606), e o e2e mede o link do título nela (pagina-noticias, rodada 5, D12).
+ * 2606), e o e2e mede o link do título nela (pagina-noticias, rodada 5, D12). É também a
+ * única com foto: o link tem de cobrir a foto, e ao lado dela fica um cartão sem foto.
  */
 const NOTICIAS = [
   {
@@ -85,7 +94,8 @@ const NOTICIAS = [
     titulo: '[EXEMPLO] Título de notícia para desenhar a listagem',
     resumo:
       '[EXEMPLO] Resumo de duas linhas, do tamanho que a lista de notícias vai receber de verdade, para o cartão ser desenhado no comprimento certo.',
-    imagem_url: null,
+    foto_arquivo: '00000000-0000-4000-8000-000000000f01',
+    foto_descricao: '[EXEMPLO] Manchas lilás e verdes, geradas por programa',
     link_externo: 'https://exemplo.invalid/noticia-de-exemplo',
     data_noticia: '2026-08-01',
     ordem: 1,
@@ -98,7 +108,8 @@ const NOTICIAS = [
     id: '00000000-0000-4000-8000-000000000302',
     titulo: '[EXEMPLO] Segunda notícia, para a lista ter mais de um item',
     resumo: '[EXEMPLO] Resumo curto.',
-    imagem_url: null,
+    foto_arquivo: null,
+    foto_descricao: null,
     link_externo: null,
     data_noticia: '2026-07-15',
     ordem: 2,
@@ -111,7 +122,8 @@ const NOTICIAS = [
     id: '00000000-0000-4000-8000-000000000303',
     titulo: '[EXEMPLO] Notícia arquivada, para a tela de arquivados ter o que mostrar',
     resumo: '[EXEMPLO] Resumo curto.',
-    imagem_url: null,
+    foto_arquivo: null,
+    foto_descricao: null,
     link_externo: null,
     data_noticia: '2026-06-10',
     ordem: 3,
@@ -132,6 +144,27 @@ const NOTICIAS_A_MAIS = [
   titulo,
   data_noticia: data,
 }))
+
+/*
+ * A foto da 301: manchas de cor, sempre os mesmos pontos, 1200 × 750, em WebP. Não é de ninguém.
+ */
+function gerarFoto() {
+  const [largura, altura] = [1200, 750]
+  const pontos = Buffer.alloc(largura * altura * 3)
+  for (let y = 0; y < altura; y += 1)
+    for (let x = 0; x < largura; x += 1) {
+      const onda = Math.sin(x / 90) + Math.cos(y / 70) + Math.sin((x + y) / 130)
+      const grao = (x * 31 + y * 17) % 13
+      pontos.set(
+        [150 + onda * 25 + grao, 140 - onda * 20 + grao, 165 + onda * 15],
+        (y * largura + x) * 3
+      )
+    }
+  return sharp(pontos, { raw: { width: largura, height: altura, channels: 3 } })
+    .webp({ quality: 80 })
+    .toBuffer()
+}
+const FOTO = await gerarFoto()
 
 const MINUTO = 60_000
 const DIA = 24 * 60 * MINUTO
@@ -229,6 +262,8 @@ const MODOS = new Set([
   'sem-proximos-lento',
   'sem-proximos-mudo',
   'guardavel',
+  'fotos-fora',
+  'fotos-mudas',
 ])
 
 /* Os modos sem nenhum evento de hoje em diante. */
@@ -271,6 +306,8 @@ const estado = {
   canceladas: { noticias: 0, eventos: 0 },
   comItens: { noticias: 0, eventos: 0 },
   ultimaDuracao: { noticias: 0, eventos: 0 },
+  /* Os pedidos de foto, e quantos levaram a foto. Não entram em `consultas`. */
+  fotos: { pedidas: 0, abertas: 0 },
 }
 
 function responder(resposta, status, corpo) {
@@ -307,6 +344,36 @@ const TABELAS = {
       return eventos
     },
   },
+}
+
+/* Os cabeçalhos a mais são de propósito: nenhum pode chegar a quem visita o site. */
+const DO_ARMAZENAMENTO = {
+  'cache-control': 'public, max-age=31536000',
+  etag: '"etag-do-armazenamento-falso"',
+  'sb-request-id': 'pedido-do-armazenamento-falso',
+}
+
+function responderFoto(resposta, arquivo) {
+  estado.fotos.pedidas += 1
+  if (estado.modo === 'fotos-mudas') return
+  if (estado.modo === 'fotos-fora') {
+    responder(resposta, 503, { statusCode: '503', message: TEXTO_DO_BANCO })
+    return
+  }
+  const aberta = TABELAS.noticias
+    .linhas()
+    .some((linha) => linha.publicado && !linha.arquivado && linha.foto_arquivo === arquivo)
+  if (!aberta) {
+    responder(resposta, 400, {
+      statusCode: '404',
+      error: 'not_found',
+      message: `Object not found ${TEXTO_DO_BANCO}`,
+    })
+    return
+  }
+  estado.fotos.abertas += 1
+  resposta.writeHead(200, { ...DO_ARMAZENAMENTO, 'content-type': 'image/webp' })
+  resposta.end(FOTO)
 }
 
 class PedidoDesconhecido extends Error {}
@@ -402,6 +469,11 @@ const servidor = createServer((pedido, resposta) => {
   if (pedido.headers.apikey !== CHAVE_DO_BANCO_FALSO) {
     estado.recusadas += 1
     responder(resposta, 401, { message: 'chave errada para o banco falso' })
+    return
+  }
+  const arquivo = /^\/storage\/v1\/object\/fotos-das-noticias\/([^/]+)$/.exec(url.pathname)?.[1]
+  if (arquivo && pedido.method === 'GET') {
+    responderFoto(resposta, arquivo)
     return
   }
   const nome = /^\/rest\/v1\/([a-z_]+)$/.exec(url.pathname)?.[1] ?? ''

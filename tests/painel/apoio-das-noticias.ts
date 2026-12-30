@@ -24,6 +24,9 @@ export const CAMPOS = [
 ] as const
 export type Valores = Record<(typeof CAMPOS)[number], string>
 
+/** Um texto que põe o pedido acima do limite do Next, de 4 MB (change imagem-das-noticias, Q3). */
+export const MAIS_DE_4_MB = 4 * 1024 * 1024 + 1000
+
 const OPCIONAIS: readonly (keyof Valores)[] = ['fonte', 'link_externo']
 /** O campo, achado pelo rótulo inteiro que a pessoa lê, com o "(opcional)" dos que podem ficar vazios. */
 export const campo = (page: Page, nome: keyof Valores) => {

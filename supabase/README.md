@@ -36,3 +36,16 @@ essa chave é tabela aberta para qualquer pessoa ler e escrever.
 **Conta autenticada não é diretoria.** Política de escrita, e de leitura do que não é público, exige o papel, pela
 função `privado.abre_o_banco()` (migração `0014`; desde a `0022`, também a sessão aberta). Tabela nova segue a mesma regra, concede só o que precisa e
 entra na lista de `scripts/verificar-rls/lista-nominal.mjs`: sem isso, o CI fica vermelho.
+
+## As fotos das notícias
+
+Os arquivos ficam no balde `fotos-das-noticias`, privado, que a migração `0023` cria: até 1 MiB cada um, só WebP, com um
+código sorteado no lugar do nome. O balde e as quatro regras dele estão na mesma lista nominal, e **criar, mudar ou apagar
+uma regra no painel do Supabase deixa `npm run banco:rls` vermelho**.
+
+- **Quem visita** abre só a foto de notícia publicada. **A diretoria** abre, lista, envia e apaga. **Conta sem papel**, nada.
+- **O banco recusa apagar a foto que alguma notícia usa**, em rascunho, publicada, fora do ar ou arquivada. A recusa **não dá erro**: quando se apaga pela
+  biblioteca, a resposta vem com a lista vazia. Quem apaga confere quantos saíram.
+- **Ninguém assina endereço, nem de ler nem de enviar**: ele continuaria valendo depois de a notícia sair do ar ou de a sessão acabar. Regra nova diz a operação, e na
+  leitura vão sempre os dois nomes, `object.get_authenticated` e `object.get_authenticated_info`.
+- **Arquivo não se apaga por SQL**, nem o balde: só pela API ou no painel.

@@ -41,6 +41,7 @@ import {
   type NoticiaNoBanco,
 } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
+import { MAIS_DE_4_MB } from './apoio-das-noticias'
 import {
   agir,
   conferirQueAgiu,
@@ -63,7 +64,7 @@ import {
  * ação que grava conteúdo recusa o pedido que não diz de onde veio", e painel-de-noticias, "Um pedido que
  * tenta publicar" e "Um valor fora do limite, sem passar pela tela"). Os campos são sempre os que gravariam:
  * em cada caso só muda uma coisa, e no fim o mesmo pedido, inteiro, grava. Pelo endereço do site, com a
- * sessão: servico-fora.painel.ts.
+ * sessão: a-servico-fora.painel.ts.
  *
  * AS QUATRO QUE MUDAM A SITUAÇÃO (change publicar-noticias, 4.1) passam pelos mesmos casos. O que só elas
  * têm, como a situação de partida, está em acoes-da-situacao.painel.ts.
@@ -479,7 +480,7 @@ test('acima de cada limite, e com o que não existe: recusado no campo certo; ex
   expect(chamadas).toBe(DO_CONTEUDO.length * recusados.length + daEdicao.length)
 })
 
-const comMaisDeUmMega = (acoes: readonly Acao[], pedidosCertos: number) =>
+const comMaisDeQuatroMegas = (acoes: readonly Acao[], pedidosCertos: number) =>
   async function ({ page, pedinteDaPagina, cenario }: DoCaso) {
     const conta = await cenario.novaConta('editor')
     await entrar(page, conta)
@@ -492,7 +493,7 @@ const comMaisDeUmMega = (acoes: readonly Acao[], pedidosCertos: number) =>
         /* Num campo que a ação não lê: menor, este pedido gravaria. */
         const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, {
           ...campos,
-          enchimento: 'x'.repeat(1_100_000),
+          enchimento: 'x'.repeat(MAIS_DE_4_MB),
         })
         expect(resposta.status(), `${acao.nome}, ${forma}`).toBeGreaterThanOrEqual(400)
         expect(await cenario.noticias(), `${acao.nome}, ${forma}: gravou`).toEqual(antes)
@@ -500,24 +501,24 @@ const comMaisDeUmMega = (acoes: readonly Acao[], pedidosCertos: number) =>
       }
     }
     console.log(
-      `acima de 1 MB: pedidos ${status.length} · status ${status.join(', ')} · gravaram 0`
+      `acima de 4 MB: pedidos ${status.length} · status ${status.join(', ')} · gravaram 0`
     )
     expect(status).toHaveLength(pedidosCertos)
 
-    /* O que daria um falso 0: com 0,9 MB, cada uma age. */
+    /* O que daria um falso 0: com menos de 4 MB, cada uma age. */
     for (const acao of acoes)
       await agir(pedinteDaPagina, cenario, conta, acao, 'com JavaScript', {
-        enchimento: 'x'.repeat(900_000),
+        enchimento: 'x'.repeat(4_100_000),
       })
   }
 
 test(
-  'com mais de 1 MB: recusado antes da ação, das duas formas, e nada se grava',
-  comMaisDeUmMega(SEM_PUBLICAR, 8)
+  'com mais de 4 MB: recusado antes da ação, das duas formas, e nada se grava',
+  comMaisDeQuatroMegas(SEM_PUBLICAR, 8)
 )
 soNoBancoLocal(
-  'publicar e tirar do ar com mais de 1 MB: recusado antes da ação, das duas formas, e nada muda (só no banco local)',
-  comMaisDeUmMega(QUE_PUBLICAM, 4)
+  'publicar e tirar do ar com mais de 4 MB: recusado antes da ação, das duas formas, e nada muda (só no banco local)',
+  comMaisDeQuatroMegas(QUE_PUBLICAM, 4)
 )
 
 /* Sem JavaScript, a frase vem no HTML da mesma tela, e a chave do formulário diz em qual. */

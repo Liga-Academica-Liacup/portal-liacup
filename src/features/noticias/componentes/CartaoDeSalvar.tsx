@@ -18,6 +18,7 @@ import {
   AVISOS_DO_FORMULARIO,
   CONTEUDO_DAS_NOTICIAS,
   EXPLICACAO_DA_SITUACAO,
+  TEXTOS_DA_FOTO,
   TEXTOS_DO_FORMULARIO,
 } from '../conteudo'
 import { DESTINO_DO_FORMULARIO, type AvisoDoFormulario, type SituacaoDaNoticia } from '../tipos'
@@ -28,12 +29,15 @@ const COM_VERSAO_SALVA: readonly (AvisoDoFormulario | null)[] = ['conflito', 'in
 
 type PropsDoCartao = {
   aviso: AvisoDoFormulario | null
+  /** O que não deu certo foi guardar a foto: o aviso diz isso. */
+  fotoNaoGuardada: boolean
   salvando: boolean
   /** A notícia que se edita. Sem ela, é uma nova. Sem a situação lida, o cartão não diz nenhuma. */
   noticia: { readonly id: string; readonly situacao: SituacaoDaNoticia | null } | undefined
 }
 
-export function CartaoDeSalvar({ aviso, salvando, noticia }: PropsDoCartao) {
+export function CartaoDeSalvar(props: PropsDoCartao) {
+  const { aviso, fotoNaoGuardada, salvando, noticia } = props
   const lado = useLadoDoPainel()
   const { criando, editando, salvar, revisar, cancelar, abrirVersaoSalva } = TEXTOS_DO_FORMULARIO
   const textoDaEspera = TEXTOS_DO_FORMULARIO.salvando
@@ -49,7 +53,10 @@ export function CartaoDeSalvar({ aviso, salvando, noticia }: PropsDoCartao) {
       ) : null}
       {aviso ? (
         <Aviso>
-          {AVISOS_DO_FORMULARIO[aviso]}
+          {/* Só na resposta que a trouxe: depois, a foto escolhida pode ser recusada aqui mesmo. */}
+          {fotoNaoGuardada && aviso === 'recusada'
+            ? TEXTOS_DA_FOTO.naoGuardada
+            : AVISOS_DO_FORMULARIO[aviso]}
           {noticia && COM_VERSAO_SALVA.includes(aviso) ? (
             <a href={enderecoDaNoticia(lado, noticia.id)} target="_blank" rel="noopener noreferrer">
               {/* O espaço fica fora do trecho escondido, como no CartaoDaNoticia. */}

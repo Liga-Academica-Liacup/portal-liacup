@@ -10,7 +10,8 @@ campos, a data e a hora do evento, e o motivo da falha dito sem repetir o texto 
 
 A alteração de notícias e de eventos SHALL aceitar só os campos de uma lista fechada por coleção, cada um com tipo e tamanho,
 conferidos no servidor antes de qualquer pedido ao banco. Campo ou coleção fora da lista SHALL recusar a alteração inteira, dizendo o
-campo. Arquivar e restaurar SHALL valer nas onze coleções e, nas notícias, SHALL seguir a regra de mudar a situação.
+campo. Arquivar e restaurar SHALL valer nas onze coleções e, nas notícias, SHALL seguir a regra de mudar a situação. A marca de publicada de uma
+notícia SHALL mudar só por essa regra, e nunca pela alteração dos campos.
 
 #### Scenario: Todos os campos têm contrato
 
@@ -23,9 +24,15 @@ campo. Arquivar e restaurar SHALL valer nas onze coleções e, nas notícias, SH
 - **THEN** nada é gravado, e o banco não recebe pedido
 - **AND** o resultado diz qual campo foi recusado
 
+#### Scenario: A marca de publicada numa notícia
+
+- **WHEN** a alteração de uma notícia traz a marca de publicada junto com campos permitidos
+- **THEN** nada é gravado, e o banco não recebe pedido
+
 #### Scenario: Um valor fora do tipo ou do tamanho
 
-- **WHEN** a alteração traz um texto acima do limite, um endereço que não é `https` ou não tem domínio, ou um valor de outro tipo
+- **WHEN** a alteração traz um texto acima do limite, um endereço que não é `https`, não tem domínio ou traz usuário ou senha, um identificador de foto
+  malformado, ou um valor de outro tipo
 - **THEN** nada é gravado, e o resultado diz o campo
 
 #### Scenario: Uma coleção sem contrato
@@ -99,7 +106,8 @@ existe SHALL ser recusado.
 
 A criação de conteúdo SHALL aceitar só os campos da lista fechada da coleção, com os mesmos tipos e tamanhos da alteração, conferidos no servidor
 antes de qualquer pedido ao banco. Faltando um campo obrigatório, a criação inteira SHALL ser recusada. O identificador, a autoria e as datas de
-criação e de alteração SHALL ser do banco, e nunca do pedido. A falha SHALL dizer um motivo da mesma lista fechada, com cada campo recusado.
+criação e de alteração SHALL ser do banco, e o identificador da foto, do servidor: nunca do pedido. A falha SHALL dizer um motivo da mesma lista
+fechada, com cada campo recusado.
 
 #### Scenario: Os campos dentro da lista
 
@@ -115,6 +123,16 @@ criação e de alteração SHALL ser do banco, e nunca do pedido. A falha SHALL 
 
 - **WHEN** a criação traz o identificador, a autoria ou a data de criação
 - **THEN** nada é gravado, e o banco não recebe pedido
+
+#### Scenario: Uma notícia que já nasceria publicada
+
+- **WHEN** a criação de uma notícia traz a marca de publicada
+- **THEN** nada é gravado, e o banco não recebe pedido
+
+#### Scenario: O pedido escolhe a foto de outra notícia
+
+- **WHEN** alguém com sessão manda direto o pedido de criar ou de editar com o identificador de uma foto que já existe
+- **THEN** esse valor não é usado, e nenhuma notícia passa a apontar para ela por esse pedido
 
 #### Scenario: Uma coleção sem contrato
 

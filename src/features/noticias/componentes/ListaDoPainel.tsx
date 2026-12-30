@@ -12,19 +12,14 @@ import Link from 'next/link'
 import { AvisarUmaVez } from '@/componentes/padroes/AvisarUmaVez'
 import { EstadoDaLista } from '@/componentes/padroes/EstadoDaLista'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
-import { Aviso } from '@/componentes/ui/Aviso'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import { enderecosDoPainel, type AvisoDaListaDeNoticias } from '@/lib/utils/painel-publicado'
-import {
-  AVISOS_DA_LISTA,
-  CONTEUDO_DAS_NOTICIAS,
-  TEXTOS_DA_BUSCA,
-  TEXTOS_DA_LISTA,
-} from '../conteudo'
+import { CONTEUDO_DAS_NOTICIAS, TEXTOS_DA_BUSCA, TEXTOS_DA_LISTA } from '../conteudo'
 import { enderecoDaBusca } from '../endereco-da-busca'
 import { estaFiltrando } from '../regras'
 import type { FiltroDaLista, ListaDoPainel as Lista } from '../tipos'
 import { AvisoDaFalha } from './AvisoDaFalha'
+import { AvisoDaLista } from './AvisoDaLista'
 import { BuscaDeNoticias } from './BuscaDeNoticias'
 import estilos from './ListaDoPainel.module.css'
 import { NoticiaForaDoAr } from './NoticiaForaDoAr'
@@ -49,9 +44,7 @@ export function ListaDoPainel({ lista, filtro, lado, aviso }: PropsDaLista) {
           /* A `key` é porque restaurar volta a esta mesma tela, que não se monta de novo: sem ela, duas
              seguidas teriam um aviso só, e o leitor de tela não ouviria o segundo. */
           <AvisarUmaVez key={aviso.chave} chave={aviso.chave}>
-            <div className={estilos.aviso}>
-              <Aviso>{AVISOS_DA_LISTA[aviso.nome]}</Aviso>
-            </div>
+            <AvisoDaLista nome={aviso.nome} />
           </AvisarUmaVez>
         ) : null
       }

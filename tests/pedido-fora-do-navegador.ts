@@ -11,7 +11,8 @@
  *
  * As respostas têm a forma das do Playwright, e o pedido dele também serve onde se pede um `Pedinte`.
  */
-import { Agent, request as pedirPorHttp } from 'node:http'
+import { Agent, createServer, request as pedirPorHttp } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import type { BrowserContext, Page } from '@playwright/test'
 
 export type Resposta = {
@@ -189,32 +190,105 @@ async function desviar(
   { semRedirecionar = false } = {}
 ) {
   const { host } = new URL(origem)
+  /** Pede ao servidor e devolve o que o navegador recebe no lugar da resposta dele. */
+  const levar = async (
+    { pathname, search }: URL,
+    method: string,
+    headers: Record<string, string>,
+    data: Buffer | null
+  ) => {
+    const resposta = await pedinte.fetch(servidor + pathname + search, {
+      method,
+      headers: { ...headers, host },
+      ...(data && { data }),
+    })
+    const destino = resposta.headers()['location']
+    if (resposta.status() >= 300 && destino && semRedirecionar) {
+      /* O endereço vai no texto de uma página que só leva a ele, sem script. */
+      const para = new URL(destino, origem + pathname).href.replaceAll('&', '&amp;')
+      const body = `<meta http-equiv="refresh" content="0;url=${para.replaceAll('"', '%22')}">`
+      return { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body }
+    }
+    const doSite = Object.entries(resposta.headers()).filter(([nome]) => !jaFeitos.includes(nome))
+    return {
+      status: resposta.status(),
+      headers: Object.fromEntries(doSite),
+      body: await resposta.body(),
+    }
+  }
+
+  let passagem: Promise<string> | undefined
   await page.route(
     (url) => url.origin === origem,
     async (rota) => {
       const pedido = rota.request()
-      const { pathname, search } = new URL(pedido.url())
+      const url = new URL(pedido.url())
       const data = pedido.postDataBuffer()
-      const resposta = await pedinte.fetch(servidor + pathname + search, {
-        method: pedido.method(),
-        headers: { ...(await pedido.allHeaders()), host },
-        ...(data && { data }),
-      })
-      const destino = resposta.headers()['location']
-      if (resposta.status() >= 300 && destino && semRedirecionar) {
-        /* O endereço vai no texto de uma página que só leva a ele, sem script. */
-        const para = new URL(destino, pedido.url()).href.replaceAll('&', '&amp;')
-        const body = `<meta http-equiv="refresh" content="0;url=${para.replaceAll('"', '%22')}">`
-        return rota.fulfill({ contentType: 'text/html; charset=utf-8', body })
+      if (semRedirecionar && pedido.isNavigationRequest() && data?.includes('filename="')) {
+        passagem ??= abrirPassagem(page, (caminho, method, headers, corpo) =>
+          levar(new URL(caminho, origem), method, headers, corpo)
+        )
+        return rota.continue({ url: (await passagem) + url.pathname + url.search })
       }
-      const doSite = Object.entries(resposta.headers()).filter(([nome]) => !jaFeitos.includes(nome))
-      await rota.fulfill({
-        status: resposta.status(),
-        headers: Object.fromEntries(doSite),
-        body: await resposta.body(),
-      })
+      await rota.fulfill(await levar(url, pedido.method(), await pedido.allHeaders(), data))
     }
   )
+}
+
+type Levar = (
+  caminho: string,
+  method: string,
+  headers: Record<string, string>,
+  corpo: Buffer
+) => Promise<{ status: number; headers: Record<string, string>; body: string | Buffer }>
+
+/*
+ * UM ENVIO COM ARQUIVO, NO WEBKIT (change imagem-das-noticias, 4.1). Ali, o desvio do Playwright diz que o arquivo
+ * foi enviado, e não entrega os bytes dele: o servidor receberia uma foto vazia. São duas saídas.
+ *
+ *   sem JavaScript   o próprio navegador envia o pedido, inteiro, a uma porta daqui, que o leva adiante com os
+ *                    cookies. Para a página, o endereço continua o do painel. A porta fecha com ela.
+ *   com JavaScript   a política de conteúdo recusa outra porta, e ela não se desliga. Então o navegador monta o
+ *                    mesmo pedido antes do envio, e o desvio recebe os bytes prontos.
+ */
+function montarAntesDeEnviar() {
+  const enviar = window.fetch
+  window.fetch = async (alvo, opcoes) => {
+    const formulario = opcoes?.body
+    if (!(formulario instanceof FormData)) return enviar(alvo, opcoes)
+    const montado = new Response(formulario)
+    const headers = new Headers(opcoes?.headers)
+    headers.set('content-type', montado.headers.get('content-type') ?? '')
+    return enviar(alvo, { ...opcoes, headers, body: await montado.arrayBuffer() })
+  }
+}
+
+async function abrirPassagem(page: Page, levar: Levar): Promise<string> {
+  const porta = createServer(async (pedido, resposta) => {
+    try {
+      const partes: Buffer[] = []
+      for await (const parte of pedido) partes.push(parte as Buffer)
+      const headers = Object.fromEntries(
+        Object.entries(pedido.headers).map(([nome, valor]) => [nome, String(valor)])
+      )
+      const caminho = pedido.url ?? '/'
+      const {
+        status,
+        headers: daResposta,
+        body,
+      } = await levar(caminho, pedido.method ?? 'POST', headers, Buffer.concat(partes))
+      resposta.writeHead(status, daResposta).end(body)
+    } catch {
+      resposta.destroy()
+    }
+  })
+  await new Promise<void>((pronta) => porta.listen(0, '127.0.0.1', pronta))
+  porta.unref()
+  page.once('close', () => {
+    porta.closeAllConnections()
+    porta.close()
+  })
+  return `http://127.0.0.1:${(porta.address() as AddressInfo).port}`
 }
 
 /**
@@ -222,8 +296,9 @@ async function desviar(
  * `painel.localhost`: quem guarda e leva os cookies é este arquivo. Ele não aceita daqui uma resposta que
  * redireciona: no lugar dela vai uma página que só leva ao destino, e o navegador o pede.
  */
-export const levarPorFora = (page: Page, origem: string) =>
-  desviar(
+export async function levarPorFora(page: Page, origem: string) {
+  await page.addInitScript(montarAntesDeEnviar)
+  await desviar(
     page,
     origem,
     origem,
@@ -231,6 +306,7 @@ export const levarPorFora = (page: Page, origem: string) =>
     [...DA_CONEXAO, 'set-cookie'],
     { semRedirecionar: true }
   )
+}
 
 /**
  * Para o Chromium abrir um endereço oficial, em https, SEM SAIR DA MÁQUINA: quem responde é o servidor

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { montarMetadados } from '@/lib/utils/metadados'
-import { CONTEUDO_DAS_NOTICIAS } from './conteudo'
+import { CONTEUDO_DAS_NOTICIAS, ERROS_DA_FOTO, TEXTOS_DA_FOTO } from './conteudo'
 
 /* Os textos provisórios da página (Q4 (a) do Portão 1 da pagina-noticias, 21/12/2026). */
 describe('os textos da página de Notícias', () => {
@@ -56,4 +56,25 @@ describe('os textos da página de Notícias', () => {
     expect(metadados.title).toEqual({ absolute: 'Notícias · LIACUP' })
     expect(metadados.alternates?.canonical).toBe('/noticias')
   })
+})
+
+/* A tabela do D9 da change imagem-das-noticias, linha por linha, copiada à mão. PROVISÓRIOS. */
+it('os textos da foto são os do D9, sem nenhum a mais nem a menos', () => {
+  const D9 = [
+    ...['Imagem', 'Descrição da imagem', 'Escolher foto', 'Trocar a foto'],
+    'JPG, PNG ou WebP. Se houver foto, a descrição é obrigatória.',
+    'A foto pode ter até 3,5 MB. Com um arquivo maior que isso, a página pode perder o que você escreveu.',
+    'Conte o que se vê, para quem não vê a foto: as pessoas, o lugar e o que acontece. Não escreva nomes. Exemplo: Estudantes conversam em roda numa sala de aula.',
+    ...['Tirar a foto', 'Ao salvar, ela é apagada e não dá para recuperar.'],
+    'Prévia da foto escolhida',
+    'Este arquivo não é uma foto JPG, PNG ou WebP.',
+    'Não conseguimos abrir esta foto. Escolha outra.',
+    'Esta foto é grande demais. Escolha uma menor.',
+    'Esta imagem tem movimento. Escolha uma foto parada.',
+    ...['Descreva a foto.', 'Escolha a foto ou apague a descrição.'],
+    'Escolha a foto de novo: o navegador não a guardou.',
+    'Não foi possível guardar a foto agora, e nada foi salvo. Tente de novo em alguns minutos.',
+  ]
+  const daqui = [...Object.values(TEXTOS_DA_FOTO), ...Object.values(ERROS_DA_FOTO)]
+  expect(daqui.sort()).toEqual(D9.sort())
 })

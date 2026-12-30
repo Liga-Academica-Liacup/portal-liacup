@@ -1,0 +1,18 @@
+/* O campo de arquivo. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. O resto é do
+   Campo.module.css, e o rótulo, do Botao.module.css. */
+
+.arquivo {
+  margin-top: var(--space-2);
+  cursor: pointer;
+}
+
+/* O botão do navegador fica sem largura, e não com `display: none`: com ele, o Safari esconde também o nome
+   do arquivo. A altura é a de dentro do campo, para o nome ficar no meio. */
+.arquivo::file-selector-button {
+  width: 0;
+  height: calc(var(--alvo-de-toque) - (var(--padding-campo-y) + var(--largura-borda)) * 2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}

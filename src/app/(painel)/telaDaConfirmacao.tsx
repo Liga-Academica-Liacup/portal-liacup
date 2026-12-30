@@ -50,6 +50,7 @@ export async function telaDaConfirmacao(conta: string, id: string, passo: PassoC
         <ConfirmacaoDoPasso
           passo={passo}
           leitura={leitura}
+          lado={lado}
           enderecoDaLista={enderecosDoPainel(lado).noticias}
         />
       ) : (

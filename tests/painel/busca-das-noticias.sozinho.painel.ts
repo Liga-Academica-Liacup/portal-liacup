@@ -15,7 +15,7 @@ import { abrirEmOutraAba, esperarALista, iconeDe, linhaDe } from './apoio-das-no
  * A BUSCA E O FILTRO DA LISTA (change publicar-noticias, 4.1; spec painel-de-noticias, "A busca e o filtro
  * procuram em todas as notícias"). `.sozinho` porque põe mais de cem notícias novas no banco, e elas
  * empurrariam as dos outros testes para fora das cem que a lista mostra. Com o banco fora:
- * servico-fora.painel.ts.
+ * a-servico-fora.painel.ts.
  */
 const campoDaBusca = (page: Page) => page.getByLabel(TEXTOS_DA_BUSCA.rotulo)
 const campoDaSituacao = (page: Page) =>

@@ -12,7 +12,8 @@ import {
 } from '../../../tests/banco-da-sessao-falso'
 import { TEXTOS_DA_LISTA } from './conteudo'
 import { listarNoticiasDoPainel, lerNoticiaDoPainel, TETO_DA_LISTA_DO_PAINEL } from './dados'
-import { filtroDaLista } from './regras'
+import { estadoDaEdicao, filtroDaLista } from './regras'
+import { FOTO_VAZIA } from './regras-da-foto'
 
 const guardada = vi.hoisted(() => ({ usos: 0 }))
 vi.mock('next/cache', () => ({
@@ -40,7 +41,8 @@ const linha = (extra: object = {}) => ({
   titulo: 'Título',
   categoria: 'liga',
   resumo: 'Resumo',
-  imagem_url: null,
+  foto_arquivo: null,
+  foto_descricao: null,
   data_noticia: '2031-06-10',
   fonte: null,
   link_externo: null,
@@ -119,6 +121,21 @@ describe('a lista', () => {
         { ...comum, id: 'c', situacao: 'arquivada', categoria: null },
         { ...comum, id: 'd', situacao: 'arquivada' },
       ],
+    })
+  })
+
+  /* Change imagem-das-noticias, D10: a mesma regra do cartão do site. */
+  it.each([
+    ['https://', false],
+    ['https://...', false],
+    ['https://a@b.org/', false],
+    ['http://exemplo.org', false],
+    ['https://exemplo.org/@perfil', true],
+  ])('o link %j: "Com link" é %j, como no site', async (link_externo, temLink) => {
+    responder([linha({ link_externo })])
+    expect(await listarNoticiasDoPainel()).toMatchObject({ itens: [{ temLink }] })
+    expect(await lerNoticiaDoPainel(ID)).toMatchObject({
+      cartao: { linkExterno: temLink ? link_externo : null },
     })
   })
 
@@ -230,7 +247,7 @@ describe('uma notícia', () => {
         id: ID,
         titulo: 'Título',
         resumo: null,
-        imagemUrl: null,
+        foto: null,
         linkExterno: null,
         dataNoticia: '2031-06-10',
         categoria: 'liga',
@@ -239,10 +256,20 @@ describe('uma notícia', () => {
     })
     expect(Object.fromEntries(painel.pedidos[0]!.busca)).toEqual({
       select:
-        'id,titulo,resumo,imagem_url,link_externo,data_noticia,categoria,fonte,publicado,arquivado,alterado_em',
+        'id,titulo,resumo,foto_arquivo,foto_descricao,link_externo,data_noticia,categoria,fonte,publicado,arquivado,alterado_em',
       id: `eq.${ID}`,
       limit: '1',
     })
+  })
+
+  /* Change imagem-das-noticias, D5. */
+  it('com foto: o identificador dela e a descrição, para a prévia e para o formulário', async () => {
+    responder([linha({ foto_arquivo: ID, foto_descricao: 'Uma roda' })])
+    const lida = await lerNoticiaDoPainel(ID)
+    const foto = { arquivo: ID, descricao: 'Uma roda' }
+    expect(lida).toMatchObject({ noticia: { foto }, cartao: { foto } })
+    if (lida.situacao !== 'encontrada') return
+    expect(estadoDaEdicao(lida.noticia).foto).toEqual({ ...FOTO_VAZIA, descricao: 'Uma roda' })
   })
 
   /* O formulário mostra o que está salvo; o cartão, o que o site mostraria (publicar-noticias, D3). */

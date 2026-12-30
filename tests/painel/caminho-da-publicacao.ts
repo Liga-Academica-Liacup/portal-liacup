@@ -7,7 +7,8 @@
  * sempre pela tela. DEPOIS DE CADA PASSO, QUEM VISITA O SITE ABRE a inicial, `/noticias` e a categoria.
  *
  * A VISITA DE ANTES É O QUE PROVA A DE DEPOIS: ela deixa a resposta guardada há poucos segundos, e sem a
- * expiração o site continuaria com ela por cinco minutos. O site é o do MESMO servidor em que se agiu.
+ * expiração o site continuaria com ela por cinco minutos. O site é o do MESMO servidor em que se agiu. EM TODA
+ * VISITA HÁ UMA TESTEMUNHA NO AR, e sem ela à vista a visita reprova (no-site.ts).
  *
  * SÓ NO BANCO LOCAL, porque a notícia fica publicada, e UM DE CADA VEZ (`.sozinho`): por alguns segundos
  * depois de cada mudança, uma leitura que já estava em curso ainda pode guardar a versão de antes (limite
@@ -47,9 +48,8 @@ import {
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { NO_SITE, publicarATestemunha, visitar } from './no-site'
 import { vigiarEnderecos } from './vigiar-enderecos'
-
-const NO_SITE = ['/', '/noticias', '/noticias?categoria=paliativos']
 
 type Lugar = {
   /** O endereço do painel. */
@@ -77,23 +77,22 @@ export async function publicarEDesfazer(
   })
   const cabeca = (nome: string) => page.getByRole('heading', { level: 1, name: nome, exact: true })
   let visitas = 0
+  /** Está no ar em toda visita. Só existe depois de entrar. */
+  const noAr: { testemunha?: NoticiaNoBanco } = {}
 
   /** A visita seguinte, uma vez em cada página: quais títulos aparecem, e quais não. */
-  const noSite = async (quando: string, aparece: string[], naoAparece: string[]) => {
+  const noSite = async (quando: string, aparecem: string[], naoAparecem: string[]) => {
+    const { testemunha } = noAr
+    if (!testemunha) throw new Error('sem testemunha, a visita não prova nada')
+    const espera = { testemunha: testemunha.titulo, aparecem, naoAparecem }
     for (const endereco of NO_SITE) {
-      await visita.goto(origemDoSite + endereco)
-      const principal = visita.getByRole('main')
-      await expect(principal.getByRole('heading').first()).toBeVisible()
-      const texto = (await principal.innerText()).replace(/\s+/g, ' ')
-      for (const titulo of aparece)
-        expect(texto.includes(titulo), `${quando}: ${endereco} não mostra`).toBe(true)
-      for (const titulo of naoAparece)
-        expect(texto.includes(titulo), `${quando}: ${endereco} mostra`).toBe(false)
+      await visitar(visita, origemDoSite, endereco, quando, espera)
       visitas += 1
     }
   }
   const noBanco = async (): Promise<NoticiaNoBanco> => {
-    const [unica, ...outras] = await cenario.noticias()
+    const todas = await cenario.noticias()
+    const [unica, ...outras] = todas.filter(({ id }) => id !== noAr.testemunha?.id)
     if (!unica) throw new Error('a notícia não está no banco')
     expect(outras, 'notícias a mais no banco').toEqual([])
     return unica
@@ -153,6 +152,7 @@ export async function publicarEDesfazer(
   await page.goto(origem + telas.noticias)
   await naTela(telas.entrada, page.getByRole('link', { name: TEXTOS_DA_ENTRADA.esqueci }))
   await entrar(page, conta, origem)
+  noAr.testemunha = await publicarATestemunha(page, cenario, conta, origem, '2999-12-30')
   await noSite('antes de tudo', [], [nova.titulo])
 
   /* Escreve e revisa: é um rascunho, e ninguém o vê. Para no meio: continua guardado. */
@@ -197,7 +197,10 @@ export async function publicarEDesfazer(
   await naTela(telas.entrada, page.getByRole('link', { name: TEXTOS_DA_ENTRADA.esqueci }))
   expect(await cookiesDaSessao(page, origem), 'cookies depois de sair').toEqual([])
 
-  await terminar('o caminho da publicação', `passos 9 · visitas ao site ${visitas}`)
+  await terminar(
+    'o caminho da publicação',
+    `passos 9 · visitas ao site ${visitas}, todas com a testemunha à vista`
+  )
   expect(visitas).toBe(9 * NO_SITE.length)
   expect(contagem.telas).toBe(15)
 }

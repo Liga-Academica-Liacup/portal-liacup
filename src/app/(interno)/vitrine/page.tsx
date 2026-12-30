@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ArquivoECaixaDemo } from './ArquivoECaixaDemo'
 import { BotaoDemo } from './BotaoDemo'
 import { CampoDemo } from './CampoDemo'
 import { CartaoDemo } from './CartaoDemo'
@@ -46,6 +47,7 @@ export default function PaginaDaVitrine() {
       <CartaoDemo />
       <EtiquetaDemo />
       <CampoDemo />
+      <ArquivoECaixaDemo />
       <SeparadorDemo />
       <IconeDemo />
       <EstadoVazioDemo />

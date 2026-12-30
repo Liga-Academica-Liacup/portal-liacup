@@ -1,7 +1,10 @@
 /*
  * O cartão de uma notícia (change pagina-noticias, D6): a etiqueta da categoria, o título
- * (de nível 2, ou 3 dentro de uma seção com título, como na inicial), o resumo e "data · fonte". Sem a área de imagem do protótipo até a R3
- * (Q6 (a)): `imagemUrl` chega, mas não é usada.
+ * (de nível 2, ou 3 dentro de uma seção com título, como na inicial), o resumo e "data · fonte".
+ *
+ * COM FOTO, ela fica numa faixa no alto, sem margem (change imagem-das-noticias, D8). Sem foto, o cartão é o
+ * mesmo de antes, sem faixa nem espaço no lugar dela (Q9 (a), à espera do Gabriel). O endereço da foto vem
+ * pronto, porque depende de quem mostra: o site usa a porta pública, e a confirmação, a do painel.
  *
  * Com link externo, o link é o do TÍTULO, estendido sobre o cartão inteiro por uma camada
  * do próprio link (Q8, Gabriel, rodada 4): qualquer ponto do cartão abre a publicação
@@ -20,19 +23,35 @@ import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
 import { linhaDaDataEFonte, ROTULO_DA_CATEGORIA } from '../regras'
 import type { NoticiaPublica } from '../tipos'
 import estilos from './CartaoDaNoticia.module.css'
+import { FotoDaNoticia } from './FotoDaNoticia'
 
 type PropsDoCartao = {
   noticia: NoticiaPublica
   /** 2 numa página com h1; 3 dentro de uma seção com h2, como na inicial. */
   nivelDoTitulo?: 2 | 3
+  /** De `enderecoDaFoto`, se a notícia tem foto. Sem ele, o cartão sai sem a faixa. */
+  enderecoDaFoto?: string | null
+  /** `ja` só para o cartão que aparece ao abrir a tela. */
+  carregarFoto?: 'ja' | 'ao-chegar-perto'
 }
 
-export function CartaoDaNoticia({ noticia, nivelDoTitulo = 2 }: PropsDoCartao) {
-  const { titulo, resumo, linkExterno, dataNoticia, categoria, fonte } = noticia
+export function CartaoDaNoticia(props: PropsDoCartao) {
+  const { noticia, nivelDoTitulo = 2 } = props
+  const { enderecoDaFoto = null, carregarFoto = 'ao-chegar-perto' } = props
+  const { titulo, resumo, foto, linkExterno, dataNoticia, categoria, fonte } = noticia
   const Titulo = nivelDoTitulo === 3 ? 'h3' : 'h2'
 
   return (
     <article className={linkExterno ? `${estilos.cartao} ${estilos.comDestino}` : estilos.cartao}>
+      {foto && enderecoDaFoto ? (
+        <div className={estilos.foto}>
+          <FotoDaNoticia
+            endereco={enderecoDaFoto}
+            descricao={foto.descricao}
+            carregar={carregarFoto}
+          />
+        </div>
+      ) : null}
       {categoria ? (
         <span className={estilos.etiqueta}>
           <Etiqueta variante="apoio">{ROTULO_DA_CATEGORIA[categoria]}</Etiqueta>

@@ -35,7 +35,7 @@ const NOTICIA = {
   id: 'n',
   titulo: 'Notícia de exemplo',
   resumo: null,
-  imagemUrl: null,
+  foto: null,
   linkExterno: null,
   dataNoticia: '2026-08-10',
   categoria: 'liga',

@@ -16,7 +16,7 @@
  * A SENHA NUNCA APARECE NUMA FALHA: `digitar` troca a mensagem do Playwright, que traz o texto
  * digitado, e nenhum `expect` recebe senha, chave, token ou código.
  */
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test as base } from '@playwright/test'
@@ -35,6 +35,7 @@ import { enderecoDeQuemVisita } from '../../src/lib/utils/endereco-de-quem-visit
 import { resumirOrigem } from '../../src/lib/utils/resumo-de-origem'
 import { abrirPedinte, comOsCookiesDe, type Pedinte } from '../pedido-fora-do-navegador'
 import { exigir } from '../politicas/ambiente'
+import { BALDE } from '../politicas/arquivos'
 
 /*
  * OS ENDEREÇOS, ESCRITOS AQUI E NÃO PERGUNTADOS AO SITE (change enderecos-do-painel, D3 e D8): se ele
@@ -69,6 +70,11 @@ const PREVIAS = [PREVIA.origem, PREVIA_COM_R2.origem]
 /** Os endereços das telas num servidor de teste. Sem origem, é o do painel no ar. */
 export const telasEm = (origem: string): Telas => (PREVIAS.includes(origem) ? NA_PREVIA : NO_PAINEL)
 export const CABECALHO_DO_ENDERECO = 'x-vercel-forwarded-for'
+/**
+ * O que vai no endereço quando se pede uma página como na troca de página, com só o cabeçalho `RSC`. Com outro valor,
+ * o Next manda pedir de novo antes de a página rodar, e o teste não provaria nada (change imagem-das-noticias, 4.4).
+ */
+export const NA_TROCA_DE_PAGINA = '?_rsc'
 export const NOME_DO_COOKIE = '__Host-liacup-painel'
 
 export type Conta = { readonly id: string; readonly email: string; readonly senha: string }
@@ -82,6 +88,9 @@ export type NoticiaNoBanco = {
   readonly data_noticia: string
   readonly fonte: string | null
   readonly link_externo: string | null
+  /** O nome do arquivo no armazenamento, e o que se vê nele (change imagem-das-noticias, D1). */
+  readonly foto_arquivo: string | null
+  readonly foto_descricao: string | null
   readonly publicado: boolean
   readonly arquivado: boolean
   readonly autor_id: string | null
@@ -161,6 +170,7 @@ export class Cenario {
   readonly #segredos: string[] = []
   readonly #contas: Conta[] = []
   readonly #plantadas = new Set<unknown>()
+  readonly #fotos = new Set<string>()
   readonly #marca = `${MARCA_DAS_NOTICIAS}-${randomBytes(4).toString('hex')}`
   #titulos = 0
 
@@ -240,6 +250,22 @@ export class Cenario {
     return data as NoticiaNoBanco
   }
 
+  /** Põe uma foto direto no armazenamento, sem notícia que a use. Devolve o nome do arquivo. */
+  async novaFoto(webp: Buffer): Promise<string> {
+    const nome = randomUUID()
+    this.usarFotos([nome])
+    await deuCerto(
+      servico.storage.from(BALDE).upload(nome, webp, { contentType: 'image/webp' }),
+      'pôr a foto'
+    )
+    return nome
+  }
+
+  /** Fotos que o teste sabe que ficam sem dono: saem no fim. As das notícias dele saem sozinhas. */
+  usarFotos(nomes: readonly string[]) {
+    for (const nome of nomes) this.#fotos.add(nome)
+  }
+
   /** Muda a notícia por fora da tela, como outra pessoa faria: a versão dela passa a ser outra. */
   async mudarNoticia({ id }: NoticiaNoBanco, campos: Partial<NoticiaNoBanco>) {
     await deuCerto(servico.from('noticias').update(campos).eq('id', id), 'mudar a notícia')
@@ -251,7 +277,9 @@ export class Cenario {
       servico.from('noticias').select().or(this.#asDesteTeste()).order('criado_em'),
       'ler as notícias'
     )
-    return (data ?? []) as NoticiaNoBanco[]
+    const noticias = (data ?? []) as NoticiaNoBanco[]
+    this.usarFotos(noticias.flatMap(({ foto_arquivo }) => foto_arquivo ?? []))
+    return noticias
   }
 
   #asDesteTeste(): string {
@@ -373,11 +401,18 @@ export class Cenario {
   }
 
   async #limpar() {
+    /* As fotos que as notícias têm agora entram na lista do que apagar, e só saem depois delas. */
+    await this.noticias()
     /* Antes das contas: sem a conta, a notícia ficaria sem autoria, e não se acharia mais. */
     await deuCerto(
       servico.from('noticias').delete().or(this.#asDesteTeste()),
       'apagar as notícias do teste'
     )
+    if (this.#fotos.size > 0)
+      await deuCerto(
+        servico.storage.from(BALDE).remove([...this.#fotos]),
+        'apagar as fotos do teste'
+      )
     for (const { id } of this.#contas)
       await deuCerto(admin.deleteUser(id), 'apagar a conta do teste')
     const resumos = new Set([...this.#enderecos].map((endereco) => this.resumoDaTroca(endereco)))
@@ -542,7 +577,30 @@ export async function cookiesDaSessao(page: Page, origem = NO_AR.origem): Promis
   return todos.map(({ name }) => name).filter((nome) => nome.startsWith(NOME_DO_COOKIE))
 }
 
-/** Abre o painel e espera ser levado à tela de entrada, sem nada da página do painel. */
+/** Os cookies da sessão neste navegador, inteiros. */
+export const lerCookies = async (page: Page, origem = NO_AR.origem) =>
+  (await page.context().cookies(origem + PAINEL)).filter(({ name }) =>
+    name.startsWith(NOME_DO_COOKIE)
+  )
+
+/** Muda a sessão guardada no cookie, sem mudar o token de acesso. */
+export async function mudarSessao(
+  page: Page,
+  mudanca: Record<string, unknown>,
+  origem = NO_AR.origem
+) {
+  const [cookie, ...outros] = await lerCookies(page, origem)
+  if (!cookie || outros.length > 0)
+    throw new Error(`cookies da sessão: ${outros.length + 1}, e não 1`)
+  const sessao = JSON.parse(
+    Buffer.from(cookie.value.slice('base64-'.length), 'base64url').toString()
+  )
+  const value = `base64-${Buffer.from(JSON.stringify({ ...sessao, ...mudanca })).toString('base64url')}`
+  await page.context().addCookies([{ ...cookie, value }])
+  return value
+}
+
+/** Abre o painel e espera ser levado à tela de entrada, sem nada da página do painel e já sem o cookie. */
 export async function esperarSemAcesso(page: Page, conta?: Conta) {
   await page.goto(PAINEL)
   await expect(page, 'o painel abriu para quem não devia').toHaveURL(ENTRADA)
@@ -550,4 +608,6 @@ export async function esperarSemAcesso(page: Page, conta?: Conta) {
   const html = await page.content()
   expect(html.includes(TEXTOS_DA_ENTRADA.entrouComo), 'a página do painel na resposta').toBe(false)
   if (conta) expect(html.includes(conta.email), 'o e-mail da conta na resposta').toBe(false)
+  const { origin } = new URL(page.url())
+  expect(await cookiesDaSessao(page, origin), 'cookies da sessão no fim do caminho').toEqual([])
 }

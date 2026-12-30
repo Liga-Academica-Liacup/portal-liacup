@@ -205,11 +205,26 @@ describe('o erro de cada campo', () => {
     })
   })
 
+  /* Change imagem-das-noticias, D10. */
+  it.each(['https://...', 'https://a@b.org/', 'https://a:b@c.org/'])(
+    'link_externo = %j, só de pontos ou com usuário: pede um endereço completo',
+    (link_externo) => {
+      expect(conferirFormulario({ ...CERTOS, link_externo })).toEqual({
+        aceito: false,
+        erros: {
+          ...SEM_ERRO,
+          link_externo: 'Informe um endereço completo, começando com https://.',
+        },
+      })
+    }
+  )
+
   it.each([
     ['titulo', 'x'.repeat(200)],
     ['resumo', 'x'.repeat(500)],
     ['fonte', 'x'.repeat(120)],
     ['link_externo', 'https://exemplo.org/'.padEnd(2_000, 'x')],
+    ['link_externo', 'https://exemplo.org/@perfil'],
     ['data_noticia', '2032-02-29'],
   ])('%s no limite passa', (campo, valor) => {
     expect(conferirFormulario({ ...CERTOS, [campo]: valor }).aceito).toBe(true)

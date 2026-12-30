@@ -63,7 +63,9 @@ import {
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { aFotoComOServicoFora } from './foto-com-o-servico-fora'
 import { abrirIntermediario, type LinhaInventada } from './intermediario'
+import { aRenovacaoQueFalha } from './renovacao-que-falha'
 import { esperarAssentar } from '../e2e/refluxo'
 import { CONTRASTE_MINIMO, cores, dicaSobreOVizinho, JANELAS, Medicao } from './medir-tela'
 
@@ -72,6 +74,10 @@ import { CONTRASTE_MINIMO, cores, dicaSobreOVizinho, JANELAS, Medicao } from './
  * de contas não responde ao sair", "O serviço cai no meio" e "Os outros aparelhos não foram
  * encerrados"). Quem cai é o intermediário do servidor `que-cai`, que é um só: por isso estes testes
  * rodam um de cada vez.
+ *
+ * O NOME COMEÇA POR "a" PARA ESTE ARQUIVO COMEÇAR ANTES (change imagem-das-noticias, Q15 (a) do gestor, 30/12/2026). Os
+ * arquivos entram pela ordem do alfabeto, e este é o mais demorado, porque roda em fila. Quando se chamava
+ * servico-fora.painel.ts, entrava no fim, e a suíte inteira esperava por ele com os outros processos parados.
  */
 test.describe.configure({ mode: 'default' })
 test.use({ baseURL: QUE_CAI.origem })
@@ -83,9 +89,13 @@ test.beforeAll(async () => {
 test.afterEach(() => {
   servico.barrar(null)
   servico.calar(null)
+  servico.responder(null)
   servico.inventarLista(null)
 })
 test.afterAll(() => servico.fechar())
+
+aFotoComOServicoFora(() => servico)
+aRenovacaoQueFalha(() => servico)
 
 const sair = { name: TEXTOS_DA_ENTRADA.sair }
 
@@ -153,112 +163,112 @@ test('a senha muda, e o fim das outras sessões não se confirma: a pessoa entra
  * CADA AÇÃO PELO ENDEREÇO DO SITE, COM O PAINEL NO AR (change painel-em-subdominio, D3). Mora aqui
  * porque é o intermediário que conta os pedidos ao serviço de contas. A conta, a senha, o código do
  * link e a sessão são de verdade, e o `Origin` é o do próprio nome: se algo deixasse a ação começar,
- * ela aconteceria.
+ * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)).
  */
-test('cada ação do painel, chamada pelo endereço do site, das duas formas: nenhuma acontece', async ({
-  page,
-  pedinte,
-  cenario,
-}) => {
-  const conta = await cenario.novaConta('administrador')
-  await entrar(page, conta)
-  const entrou = await cenario.ultimaEntrada(conta)
-  const sessao = await page.context().cookies(QUE_CAI.origem + PAINEL)
-  const cookie = sessao.map(({ name, value }) => `${name}=${value}`).join('; ')
-  const codigo = await cenario.novoCodigo(conta)
-  /* Uma notícia de verdade, na versão certa: se "salvar" começasse, ela mudaria. */
-  const noticia = await cenario.novaNoticia(conta)
-  const daNoticia = `${NOTICIAS}/${noticia.id}`
-  const campos = {
-    ...CAMPOS_DAS_NOTICIAS,
-    titulo: cenario.tituloNovo('Pelo endereço do site'),
-    id: noticia.id,
-    versao: noticia.alterado_em,
-    email: conta.email,
-    senha: cenario.senhaNova(),
-    codigo,
-  }
-  const contados = [
-    cenario.resumos(conta.email).doEmail,
-    cenario.resumos(conta.email, cenario.endereco, 'recuperar').doEmail,
-    cenario.resumoDaTroca(),
-  ]
-  const contar = () => Promise.all(contados.map((resumo) => cenario.tentativas(resumo)))
-  const antes = await contar()
-  const pedidosAntes = servico.recebidos()
+for (const forma of FORMAS_DE_CHAMAR)
+  test(`cada ação do painel, chamada pelo endereço do site, ${forma}: nenhuma acontece`, async ({
+    page,
+    pedinte,
+    cenario,
+  }) => {
+    const conta = await cenario.novaConta('administrador')
+    await entrar(page, conta)
+    const entrou = await cenario.ultimaEntrada(conta)
+    const sessao = await page.context().cookies(QUE_CAI.origem + PAINEL)
+    const cookie = sessao.map(({ name, value }) => `${name}=${value}`).join('; ')
+    const codigo = await cenario.novoCodigo(conta)
+    /* Uma notícia de verdade, na versão certa: se "salvar" começasse, ela mudaria. */
+    const noticia = await cenario.novaNoticia(conta)
+    const daNoticia = `${NOTICIAS}/${noticia.id}`
+    const campos = {
+      ...CAMPOS_DAS_NOTICIAS,
+      titulo: cenario.tituloNovo('Pelo endereço do site'),
+      id: noticia.id,
+      versao: noticia.alterado_em,
+      email: conta.email,
+      senha: cenario.senhaNova(),
+      codigo,
+    }
+    const contados = [
+      cenario.resumos(conta.email).doEmail,
+      cenario.resumos(conta.email, cenario.endereco, 'recuperar').doEmail,
+      cenario.resumoDaTroca(),
+    ]
+    const contar = () => Promise.all(contados.map((resumo) => cenario.tentativas(resumo)))
+    const antes = await contar()
+    const pedidosAntes = servico.recebidos()
 
-  const acoes = acoesDoBuild(PASTA_DO_SITE)
-  const nomes = NOMES.site(String(QUE_CAI.porta))
-  const enderecos = [
-    '/',
-    '/sobre',
-    ENTRADA,
-    PEDIDO,
-    TROCA,
-    NOTICIAS,
-    NOTICIA_NOVA,
-    daNoticia,
-    ...Object.values(NA_PREVIA),
-    `/painel${daNoticia}`,
-    ...DO_PAINEL_COMO_IMAGEM,
-    ...ENDERECOS_SEM_INTERRUPTOR,
-  ]
-  const falhas: string[] = []
-  let chamadas = 0
-  const porNome = acoes.flatMap((acao) =>
-    enderecos.flatMap((endereco) => FORMAS_DE_CHAMAR.map((forma) => ({ acao, endereco, forma })))
-  )
-  const chamar = async (host: string, { acao, endereco, forma }: (typeof porNome)[number]) => {
-    const headers = { host, Origin: `http://${host}`, ...(cookie && { cookie }) }
-    const url = QUE_CAI.origemDoSite + endereco
-    const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
-    const corpo = await resposta.text()
-    const onde = `${acao.nome} em ${host}${endereco}, ${forma}`
-    chamadas += 1
-    for (const nome of ['set-cookie', 'location', 'x-action-redirect'])
-      if (nome in resposta.headers()) falhas.push(`${onde}: trouxe ${nome}`)
-    if (/"(situacao|erros?|aviso)":/.test(corpo) || FRASES_DAS_ACOES.some((f) => corpo.includes(f)))
-      falhas.push(`${onde}: a ação respondeu`)
-  }
-  /* Os nomes ao mesmo tempo, e as chamadas de cada um em fila. */
-  await Promise.all(
-    nomes.map(async (host) => {
-      for (const chamada of porNome) {
-        /* Com um defeito, cada chamada demora: dez falhas já dizem qual é. */
-        if (falhas.length >= 10) return
-        await chamar(host, chamada)
-      }
-    })
-  )
-  /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
-  await new Promise((pronto) => setTimeout(pronto, 1000))
-  const pedidos = servico.recebidos() - pedidosAntes
-  console.log(
-    `ações pelo endereço do site: ações ${acoes.length} · nomes ${nomes.length} · endereços ` +
-      `${enderecos.length} · formas ${FORMAS_DE_CHAMAR.length} · chamadas ${chamadas} · pedidos ao ` +
-      `serviço de contas ${pedidos} · com efeito ${falhas.length}`
-  )
-  expect(falhas, falhas.join('\n')).toEqual([])
-  expect(pedidos, 'pedidos ao serviço de contas').toBe(0)
-  expect(chamadas).toBe(nomes.length * porNome.length)
-  expect(await cenario.noticias(), 'as notícias').toEqual([noticia])
-  expect(await contar(), 'tentativas contadas').toEqual(antes)
-  expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBe(entrou)
-  await page.goto(PAINEL)
-  await expect(page.getByRole('main').getByText(conta.email), 'a sessão caiu').toBeVisible()
+    const acoes = acoesDoBuild(PASTA_DO_SITE)
+    const nomes = NOMES.site(String(QUE_CAI.porta))
+    const enderecos = [
+      '/',
+      '/sobre',
+      ENTRADA,
+      PEDIDO,
+      TROCA,
+      NOTICIAS,
+      NOTICIA_NOVA,
+      daNoticia,
+      ...Object.values(NA_PREVIA),
+      `/painel${daNoticia}`,
+      ...DO_PAINEL_COMO_IMAGEM,
+      ...ENDERECOS_SEM_INTERRUPTOR,
+    ]
+    const falhas: string[] = []
+    let chamadas = 0
+    const porNome = acoes.flatMap((acao) => enderecos.map((endereco) => ({ acao, endereco })))
+    const chamar = async (host: string, { acao, endereco }: (typeof porNome)[number]) => {
+      const headers = { host, Origin: `http://${host}`, ...(cookie && { cookie }) }
+      const url = QUE_CAI.origemDoSite + endereco
+      const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
+      const corpo = await resposta.text()
+      const onde = `${acao.nome} em ${host}${endereco}, ${forma}`
+      chamadas += 1
+      for (const nome of ['set-cookie', 'location', 'x-action-redirect'])
+        if (nome in resposta.headers()) falhas.push(`${onde}: trouxe ${nome}`)
+      if (
+        /"(situacao|erros?|aviso)":/.test(corpo) ||
+        FRASES_DAS_ACOES.some((f) => corpo.includes(f))
+      )
+        falhas.push(`${onde}: a ação respondeu`)
+    }
+    /* Os nomes ao mesmo tempo, e as chamadas de cada um em fila. */
+    await Promise.all(
+      nomes.map(async (host) => {
+        for (const chamada of porNome) {
+          /* Com um defeito, cada chamada demora: dez falhas já dizem qual é. */
+          if (falhas.length >= 10) return
+          await chamar(host, chamada)
+        }
+      })
+    )
+    /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
+    await new Promise((pronto) => setTimeout(pronto, 1000))
+    const pedidos = servico.recebidos() - pedidosAntes
+    console.log(
+      `ações pelo endereço do site: ações ${acoes.length} · nomes ${nomes.length} · endereços ` +
+        `${enderecos.length} · forma ${forma} · chamadas ${chamadas} · pedidos ao ` +
+        `serviço de contas ${pedidos} · com efeito ${falhas.length}`
+    )
+    expect(falhas, falhas.join('\n')).toEqual([])
+    expect(pedidos, 'pedidos ao serviço de contas').toBe(0)
+    expect(chamadas).toBe(nomes.length * porNome.length)
+    expect(await cenario.noticias(), 'as notícias').toEqual([noticia])
+    expect(await contar(), 'tentativas contadas').toEqual(antes)
+    expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBe(entrou)
+    await page.goto(PAINEL)
+    await expect(page.getByRole('main').getByText(conta.email), 'a sessão caiu').toBeVisible()
 
-  /* O que daria um falso 0: pelo endereço do painel, a mesma chamada entra, e se conta. */
-  const daEntrada = acoes.find(({ nome }) => nome === 'entrar')
-  if (!daEntrada) throw new Error('a ação de entrar não está no build')
-  const certos = { ...campos, senha: conta.senha }
-  for (const [i, forma] of FORMAS_DE_CHAMAR.entries()) {
+    /* O que daria um falso 0: pelo endereço do painel, a mesma chamada entra, e se conta. */
+    const daEntrada = acoes.find(({ nome }) => nome === 'entrar')
+    if (!daEntrada) throw new Error('a ação de entrar não está no build')
+    const certos = { ...campos, senha: conta.senha }
     const ate = servico.recebidos()
     await esperarAVez()
     const resposta = await chamarAcao(pedinte, QUE_CAI.origem + ENTRADA, daEntrada, forma, certos)
     expect('set-cookie' in resposta.headers(), `a testemunha não entra, ${forma}`).toBe(true)
-    expect(servico.recebidos() - ate, `a testemunha ${i + 1} não conta`).toBeGreaterThan(0)
-  }
-})
+    expect(servico.recebidos() - ate, `a testemunha não conta, ${forma}`).toBeGreaterThan(0)
+  })
 
 /*
  * O BANCO E O SERVIÇO DE CONTAS FORA NAS NOTÍCIAS (change painel-de-noticias, 4.1), e a lista em cada

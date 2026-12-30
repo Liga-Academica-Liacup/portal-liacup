@@ -4,7 +4,7 @@
  * O servidor `que-cai` fala com o banco por ele. Ele repassa tudo, menos o que o teste mandar
  * barrar: nesse pedido, a conexão cai, como com o serviço fora do ar. O resto da suíte não o usa.
  *
- * Também pode calar um pedido, que chega ao banco e fica sem resposta, e inventar a lista das notícias,
+ * Também pode responder com um código de erro (change imagem-das-noticias, 4.4), calar um pedido, que chega ao banco e fica sem resposta, e inventar a lista das notícias,
  * que assim não depende do que os outros testes, ao mesmo tempo, põem e tiram do banco (change
  * painel-de-noticias, 4.1 e 4.2). Com o banco de verdade, a lista é provada em tests/banco/.
  */
@@ -36,6 +36,7 @@ export async function abrirIntermediario() {
   const destino = exigir('SUPABASE_TESTE_URL')
   let proibido: RegExp | null = null
   let mudo: RegExp | null = null
+  let recusado: { quais: RegExp; status: number } | null = null
   let lista: { linhas: readonly LinhaInventada[]; total: number } | null = null
   let barrados = 0
   let recebidos = 0
@@ -45,6 +46,13 @@ export async function abrirIntermediario() {
     if (proibido?.test(qual)) {
       barrados += 1
       pedido.socket.destroy()
+      return
+    }
+    if (recusado?.quais.test(qual)) {
+      barrados += 1
+      resposta
+        .writeHead(recusado.status, { 'content-type': 'application/json; charset=utf-8' })
+        .end(JSON.stringify({ code: recusado.status, msg: 'recusado pelo teste' }))
       return
     }
     if (lista && DA_LISTA.test(qual)) {
@@ -93,11 +101,16 @@ export async function abrirIntermediario() {
       mudo = quais
       barrados = 0
     },
+    /** Responde com este status, sem perguntar ao Supabase. `null` volta a repassar. */
+    responder: (quais: RegExp | null, status = 429) => {
+      recusado = quais && { quais, status }
+      barrados = 0
+    },
     /** Responde estas linhas a quem pede a lista do painel. `null` volta a perguntar ao banco. */
     inventarLista: (linhas: readonly LinhaInventada[] | null, total = linhas?.length ?? 0) => {
       lista = linhas && { linhas, total }
     },
-    /** Quantos caíram ou ficaram sem resposta desde a última ordem. */
+    /** Quantos caíram, ficaram sem resposta ou foram recusados desde a última ordem. */
     barrados: () => barrados,
     /** Todos os pedidos do servidor `que-cai` ao Supabase, desde o começo. */
     recebidos: () => recebidos,

@@ -106,6 +106,27 @@ alguém da diretoria apaga a conta de vez no painel do Supabase.
 
 O painel ainda não está no ar, e em produção não há conta: nada disto é guardado hoje.
 
+### 1.6 A foto de uma notícia
+
+Desde a change `imagem-das-noticias`, uma notícia pode ter uma foto, e **a foto em que uma pessoa aparece é dado pessoal dela**. O portal guarda
+uma cópia menor, feita na hora do envio, **sem o lugar, a data nem o aparelho** que a foto original traz, e a descrição, que diz o que se vê e pede para não
+escrever nomes. O arquivo original não é guardado.
+
+Só a foto de notícia publicada abre para quem visita. A de rascunho e a de notícia arquivada continuam guardadas, e só a diretoria as abre.
+
+**A regra abaixo é proposta, sem revisão jurídica e sem confirmação da liga** (Q11 da `imagem-das-noticias`, à espera da liga): só se publica foto com a
+autorização de quem aparece nela, e ela fica guardada enquanto a notícia existir. O portal **não tem como saber se a
+autorização existe**, e a tela não fala dela (decisão do Gabriel, 30/12/2026 12:54): quem lembra é o README. Quem guarda a autorização, e onde, ainda é decisão da liga.
+
+**Se uma pessoa pedir para sair da foto:** abra a notícia no painel, marque _Tirar a foto_ e salve. Se ela estiver arquivada, restaure antes: ela volta como rascunho, sem
+ir ao site. O arquivo é apagado de vez, e em cerca de 2 minutos deixa de abrir no site. **Se o Supabase falhar bem na hora
+de apagar,** a foto sai do site do mesmo jeito, mas o arquivo sobra, fechado, e só a diretoria o abre. A tela não avisa: sai a linha "foto nao apagada" no registro do
+servidor. Ele se apaga sozinho quando alguém salvar outra foto, 24 horas depois ou mais. Por isso há uma conferência, uma vez por mês e no mesmo dia
+em que alguém pedir para sair de uma foto, com o passo a passo no README ("Conferir se sobrou foto apagada"). O prazo é proposta, como o resto (Q11), à espera da liga. O portal não alcança a cópia que alguém salvou nem a que um buscador
+guardou.
+
+O painel ainda não está no ar, e em produção não há foto nenhuma.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -119,6 +140,9 @@ O painel ainda não está no ar, e em produção não há conta: nada disto é g
 | **Finalidade da autoria do conteúdo** | Saber que conta da diretoria criou cada conteúdo |
 | **Base legal da autoria** | Legítimo interesse em cuidar do que o portal publica. **Esta escolha não passou por revisão jurídica** |
 | **Prazo da autoria** | Até a conta ser apagada de vez |
+| **Finalidade da foto de uma notícia** | Mostrar o que a notícia conta. **Proposta, sem revisão jurídica e sem confirmação da liga** |
+| **Base legal da foto** | Autorização de quem aparece nela. **Proposta, sem revisão jurídica e sem confirmação da liga** |
+| **Prazo da foto** | Enquanto a notícia existir, ou até alguém pedir para sair. **Proposta, sem revisão jurídica e sem confirmação da liga** |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
 | **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |

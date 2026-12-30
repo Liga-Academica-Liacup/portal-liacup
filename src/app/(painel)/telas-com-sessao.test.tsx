@@ -65,7 +65,7 @@ const CARTAO: NoticiaPublica = {
   id: ID,
   titulo: VALORES.titulo,
   resumo: VALORES.resumo,
-  imagemUrl: null,
+  foto: null,
   linkExterno: null,
   dataNoticia: VALORES.data_noticia,
   categoria: 'liga',
@@ -257,6 +257,27 @@ describe('a edição', () => {
     expect(nomes).toEqual(['Título', 'Categoria', 'Resumo', 'Fonte', 'Data'])
   })
 
+  /* Pela porta do painel: a do site não abre a foto de um rascunho nem a de uma arquivada. */
+  it.each([
+    ['rascunho', 'painel', '/noticias/foto/a'],
+    ['rascunho', 'junto', '/painel/noticias/foto/a'],
+    ['arquivada', 'junto', '/painel/noticias/foto/a'],
+  ] as const)(
+    'a foto da %s, no lado %s, vem pela porta do painel',
+    async (qual, onde, endereco) => {
+      lado = onde
+      const foto = { arquivo: 'a', descricao: 'Uma roda.' }
+      const noticia = { id: ID, valores: VALORES, situacao: qual, versao: 'v', foto }
+      vi.mocked(lerNoticiaDoPainel).mockResolvedValue({
+        situacao: 'encontrada',
+        noticia,
+        cartao: { ...CARTAO, foto },
+      })
+      await abrir(await edicao())
+      expect(screen.getByRole('img', { name: 'Uma roda.' })).toHaveAttribute('src', endereco)
+    }
+  )
+
   it('do que não existe é a página de não encontrada', async () => {
     vi.mocked(lerNoticiaDoPainel).mockResolvedValue({ situacao: 'nao-encontrada' })
     await expect(edicao()).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
@@ -296,7 +317,11 @@ describe('a confirmação', () => {
       .map((arquivo) => arquivo.replaceAll('\\', '/').split('/noticias/')[1] ?? '')
       .filter((caminho) => caminho.split('/').length > 2)
     expect(embaixo.sort()).toEqual(
-      PASSOS_COM_CONFIRMACAO.map((passo) => `[id]/${passo}/page.tsx`).sort()
+      [
+        ...PASSOS_COM_CONFIRMACAO.map((passo) => `[id]/${passo}/page.tsx`),
+        /* A porta da foto (change imagem-das-noticias, D2). */
+        'foto/[arquivo]/route.ts',
+      ].sort()
     )
   })
 

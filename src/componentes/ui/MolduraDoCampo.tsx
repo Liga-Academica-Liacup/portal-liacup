@@ -1,7 +1,7 @@
 /*
  * O QUE É
  * O que todo campo de formulário tem em volta do controle: o rótulo em cima e, embaixo, a ajuda e o erro,
- * ligados a ele. Usam-na o Campo e a Selecao.
+ * ligados a ele. Usam-na o Campo, a Selecao e o CampoDeArquivo.
  *
  * QUANDO USAR
  * Só para fazer outro tipo de campo em `ui/`. Quem monta uma tela usa o Campo ou a Selecao.
@@ -13,13 +13,14 @@
  * em toda verificação automática, porque o HTML continua válido.
  */
 import type { ReactNode } from 'react'
+import { aparenciaDeBotao } from './aparencia-de-botao'
 import estilos from './Campo.module.css'
 
 export type TextosDoCampo = {
   /** Obrigatório: não existe campo sem rótulo. */
   rotulo: string
   /** Texto de apoio, anunciado junto com o rótulo. */
-  ajuda?: string
+  ajuda?: ReactNode
   /** A presença desta mensagem é o estado de erro. */
   erro?: string
   /** Mantém o rótulo para o leitor de tela, sem ocupar espaço na tela. */
@@ -48,6 +49,8 @@ export function ligarAoControle(
 type PropsDaMoldura = TextosDoCampo & {
   /** O mesmo `id` dado a `ligarAoControle`. */
   id: string
+  /** `botao` desenha o rótulo como um botão, que abre o controle: só no CampoDeArquivo. */
+  formaDoRotulo?: 'texto' | 'botao'
   /** O controle. */
   children: ReactNode
 }
@@ -55,13 +58,16 @@ type PropsDaMoldura = TextosDoCampo & {
 export function MolduraDoCampo(props: PropsDaMoldura) {
   const { id, rotulo, children } = props
   const { ajuda = undefined, erro = undefined, rotuloEscondido = false } = props
+  const { formaDoRotulo = 'texto' } = props
   const ids = idsDe(id)
+  const classeDoRotulo =
+    formaDoRotulo === 'botao' ? aparenciaDeBotao('secundario', 'total') : estilos.rotulo
 
   return (
     <div className={estilos.campo}>
       <label
         htmlFor={ids.controle}
-        className={rotuloEscondido ? estilos.rotuloEscondido : estilos.rotulo}
+        className={rotuloEscondido ? estilos.rotuloEscondido : classeDoRotulo}
       >
         {rotulo}
       </label>

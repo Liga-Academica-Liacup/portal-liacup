@@ -48,7 +48,7 @@ test('sair leva à entrada e apaga o cookie, e voltar pelo navegador não mostra
   await esperarSemAcesso(page, conta)
 })
 
-/* Com o serviço de contas fora, em vez da internet: servico-fora.painel.ts. */
+/* Com o serviço de contas fora, em vez da internet: a-servico-fora.painel.ts. */
 test('sair sem internet: a tela diz que ainda não saiu, e com a internet de volta sai', async ({
   page,
   cenario,

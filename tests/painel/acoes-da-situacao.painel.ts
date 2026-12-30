@@ -60,7 +60,7 @@ import {
 /*
  * PUBLICAR, TIRAR DO AR, ARQUIVAR E RESTAURAR (change publicar-noticias, 4.1). O caminho feliz, com o site a
  * cada passo, está em publicacao.sozinho.painel.ts. Sem sessão, sem papel, sem origem, com campos a mais e
- * com 1 MB, em pedidos-das-noticias.painel.ts. Com o banco fora ou mudo, em servico-fora.painel.ts.
+ * com 4 MB, em pedidos-das-noticias.painel.ts. Com o banco fora ou mudo, em a-servico-fora.painel.ts.
  *
  * TESTE QUE PÕE NOTÍCIA PUBLICADA NO BANCO SÓ RODA NO BANCO LOCAL (Q15 da painel-de-noticias): o projeto de
  * teste também serve às prévias, e ela apareceria lá.

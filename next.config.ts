@@ -62,7 +62,23 @@ const nextConfig: NextConfig = {
   // na 16.5 é escrever a cada `next dev`: sem esta linha, ele grava ali instruções a agentes para
   // seguirem os lembretes de atualização do Next, mesmo com `agentRules: false` (Q8 (a) da
   // atualizar-dependencias, AS-17). Tirá-la ou ligá-la também é decisão do Gabriel.
-  experimental: { agentUpgrade: false },
+  //
+  // `bodySizeLimit`: o tamanho do pedido de uma ação, com a foto da notícia e os textos (Q3 (a) da
+  // imagem-das-noticias). O padrão é 1 MB, e a Vercel não aceita mais que 4,5 MB. NÃO VALE SÓ PARA AS AÇÕES:
+  // o Next lê o corpo até este limite em todo envio `multipart` a qualquer página, também as públicas, antes de
+  // saber se ele chama uma ação, e por isso antes da guarda. Aumentar é decisão que passa pelo guardião de
+  // segurança (docs/SEGURANCA.md).
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '4mb' } },
+  // O redimensionador de imagens do Next, /_next/image, aceita SÓ estes dois arquivos de public/ (change
+  // imagem-das-noticias, D2). Sem a lista, qualquer visitante pediria por ele a foto de uma notícia, e ele a
+  // guardaria por 4 horas, também depois de retirada. Imagem nova em <Image> precisa entrar aqui, com o
+  // endereço inteiro e sem `*`; o teste é tests/barreiras/otimizador-de-imagens.test.ts.
+  images: {
+    localPatterns: [
+      { pathname: '/logo-liacup-256.png', search: '' },
+      { pathname: '/icone-email-gmail.png', search: '' },
+    ],
+  },
   async headers() {
     return [
       { source: '/:path*', headers: CABECALHOS_DE_SEGURANCA },

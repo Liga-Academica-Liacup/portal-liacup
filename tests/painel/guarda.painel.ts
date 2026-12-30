@@ -1,11 +1,15 @@
+import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR, SESSAO_INVENTADA } from '../acoes-do-painel'
 import {
   entrar,
   ENTRADA,
+  esperarAVez,
   esperarSemAcesso,
   expect,
+  mudarSessao,
+  NA_TROCA_DE_PAGINA,
   NOME_DO_COOKIE,
   PAINEL,
   PASTA_DO_SITE,
@@ -13,6 +17,7 @@ import {
   type Cenario,
   type Conta,
 } from './apoio'
+import { abrirTroca, enviarTroca, esperarNoPainel } from './apoio-da-recuperacao'
 
 /*
  * A GUARDA, A CADA PEDIDO (spec entrada-no-painel, "Toda página e toda ação do painel conferem quem
@@ -26,13 +31,18 @@ test('sem sessão, ou com uma inventada: a página não abre, como documento e n
   let respostas = 0
   for (const cookie of ['', `${NOME_DO_COOKIE}=${SESSAO_INVENTADA}`, `${NOME_DO_COOKIE}=lixo`])
     for (const forma of ['documento', 'troca de página']) {
-      const url = `${NO_AR.origem}${PAINEL}${forma === 'documento' ? '' : '?_rsc=1'}`
+      const url = `${NO_AR.origem}${PAINEL}${forma === 'documento' ? '' : NA_TROCA_DE_PAGINA}`
       const cabecalhos: Record<string, string> = forma === 'documento' ? {} : { RSC: '1' }
       const resposta = await pedinte.get(url, {
         maxRedirects: 0,
         headers: { ...cabecalhos, ...(cookie ? { Cookie: cookie } : {}) },
       })
       const corpo = await resposta.text()
+      /* Quem respondeu foi a guarda, e não o Next antes dela. */
+      const { location = '' } = resposta.headers()
+      expect(location === ENTRADA || corpo.includes('NEXT_REDIRECT'), `${forma}: ${location}`).toBe(
+        true
+      )
       expect(resposta.status() === 200 && !corpo.includes('NEXT_REDIRECT'), forma).toBe(false)
       expect(corpo.includes(TEXTOS_DA_ENTRADA.entrouComo), `${forma}: a página na resposta`).toBe(
         false
@@ -82,6 +92,49 @@ for (const { nome, perder } of PERDAS)
     const conta = await cenario.novaConta('administrador')
     await entrar(page, conta)
     await perder(cenario, conta)
+    await esperarSemAcesso(page, conta)
+  })
+
+/*
+ * O MESMO, COM O TOKEN JÁ VENCIDO (change imagem-das-noticias, 4.4): aqui quem recebe a recusa é a renovação, no
+ * src/proxy.ts, que só apaga a sessão se for recusa mesmo. "Sair" e a troca da senha são feitos em outro aparelho.
+ */
+const COM_O_TOKEN_VENCIDO: {
+  nome: string
+  perder: (c: Cenario, conta: Conta, outro: Page) => Promise<unknown>
+}[] = [
+  ...PERDAS.map(({ nome, perder }) => ({
+    nome: `conta ${nome.replace(/,$/, '')}`,
+    perder,
+  })),
+  {
+    nome: '"Sair" em outro aparelho',
+    perder: async (_c, conta, outro) => {
+      await entrar(outro, conta)
+      await outro.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair }).click()
+      await expect(outro).toHaveURL(ENTRADA)
+    },
+  },
+  {
+    nome: 'senha trocada em outro aparelho',
+    perder: async (c, conta, outro) => {
+      await abrirTroca(outro, await c.novoCodigo(conta))
+      await enviarTroca(outro, c.senhaNova())
+      await esperarNoPainel(outro, conta)
+    },
+  },
+]
+for (const { nome, perder } of COM_O_TOKEN_VENCIDO)
+  test(`${nome}, com o token já vencido: recusada no pedido seguinte, e o cookie sai`, async ({
+    page,
+    cenario,
+    abrirOutro,
+  }) => {
+    const conta = await cenario.novaConta('administrador')
+    await entrar(page, conta)
+    await perder(cenario, conta, await abrirOutro({ endereco: cenario.novoEndereco() }))
+    await esperarAVez()
+    await mudarSessao(page, { expires_at: Math.floor(Date.now() / 1000) - 60 })
     await esperarSemAcesso(page, conta)
   })
 

@@ -26,6 +26,7 @@ import {
   PAINEL,
   test,
 } from './apoio'
+import { campoDaDescricao, campoDaFoto } from './apoio-da-foto'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
 import {
   abrirEmOutraAba,
@@ -38,15 +39,17 @@ import {
   lerCampos,
   linhaDe,
   linkDaEdicao,
+  MAIS_DE_4_MB,
   menuDoPainel,
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { conferirOsTitulos } from './no-site'
 
 /*
  * AS NOTÍCIAS NO PAINEL, PELA TELA (change painel-de-noticias, 4.1). O caminho inteiro está em
  * caminho-das-noticias.painel.ts; os pedidos sem a tela, em pedidos-das-noticias.painel.ts; o serviço
- * fora, em servico-fora.painel.ts; e as medidas, em telas-das-noticias.painel.ts.
+ * fora, em a-servico-fora.painel.ts; e as medidas, em telas-das-noticias.painel.ts.
  */
 
 for (const javaScriptEnabled of [true, false])
@@ -267,9 +270,10 @@ soNoBancoLocal(
           const resposta = await pedinte.get(origem + endereco, { headers })
           const html = await resposta.text()
           expect(resposta.status(), onde).toBe(200)
-          expect(html.includes(publicada.titulo), `${onde}: sem a testemunha publicada`).toBe(true)
-          for (const { titulo } of escondidas)
-            expect(html.includes(titulo), `${onde}: mostra o que não está no ar`).toBe(false)
+          conferirOsTitulos(html, onde, {
+            testemunha: publicada.titulo,
+            naoAparecem: escondidas.map(({ titulo }) => titulo),
+          })
           lidas += 1
         }
     console.log(`páginas do site lidas: ${lidas} · com a publicada ${lidas} · com rascunho 0`)
@@ -337,18 +341,18 @@ test('o aviso de depois de salvar só sai da lista fechada: o que se escreve no 
   }
 })
 
-/* O Next recusa o corpo de mais de 1 MB antes da ação, e quem avisa é a tela. */
-test('um texto de mais de 1 MB, pela tela: o aviso, e nada do que foi escrito se perde', async ({
+/* O Next recusa o corpo de mais de 4 MB antes da ação, e quem avisa é a tela. */
+test('um texto de mais de 4 MB, pela tela: o aviso, e nada do que foi escrito se perde', async ({
   page,
   cenario,
 }) => {
   await entrar(page, await cenario.novaConta('editor'))
   await page.goto(NOTICIA_NOVA)
-  const enorme = { ...seisCampos(cenario.tituloNovo()), resumo: 'x'.repeat(1_100_000) }
+  const enorme = { ...seisCampos(cenario.tituloNovo()), resumo: 'x'.repeat(MAIS_DE_4_MB) }
   await preencher(page, enorme)
   await botaoDeSalvar(page).click()
   await esperarAviso(page, 'sem-confirmacao')
-  expect((await lerCampos(page)).resumo.length).toBe(1_100_000)
+  expect((await lerCampos(page)).resumo.length).toBe(MAIS_DE_4_MB)
   expect(await cenario.noticias(), 'o texto enorme foi gravado').toEqual([])
 })
 
@@ -392,6 +396,11 @@ test('só pelo teclado: da lista à notícia nova, os seis campos, salvar com En
   )
     await keyboard.press('Tab')
   await expect(campo(page, 'link_externo')).toBeFocused()
+  /* O cartão "Imagem", acima de "Salvar" (change imagem-das-noticias, D7 e Q13). */
+  await keyboard.press('Tab')
+  await expect(campoDaFoto(page)).toBeFocused()
+  await keyboard.press('Tab')
+  await expect(campoDaDescricao(page)).toBeFocused()
   await keyboard.press('Tab')
   await expect(botaoDeSalvar(page)).toBeFocused()
   /* "Salvar" vem primeiro (change publicar-noticias, D4). */

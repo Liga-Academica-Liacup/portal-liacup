@@ -4,13 +4,14 @@
  * título da tela.
  *
  * O CARTÃO É O DO SITE, o mesmo componente com os mesmos dados da leitura pública: o que se lê aqui é o que
- * vai ao ar. A versão que o botão leva é a desta leitura: se alguém mudar a notícia com a tela aberta, nada
+ * vai ao ar. Só a foto vem pela porta do painel, porque a do site não abre a de um rascunho. A versão que o botão leva é a desta leitura: se alguém mudar a notícia com a tela aberta, nada
  * acontece, e a lista diz isso.
  *
  * Fora da situação de partida, só a situação de agora e a volta à lista.
  */
 import Link from 'next/link'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
+import type { Lado } from '@/lib/utils/lado-do-pedido'
 import type { PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import {
   EFEITO_DO_PASSO,
@@ -18,6 +19,7 @@ import {
   TEXTOS_DA_CONFIRMACAO,
   TEXTOS_DO_FORMULARIO,
 } from '../conteudo'
+import { enderecoDaFoto } from '../endereco-da-foto'
 import type { LeituraDaNoticia } from '../tipos'
 import { AvisoDaFalha } from './AvisoDaFalha'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
@@ -30,10 +32,14 @@ type PropsDaConfirmacao = {
   leitura: Extract<LeituraDaNoticia, { situacao: 'encontrada' }>
   /** O endereço da lista. */
   enderecoDaLista: string
+  /** O lado do pedido, para o endereço da foto. */
+  lado: Lado
 }
 
-export function ConfirmacaoDoPasso({ passo, leitura, enderecoDaLista }: PropsDaConfirmacao) {
+export function ConfirmacaoDoPasso(props: PropsDaConfirmacao) {
+  const { passo, leitura, enderecoDaLista, lado } = props
   const { id, versao, situacao, valores } = leitura.noticia
+  const { foto } = leitura.cartao
   const efeito = EFEITO_DO_PASSO[passo][situacao]
   const volta = (
     <Link href={enderecoDaLista} prefetch={false} className={aparenciaDeBotao('secundario')}>
@@ -57,7 +63,11 @@ export function ConfirmacaoDoPasso({ passo, leitura, enderecoDaLista }: PropsDaC
         {TEXTOS_DA_CONFIRMACAO[passo].voceVai} <strong>{valores.titulo}</strong>
       </p>
       <p className={estilos.efeito}>{efeito}</p>
-      <CartaoDaNoticia noticia={leitura.cartao} />
+      <CartaoDaNoticia
+        noticia={leitura.cartao}
+        enderecoDaFoto={foto && enderecoDaFoto(lado, foto.arquivo)}
+        carregarFoto="ja"
+      />
       <div>
         <AvisoDaFalha>
           <div className={estilos.botoes}>

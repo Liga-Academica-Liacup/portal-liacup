@@ -34,7 +34,7 @@ import { CONTRASTE_MINIMO, cores, JANELAS, Medicao } from './medir-tela'
  * AS TELAS DAS NOTÍCIAS MEDIDAS (change painel-de-noticias, 4.2; spec entrada-no-painel, "As telas do
  * painel cumprem as medidas das páginas públicas"): axe, rolagem, alvos, campos e foco, nas nove janelas.
  * Uma conta por teste, e a janela muda de tamanho. A lista, em cada estado, está em
- * servico-fora.painel.ts, onde ela não depende do banco; o início, em telas.painel.ts.
+ * a-servico-fora.painel.ts, onde ela não depende do banco; o início, em telas.painel.ts.
  */
 
 test('a notícia nova, vazia e com o erro em todos os campos', async ({ page, cenario }) => {

@@ -9,7 +9,7 @@ const noticia = (id: string): NoticiaPublica => ({
   id,
   titulo: `Notícia ${id}`,
   resumo: null,
-  imagemUrl: null,
+  foto: null,
   linkExterno: null,
   dataNoticia: '2026-08-10',
   categoria: 'liga',

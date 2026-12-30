@@ -14,6 +14,13 @@
   align-items: start;
 }
 
+/* Os cartões ao lado dos campos, com o mesmo vão do formulário. */
+.coluna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+
 .cartao,
 .lateral {
   min-width: 0;

@@ -221,13 +221,26 @@ describe.each([
     })
   })
 
-  it.each(['javascript:alert(1)', 'http://example.com/i', 'https://', 'https://a', ''])(
-    'inscrição %j sai vazia',
-    async (inscricao) => {
-      responder([linha(inscricao)])
-      expect(await ler()).toMatchObject({ itens: [{ inscricaoUrl: null }] })
-    }
-  )
+  it.each([
+    'javascript:alert(1)',
+    'http://example.com/i',
+    'https://',
+    'https://a',
+    '',
+    'https://...',
+    'https://a@b.org/',
+    'https://a:b@c.org/',
+  ])('inscrição %j sai vazia', async (inscricao) => {
+    responder([linha(inscricao)])
+    expect(await ler()).toMatchObject({ itens: [{ inscricaoUrl: null }] })
+  })
+
+  it('a inscrição com @ só no caminho chega inteira', async () => {
+    responder([linha('https://exemplo.org/@perfil')])
+    expect(await ler()).toMatchObject({
+      itens: [{ inscricaoUrl: 'https://exemplo.org/@perfil' }],
+    })
+  })
 
   it('nenhum evento é disponível com nenhum item', async () => {
     expect(await ler()).toEqual({ situacao: 'disponivel', itens: [] })

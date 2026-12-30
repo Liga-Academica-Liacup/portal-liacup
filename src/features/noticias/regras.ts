@@ -14,6 +14,7 @@ import {
   type AvisoDaListaDeNoticias,
 } from '@/lib/utils/painel-publicado'
 import { ERROS_DOS_CAMPOS, TEXTOS_DA_LISTA } from './conteudo'
+import { FOTO_VAZIA } from './regras-da-foto'
 import {
   CAMPOS_DO_FORMULARIO,
   CATEGORIAS_DA_NOTICIA,
@@ -223,8 +224,9 @@ export function estadoDaNoticiaNova(hoje: string): EstadoDoFormulario {
 }
 
 /** O formulário com a notícia que a pessoa abriu. */
-export function estadoDaEdicao({ valores, versao }: NoticiaParaEditar): EstadoDoFormulario {
-  return { valores, versao, erros: SEM_ERROS, aviso: null }
+export function estadoDaEdicao({ valores, versao, foto }: NoticiaParaEditar): EstadoDoFormulario {
+  const doBanco = { valores, versao, erros: SEM_ERROS, aviso: null }
+  return foto ? { ...doBanco, foto: { ...FOTO_VAZIA, descricao: foto.descricao } } : doBanco
 }
 
 /** O que a pessoa digitou nos seis campos, sem mudar nada. Um arquivo no lugar do texto é vazio. */

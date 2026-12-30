@@ -7,10 +7,17 @@
  * migrações. Nos endereços, a regra daqui é mais estreita: o tamanho (Q7 (a)) e o domínio (change
  * publicar-noticias, D10) não existem lá.
  *
- * FORA DE PROPÓSITO (change painel-de-noticias, Q2 e Q3): `corpo`, porque o site não tem página de
- * notícia que o mostre, e `imagem_url`, que entra com o envio de fotos, na `imagem-das-noticias`.
+ * FORA DE PROPÓSITO: `corpo`, porque o site não tem página de notícia que o mostre (change
+ * painel-de-noticias, Q3), e, só nas notícias, `publicado`: quem a publica ou tira do ar é
+ * `mudarSituacaoDaNoticia`, em `ciclo-de-vida.ts`, que confere a situação de partida (change
+ * imagem-das-noticias, D10). O endereço de imagem antigo, `imagem_url`, ninguém mais grava: a 0023 o tirou.
+ *
+ * `foto_arquivo` ESTÁ AQUI E NUNCA SE LÊ DO PEDIDO: quem o sorteia é o servidor. O contrato só confere a
+ * forma. Que a foto e a descrição andem juntas é conferido pelo banco, porque a alteração traz só o que
+ * mudou, e aqui não se sabe o que já estava lá.
  */
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
+import { ehIdentificador } from '@/lib/utils/identificador'
 
 /** As coleções que se arquivam e se restauram. Só as que têm contrato, abaixo, se alteram. */
 export const COLECOES_DE_CONTEUDO = [
@@ -57,7 +64,7 @@ const ate = (maximo: number, minimo = 1) => ({ maximo, confere: texto(minimo, ma
 
 const TAMANHO_DO_ENDERECO = 2_000
 const cabeNoEndereco = texto(1, TAMANHO_DO_ENDERECO)
-/** A regra de endereço é a da leitura: `https://` e um domínio. A do banco (0015) só pede o começo. */
+/** A regra de endereço é a da leitura, em `endereco-seguro.ts`. A do banco (0015) só pede o começo. */
 const endereco = (valor: unknown) =>
   cabeNoEndereco(valor) && enderecoSeguro(valor as string) !== null
 const ENDERECO: Campo = { ...OPCIONAL, maximo: TAMANHO_DO_ENDERECO, confere: endereco }
@@ -85,9 +92,13 @@ const umDe =
   (valor: unknown) =>
     (valores as readonly unknown[]).includes(valor)
 
+/** Só espaços é o mesmo que sem descrição: o leitor de tela não teria o que dizer. */
+const TAMANHO_DA_DESCRICAO = 200
+const cabeNaDescricao = texto(1, TAMANHO_DA_DESCRICAO)
+const descricao = (valor: unknown) => cabeNaDescricao(valor) && (valor as string).trim() !== ''
+
 const TITULO: Campo = { ...OBRIGATORIO, ...ate(200) }
 const ORDEM: Campo = { ...COM_PADRAO, confere: inteiro }
-const PUBLICADO: Campo = { ...COM_PADRAO, confere: logico }
 
 export const CONTRATOS: Readonly<Record<string, Readonly<Record<string, Campo>>>> = {
   noticias: {
@@ -99,8 +110,9 @@ export const CONTRATOS: Readonly<Record<string, Readonly<Record<string, Campo>>>
     categoria: { ...OBRIGATORIO, confere: umDe('liga', 'paliativos') },
     /* Setor ou veículo, nunca nome de pessoa: o texto não diz qual é, e quem confere é gente. */
     fonte: { ...OPCIONAL, ...ate(120) },
+    foto_arquivo: { ...OPCIONAL, confere: ehIdentificador },
+    foto_descricao: { ...OPCIONAL, maximo: TAMANHO_DA_DESCRICAO, confere: descricao },
     ordem: ORDEM,
-    publicado: PUBLICADO,
   },
   eventos: {
     titulo: TITULO,
@@ -110,7 +122,7 @@ export const CONTRATOS: Readonly<Record<string, Readonly<Record<string, Campo>>>
     local: { ...OPCIONAL, ...ate(200) },
     inscricao_url: ENDERECO,
     ordem: ORDEM,
-    publicado: PUBLICADO,
+    publicado: { ...COM_PADRAO, confere: logico },
   },
 }
 

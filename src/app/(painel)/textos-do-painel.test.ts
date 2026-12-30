@@ -1,6 +1,6 @@
 /*
  * OS TEXTOS DAS TELAS DE NOTÍCIAS DO PAINEL: os dos arquivos de conteúdo são os da tabela do D8 da change
- * painel-de-noticias e os da do D9 da publicar-noticias, copiadas aqui à mão. Texto novo entra lá primeiro.
+ * painel-de-noticias, os da do D9 da publicar-noticias e os da do D9 da imagem-das-noticias, copiadas aqui à mão. Texto novo entra lá primeiro.
  *
  * O QUE ELE NÃO VÊ: se a cópia daqui é igual às tabelas dos design.md, que ele não lê; os outros textos da
  * feature `entrada`; e a frase escrita direto numa tela dentro de um atributo ou de uma expressão. O último
@@ -14,6 +14,7 @@ import {
   AVISOS_DO_FORMULARIO,
   CONTEUDO_DAS_NOTICIAS,
   EFEITO_DO_PASSO,
+  ERROS_DA_FOTO,
   ERROS_DOS_CAMPOS,
   EXPLICACAO_DA_SITUACAO,
   PASSO_QUE_NAO_VALE,
@@ -21,6 +22,7 @@ import {
   ROTULO_DA_SITUACAO,
   TEXTOS_DA_BUSCA,
   TEXTOS_DA_CONFIRMACAO,
+  TEXTOS_DA_FOTO,
   TEXTOS_DA_LISTA,
   TEXTOS_DA_MOLDURA,
   TEXTOS_DO_FORMULARIO,
@@ -99,24 +101,42 @@ const D9 = [
   'Esta notícia está no site. Ao salvar, a mudança vai para lá. Quem está com a página aberta só a vê depois de recarregar.',
 ]
 
+/* A tabela do D9 da imagem-das-noticias, linha por linha. A do tamanho está no teste de baixo. */
+const DA_FOTO = [
+  ...['Imagem', 'Descrição da imagem', 'Escolher foto', 'Trocar a foto'],
+  'JPG, PNG ou WebP. Se houver foto, a descrição é obrigatória.',
+  'A foto pode ter até 3,5 MB. Com um arquivo maior que isso, a página pode perder o que você escreveu.',
+  'Conte o que se vê, para quem não vê a foto: as pessoas, o lugar e o que acontece. Não escreva nomes. Exemplo: Estudantes conversam em roda numa sala de aula.',
+  ...['Tirar a foto', 'Ao salvar, ela é apagada e não dá para recuperar.'],
+  'Prévia da foto escolhida',
+  'Este arquivo não é uma foto JPG, PNG ou WebP.',
+  'Não conseguimos abrir esta foto. Escolha outra.',
+  'Esta foto é grande demais. Escolha uma menor.',
+  'Esta imagem tem movimento. Escolha uma foto parada.',
+  ...['Descreva a foto.', 'Escolha a foto ou apague a descrição.'],
+  'Escolha a foto de novo: o navegador não a guardou.',
+  'Não foi possível guardar a foto agora, e nada foi salvo. Tente de novo em alguns minutos.',
+]
+
 const textosDe = (valor: unknown): string[] => {
   if (typeof valor === 'string') return [valor]
   if (typeof valor !== 'object' || valor === null) return []
   return Object.values(valor).flatMap(textosDe)
 }
 
-it('os dos arquivos de conteúdo são os do D8 e os do D9, sem nenhum a mais nem a menos', () => {
+it('os dos arquivos de conteúdo são os do D8 e os dos dois D9, sem nenhum a mais nem a menos', () => {
   const { estadosDaLista, filtro, abreEmNovaAba } = CONTEUDO_DAS_NOTICIAS
   const daqui = textosDe([
     [TEXTOS_DA_MOLDURA, TEXTOS_DA_LISTA, TEXTOS_DO_FORMULARIO, AVISOS_DA_LISTA],
     [ROTULO_DA_SITUACAO, EXPLICACAO_DA_SITUACAO, ROTULO_DA_CATEGORIA, ROTULO_DA_ACAO],
     [TEXTOS_DA_BUSCA, TEXTOS_DA_CONFIRMACAO, EFEITO_DO_PASSO, PASSO_QUE_NAO_VALE],
     [AVISOS_DO_FORMULARIO, ERROS_DOS_CAMPOS],
+    [TEXTOS_DA_FOTO, ERROS_DA_FOTO],
     [estadosDaLista.indisponivel, estadosDaLista.acoes.tentarDeNovo],
     [estadosDaLista.acoes.verTodas, filtro.todas, abreEmNovaAba],
     [TEXTOS_DA_ENTRADA.sair, TEXTOS_DA_ENTRADA.voltar, TEXTOS_DA_ENTRADA.entrouComo],
   ])
-  expect([...new Set(daqui)].sort()).toEqual([...D8, ...D9].sort())
+  expect([...new Set(daqui)].sort()).toEqual([...D8, ...D9, ...DA_FOTO].sort())
 })
 
 it('a contagem e o limite de cada campo dizem o número', () => {

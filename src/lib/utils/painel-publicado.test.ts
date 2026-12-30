@@ -3,6 +3,7 @@ import {
   caminhoDeDentro,
   ehAEntradaDoPainel,
   AVISOS_DA_LISTA_DE_NOTICIAS,
+  ehAPortaDaFoto,
   ehDaRecuperacao,
   enderecoDaConfirmacao,
   enderecoDaListaComAviso,
@@ -79,6 +80,22 @@ describe('o interruptor do painel', () => {
       expect(ehDaRecuperacao(e), e).toBe(true)
     for (const e of ['/painel', '/painel/entrar', '/painel/nova-senha/x', '/painel/nova-senhas'])
       expect(ehDaRecuperacao(e), e).toBe(false)
+  })
+
+  it('a porta da foto, e não a lista, a edição nem uma tela de nome parecido', () => {
+    for (const e of [
+      '/painel/noticias/foto/x',
+      '/painel/noticias/foto/x/',
+      '/painel/noticias/f%6Fto/x',
+    ])
+      expect(ehAPortaDaFoto(e), e).toBe(true)
+    for (const e of [
+      '/painel/noticias',
+      '/painel/noticias/foto',
+      '/painel/noticias/fotos/x',
+      '/noticias/foto/x',
+    ])
+      expect(ehAPortaDaFoto(e), e).toBe(false)
   })
 
   it('os endereços das telas, por lado: curtos, e com /painel só na prévia', () => {

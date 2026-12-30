@@ -21,6 +21,9 @@
  * QUEM CONFERE é a ação. `noValidate` desliga os balões do navegador. Depois de um erro, o foco vai ao
  * primeiro campo errado; o botão não é desabilitado no envio, o que derrubaria o foco: ele só avisa, e o
  * segundo envio é barrado aqui.
+ *
+ * A FOTO vai reduzida, no lugar do arquivo escolhido (change imagem-das-noticias, D7). Se a cópia ainda está
+ * sendo feita, o envio espera por ela com "Salvando" na tela; se a foto não serve, nada é enviado.
  */
 import { unstable_rethrow } from 'next/navigation'
 import {
@@ -34,8 +37,11 @@ import {
 } from 'react'
 import type { OpcaoDaSelecao } from '@/componentes/ui/Selecao'
 import { criarNoticia, salvarNoticia } from '../acoes'
+import { porACopia, type FotoPreparada } from '../copia-da-foto'
+import { FOTO_VAZIA } from '../regras-da-foto'
 import type { EstadoDoFormulario, SituacaoDaNoticia } from '../tipos'
 import { CamposDaNoticia } from './CamposDaNoticia'
+import { CartaoDaImagem, type FotoGuardadaNaTela } from './CartaoDaImagem'
 import { CartaoDeSalvar } from './CartaoDeSalvar'
 import estilos from './FormularioDaNoticia.module.css'
 
@@ -47,6 +53,7 @@ type PropsDoFormulario = {
   noticia?: {
     readonly id: string
     readonly situacao: Exclude<SituacaoDaNoticia, 'arquivada'> | null
+    readonly foto?: FotoGuardadaNaTela | null
   }
   /** O que se mostra em vez do formulário, enquanto não houve envio. */
   noLugar?: ReactNode
@@ -60,9 +67,13 @@ export function FormularioDaNoticia(props: PropsDoFormulario) {
   const [daqui, setDaqui] = useState<EstadoDoFormulario | null>(null)
   /* Decidido uma vez, ao abrir: a página redesenhada durante o envio não tira o formulário aberto. */
   const [noLugar] = useState(doServidor.aviso === null ? semEnvio : null)
+  /* Também: a foto de quando a tela abriu, e não a que outra pessoa pôs durante o envio. */
+  const [guardada] = useState(noticia?.foto ?? null)
+  const copia = useRef<Promise<FotoPreparada> | null>(null)
   const [salvando, comecar] = useTransition()
   const formulario = useRef<HTMLFormElement>(null)
   const estado = daqui ?? doServidor
+  const foto = estado.foto ?? FOTO_VAZIA
 
   useEffect(() => {
     if (estado.aviso !== 'invalida') return
@@ -79,15 +90,21 @@ export function FormularioDaNoticia(props: PropsDoFormulario) {
     if (usado instanceof HTMLButtonElement && usado.name) digitado.set(usado.name, usado.value)
     /* O aviso antigo some, para a mesma frase ser anunciada de novo se voltar. */
     setDaqui({ ...estado, aviso: null })
+    /* Para a resposta que se dá aqui, sem o servidor: os erros de antes já não valem. */
+    const fotoSemErros = { ...foto, erros: FOTO_VAZIA.erros, naoGuardada: false }
+    const semErros = { ...estado, erros: estadoInicial.erros, foto: fotoSemErros }
     comecar(async () => {
       try {
-        const resposta = await acao(estado, digitado)
+        const naoServe = await porACopia(digitado, copia.current)
+        const resposta: EstadoDoFormulario = naoServe
+          ? { ...semErros, aviso: 'invalida' }
+          : await acao(estado, digitado)
         comecar(() => setDaqui(resposta))
       } catch (motivo) {
         unstable_rethrow(motivo)
         /* Ao criar, o pedido pode ter chegado: a frase manda olhar a lista. */
         const aviso = noticia ? 'indisponivel' : 'sem-confirmacao'
-        comecar(() => setDaqui({ ...estado, erros: estadoInicial.erros, aviso }))
+        comecar(() => setDaqui({ ...semErros, aviso }))
       }
     })
   }
@@ -108,7 +125,15 @@ export function FormularioDaNoticia(props: PropsDoFormulario) {
         </>
       ) : null}
       <CamposDaNoticia estado={estado} categorias={categorias} />
-      <CartaoDeSalvar aviso={estado.aviso} salvando={salvando} noticia={noticia} />
+      <div className={estilos.coluna}>
+        <CartaoDaImagem foto={foto} guardada={guardada} copia={copia} />
+        <CartaoDeSalvar
+          aviso={estado.aviso}
+          fotoNaoGuardada={foto.naoGuardada}
+          salvando={salvando}
+          noticia={noticia}
+        />
+      </div>
     </form>
   )
 }

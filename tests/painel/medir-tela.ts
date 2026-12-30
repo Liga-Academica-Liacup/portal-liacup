@@ -23,7 +23,15 @@ const CLICAVEIS =
 export class Medicao {
   readonly falhas: string[] = []
   readonly estados: string[] = []
-  readonly #soma = { regras: 0, textos: 0, pares: 0, alvos: 0, campos: 0, focos: 0 }
+  readonly #soma = {
+    regras: 0,
+    textos: 0,
+    pares: 0,
+    alvos: 0,
+    campos: 0,
+    focos: 0,
+    linksSemTecla: 0,
+  }
   #menorAlvo = Infinity
 
   constructor(
@@ -85,7 +93,9 @@ export class Medicao {
 
   /**
    * Só pelo Tab: chega a todo clicável, na ordem, com contorno que se vê e que o ponteiro não dá. No menu
-   * aberto do celular, `escopo`, o Tab dá a volta: parte-se do último controle dele.
+   * aberto do celular, `escopo`, o Tab dá a volta: parte-se do último controle dele. No WebKit do
+   * Playwright nenhuma tecla para em link (tests/e2e/anel-de-foco.ts): nele, o link recebe o foco por `focus()`, os
+   * outros controles pelo Tab, e o registro conta os dois.
    */
   async foco(estado: string, escopo?: string) {
     const falhou = (oQue: string) => this.falhas.push(`${this.onde}, ${estado}: ${oQue}`)
@@ -100,8 +110,13 @@ export class Medicao {
       document.body.removeAttribute('tabindex')
     })
     if (escopo) await alvos.at(-1)?.focus()
+    const noWebKit = this.page.context().browser()?.browserType().name() === 'webkit'
     for (const [i, alvo] of alvos.entries()) {
-      await this.page.keyboard.press('Tab')
+      const semTecla = noWebKit && (await alvo.evaluate((elemento) => elemento.matches('a')))
+      if (semTecla) {
+        await alvo.focus()
+        this.#soma.linksSemTecla += 1
+      } else await this.page.keyboard.press('Tab')
       /* O campo de data tem uma parada para o dia, o mês, o ano e o calendário. */
       const anterior = alvos[i - 1]
       for (let parada = 0; anterior && parada < 4; parada += 1) {
@@ -132,11 +147,12 @@ export class Medicao {
   }
 
   registro() {
-    const { regras, textos, pares, alvos, campos, focos } = this.#soma
+    const { regras, textos, pares, alvos, campos, focos, linksSemTecla } = this.#soma
     return (
       `${this.onde}: estados ${this.estados.length} (${this.estados.join(', ')}) · ` +
       `regras do axe ${regras} · textos ${textos} · pares ${pares} · alvos ${alvos}, o menor lado ` +
-      `${Math.round(this.#menorAlvo * 10) / 10} px · campos ${campos} · focos ${focos} · ` +
+      `${Math.round(this.#menorAlvo * 10) / 10} px · campos ${campos} · focos ${focos}` +
+      `${linksSemTecla > 0 ? `, ${linksSemTecla} deles links, sem o Tab` : ''} · ` +
       `falhas ${this.falhas.length}`
     )
   }

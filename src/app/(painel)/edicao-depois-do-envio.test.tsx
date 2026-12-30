@@ -59,7 +59,7 @@ const encontrada = (situacao: SituacaoDaNoticia, versao = ABERTA): LeituraDaNoti
     id: ID,
     titulo: SALVOS.titulo,
     resumo: SALVOS.resumo,
-    imagemUrl: null,
+    foto: null,
     linkExterno: null,
     dataNoticia: SALVOS.data_noticia,
     categoria: 'liga',

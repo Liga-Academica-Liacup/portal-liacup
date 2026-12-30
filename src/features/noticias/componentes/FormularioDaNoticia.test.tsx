@@ -82,7 +82,11 @@ describe('o que o formulário mostra', () => {
     ] as const)
       expect(screen.getByLabelText(rotulo)).toHaveAttribute('name', nome)
     const naTela = [...document.querySelectorAll('input, select, textarea')]
-    expect(naTela.map((c) => c.getAttribute('name'))).toEqual(CAMPOS_DO_FORMULARIO)
+    expect(naTela.map((c) => c.getAttribute('name'))).toEqual([
+      ...CAMPOS_DO_FORMULARIO,
+      'foto',
+      'foto_descricao',
+    ])
     expect(campo('categoria')).toHaveDisplayValue('Escolha')
     expect(valores()).toEqual({ ...nova.valores, data_noticia: '2026-12-29' })
     expect(screen.getByRole('heading')).toHaveTextContent('Criando um novo item')

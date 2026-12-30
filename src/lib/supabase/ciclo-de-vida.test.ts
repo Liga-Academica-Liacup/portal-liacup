@@ -113,7 +113,6 @@ describe('o que o contrato aceita', () => {
         categoria: 'paliativos',
         fonte: 'Diretoria de Comunicação',
         ordem: -1,
-        publicado: true,
       },
     ],
     [
@@ -160,6 +159,14 @@ describe('o que o contrato aceita', () => {
     rede.pedidos = []
     await recusaSemPedido(colecao, { [campo]: `${endereco}x` }, campo)
   })
+
+  it.each([
+    ['noticias', 'link_externo'],
+    ['eventos', 'inscricao_url'],
+  ])('%s.%s: endereço com @ só no caminho', async (colecao, campo) => {
+    expect((await alterar(colecao, { [campo]: 'https://exemplo.org/@perfil' })).ok).toBe(true)
+    expect(rede.pedidos).toHaveLength(1)
+  })
 })
 
 describe('o que o contrato recusa, sem pedido ao banco', () => {
@@ -177,6 +184,16 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
   ])('noticias: o campo %s, junto com um permitido', async (campo) => {
     await recusaSemPedido('noticias', { titulo: 'T', [campo]: 'x' }, campo)
   })
+
+  /* Change imagem-das-noticias, D10: só `mudarSituacaoDaNoticia` a grava, com a situação de partida. */
+  it.each([true, false])(
+    'noticias: a marca de publicada, %j, com e sem outro campo',
+    async (publicado) => {
+      await recusaSemPedido('noticias', { titulo: 'T', publicado }, 'publicado')
+      registro.mockClear()
+      await recusaSemPedido('noticias', { publicado }, 'publicado')
+    }
+  )
 
   it('a chave __proto__, como o JSON.parse a cria', async () => {
     await recusaSemPedido('noticias', JSON.parse('{"titulo":"T","__proto__":{}}'), '__proto__')
@@ -197,6 +214,9 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     ['noticias', 'link_externo', 'https://'],
     ['noticias', 'link_externo', 'https:///caminho'],
     ['noticias', 'link_externo', 'https://semponto'],
+    ['noticias', 'link_externo', 'https://...'],
+    ['noticias', 'link_externo', 'https://a@b.org/'],
+    ['noticias', 'link_externo', 'https://a:b@c.org/'],
     ['noticias', 'data_noticia', '2027-02-30'],
     ['noticias', 'data_noticia', '30/01/2027'],
     ['noticias', 'data_noticia', '0000-01-01'],
@@ -213,6 +233,9 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     ['eventos', 'local', ''],
     ['eventos', 'inscricao_url', 'http://exemplo.org'],
     ['eventos', 'inscricao_url', 'https://?a=b'],
+    ['eventos', 'inscricao_url', 'https://...'],
+    ['eventos', 'inscricao_url', 'https://a@b.org/'],
+    ['eventos', 'inscricao_url', 'https://a:b@c.org/'],
     /* Sem fuso, o banco leria no fuso dele; fora da forma única, não veio da regra da data. */
     ['eventos', 'data_evento', '2027-08-22T19:00:00'],
     ['eventos', 'data_evento', '2027-08-22'],
@@ -383,6 +406,8 @@ describe('criar', () => {
     ['a autoria', 'noticias', { ...NOTICIA, autor_id: ID }, ['autor_id']],
     ['a data de criação', 'noticias', { ...NOTICIA, criado_em: VERSAO }, ['criado_em']],
     ['a situação de arquivada', 'noticias', { ...NOTICIA, arquivado: false }, ['arquivado']],
+    ['a marca de publicada', 'noticias', { ...NOTICIA, publicado: true }, ['publicado']],
+    ['a marca de não publicada', 'noticias', { ...NOTICIA, publicado: false }, ['publicado']],
     ['dois errados', 'noticias', { ...NOTICIA, titulo: '', fonte: '' }, ['titulo', 'fonte']],
     ['coleção sem contrato', 'projetos', { titulo: 'T' }, []],
     ['coleção que não existe', TEXTO, { titulo: 'T' }, []],

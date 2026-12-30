@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import type { Lado } from '@/lib/utils/lado-do-pedido'
 import type { PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import type { NoticiaPublica, SituacaoDaNoticia } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
@@ -20,20 +21,25 @@ const CARTAO: NoticiaPublica = {
   id: ID,
   titulo: 'Um título de notícia',
   resumo: 'O resumo dela',
-  imagemUrl: null,
+  foto: null,
   linkExterno: 'https://example.com/materia',
   dataNoticia: '2031-06-10',
   categoria: 'paliativos',
   fonte: 'Um setor',
 }
-const abrir = (passo: PassoComConfirmacao, situacao: SituacaoDaNoticia) =>
+const abrir = (
+  passo: PassoComConfirmacao,
+  situacao: SituacaoDaNoticia,
+  { lado = 'painel' as Lado, foto = CARTAO.foto } = {}
+) =>
   render(
     <ConfirmacaoDoPasso
       passo={passo}
+      lado={lado}
       enderecoDaLista="/noticias"
       leitura={{
         situacao: 'encontrada',
-        cartao: CARTAO,
+        cartao: { ...CARTAO, foto },
         noticia: {
           id: ID,
           situacao,
@@ -141,3 +147,14 @@ it.each([
     ])
   }
 )
+
+/* A do site não abre a foto de um rascunho (change imagem-das-noticias, D8). */
+it.each([
+  ['painel', '/noticias/foto/a'],
+  ['junto', '/painel/noticias/foto/a'],
+] as const)('a foto vem pela porta do painel (%s), e já ao abrir a tela', (lado, endereco) => {
+  abrir('publicar', 'rascunho', { lado, foto: { arquivo: 'a', descricao: 'Uma roda.' } })
+  const imagem = screen.getByRole('img', { name: 'Uma roda.' })
+  expect(imagem).toHaveAttribute('src', endereco)
+  expect(imagem).toHaveAttribute('loading', 'eager')
+})

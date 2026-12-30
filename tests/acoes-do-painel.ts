@@ -13,7 +13,9 @@ import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO } from '../src/features/
 import {
   AVISOS_DA_LISTA,
   AVISOS_DO_FORMULARIO,
+  ERROS_DA_FOTO,
   ERROS_DOS_CAMPOS,
+  TEXTOS_DA_FOTO,
 } from '../src/features/noticias/conteudo'
 import type { OpcoesDoEnvio, Resposta } from './pedido-fora-do-navegador'
 
@@ -28,6 +30,20 @@ export function acoesDoBuild(raiz: string): Acao[] {
     id,
     nome: exportedName ?? 'sem nome',
     arquivo: filename ?? 'sem arquivo',
+  }))
+}
+
+/**
+ * Todas as páginas e portas do site compilado em `raiz`, com o endereço de dentro (`/painel/noticias/[id]`).
+ * Porta é a rota que responde sem tela, como a da foto.
+ */
+export function paginasEPortasDoBuild(raiz: string): { endereco: string; ehPorta: boolean }[] {
+  const rotas = JSON.parse(
+    readFileSync(join(raiz, '.next', 'app-path-routes-manifest.json'), 'utf8')
+  ) as Record<string, string>
+  return Object.entries(rotas).map(([arquivo, endereco]) => ({
+    endereco,
+    ehPorta: arquivo.endsWith('/route'),
   }))
 }
 
@@ -91,6 +107,8 @@ export const FRASES_DAS_ACOES: readonly string[] = [
   ERROS_DOS_CAMPOS.categoria,
   ERROS_DOS_CAMPOS.data,
   ERROS_DOS_CAMPOS.endereco,
+  ...Object.values(ERROS_DA_FOTO),
+  TEXTOS_DA_FOTO.naoGuardada,
 ]
 
 /** As duas formas em que o navegador chama uma ação: com JavaScript e pelo formulário puro. */
@@ -122,7 +140,7 @@ export function chamarAcao<R extends Resposta>(
   endereco: string,
   { id, nome: nomeDaAcao }: Pick<Acao, 'id' | 'nome'>,
   forma: FormaDeChamar,
-  campos: Record<string, string>,
+  campos: Record<string, string | Blob>,
   headers: Record<string, string | undefined> = {}
 ): Promise<R> {
   const origem = new URL(endereco).origin

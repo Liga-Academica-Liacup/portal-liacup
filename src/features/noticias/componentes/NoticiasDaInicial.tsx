@@ -12,6 +12,7 @@ import { TituloDeSecao } from '@/componentes/padroes/TituloDeSecao'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
 import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
+import { enderecoDaFoto } from '../endereco-da-foto'
 import { enderecoDaCategoria } from '../regras'
 import type { NoticiaPublica } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
@@ -54,7 +55,12 @@ export function NoticiasDaInicial({ resultado }: PropsDasNoticias) {
           <ul role="list" className={estilos.grade}>
             {noticias.map((noticia) => (
               <li key={noticia.id} className={estilos.item}>
-                <CartaoDaNoticia noticia={noticia} nivelDoTitulo={3} />
+                {/* 'site' escrito, e não o lado do pedido: ver o endereco-da-foto.ts. */}
+                <CartaoDaNoticia
+                  noticia={noticia}
+                  nivelDoTitulo={3}
+                  enderecoDaFoto={noticia.foto && enderecoDaFoto('site', noticia.foto.arquivo)}
+                />
               </li>
             ))}
           </ul>

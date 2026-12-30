@@ -663,6 +663,13 @@ roda a suíte e o verificador, e apaga o banco no fim. Não usa nenhuma chave do
 Supabase. Precisa do Docker Desktop aberto, e na primeira vez baixa as imagens. O CI roda o mesmo comando em toda
 alteração proposta.
 
+### Se for preciso desfazer a foto das notícias
+
+A migração `0023` tem um caminho de volta escrito e ensaiado no banco local:
+`openspec/changes/archive/`, na pasta que termina em `imagem-das-noticias`, arquivo `voltar-a-0023.sql`. O começo dele diz a ordem: primeiro o código
+antigo volta ao ar, depois as fotos se apagam no painel do Supabase, e só então ele roda. **As fotos e as descrições se perdem.** Só se usa por decisão do
+gestor, e em produção quem o roda é o Gabriel.
+
 ### Quem pode escrever no banco
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
@@ -1187,6 +1194,8 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   pergunta diz ao Gabriel que as páginas passam a ler o banco de produção com a chave ainda no `.env`, e, sem a resposta
   registrada, não se lança (`docs/SEGURANCA.md`, seção 6). E o líder técnico registra a evidência de que produção e
   prévia têm guardados separados (a trava da seção 3 do mesmo documento), para produção não mostrar os exemplos.
+  **E mais uma, da foto das notícias:** a medida na prévia de quantas vezes o Supabase é lido, e a conversa com o Gabriel sobre os
+  dois limites. Está na linha da `aceite-da-r3` do `docs/PLANO-DE-DESENVOLVIMENTO.md`. Sem ela, não se lança.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.
@@ -1335,16 +1344,41 @@ a contagem das tentativas, e nada mais.
 ### Notícias pelo painel
 
 Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cria com _Nova notícia_ e altera pelo lápis. A notícia nova
-**fica como rascunho**, e quem visita o site não a vê até alguém publicar. A imagem chega na change seguinte.
+**fica como rascunho**, e quem visita o site não a vê até alguém publicar.
 
 - **Publicar:** no formulário, _Revisar e publicar_ salva e mostra a notícia como ela fica no site; ali, _Publicar_ a põe no ar. Na lista, é o
-  ícone da seta para cima. Salvar, sozinho, nunca publica um rascunho.
-- **Tirar do ar:** a notícia sai do site e volta a ser rascunho.
+  ícone do globo. Salvar, sozinho, nunca publica um rascunho.
+- **Tirar do ar:** a notícia sai do site e volta a ser rascunho. Na lista, é o ícone do globo riscado.
 - **Arquivar:** guarda a notícia que não se usa mais, e a tira do site, se ela estiver lá. _Restaurar_ a traz de volta, sempre como
   rascunho. Nada se apaga.
 - **Achar uma notícia:** escreva parte do título, com ou sem acento, ou escolha a situação. Não escreva nome de pessoa: o que se busca fica
   no endereço da página.
 - **O site mostra só as 50 notícias mais novas.**
+- **Pôr ou trocar a foto:** no cartão _Imagem_ do formulário, escolha um JPG, PNG ou WebP, escreva a descrição e salve. A descrição é obrigatória: é
+  o que ouve quem não vê a foto. **Só use foto com a autorização de quem aparece nela**, e não escreva nomes na descrição.
+- **Tirar a foto:** marque _Tirar a foto_ e salve. Ela é apagada e não dá para recuperar. No site, some em cerca de 2 minutos.
+- **Se alguém pedir para sair de uma foto,** é por ali que se atende (`docs/DADOS-PESSOAIS.md`, 1.6). No mesmo dia, faça também a conferência abaixo.
+- **Conferir se sobrou foto apagada:** uma vez por mês, e no dia em que alguém pedir para sair de uma foto. Quem faz é quem cuida do Supabase:
+  1. abra o projeto do site em `supabase.com`, o que está no ar, e não o de teste, e toque em _SQL Editor_. Se ele mostrar um papel (_role_), deixe em
+     `postgres`, como vem: com outro, a lista pode sair vazia mesmo tendo sobrado foto;
+  2. cole a consulta abaixo e toque em _Run_. Pode rodar sem medo: ela só lê, e não apaga nem muda nada:
+
+     ```sql
+     select name, created_at, created_at < now() - interval '1 hour' as pode_apagar
+     from storage.objects o
+     where bucket_id = 'fotos-das-noticias'
+       and not exists (select 1 from public.noticias n where n.foto_arquivo::text = o.name)
+     order by created_at;
+     ```
+
+  3. se não vier nenhuma linha, não sobrou nenhuma;
+  4. se vier alguma, é foto que nenhuma notícia usa. Olhe a coluna `pode_apagar`. Onde ela diz _false_, a foto foi enviada há menos de uma hora, e alguém
+     pode estar salvando: espere completar a hora e rode a consulta de novo, sem dar o pedido por atendido. Se a foto é de quem pediu para sair, volte
+     **no mesmo dia** para terminar. Onde ela diz _true_, abra _Storage_, entre em `fotos-das-noticias` e ache o arquivo com aquele
+     nome. **Compare o código inteiro, letra por letra, antes de apagar:** ali nada impede apagar uma foto em uso, e não há como trazê-la de volta.
+     Apague **só** as que a consulta mostrou com _true_. Não mude nenhuma configuração do balde: ele fica privado;
+  5. rode a consulta de novo, para ver que as que você apagou sumiram.
+- **Cabem perto de 950 fotos,** na conta mais apertada. O portal ainda não avisa quando o espaço está acabando.
 
 - **Fonte é setor ou veículo**, como "Comunicação da UnB", e nunca o nome de uma pessoa. O portal não tem como conferir isso.
 - **Depois de publicar, tirar do ar ou corrigir uma publicada,** confira no site, recarregando a página. Se ainda aparecer a versão antiga,
@@ -1384,9 +1418,9 @@ prepara os testes de política, só carrega do `.env` os três nomes do projeto 
 
 ## Dependencias
 
-O projeto tem **24 dependencias diretas** — 5 de execucao e 19 de desenvolvimento —, contadas no
-`package.json` em 27/12/2026. A ultima a entrar, `@supabase/ssr`, esta justificada na proposta da
-`entrar-no-painel`, e a anterior, `@fission-ai/openspec`, na da `completar-ci-do-novo-fluxo` (Q3 (a)); a origem de cada uma das outras nao foi
+O projeto tem **25 dependencias diretas** — 6 de execucao e 19 de desenvolvimento —, contadas no
+`package.json` em 30/12/2026. A ultima a entrar, `sharp`, que trata a foto das noticias no servidor, esta justificada no
+`design.md` (D3) da `imagem-das-noticias`; a anterior, `@supabase/ssr`, na proposta da `entrar-no-painel`; e a de antes dela, `@fission-ai/openspec`, na da `completar-ci-do-novo-fluxo` (Q3 (a)); a origem de cada uma das outras nao foi
 reconferida nessa change. As da fundacao estao justificadas em
 [`docs/historico/specs/001-fundacao-tecnica/plan.md`](docs/historico/specs/001-fundacao-tecnica/plan.md).
 

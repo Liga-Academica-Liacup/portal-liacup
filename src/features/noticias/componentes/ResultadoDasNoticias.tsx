@@ -13,6 +13,7 @@
  * servidor (rodada 6, Q13 (a)): /noticias não mostra carregando.
  */
 import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
+import { enderecoDaFoto } from '../endereco-da-foto'
 import type { CategoriaDaNoticia, NoticiaPublica } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
 import { EstadoDasNoticias } from './EstadoDasNoticias'
@@ -51,9 +52,14 @@ export function ResultadoDasNoticias({ resultado, categoria }: PropsDoResultado)
       ) : (
         /* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit tira o papel da lista sem marcador */
         <ul role="list" className={estilos.grade}>
-          {resultado.itens.map((noticia) => (
+          {resultado.itens.map((noticia, posicao) => (
             <li key={noticia.id} className={estilos.item}>
-              <CartaoDaNoticia noticia={noticia} />
+              {/* 'site' escrito, e não o lado do pedido: ver o endereco-da-foto.ts. */}
+              <CartaoDaNoticia
+                noticia={noticia}
+                enderecoDaFoto={noticia.foto && enderecoDaFoto('site', noticia.foto.arquivo)}
+                carregarFoto={posicao === 0 ? 'ja' : 'ao-chegar-perto'}
+              />
             </li>
           ))}
         </ul>

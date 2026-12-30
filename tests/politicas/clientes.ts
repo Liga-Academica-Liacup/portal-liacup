@@ -117,6 +117,13 @@ export async function clienteAutenticado(): Promise<Cliente> {
   return (await criarConta(EMAIL_DE_TESTE, 'administrador')).cliente
 }
 
+/** Apaga uma conta criada por este processo, para o teste que precisa dela apagada no meio. */
+export async function apagarConta({ id }: Conta): Promise<void> {
+  const { error } = await clienteDeServico().auth.admin.deleteUser(id)
+  if (error) throw new Error(`Nao foi possivel apagar a conta de teste: ${error.message}`)
+  contasCriadas.delete(id)
+}
+
 /** Apaga toda conta criada por este processo. Vai no `afterAll`, antes da limpeza. */
 export async function apagarContas(): Promise<void> {
   const admin = clienteDeServico().auth.admin

@@ -650,3 +650,41 @@ O destino dos achados foi aceito, e está nas linhas da `publicar-noticias` e da
 > - Aceito os dois desvios (as duas invocações do guardião e o escopo a seu pedido).
 > - **Certo não rodar o `test:painel` no projeto de teste** até o Gabriel ler o aviso de senha trocada. Até lá, a `publicar-noticias` usa o banco da máquina, e a entrega diz "não rodado", com o motivo.
 > - A lista PEDE AO GABRIEL vai a ele agora, por mim. A resposta vem na ponte, literal.
+
+## A resposta do Gabriel, pendente de confirmação (30/12/2026 11:33), como o gestor a gravou na ponte às 11:38
+
+**Não é aval nem aceite de risco até ele confirmar.** A troca dos dois ícones se faz na `imagem-das-noticias`.
+
+> ## 1. A resposta do Gabriel, literal (30/12/2026, 11:33)
+>
+> > Vi os prints na ponte e conferi o Supabase. No geral, eu aprovaria tudo, com um ajuste opcional nos ícones.
+> >
+> > 1. Busca no endereço: aceitaria até a `aceite-da-r3`. O painel só abre para a diretoria logada. O histórico fica no computador de quem buscou, e os registros duram pouco. A tela já avisa embaixo do campo para não escrever nome de pessoa. Quando ele for rever, a correção é simples: tirar o termo do endereço.
+> > 2. Publicar e arquivar: as telas estão boas. A confirmação ficou melhor que a do protótipo, porque mostra o cartão exatamente como vai aparecer no site, e os textos estão claros. Nos ícones, eu mudaria dois:
+> >
+> > - Publicar usa a seta de upload. Na próxima etapa vai entrar o envio de foto, que normalmente usa esse mesmo desenho. Aí a pessoa pode confundir publicar com enviar foto.
+> > - Tirar do ar usa um sinal de rádio riscado, que é o menos óbvio dos quatro.
+> >
+> > A sugestão é um globo para publicar ("aparece para o mundo") e o mesmo globo riscado para tirar do ar. Fica um par fácil de entender. Arquivar (caixa) e restaurar (seta voltando) estão ótimos. Se você gostou como está, aprovar assim também não tem problema: cada ícone tem nome e dica.
+> >
+> > 3. Lista, notícia nova e edição: mantenho o que te disse ontem: aprovaria.
+> > 4. "Password changed": está desligado. Acabei de olhar no Supabase de teste, sem mexer em nada. Todos os avisos de segurança por e-mail estão desligados lá.
+> >
+> > Os três limites:
+> >
+> > - 6 segundos, ou 5 minutos com falha: tranquilo para um site de liga.
+> > - Só as 50 notícias mais novas: suficiente por bastante tempo. Se um dia passar disso, uma paginação resolve.
+> > - O painel não mostra quem fez cada mudança: com uma diretoria pequena, aceitável agora. O banco já guarda quem criou cada notícia, então dá para mostrar isso depois sem perder nada.
+>
+> ## 2. O que isto vale hoje: PENDENTE DE CONFIRMAÇÃO
+>
+> O texto diz "aprovaria" e "aceitaria" e parece escrito como recomendação para ele. O coordenador perguntou no chat se é a aprovação final. Até ele confirmar:
+>
+> | Item | Estado |
+> | --- | --- |
+> | Risco do texto da busca no endereço | **Não aceito.** Nenhuma linha na §6 do `SEGURANCA.md` |
+> | Telas, textos e ícones da `publicar-noticias` (7.1) | Pendente de confirmação |
+> | Telas da `painel-de-noticias` | Pendente de confirmação |
+> | "Password changed" | Leitura informada: desligado, em 30/12/2026. Confirma-se junto. `test:painel` e `test:banco` no projeto de teste seguem no lugar deles, a 7.2 |
+>
+> Pode transcrever a resposta literal nos relatórios das duas changes, com a palavra "pendente de confirmação". O `SEGURANCA.md` §7 e o `REFERENCIA-VISUAL.md` §7 esperam. Tudo isto segura só a `main`.

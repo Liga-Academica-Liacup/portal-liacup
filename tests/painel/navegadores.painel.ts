@@ -4,7 +4,12 @@ import {
   MENSAGENS_DA_RECUPERACAO,
   TEXTOS_DA_ENTRADA,
 } from '../../src/features/entrada/conteudo'
-import { EXPLICACAO_DA_SITUACAO, ROTULO_DA_SITUACAO } from '../../src/features/noticias/conteudo'
+import {
+  ERROS_DA_FOTO,
+  EXPLICACAO_DA_SITUACAO,
+  ROTULO_DA_SITUACAO,
+} from '../../src/features/noticias/conteudo'
+import { lisa, SVG } from '../banco/fotos-geradas'
 import { LINK_PARA_A_INICIAL, TITULO_DA_404 } from '../e2e/nao-encontrada'
 import { levarPorFora } from '../pedido-fora-do-navegador'
 import {
@@ -22,8 +27,18 @@ import {
   esperarOJavaScript,
   expect,
   NOTICIA_NOVA,
+  NOTICIAS,
   test,
 } from './apoio'
+import {
+  campoDaDescricao,
+  campoDaFoto,
+  erroDe,
+  escolher,
+  esperarAFoto,
+  naPorta,
+  porFoto,
+} from './apoio-da-foto'
 import { abrirTroca, enviarTroca, esperarNoPainel, PEDIDO } from './apoio-da-recuperacao'
 import {
   botaoDeSalvar,
@@ -36,6 +51,8 @@ import {
 import { percorrerAsNoticias } from './caminho-das-noticias'
 import { percorrer } from './caminho-inteiro'
 import { Medicao } from './medir-tela'
+import { boa, DESCRICAO } from './recusas-da-foto'
+import { salvarSemAFuncaoNova } from './sem-a-funcao-nova'
 
 /*
  * O MOTOR DO IPHONE, de onde vem a maioria das visitas: o caminho inteiro e as medidas.
@@ -119,6 +136,51 @@ test('as notícias: a lista em cartões, o menu aberto, a notícia nova, com err
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
   expect(medicao.estados).toHaveLength(5)
 })
+
+/*
+ * O FORMULÁRIO DA NOTÍCIA NO IPHONE, SEM FOTO, COM ELA E COM UMA RECUSA (change imagem-das-noticias, 4.4). As nove
+ * janelas e as outras recusas são medidas no Chromium: telas-da-foto.painel.ts.
+ */
+test('o formulário sem foto, com a guardada, com a escolhida e com uma recusa: axe, alvos e foco', async ({
+  page,
+  cenario,
+}) => {
+  test.slow()
+  const medicao = new Medicao(page, 'formulário da foto, WebKit, 390')
+  const conta = await cenario.novaConta('editor')
+  const foto_arquivo = await cenario.novaFoto(await lisa(1200, 750).webp().toBuffer())
+  const { id } = await cenario.novaNoticia(conta, { foto_arquivo, foto_descricao: DESCRICAO })
+  const medir = async (estado: string) => {
+    await medicao.tela(estado)
+    await medicao.foco(estado)
+  }
+  await entrar(page, conta)
+  await page.goto(NOTICIA_NOVA)
+  await esperarOJavaScript(page.locator('main form'))
+  await medir('sem foto')
+
+  await escolher(page, SVG)
+  await campoDaDescricao(page).fill(DESCRICAO)
+  await botaoDeSalvar(page).click()
+  await esperarAviso(page, 'invalida')
+  expect(await erroDe(campoDaFoto(page))).toBe(ERROS_DA_FOTO['nao-e-foto'])
+  await medir('com uma recusa')
+
+  await page.goto(`${NOTICIAS}/${id}`)
+  await esperarOJavaScript(page.locator('main form'))
+  await esperarAFoto(page.getByRole('main'), naPorta(foto_arquivo), DESCRICAO)
+  await medir('com a guardada')
+  await porFoto(page, await boa(), DESCRICAO, true)
+  await medir('com a escolhida')
+  console.log(medicao.registro())
+  expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
+  expect(medicao.estados).toHaveLength(4)
+})
+
+test('num iPhone sem `Promise.withResolvers`: a prévia aparece, e a foto e o texto são salvos', ({
+  page,
+  cenario,
+}) => salvarSemAFuncaoNova(page, cenario))
 
 test('a página não encontrada do painel, com a tela medida', async ({ page }) => {
   const medicao = new Medicao(page, '404 do painel, WebKit, 390')

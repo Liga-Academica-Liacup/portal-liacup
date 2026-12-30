@@ -1,10 +1,10 @@
 /*
  * A LISTA NOMINAL DO BANCO (change papeis-da-diretoria-no-banco-2, D7; -3, D4): tudo o que
- * os esquemas expostos pela API e o esquema privado devem ter, e nada além. O
+ * os esquemas expostos pela API, o esquema privado e o armazenamento devem ter, e nada além. O
  * scripts/verificar-rls.mjs a compara com o catálogo, e falha pelo que sobra e pelo que
  * falta.
  *
- * MIGRAÇÃO QUE MUDA TABELA, FUNÇÃO, POLÍTICA OU CONCESSÃO MUDA ESTE ARQUIVO NO MESMO
+ * MIGRAÇÃO QUE MUDA TABELA, FUNÇÃO, POLÍTICA, CONCESSÃO OU BALDE MUDA ESTE ARQUIVO NO MESMO
  * DIFF. É ele que deixa a mudança de acesso visível para quem revisa. Um teste em
  * tests/barreiras/ compara as colunas daqui com as das migrações.
  *
@@ -38,6 +38,9 @@ export const COLUNAS_DO_PUBLICO = {
     // pagina-noticias, 0017.
     'categoria',
     'fonte',
+    // imagem-das-noticias, 0023.
+    'foto_arquivo',
+    'foto_descricao',
   ],
   eventos: [...DE_TODAS, 'titulo', 'descricao', 'data_evento', 'local', 'inscricao_url'],
   conteudos_educativos: [...DE_TODAS, 'titulo', 'descricao', 'formato', 'link'],
@@ -56,12 +59,17 @@ export const COLECOES = Object.keys(COLUNAS_DO_PUBLICO)
  * As colunas que a diretoria grava em cada coleção, ao criar e ao alterar: as que o público
  * lê, menos as que o banco preenche (seguranca-do-painel, D3, 0018). `autor_id`, a quarta
  * coluna do banco, já não está na lista do público.
+ *
+ * `noticias.imagem_url` ficou sem uso: a 0023 tirou a escrita dela, e a painel-de-eventos a apaga.
  */
 const DO_BANCO = ['id', 'criado_em', 'alterado_em']
+export const SEM_ESCRITA_DA_DIRETORIA = { noticias: ['imagem_url'] }
 export const COLUNAS_DA_DIRETORIA = Object.fromEntries(
   COLECOES.map((tabela) => [
     tabela,
-    COLUNAS_DO_PUBLICO[tabela].filter((coluna) => !DO_BANCO.includes(coluna)),
+    COLUNAS_DO_PUBLICO[tabela].filter(
+      (coluna) => !DO_BANCO.includes(coluna) && !SEM_ESCRITA_DA_DIRETORIA[tabela]?.includes(coluna)
+    ),
   ])
 )
 
@@ -174,6 +182,56 @@ const funcao = (nome, poder) =>
 const FUNCAO_DO_GRAPHQL =
   'graphql_public.graphql("operationName" text, query text, variables jsonb, extensions jsonb)'
 
+/*
+ * O armazenamento (imagem-das-noticias, D1, migração 0023): um balde, privado, e as quatro regras
+ * dele. Cada regra diz a operação: sem isso, quem lê também assina um endereço que continua abrindo
+ * depois de a notícia sair do ar. Conta sem papel não tem regra nenhuma, e não há regra de alterar.
+ */
+const NO_BALDE = "(bucket_id = 'fotos-das-noticias'::text)"
+const NOME_EM_UUID = "(name ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'::text)"
+const LER = ['object.get_authenticated', 'object.get_authenticated_info']
+const APAGAR = ['object.delete', 'object.delete_many']
+const nasOperacoes = (...nomes) =>
+  `storage.allow_any_operation(ARRAY[${nomes.map((nome) => `'${nome}'::text`).join(', ')}])`
+const existeNoticia = (condicao) => `(EXISTS ( SELECT 1 FROM noticias noticia WHERE ${condicao}))`
+const USA_O_ARQUIVO = '((noticia.foto_arquivo)::text = objects.name)'
+const daDiretoria = (operacoes, ...mais) =>
+  `(${[NO_BALDE, NOME_EM_UUID, nasOperacoes(...operacoes), ABRE_O_BANCO, ...mais].join(' AND ')})`
+const regra = (nome, papel, operacao, using, check) =>
+  fato(
+    'regra',
+    `storage.objects "${nome}"`,
+    papel,
+    `${operacao} permissive using ${using} check ${check}`
+  )
+const ARMAZENAMENTO = [
+  fato('balde', 'fotos-das-noticias', '', 'privado, ate 1048576 bytes, so image/webp'),
+  regra(
+    'publico abre a foto da noticia publicada',
+    'anon',
+    'SELECT',
+    `(${NO_BALDE} AND ${nasOperacoes(...LER)} AND ` +
+      existeNoticia(`(${USA_O_ARQUIVO} AND noticia.publicado AND (NOT noticia.arquivado))`) +
+      ')',
+    '-'
+  ),
+  regra(
+    'diretoria abre e lista as fotos',
+    'authenticated',
+    'SELECT',
+    daDiretoria([...LER, 'object.list', ...APAGAR]),
+    '-'
+  ),
+  regra('diretoria envia foto', 'authenticated', 'INSERT', '-', daDiretoria(['object.upload'])),
+  regra(
+    'diretoria apaga foto que nenhuma noticia usa',
+    'authenticated',
+    'DELETE',
+    daDiretoria(APAGAR, `(NOT ${existeNoticia(USA_O_ARQUIVO)})`),
+    '-'
+  ),
+]
+
 export const LISTA_NOMINAL = [
   ...TABELAS.map((tabela) => fato('tabela', `public.${tabela}`, '', 'rls ativo')),
 
@@ -235,4 +293,6 @@ export const LISTA_NOMINAL = [
       privilegios(nome, papel, ['EXECUTE'])
     )
   ),
+
+  ...ARMAZENAMENTO,
 ]

@@ -56,6 +56,26 @@ it('o banco fora não é perguntado de novo pela biblioteca', async () => {
   expect(painel.pedidos).toHaveLength(1)
 })
 
+/* Change imagem-das-noticias: a biblioteca não aceita um sinal ao enviar nem ao apagar arquivo. */
+it('o sinal de quem abre vale para todo pedido, e o da consulta vence', async () => {
+  painel.entrar()
+  const sinais: unknown[] = []
+  vi.stubGlobal('fetch', async (_: unknown, opcoes: RequestInit) => {
+    sinais.push(opcoes.signal)
+    return Response.json([])
+  })
+  const doCliente = new AbortController().signal
+  const daConsulta = new AbortController().signal
+  const banco = await abrirBancoDaSessao(doCliente)
+  await banco.storage.from('x').remove(['a'])
+  await banco.storage.from('x').upload('a', Buffer.from('a'))
+  await banco.from('noticias').select('id').abortSignal(daConsulta)
+  expect(sinais).toHaveLength(3)
+  expect(sinais[0]).toBe(doCliente)
+  expect(sinais[1]).toBe(doCliente)
+  expect(sinais[2]).toBe(daConsulta)
+})
+
 it.each([
   ['sem cookie', () => {}],
   ['com o token vencido', () => painel.entrar(-10)],
