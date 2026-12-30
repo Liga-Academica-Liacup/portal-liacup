@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test'
 import { R2_LIGADA } from '../../playwright.painel.config'
-import { EFEITO_DO_PASSO, EXPLICACAO_DA_SITUACAO } from '../../src/features/noticias/conteudo'
+import {
+  CONTEUDO_DAS_NOTICIAS,
+  EFEITO_DO_PASSO,
+  EXPLICACAO_DA_SITUACAO,
+} from '../../src/features/noticias/conteudo'
 import { tratarFoto } from '../../src/lib/utils/tratar-foto'
 import { comoJpg, fotoDeMuitoDetalhe, lisa } from '../banco/fotos-geradas'
 import { derrubarFotos, esperarADescricao, faltasDoSalto, medirOSalto } from '../e2e/salto-da-foto'
@@ -28,7 +32,8 @@ import { boa, RECUSAS } from './recusas-da-foto'
 
 /** A maior que cabe, com uma palavra que não quebra. */
 const COMPRIDA = `Uma mancha azul, com acentuação. ${'palavra-comprida-'.repeat(12)}`.slice(0, 200)
-const guardada = () => lisa(1200, 750).webp().toBuffer()
+/** Do tamanho em que o portal guarda: 800 px de largura (Emenda 1, Q24). */
+const guardada = () => lisa(800, 500).webp().toBuffer()
 
 /** Nas nove janelas, e o foco no computador e no celular. */
 async function medirNasJanelas(page: Page, medicao: Medicao, estado: string) {
@@ -186,7 +191,9 @@ test('a foto chega ou falha depois da página: na edição, na confirmação e n
 
 /*
  * O PESO NO CELULAR (spec pagina-noticias): dez notícias com foto, e só as de perto são pedidas ao abrir. As fotos
- * são o pior caso, ruído puro, que o tratamento mal consegue reduzir: uma foto de verdade pesa menos.
+ * são o pior caso, ruído, tratadas pelo código do portal: passam dos 90 KB também no piso da qualidade, e uma foto de
+ * verdade pesa menos. As daqui são as mais velhas da lista: se outros testes puseram mais notícias no ar, elas só
+ * aparecem depois de "Mostrar mais".
  */
 soNoBancoLocal(
   '/noticias no celular com dez fotos: ao abrir, só as de perto são pedidas, e as outras quando a pessoa chega (só no banco local)',
@@ -229,13 +236,19 @@ soNoBancoLocal(
       } else doResto += responseBodySize
     })
     await visita.goto(`${origemDoSite}/noticias`, { waitUntil: 'networkidle' })
-    await expect(visita.getByText(testemunha.titulo)).toBeVisible()
+    await expect(visita.getByText(testemunha.titulo)).toBeAttached()
     /* Outros testes também publicam fotos: só valem as daqui. */
     const asMinhas = visita.locator(minhas.map((foto) => `main img[src="${foto}"]`).join(', '))
     await expect(asMinhas).toHaveCount(10)
     const aoAbrir = { fotos: pedidas.size, deFotos, doResto }
     expect(aoAbrir.fotos, 'todas foram pedidas ao abrir').toBeLessThan(10)
 
+    const mostrarMais = visita.getByRole('button', {
+      name: CONTEUDO_DAS_NOTICIAS.mostrarMais.rotulo,
+    })
+    while (await mostrarMais.isVisible()) await mostrarMais.click()
+    await expect(visita.getByText(testemunha.titulo)).toBeVisible()
+    await expect(asMinhas.filter({ visible: true })).toHaveCount(10)
     for (const foto of await asMinhas.all()) await foto.scrollIntoViewIfNeeded()
     await expect.poll(() => pedidas.size, { message: 'fotos pedidas no fim' }).toBe(10)
     const kb = (bytes: number) => Math.round(bytes / 1024)

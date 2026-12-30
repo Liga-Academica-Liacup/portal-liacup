@@ -75,6 +75,8 @@ O motivo e as Qn estão na [proposta](proposal.md), e as medidas M1 a M6, no [re
 
 ### D3. O tratamento (Q2 (a), Q5 (a))
 
+> A Emenda 1 mudou parte disto: vale o D16.
+
 No servidor, dentro da ação, **depois** da guarda e da origem. Nesta ordem:
 
 1. o peso do arquivo;
@@ -127,6 +129,8 @@ registro nem a disco do portal. A perda de cor de fotos com perfil próprio não
 
 ### D7. No painel
 
+> A Emenda 1 mudou parte disto: vale o D16.
+
 - O cartão "Imagem" fica na coluna da direita, no mesmo formulário, acima de "Salvar" (Q10 (a)). "Salvar" continua o primeiro botão de envio, e o Enter só
   salva.
 - **A prévia:** a foto guardada vem pela porta do painel. A escolhida agora, com JavaScript, é desenhada num `canvas`, sem `blob:`, que a política recusa
@@ -138,6 +142,8 @@ registro nem a disco do portal. A perda de cor de fotos com perfil próprio não
 
 ### D8. No site
 
+> A Emenda 1 mudou parte disto: vale o D16.
+
 - **Com foto:** faixa de 180 px no alto, sem margem, e 16 por 10 no celular, com o `--filtro-foto-esmaecida` que já existe. O texto fica com o espaço de
   hoje. A foto cobre a faixa, cortada no centro.
 - O espaço é reservado pelo estilo, com a cor da superfície por baixo. As fotos fora da tela só carregam ao chegar perto.
@@ -147,6 +153,8 @@ registro nem a disco do portal. A perda de cor de fotos com perfil próprio não
 - As colunas lidas mudam, e por isso os nomes das três listas guardadas mudam também: a resposta antiga viria no formato velho.
 
 ### D9. Os textos
+
+> A Emenda 1 mudou parte disto: vale o D16.
 
 Todos **provisórios**, no arquivo de conteúdo da feature. A frase "Só use foto com a autorização de quem aparece nela." saiu da tela por decisão do Gabriel
 (30/12/2026 12:54). A pergunta sobre a autorização continua no documento de insumos, com o gestor.
@@ -268,12 +276,25 @@ pedido com `Authorization` não a usa (documentação da Vercel, lida pelo gesto
 - Teto de 60 fotos, saindo a mais antiga (Q21 (a)): a lista do site mostra até 50, e um teste exige folga de 10. Até 60 MiB por servidor. Sem dependência nova, sem disco e sem a cópia compartilhada do Next.
 - **Alternativas recusadas:** recusar o `?`, que não fecha os cabeçalhos; e guardar os bytes por mais tempo, conferindo a cada pedido, que fica como candidata no PLANO.
 
+### D16. A Emenda 1 (Gabriel, 30/12/2026 16:16; gestor, 16:22 e 16:28)
+
+Muda o que está acima, e vale sobre o D3, o D7, o D8 e o D9 no que divergir. Os números estão no `relatorio.md`.
+
+- **O tratamento (Q24 (a)):** até 800 px de largura e 1200 de altura, com a foto em pé, sem ampliar. Busca 90 KB nas qualidades 80, 70, 60 e 50. No piso, aceita o que der, dentro de 1 MiB. O balde e a
+  `0023` não mudam.
+- **O cartão sem foto:** faixa lisa em `--color-accent-300` (Q25 (b)), fora do leitor de tela, só acima de 768 px.
+- **O formulário:** no HTML, campos, foto, salvar. No computador, "Salvar" fica no alto da direita.
+- **O campo de arquivo:** com JavaScript, o botão e o nome escolhido; sem ele, o campo do navegador. Quem decide é o CSS, por `scripting`.
+- **A lista de 12 em 12:** as 50 vêm no HTML, e o botão só revela. O endereço não muda, e a página continua saindo da memória do site. Sem JavaScript, todas; se ele não chega, todas em 10 segundos.
+- **A busca do painel** perde o aviso "Não escreva nome de pessoa". O README ensina a buscar pelo assunto.
+- **Textos novos:** "Mostrar mais" e, só no leitor de tela, "Mostrando 24 notícias.", com o número da hora.
+
 ## Riscos e contrapartidas
 
 - **A regra funcionar na máquina e recusar tudo na hospedagem:** os dois nomes de operação, e a prova no projeto de teste (Q8). Se falhar, para e vai ao
   gestor, antes de produção.
 - **Uma foto com defeito escolhido para atacar a biblioteca:** só conta da diretoria chega a ela, o formato é conferido antes, e a versão é fixa.
-- **Muitas fotos grandes juntas:** a pior foto aceita leva o processo a perto de 720 MB (medido na máquina, em 30/12/2026), e o servidor tem 2 GB. Por isso há uma
+- **Muitas fotos grandes juntas:** a pior foto aceita leva o processo a 702 MB (medido na máquina, em 30/12/2026), e o servidor tem 2 GB. Por isso há uma
   fila, uma foto por vez em cada servidor, e um tempo máximo de 20 segundos (D14). A guarda vem antes, e só a diretoria chega ali.
 - **Limites declarados**, que vão à §3 do `SEGURANCA.md`:
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, ou apontar a notícia para um arquivo que não existe;

@@ -12,7 +12,7 @@ export function ArquivoECaixaDemo() {
   return (
     <Secao
       titulo="Arquivo e caixa de marcar"
-      descricao="O rótulo do arquivo tem a aparência de um botão, e o campo mostra o nome do que foi escolhido."
+      descricao="O rótulo do arquivo tem a aparência de um botão, e o nome do que foi escolhido aparece embaixo. Sem JavaScript, no lugar dos dois fica o campo do navegador."
     >
       <Amostra rotulo="Arquivo">
         <CampoDeArquivo rotulo="Escolher um arquivo" nome="arquivo" tipos={TIPOS} />

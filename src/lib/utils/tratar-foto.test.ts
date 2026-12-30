@@ -146,7 +146,7 @@ describe('os pontos', () => {
 
   it('50 milhões exatos passam, e um pouco mais, não', async () => {
     const passa = await aceita(await lisa(10_000, 5_000).png().toBuffer())
-    expect(await sharp(passa).metadata()).toMatchObject({ width: 1200, height: 600 })
+    expect(await sharp(passa).metadata()).toMatchObject({ width: 800, height: 400 })
     const naoPassa = await tratar(await lisa(10_000, 5_001).png().toBuffer())
     expect(naoPassa.resultado).toEqual(recusada('grande-demais'))
   }, 30_000)
@@ -252,19 +252,62 @@ describe('as cores saem no padrão da internet', () => {
 
 describe('o tamanho e o peso', () => {
   it.each([
-    ['deitada', 2400, 1000, 1200, 500],
-    ['em pé', 1000, 2400, 500, 1200],
-    ['no limite', 1200, 800, 1200, 800],
+    ['deitada', 2400, 1000, 800, 333],
+    ['em pé, de 3 por 4: a largura é a do cartão', 1500, 2000, 800, 1067],
+    ['em pé, muito alta: quem limita é a altura', 1000, 2400, 500, 1200],
+    ['no limite', 800, 1200, 800, 1200],
+    ['deitada, no limite antigo', 1200, 800, 800, 533],
+    ['mais larga que o limite, e baixa', 900, 90, 800, 80],
     ['pequena, que não cresce', 300, 200, 300, 200],
   ])('%s', async (_, largura, altura, width, height) => {
     const saida = await aceita(await lisa(largura, altura).jpeg().toBuffer())
     expect(await sharp(saida).metadata()).toMatchObject({ width, height })
   })
 
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    'com a orientação %i, o limite vale para a foto já em pé',
+    async (orientation) => {
+      const entrada = await lisa(2000, 1500).withMetadata({ orientation }).jpeg().toBuffer()
+      const [width, height] = orientation < 5 ? [800, 600] : [800, 1067]
+      expect(await sharp(await aceita(entrada)).metadata()).toMatchObject({ width, height })
+    }
+  )
+
+  /* Ruído sem perda, do tamanho em que cada qualidade é a primeira que chega ao peso desejado. */
+  it.each([
+    ['80, se já cabe', 300, 80, true],
+    ['70', 360, 70, true],
+    ['60', 390, 60, true],
+    ['50', 420, 50, true],
+    ['50, o piso, também se não cabe nem nele: é aceita', 500, 50, false],
+  ])('a qualidade baixa até a foto chegar a 90 KB: %s', async (_, largura, quality, cabe) => {
+    const entrada = await ruido(largura, 400).png().toBuffer()
+    const saida = await aceita(entrada)
+    expect(saida.equals(await sharp(entrada).webp({ quality }).toBuffer())).toBe(true)
+    expect(saida.length <= 90 * 1024).toBe(cabe)
+    if (quality === 80) return
+    const anterior = await sharp(entrada)
+      .webp({ quality: quality + 10 })
+      .toBuffer()
+    expect(anterior.length).toBeGreaterThan(90 * 1024)
+  })
+
+  it('a que passa muito do peso vai direto ao piso: as qualidades do meio só gastariam a fila', async () => {
+    const pesada = await ruido(800, 1200).png().toBuffer()
+    const quaseCabe = await ruido(500, 400).png().toBuffer()
+    const gravar = vi.spyOn(Object.getPrototypeOf(lisa(1, 1)) as ReturnType<typeof lisa>, 'webp')
+    const usadas = () => gravar.mock.calls.splice(0).map(([opcoes]) => opcoes?.quality)
+    await aceita(pesada)
+    expect(usadas()).toEqual([80, 50])
+    await aceita(quaseCabe)
+    expect(usadas()).toEqual([80, 70, 60, 50])
+    gravar.mockRestore()
+  })
+
   /* O fundo transparente sorteado é o que mais pesa: o WebP não o simplifica. */
   const comTransparencia = async (altura: number) => {
-    const fundo = await ruido(1200, 1200).png().toBuffer()
-    const recorte = await ruido(1200, altura, 4).png().toBuffer()
+    const fundo = await ruido(800, 1200).png().toBuffer()
+    const recorte = await ruido(800, altura, 4).png().toBuffer()
     return sharp(fundo)
       .ensureAlpha()
       .composite([{ input: recorte, left: 0, top: 0, blend: 'dest-out' }])
@@ -272,19 +315,19 @@ describe('o tamanho e o peso', () => {
       .toBuffer()
   }
 
-  it('a que passa de 1 MiB com a primeira qualidade cabe com a segunda', async () => {
-    const entrada = await comTransparencia(150)
+  it('a que passa de 1 MiB com a primeira qualidade cabe com a última', async () => {
+    const entrada = await comTransparencia(650)
     const primeira = await sharp(entrada).webp({ quality: 80 }).toBuffer()
     expect(primeira.length).toBeGreaterThan(PESO_MAXIMO_GUARDADO)
     expect(entrada.length).toBeLessThan(PESO_MAXIMO_DO_ENVIO)
     const { resultado, chamadas } = await tratar(entrada)
     expect(resultado.ok && resultado.webp.length).toBeLessThanOrEqual(PESO_MAXIMO_GUARDADO)
     expect(resultado.ok).toBe(true)
-    /* O começo, a foto inteira e a cópia pequena, que serve às duas qualidades. */
+    /* O começo, a foto inteira e a cópia pequena, que serve a todas as qualidades. */
     expect(chamadas).toBe(3)
   }, 30_000)
 
-  it('a que passa também com a segunda é recusada', async () => {
+  it('a que passa também com a última é recusada', async () => {
     const { resultado, chamadas } = await tratar(await comTransparencia(1200))
     expect(resultado).toEqual(recusada('grande-demais'))
     expect(chamadas).toBe(3)

@@ -9,7 +9,13 @@ import {
 } from '../../src/features/noticias/conteudo'
 import { entrar, esperarOJavaScript, expect, NOTICIAS, test } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
-import { abrirEmOutraAba, esperarALista, iconeDe, linhaDe } from './apoio-das-noticias'
+import {
+  abrirEmOutraAba,
+  conferirQueNaoHaAviso,
+  esperarALista,
+  iconeDe,
+  linhaDe,
+} from './apoio-das-noticias'
 
 /*
  * A BUSCA E O FILTRO DA LISTA (change publicar-noticias, 4.1; spec painel-de-noticias, "A busca e o filtro
@@ -50,6 +56,9 @@ for (const javaScriptEnabled of [true, false])
       await expect(page.getByText(TEXTOS_DA_LISTA.soAsMaisNovas)).toBeVisible()
       await expect(linhas(page)).toHaveCount(100)
       await expect(linhaDe(page, antiga.titulo)).toHaveCount(0)
+
+      /* O aviso sobre nome de pessoa saiu (Emenda 1 da imagem-das-noticias), e o campo não aponta para o vazio. */
+      await conferirQueNaoHaAviso(page)
 
       const marca = marcaDe(antiga.titulo)
       if (javaScriptEnabled) await esperarOJavaScript(page.getByRole('search'))

@@ -50,6 +50,8 @@
  *   Os da foto (change imagem-das-noticias, D11), com as notícias e os eventos normais:
  *   POST /__modo/fotos-fora       503 só no armazenamento
  *   POST /__modo/fotos-mudas      o armazenamento nunca responde
+ *   O de "Mostrar mais" (Emenda 1 da imagem-das-noticias), com os eventos normais:
+ *   POST /__modo/muitas-noticias  trinta publicadas, 18 em `liga` e 12 em `paliativos`
  *   Os sem evento futuro (D3b). "sem-proximos", acima, tem dois anteriores:
  *   POST /__modo/um-anterior         só o de ontem, com inscrição gravada
  *   POST /__modo/tres-anteriores     os dois e um de outro ano
@@ -144,6 +146,27 @@ const NOTICIAS_A_MAIS = [
   titulo,
   data_noticia: data,
 }))
+
+/*
+ * Só no modo `muitas-noticias`, no lugar das outras: trinta, da mais nova para a mais velha, com o número no título.
+ * Uma em cada cinco não tem foto, e uma em cada duas tem link. Em `paliativos` são 12 exatas, o maior número em que não
+ * há botão. Cada foto tem o próprio endereço, para se contar qual foi pedida; a imagem é a mesma.
+ */
+const MUITAS_NOTICIAS = Array.from({ length: 30 }, (_, i) => {
+  const numero = String(i + 1).padStart(2, '0')
+  const comFoto = (i + 1) % 5 !== 0
+  return {
+    ...NOTICIAS[0],
+    id: `00000000-0000-4000-8000-0000000005${numero}`,
+    titulo: `[EXEMPLO] Notícia ${numero} de 30`,
+    foto_arquivo: comFoto ? `00000000-0000-4000-8000-000000000e${numero}` : null,
+    foto_descricao: comFoto ? `[EXEMPLO] Manchas da notícia ${numero}` : null,
+    link_externo: i % 2 === 0 ? `https://exemplo.invalid/noticia-${numero}` : null,
+    data_noticia: `2026-06-${String(30 - i).padStart(2, '0')}`,
+    ordem: 1,
+    categoria: [2, 4].includes((i + 1) % 5) ? 'paliativos' : 'liga',
+  }
+})
 
 /*
  * A foto da 301: manchas de cor, sempre os mesmos pontos, 1200 × 750, em WebP. Não é de ninguém.
@@ -264,6 +287,7 @@ const MODOS = new Set([
   'guardavel',
   'fotos-fora',
   'fotos-mudas',
+  'muitas-noticias',
 ])
 
 /* Os modos sem nenhum evento de hoje em diante. */
@@ -325,6 +349,7 @@ const TABELAS = {
         return NOTICIAS.filter((linha) => linha.categoria !== 'paliativos')
       if (estado.modo === 'uma-noticia') return NOTICIAS.slice(0, 1)
       if (estado.modo === 'tres-noticias') return [...NOTICIAS, NOTICIAS_A_MAIS[0]]
+      if (estado.modo === 'muitas-noticias') return MUITAS_NOTICIAS
       if (estado.modo === 'muitos') return [...NOTICIAS, ...NOTICIAS_A_MAIS]
       return NOTICIAS
     },

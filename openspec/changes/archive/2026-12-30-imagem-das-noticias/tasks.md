@@ -163,6 +163,14 @@ mediu. O que pode mudar em teste existente está no design, D11. No máximo 2 ro
       **RP-12:** não se aplica: nenhum teste nasce aqui. Verificar: `git diff 7626cee --stat -- .github` sem saída; em `supabase/migrations`, só a `0023`;
       `git status --porcelain` vazio; `HEAD` igual ao `git ls-remote origin` da branch.
 
+## Emenda 1 (30/12/2026)
+
+- [x] E.1 A medida da página com 50 notícias com foto, antes e depois
+- [x] E.2 Os cinco ajustes de tela, e a foto mais leve (Q24 (a))
+- [x] E.3 `qa-acessibilidade`, `guardiao-visual`, `revisor` e `guardiao-appsec`, no que mudou
+- [x] E.4 A conferência final inteira
+- [ ] E.5 O commit e o Portão 2 local no sha novo
+
 ## 7. Fim do terceiro grupo
 
 Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é desta change. O archive se faz com estas abertas. **Nada vai à `main` sem elas.**
@@ -174,11 +182,12 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
       - o aval 7.1 da `publicar-noticias`: os textos, os quatro ícones e as telas, com a resposta literal nos mesmos lugares;
       - a decisão sobre o texto da busca no endereço, por escrito e com prazo. Aceito, linha na §6; recusado, a busca muda antes do PR;
       - **desta change:** a Q9, a Q10, a Q11, os textos do D9 e as telas, com os prints.
+      - **Respondido pelo Gabriel em 30/12/2026 16:16**, literal no `relatorio.md`. Faltam só as telas refeitas na Emenda 1, e a Q11, que é da liga.
       - **Ajuste do gestor (Portão 1, 7):** a Q11 vai ao Gabriel para ele levar à liga, e não como decisão dele sozinho.
 - [ ] 7.2 **Depois da leitura e antes do PR, líder técnico:** `npm run test:painel` e `npm run test:banco` no projeto de teste, com código 0 e o número de
       contas e de arquivos igual antes e depois. Vermelho para o PR.
 - [ ] 7.3 **No PR, líder técnico:**
-      - Medir também, na prévia: quantas vezes o Supabase é lido com variações do pedido da foto (`?`, `Accept`, `Accept-Encoding`, `Authorization`) e com códigos inventados, com os bytes e o tempo de cada consulta (Q22), e a memória de uma foto pesada (Q19).
+      - Medir também, na prévia: quantas vezes o Supabase é lido com variações do pedido da foto (`?`, `Accept`, `Accept-Encoding`, `Authorization`) e com códigos inventados, com os bytes e o tempo de cada consulta (Q22), a memória de uma foto pesada (Q19), o tempo de uma que passe pelos quatro degraus e o de algumas juntas (guardião, B1 da Emenda 1).
       - o CI verde na primeira tentativa, com as portas novas do banco de teste, e a duração do job "Banco e painel", agora com 1,43 GB a mais para baixar;
       - no log, os dois casos só do banco local: "o rascunho e a arquivada não aparecem em /noticias nem na inicial do site, e a publicada, sim" e "a edição de
         uma publicada, que diz que ela está no site"; os 27 da `publicar-noticias`, listados no relatório dela; e os novos desta;

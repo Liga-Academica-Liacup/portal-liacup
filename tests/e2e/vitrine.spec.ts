@@ -43,8 +43,13 @@ test('nenhum alvo de toque abaixo de 44 px', async ({ page }, informacoes) => {
     let medidos = 0
 
     for (const elemento of Array.from(document.querySelectorAll(seletor))) {
-      const caixa = elemento.getBoundingClientRect()
       const estilo = window.getComputedStyle(elemento)
+      /* O campo de arquivo transparente: quem recebe o toque é o rótulo dele. */
+      const visto =
+        elemento.matches('[type="file"]') && estilo.opacity === '0'
+          ? ((elemento as HTMLInputElement).labels?.[0] ?? elemento)
+          : elemento
+      const caixa = visto.getBoundingClientRect()
 
       /* Elemento escondido ou de dimensão zero não é alvo de toque de ninguém.
          Ignorá-lo evita falso positivo — e falso positivo destrói a confiança
@@ -137,7 +142,15 @@ test('todo elemento alcançável por Tab tem foco visível', async ({ page }, in
       if (document.activeElement !== alvo) continue
 
       verificados += 1
-      const estilo = window.getComputedStyle(alvo)
+      /* O campo de arquivo é transparente, e o anel dele aparece no rótulo: no campo, daria verde falso. */
+      const transparente =
+        alvo.matches('[type="file"]') && window.getComputedStyle(alvo).opacity === '0'
+      const visto = transparente ? (alvo as HTMLInputElement).labels?.[0] : alvo
+      if (!visto) {
+        semFoco.push('campo de arquivo transparente, sem rótulo')
+        continue
+      }
+      const estilo = window.getComputedStyle(visto)
       const temContorno = estilo.outlineStyle !== 'none' && parseFloat(estilo.outlineWidth) > 0
       const temSombra = estilo.boxShadow !== 'none'
       if (!temContorno && !temSombra) {

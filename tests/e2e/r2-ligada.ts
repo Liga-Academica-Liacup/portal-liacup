@@ -36,6 +36,7 @@ export type ModoDoBancoFalso =
   | 'sem-proximos-lento'
   | 'sem-proximos-mudo'
   | 'guardavel'
+  | 'muitas-noticias'
 
 type PorTabela = { noticias: number; eventos: number }
 

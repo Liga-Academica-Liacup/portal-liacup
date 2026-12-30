@@ -38,6 +38,9 @@ export const CONTEUDO_DAS_NOTICIAS = {
     rotulo: 'Filtrar notícias por categoria',
     todas: 'Todas',
   },
+  /* O botão embaixo dos cartões e o que o leitor de tela ouve depois dele (Emenda 1 da imagem-das-noticias).
+     PROVISÓRIOS, como os outros. `{quantas}` é o número de notícias na tela. */
+  mostrarMais: { rotulo: 'Mostrar mais', aviso: 'Mostrando {quantas} notícias.' },
   /*
    * Os estados da lista desenhados na rodada 5 (nota de design D3 a D5, no relatorio.md da
    * change). Os títulos são as frases da Q4, sem mudança; a do indisponível
@@ -163,7 +166,6 @@ export const TEXTOS_DA_BUSCA = {
   /* Novos. */
   rotulo: 'Buscar pelo título',
   buscar: 'Buscar',
-  ajuda: 'Não escreva nome de pessoa: o que você busca fica no endereço da página.',
   semResultado: {
     titulo: 'Nenhuma notícia encontrada.',
     texto: 'Mude o texto ou a situação, ou veja todas.',

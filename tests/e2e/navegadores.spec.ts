@@ -6,6 +6,7 @@ import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { medirAnelDoLink } from './anel-de-foco'
 import { TAGS_DO_AXE, esperarAnimacoes, primeiraLinha } from './apoio'
 import { LINK_DA_INSCRICAO } from './eventos-de-exemplo'
+import { conferirAFaixa } from './faixa-sem-foto'
 import { NORMAL, abrirInicial, medirAcessibilidade, problemasDaInicial } from './inicial-da-r2'
 import {
   LINK_PARA_A_INICIAL,
@@ -612,3 +613,7 @@ test('no motor do iPhone, a foto da notícia chega ou falha, e nada muda de luga
   expect(faltas.join('\n')).toBe('')
   expect(semReserva.mudaram.length, 'a régua não vê o salto').toBeGreaterThan(0)
 })
+
+test('no motor do iPhone, a notícia sem foto: uma faixa lisa ao lado da foto, sem vão antes da data, e nenhuma em coluna única', ({
+  page,
+}) => conferirAFaixa(page, ORIGEM_R2_LIGADA))

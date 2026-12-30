@@ -1,8 +1,17 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { LARGURAS, ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { contarPedidos, primeiraLinha } from './apoio'
 import { abrirPedinte } from '../pedido-fora-do-navegador'
 import { ATRASO_DO_MODO_LENTO, TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
+import {
+  deDozeEmDoze,
+  medirAsTelas,
+  nasJanelasPequenas,
+  quandoOJavaScriptAssume,
+  semJavaScript,
+  seOJavaScriptNaoChega,
+} from './mostrar-mais'
 import type { ModoDoBancoFalso } from './r2-ligada'
 import {
   adiantarRelogio,
@@ -447,3 +456,46 @@ test('a foto pedida de muitos jeitos: uma leitura só do armazenamento; e a que 
   /* O 404 não ficou guardado. */
   expect((await pedir()).status).toBe(200)
 })
+
+/*
+ * "MOSTRAR MAIS" (Emenda 1 da imagem-das-noticias), com 30 notícias, nos dois motores. O do iPhone é aberto aqui, e não
+ * no projeto dele, porque só este spec pode trocar o modo do banco falso.
+ */
+for (const motor of ['chromium', 'webkit'] as const)
+  test(`"Mostrar mais" com 30 notícias, no ${motor}: de 12 em 12, o foco, o aviso, o salto, as medidas, e sem JavaScript`, async ({
+    playwright,
+  }) => {
+    test.setTimeout(300_000)
+    await trocarModo('muitas-noticias')
+    const navegador = await playwright[motor].launch()
+    const linhas: string[] = []
+    const celular = { viewport: { width: 390, height: 844 }, hasTouch: true }
+    const computador = { viewport: { width: 1280, height: 900 } }
+    const naPagina = async (opcoes: object, conferir: (page: Page) => Promise<string>) => {
+      const contexto = await navegador.newContext(opcoes)
+      try {
+        linhas.push(await conferir(await contexto.newPage()))
+      } finally {
+        await contexto.close()
+      }
+    }
+    try {
+      await naPagina(celular, (page) => deDozeEmDoze(page, ORIGEM_R2_LIGADA, 'toque'))
+      await naPagina(computador, (page) => deDozeEmDoze(page, ORIGEM_R2_LIGADA, 'teclado'))
+      for (const opcoes of [celular, computador])
+        await naPagina(opcoes, (page) => quandoOJavaScriptAssume(page, ORIGEM_R2_LIGADA))
+      await naPagina(computador, (page) => nasJanelasPequenas(page, ORIGEM_R2_LIGADA))
+      await naPagina(celular, (page) => seOJavaScriptNaoChega(page.context(), ORIGEM_R2_LIGADA))
+      linhas.push(await semJavaScript(navegador, ORIGEM_R2_LIGADA))
+      /* As nove janelas no Chromium; no WebKit, a do celular e a do computador. */
+      const janelas = JANELAS.filter(
+        ({ width }) => motor === 'chromium' || [390, 1280].includes(width)
+      )
+      await naPagina(computador, (page) => medirAsTelas(page, ORIGEM_R2_LIGADA, janelas))
+    } finally {
+      await navegador.close()
+      await trocarModo('normal')
+    }
+    console.log(`"Mostrar mais", ${motor}:\n  ${linhas.join('\n  ')}`)
+    expect(linhas).toHaveLength(8)
+  })

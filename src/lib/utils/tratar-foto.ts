@@ -11,9 +11,10 @@
  * carregada antes de os bytes dizerem que é JPG, PNG ou WebP. O nome e o tipo que o navegador declara não
  * são lidos.
  *
- * UMA FOTO POR VEZ EM CADA SERVIDOR, e com hora para acabar. A pior foto aceita ocupa perto de 720 MB ao ser aberta, e
- * duas juntas passam de metade dos 2 GB do servidor (medido em 30/12/2026). A exceção: se a biblioteca não parar na
- * hora, a foto seguinte só espera mais 10 segundos por ela, e então podem ser duas.
+ * UMA FOTO POR VEZ EM CADA SERVIDOR, e com hora para acabar. A pior foto aceita leva o processo a 702 MB sozinha, e
+ * oito na fila, a até 817 MB; duas abertas juntas passam de metade dos 2 GB do servidor (medido em 30/12/2026). A
+ * exceção: se a biblioteca não parar na hora, a foto seguinte só espera mais 10 segundos por ela, e então podem ser
+ * duas.
  *
  * Nada do arquivo vai ao registro, nem a mensagem da biblioteca.
  */
@@ -27,12 +28,17 @@ export const PESO_MAXIMO_GUARDADO = 1024 * 1024
 /** Quantos pontos a foto enviada pode ter. Um arquivo pequeno pode virar uma imagem gigante ao abrir. */
 const PONTOS_NO_MAXIMO = 50_000_000
 
-/** O lado maior da foto guardada: três vezes a largura do cartão no celular. */
-const LADO_MAIOR = 1_200
+/**
+ * O maior tamanho da foto guardada, já em pé. A largura é a que conta: o cartão corta a foto para preenchê-la, e com
+ * o limite no lado maior uma foto em pé sairia estreita e seria esticada (Q24 da imagem-das-noticias).
+ */
+const LARGURA_MAXIMA = 800
+const ALTURA_MAXIMA = 1_200
 
 /**
- * O tratamento inteiro, em milissegundos, com a espera pela vez. A pior foto leva perto de 2 segundos na máquina em
- * que se mediu: cabem três na fila, num servidor três vezes mais lento. A função da Vercel para em 300 segundos.
+ * O tratamento inteiro, em milissegundos, com a espera pela vez. Na máquina em que se mediu, oito fotos na fila, das
+ * que passam pelos quatro degraus de qualidade, levam até 17,5 s dos 20: cerca de 2,2 s cada. Num servidor três vezes
+ * mais lento, três dão perto de 19,7 s: cabem, mas sem folga. A função da Vercel para em 300 segundos.
  */
 export const TEMPO_MAXIMO_DO_TRATAMENTO = 20_000
 
@@ -42,8 +48,21 @@ export const TEMPO_MAXIMO_DO_TRATAMENTO = 20_000
  */
 const ESPERA_POR_QUEM_NAO_PAROU = 10_000
 
-/** A segunda qualidade só é usada se, com a primeira, a foto passar do peso. */
-const QUALIDADES = [80, 50] as const
+/** O peso que se busca, para a lista abrir depressa no celular. Não é limite: a foto que não chega a ele é aceita. */
+const PESO_DESEJADO = 90 * 1024
+
+/**
+ * Cada qualidade só é usada se, com a anterior, a foto passar do peso desejado. A última é o piso: nela, o texto
+ * pequeno de um cartaz ainda se lê no celular.
+ */
+const QUALIDADES = [80, 70, 60, 50] as const
+const PISO = 50
+
+/**
+ * Acima disto na primeira qualidade, vai-se direto ao piso: as do meio não chegariam ao peso desejado (da primeira ao
+ * piso, o peso não caiu à metade em nenhuma foto medida), e na pior foto custam quase um segundo da fila.
+ */
+const PESO_SEM_CHANCE = 3 * PESO_DESEJADO
 
 /** O que há de errado com a foto. */
 export type RecusaDaFoto = 'nao-e-foto' | 'nao-abre' | 'grande-demais' | 'com-movimento'
@@ -159,26 +178,35 @@ async function abrirEReduzir(bytes: Buffer, hora: number): Promise<FotoTratada> 
 
     /* `failOn`: sem ele, a foto cortada sairia com a parte que falta em cinza. Saem só os pontos, sem dado nenhum
        da entrada, e as cores no padrão da internet, o sRGB. A foto só é virada depois, já pequena: virando aqui,
-       a biblioteca a abriria inteira antes de começar a contar o tempo. */
+       a biblioteca a abriria inteira antes de começar a contar o tempo. Por isso, se ela ainda vai girar um quarto
+       de volta, a largura e a altura máximas entram trocadas. */
+    const { espelhar, girar } = comoPorEmPe(orientation)
+    const trocaOsLados = girar === 90 || girar === 270
     const { data, info } = await sharp(bytes, {
       limitInputPixels: PONTOS_NO_MAXIMO,
       failOn: 'error',
     })
-      .resize({ width: LADO_MAIOR, height: LADO_MAIOR, fit: 'inside', withoutEnlargement: true })
+      .resize({
+        width: trocaOsLados ? ALTURA_MAXIMA : LARGURA_MAXIMA,
+        height: trocaOsLados ? LARGURA_MAXIMA : ALTURA_MAXIMA,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
       .timeout(oQueFalta(hora))
       .raw()
       .toBuffer({ resolveWithObject: true })
 
-    const { espelhar, girar } = comoPorEmPe(orientation)
     const { width: largura, height: altura, channels } = info
     const pequena = sharp(data, { raw: { width: largura, height: altura, channels } })
       .flop(espelhar)
       .rotate(girar)
+    let webp = Buffer.alloc(0)
     for (const quality of QUALIDADES) {
-      const webp = await pequena.clone().webp({ quality }).timeout(oQueFalta(hora)).toBuffer()
-      if (webp.length <= PESO_MAXIMO_GUARDADO) return { ok: true, webp }
+      if (webp.length > PESO_SEM_CHANCE && quality !== PISO) continue
+      webp = await pequena.clone().webp({ quality }).timeout(oQueFalta(hora)).toBuffer()
+      if (webp.length <= PESO_DESEJADO) break
     }
-    return recusar('grande-demais')
+    return webp.length <= PESO_MAXIMO_GUARDADO ? { ok: true, webp } : recusar('grande-demais')
   } catch {
     return recusar('nao-abre')
   }

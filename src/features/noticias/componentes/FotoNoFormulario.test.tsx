@@ -3,6 +3,7 @@
  * testes não abre imagem nem desenha: `createImageBitmap` e o `canvas` são de mentira, e a cópia é um arquivo
  * marcado. O que se confere no servidor está em ../acoes-da-foto.test.ts.
  */
+import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,6 +104,21 @@ describe('o cartão "Imagem"', () => {
       grupo.compareDocumentPosition(salvarNaTela) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     expect(tirar(), 'não há foto para tirar').toBeNull()
+  })
+
+  it('fica depois dos campos, e "Salvar" depois dele, no alto da direita só pela aparência', () => {
+    render(formularioNovo())
+    const grupo = screen.getByRole('group', { name: 'Imagem' })
+    const link = screen.getByLabelText(/^Link de redirecionamento/)
+    expect(link.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const salvarNaTela = screen.getByRole('button', { name: 'Salvar' })
+    expect(salvarNaTela.parentElement!.previousElementSibling).toBe(grupo)
+    const css = readFileSync(
+      'src/features/noticias/componentes/FormularioDaNoticia.module.css',
+      'utf8'
+    )
+    expect(css).toMatch(/\.salvar \{\s*grid-column: 2;\s*grid-row: 1 \/ span 2;/)
+    expect(css.split('@media (max-width: 1024px)')[1]).toMatch(/\.salvar \{\s*grid-area: auto;/)
   })
 
   it('na edição, mostra a foto guardada, com a descrição dela e "Tirar a foto"', () => {
@@ -230,7 +246,14 @@ describe('escolher uma foto', () => {
   it('desiste da foto: marcar "Tirar a foto" a solta, e escolher outra desmarca a caixa', async () => {
     render(formularioNovo())
     await escolher(ORIGINAL)
+    expect(screen.getByText(ORIGINAL.name)).toBeInTheDocument()
+    /* O jsdom não esvazia o campo trocado pelo teste, como o navegador faz. */
+    Object.defineProperty(campoDaFoto(), 'value', {
+      configurable: true,
+      set: () => Object.defineProperty(campoDaFoto(), 'files', { configurable: true, value: [] }),
+    })
     fireEvent.click(tirar()!)
+    expect(screen.queryByText(ORIGINAL.name), 'o nome some junto').toBeNull()
     expect(previa()).toBeNull()
     expect(tirar(), 'a caixa não some com o foco dentro').toBeChecked()
     await escolher(ORIGINAL)

@@ -60,8 +60,7 @@ próprio, que funciona sem script e pode ser compartilhado.
 
 Cada cartão SHALL mostrar a categoria, o título, o resumo, a data no formato do protótipo e, se houver, a fonte. Com link
 externo, o título SHALL ser um link que abre a publicação original em outra aba, com `rel="noopener noreferrer"`, o ícone de link decorativo e o
-nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser texto, sem ícone. A foto, quando há, SHALL
-ficar numa faixa no alto, com descrição e espaço reservado. Sem foto, NÃO SHALL haver área de imagem.
+nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser texto, sem ícone.
 
 #### Scenario: Uma notícia com link externo
 
@@ -86,6 +85,11 @@ ficar numa faixa no alto, com descrição e espaço reservado. Sem foto, NÃO SH
 - **THEN** o cartão mostra a data e a fonte separadas por " · "
 - **AND** sem fonte, mostra só a data
 
+### Requirement: O cartão reserva o lugar da foto
+
+A foto, quando há, SHALL ficar numa faixa no alto, com descrição e espaço reservado. Sem foto, onde os cartões ficam lado a lado, SHALL haver no
+lugar dela uma faixa de cor lisa, do mesmo tamanho; em coluna única, NÃO SHALL haver área de imagem.
+
 #### Scenario: Uma notícia com foto
 
 - **WHEN** alguém abre a inicial ou `/noticias` com uma notícia publicada que tem foto
@@ -100,13 +104,37 @@ ficar numa faixa no alto, com descrição e espaço reservado. Sem foto, NÃO SH
 #### Scenario: Com foto e sem foto na mesma linha
 
 - **WHEN** a lista tem uma notícia com foto ao lado de uma sem foto
-- **THEN** a sem foto não mostra faixa, ícone nem espaço no lugar da imagem, e nada rola para o lado
+- **THEN** a sem foto mostra uma faixa de cor lisa, sem desenho nem texto, que o leitor de tela não anuncia
+- **AND** não sobra espaço vazio antes da data por causa da foto do lado, e nada rola para o lado
+- **AND** no celular, em coluna única, a sem foto não mostra faixa
 
 #### Scenario: O peso no celular
 
 - **WHEN** alguém abre `/noticias` no celular com várias notícias com foto
 - **THEN** as fotos fora da tela só são pedidas quando a pessoa chega perto delas
 - **AND** a página continua com os mínimos de desempenho, acessibilidade e SEO das outras
+
+### Requirement: A lista aparece de 12 em 12
+
+Com JavaScript, `/noticias` SHALL mostrar as 12 notícias mais novas e, havendo mais, um botão "Mostrar mais" que revela 12 por vez, até o teto da
+leitura, dentro da categoria escolhida. Revelar NÃO SHALL fazer pedido novo ao banco. Sem JavaScript, SHALL aparecer todas.
+Se ele está ligado e não chega, SHALL aparecer todas em cerca de 10 segundos, sem botão.
+
+#### Scenario: Mostrar mais
+
+- **WHEN** há 30 notícias e a pessoa escolhe "Mostrar mais"
+- **THEN** aparecem 24, o foco vai à primeira nova, e o leitor de tela é avisado
+- **AND** a tela não volta ao topo, e nada do que já estava nela muda de lugar
+
+#### Scenario: Não há mais
+
+- **WHEN** todas as notícias já aparecem, ou são 12 ou menos
+- **THEN** não há botão
+
+#### Scenario: As que ainda não aparecem
+
+- **WHEN** a página tem notícias ainda não reveladas
+- **THEN** nem o teclado nem o leitor de tela chegam a elas, e as fotos delas não são pedidas
 
 ### Requirement: A página de Notícias chega pronta do servidor, sem depender de JavaScript
 

@@ -42,6 +42,7 @@ import {
 import { abrirTroca, enviarTroca, esperarNoPainel, PEDIDO } from './apoio-da-recuperacao'
 import {
   botaoDeSalvar,
+  conferirQueNaoHaAviso,
   esperarALista,
   esperarAviso,
   itemDoMenu,
@@ -52,6 +53,7 @@ import { percorrerAsNoticias } from './caminho-das-noticias'
 import { percorrer } from './caminho-inteiro'
 import { Medicao } from './medir-tela'
 import { boa, DESCRICAO } from './recusas-da-foto'
+import { conferirSalvarAVista, conferirUmControleSo } from './salvar-e-o-controle-da-foto'
 import { salvarSemAFuncaoNova } from './sem-a-funcao-nova'
 
 /*
@@ -122,6 +124,7 @@ test('as notícias: a lista em cartões, o menu aberto, a notícia nova, com err
   await itemDoMenu(page, 'noticias').click()
   await esperarALista(page)
   await expect(linhaDe(page, noticia.titulo)).toContainText(ROTULO_DA_SITUACAO.rascunho)
+  await conferirQueNaoHaAviso(page)
   await medicao.tela('lista')
   await linkDaEdicao(page, noticia.titulo).click()
   await expect(page.getByText(EXPLICACAO_DA_SITUACAO.rascunho)).toBeVisible()
@@ -148,7 +151,7 @@ test('o formulário sem foto, com a guardada, com a escolhida e com uma recusa: 
   test.slow()
   const medicao = new Medicao(page, 'formulário da foto, WebKit, 390')
   const conta = await cenario.novaConta('editor')
-  const foto_arquivo = await cenario.novaFoto(await lisa(1200, 750).webp().toBuffer())
+  const foto_arquivo = await cenario.novaFoto(await lisa(800, 500).webp().toBuffer())
   const { id } = await cenario.novaNoticia(conta, { foto_arquivo, foto_descricao: DESCRICAO })
   const medir = async (estado: string) => {
     await medicao.tela(estado)
@@ -177,6 +180,11 @@ test('o formulário sem foto, com a guardada, com a escolhida e com uma recusa: 
   expect(medicao.estados).toHaveLength(4)
 })
 
+test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no teclado e no celular', ({
+  page,
+  cenario,
+}) => conferirSalvarAVista(page, cenario))
+
 test('num iPhone sem `Promise.withResolvers`: a prévia aparece, e a foto e o texto são salvos', ({
   page,
   cenario,
@@ -198,6 +206,10 @@ test('a página não encontrada do painel, com a tela medida', async ({ page }) 
 for (const javaScriptEnabled of [true, false])
   test.describe(javaScriptEnabled ? 'com JavaScript' : 'sem JavaScript', () => {
     test.use({ javaScriptEnabled })
+    test('um controle só para a foto, com o nome do arquivo escolhido à vista', ({
+      page,
+      cenario,
+    }) => conferirUmControleSo(page, cenario, javaScriptEnabled))
     test('o caminho inteiro no endereço do painel, nada com /painel', ({ page, cenario }) =>
       percorrer(page, cenario, NO_AR.origem, javaScriptEnabled))
     /* O das notícias, nos dois endereços, com as páginas da R2 no ar: caminho-das-noticias.painel.ts. */

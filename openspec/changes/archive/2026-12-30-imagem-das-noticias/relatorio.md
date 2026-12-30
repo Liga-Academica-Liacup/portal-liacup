@@ -610,6 +610,55 @@ Chromium). Os `lado-a-lado-formulario-*` do `guardiao-visual`, com foto escolhid
 **Sem prova:** nenhum Safari 16.4 nem Chrome 111 de verdade: a falta da função foi imitada no teste. Os prints `formulario-com-arquivo-que-nao-e-foto-*` são de
 antes: ainda mostram "Descreva a foto.", que agora some nesse caso.
 
+### Emenda 1, os cinco pontos de tela (30/12/2026)
+
+- **Sem foto:** faixa lisa em `--color-accent-400`, com `aria-hidden` e o tamanho da foto, 1,67:1 contra o cartão e 3,68:1 contra o anel de foco. Some até 768 px. Se nenhuma notícia da linha tem foto,
+  todas ficam com a faixa. A confirmação do painel segue a mesma regra de largura.
+- **"Salvar":** no HTML, campos, imagem, salvar. **Ajuste do dev, para o olhar do Gabriel:** acima de 768 px, o lugar da foto no formulário tem 240 por 150 px, porque na coluna larga cortaria a foto muito mais do que o site corta.
+
+| Botão "Salvar", em px, ao abrir | 1280 por 720 | 1024 por 768 |
+| --- | --- | --- |
+| sem foto | 305 a 349, à vista | 1451 a 1495, fora |
+| foto guardada | 305 a 349, à vista | 1536 a 1580, fora |
+| recusa nos campos | 389 a 433, à vista | 1605 a 1649, fora |
+| conflito, o aviso mais longo | 501 a 545, à vista | 1642 a 1686, fora |
+
+  Em 1024 a tela é de uma coluna, corte que já existia.
+- **Um controle só:** `@media (scripting: enabled)`. O campo fica transparente, do tamanho do botão, e o anel aparece no botão. O navegador que não conhece a regra mostra só o campo dele. **Limite:** com
+  JavaScript ligado que não carrega, o botão abre a lista de arquivos, e o nome não aparece.
+- **"Mostrar mais":** as 50 no HTML, com os cartões feitos no servidor, e o CSS esconde desde o primeiro desenho. 12, 24, 36, 48 e 50; 1 consulta ao banco; nenhuma foto escondida pedida. Se o JavaScript não
+  carrega, em 10 segundos o CSS mostra todas e tira o botão. Recarregar a página volta a 12.
+- **Textos novos:** "Mostrar mais"; "Mostrando 24 notícias.", só no leitor de tela, com o número da hora; e uma frase da vitrine interna.
+- **Comandos:** `npm run verificar`, 0; `npm test -- --maxWorkers=6`, 0, com 5567 em 137 arquivos. No Playwright, uma falha: uma região `status` vazia com 12 notícias ou menos, corrigida.
+- **Ocorrência:** a barreira recusou um comando dele, que citava por engano uma escrita no Git. Nada rodou.
+
+### A Q25, o tom da faixa (gestor, 30/12/2026 18:55)
+
+**Q25. Qual lilás fica na faixa da notícia sem foto?** (a) o 400, o de agora; (b) o 300; (c) o 200. Recomendação do líder técnico: (b). **Resposta do gestor, literal:** "Q25: (b), o lilás 300. Vi a comparação. O 300 tira o vão,
+continua sendo a cor da liga e deixa o título mandar, também na linha inteira sem foto. O 200 quase some na página." Trocado: `--color-accent-300`, #dcc5e8, com 1,19:1 contra o cartão e 5,17:1 contra o anel de foco. O fio escuro
+que ele viu nos cantos era da simulação: no navegador, em 1280, densidades 1 e 2, Chromium e WebKit, nenhum ponto é mais escuro que a faixa. O que o relato da faixa acima diz do 400 vale para antes da Q25.
+
+### O foco depois de "Mostrar mais" em janela baixa: devolvido ao dev (30/12/2026)
+
+O `qa-acessibilidade` achou, com gravidade baixa: o título com o foco ficava todo fora da tela em 683 por 320 e em 640 por 400. Corrigido: o cartão continua sendo trazido à
+vista, e, se o título ainda ficar fora da janela ou atrás do cabeçalho, ele vai ao meio dela. Medido em 683x320, 640x400, 640x450, 320x568, 390x844 e 1280x720, no Chromium e no WebKit: 100% do título à
+vista nas doze. Três casos novos de unidade; `npm run verificar` e 656 testes da feature, com 0. **Sobra, e fica:** com o botão no alto da janela do celular, o topo da foto do cartão novo entra atrás do
+cabeçalho, e 86% dele se vê; o título e o texto, inteiros.
+
+### A abertura medida de novo, com 50 notícias e as fotos tratadas pelo código de verdade: líder técnico (30/12/2026)
+
+Celular em 390 por 844, 1,6 Mbps, 150 ms, processador 4 vezes mais lento, mediana de 3, com as 9 imagens da Q24 em rodízio, que dão 77 KB em média.
+
+| Primeira foto | Aparece em | Antes de rolar | À vista | Salto |
+| --- | --- | --- | --- | --- |
+| 105,8 KB, no piso | **3,07 s** | 570 KB, 4 fotos | 12 de 50 | 0 |
+| 88,8 KB | **2,58 s** | 569 KB, 4 fotos | 12 de 50 | 0 |
+| 69,5 KB | 2,07 s | 541 KB, 4 fotos | 12 de 50 | 0 |
+
+Rolando as 12: 1,16 MB. Revelando as 50: 3,96 MB, contra 11,2. **Lighthouse 13.9.0, perfil de celular, 3 rodadas:** desempenho 96, 98 e 99; acessibilidade e SEO 100; maior item em 2,2, 2,1 e 2,1 s, com a
+primeira foto de 105,8 KB. O Lighthouse calcula a rede lenta, e a tabela a aplica de verdade: por isso os números diferem. **O critério de 2,5 s não se cumpriu por inteiro:** cumpriu-se com a foto de 69,5 KB, e não com a de 88,8 KB (2,58 s) nem com a do piso, de
+105,8 KB (3,07 s). **Aceito pelo gestor em 30/12/2026 18:55:** "Aceito porque o texto aparece em cerca de 1 s, o Lighthouse dá 2,1 a 2,2 s e baixar mais a qualidade prejudicaria o cartaz. Não mexa mais no peso."
+
 ## dev-dados
 
 ### 1.2 A herança do servidor, itens a, c, d e f (30/12/2026)
@@ -902,6 +951,38 @@ qual é a foto: a linha simples esvaziaria a memória toda. Só limpa o servidor
 - Na Vercel, nada medido: quantos servidores há, e o relógio de um servidor suspenso. Suspenso, o alarme não toca, e os bytes ficam até ele acordar; vencidos, não são servidos
 - A frase da fila foi provada na ação, e não numa tela aberta com a fila cheia
 
+### Q24 (a), a foto mais leve (Emenda 1, 30/12/2026)
+
+**Arquivos:** `src/lib/utils/tratar-foto.ts` e o teste dele. A `copia-da-foto.ts` não precisou mudar. **O que mudou:** até 800 px de largura e 1200 de altura, com a foto já em pé; alvo de 90 KB (de
+1024); qualidades 80, 70, 60 e 50, e 50 é o piso. A que não cabe no piso é aceita, dentro do limite de 1 MiB. **Além do pedido:** acima de 270 KB na qualidade 80, vai direto ao piso, porque as do meio
+não chegariam a 90 KB e custariam 0,75 s da fila.
+
+| Imagem gerada, sem pessoa | Antes | Agora | Dimensões | Qualidade | Passou de 90 KB |
+| --- | --- | --- | --- | --- | --- |
+| folhagem, deitada | 209,9 KB | 88,8 KB | 800x534 | 60 | não |
+| sala, deitada | 59,5 | 37,6 | 800x600 | 80 | não |
+| tecido, em pé, girada pelo EXIF | 210,3 | **105,8** | 800x1067 | 50 | **sim** |
+| jardim, em pé | 164,5 | 86,8 | 800x1067 | 50 | não |
+| tijolos, deitada | 94,2 | 58,2 | 800x450 | 80 | não |
+| estante, em pé | 86,3 | 69,5 | 800x1000 | 80 | não |
+| cartaz, em pé | 106,9 | 84,7 | 800x1000 | 80 | não |
+| cartaz, deitado | 84,3 | 51,2 | 800x450 | 80 | não |
+| cartaz sobre folhagem, em pé | 166,1 | 85,3 | 800x1000 | 50 | não |
+
+No piso e acima de 90 KB: 1 de 9. Sem JavaScript, 2 de 9, com 108,8 KB no máximo. **O piso:** em 50, o texto pequeno do cartaz se lê em 390 com densidade 3. O líder técnico também olhou. Fica um pouco
+menos nítido que com 1.200 px, e a perda vem do tamanho, e não da qualidade: 80 e 50 são quase iguais.
+
+| Pior caso, 50 milhões de pontos | Antes | Agora |
+| --- | --- | --- |
+| a mais pesada aceita (1011 KB), sozinha | 698 MB, 1,8 s | 697 MB, 1,8 s |
+| a mesma, oito na fila | 767 e 753 MB, 14,8 e 14,3 s | 817 e 793 MB, 14,8 e 14,3 s |
+| a que passa pelos quatro degraus, sozinha | 688 MB, 1,3 s | 702 MB, 2,0 s |
+| a mesma, oito na fila | 757 e 783 MB, 10,1 e 10,8 s | 743 e 750 MB, **17,5 e 16,4 s** |
+
+Com a máquina ocupada, os dois códigos bateram nos 20 s com oito na fila. **Testes:** 17 casos novos, nenhuma conferência retirada, 11 defeitos plantados e 11 vermelhos. **De, para:** 1200x600 virou 800x400;
+1200x500, 800x333; o caso "no limite" passou de 1200x800 a 800x1200; e as duas imagens que passavam de 1 MiB foram refeitas, porque as antigas já não passavam. **Comandos:** 223 testes de foto, `tsc` e
+`eslint`, todos com 0. **Não medido:** foto real de câmera, a Vercel e o Safari.
+
 ## guardiao-visual
 
 ### 4.2, a fidelidade ao protótipo (30/12/2026)
@@ -949,6 +1030,22 @@ arquivo de `src/` era mais novo. "No file chosen" é do navegador do teste.
 
 **Não comparado:** a recusa numa notícia com foto guardada; o WebKit, outras larguras, aparelho real, as telas sem JavaScript, as outras frases de recusa (só duas têm print), "tirar do ar" e "arquivar" com foto, e a
 inicial fora do bloco de notícias.
+
+### A Emenda 1 (30/12/2026)
+
+**Veredito:** nenhuma correção obrigatória. As telas fazem o que o Gabriel pediu, e só com tokens que já existiam. 16 folhas em `prints/emenda-1/`.
+
+- **O tom da faixa pesa** quando a linha inteira não tem foto: os blocos chamam mais atenção que os títulos. Sugestão: um lilás mais claro, que já existe. Virou a Q25.
+- **Sem o vão:** em 1280, os cartões da linha ficam iguais, com 393,2 px. Em 390, sem faixa, como antes.
+- **"Salvar", em 1280 por 720:** inteiro ao abrir, de 305 a 349 px sem foto, 271 a 315 com a guardada e 389 a 433 com recusa nos campos. **Recusa só na foto:** a tela desce 783 px, e saem da vista "Salvar" e o aviso
+  "Confira os campos destacados"; fica à vista "Descreva a foto.", junto do campo em foco.
+- **O lugar da foto,** de 240 por 150 px, mantém a altura do protótipo e quase a largura de antes.
+- **"Mostrar mais":** 35,2 px acima, 76 até o rodapé, 44 de altura, centrado, em 390 e em 1280. É o botão secundário do site.
+- **Fora da emenda:** título de uma linha com link deixa o resumo uns 20 px mais baixo que no cartão sem link. A regra é antiga.
+- **Não comparado:** WebKit e aparelho de verdade; outras larguras; a vitrine; "Tirar do ar" e "Arquivar" sem foto.
+
+**Depois da Q25, com o lilás 300:** cinco folhas regravadas (01, 02, 04, 06 e 15); nas outras onze, 0 pixel diferente. Na linha inteira sem foto, a faixa **não pesa mais**, e os títulos voltam a mandar. Nenhum fio escuro nos cantos, no
+Chromium e no WebKit. Medidas iguais. **Não comparado:** larguras entre 769 e 1279 px.
 
 ## qa-acessibilidade
 
@@ -1240,6 +1337,49 @@ oficial compila uma cópia nova a cada vez. Uma dessas rodadas, sem querer, levo
 
 **Sem prova:** a cópia da Vercel e quantos servidores ela liga; duas fotos pesadas de verdade na fila; a suíte inteira.
 
+### A Emenda 1 (30/12/2026)
+
+**Veredito:** passou em tudo o que mediu, com um defeito baixo, o do foco em janela baixa, já corrigido. **A suíte do painel saiu com 1 nas duas rodadas.**
+
+| Comando | Código | Contadores |
+| --- | --- | --- |
+| `npx playwright test --trace off`, 1ª | 1 | 929 passaram, 1 falhou, 54 não rodaram, 28 pulados; 9,3 min |
+| o mesmo, 2ª | 0 | **984 passaram, 28 pulados**; 18,1 min |
+| `npm run test:painel:local`, 1ª | 1 | 246 passaram, 3 falharam, 32 não rodaram; 7,5 min |
+| o mesmo, 2ª | 1 | **281 passaram, 0 falharam**, e "Timed out waiting 600s for the teardown"; 10,0 min |
+| `npm run verificar`; `npx vitest run tests/barreiras` | 0 | 3256 nas barreiras |
+
+`ENOBUFS`: 0 nas duas. As quatro falhas foram o limite de 30 s em testes que ele não mudou, e passaram na segunda. **Causa provável, não provada:** a máquina ocupada, com um jogo aberto e a memória livre em 130 MB no pior momento.
+Tempo por arquivo do painel, somado entre processos: a-servico-fora 211 s, telas-das-noticias 198, telas-da-foto 176, telas-da-recuperacao 162, navegadores 137, foto-no-formulario 131, dois-enderecos 120, telas 111,
+portas-da-foto 108, acoes-da-situacao 103. Os 6 testes novos somam 31 s.
+
+**A repetição do líder técnico, 18:50 a 19:00:** código 1, com 280 passaram e 1 falhou em 8,9 min no Playwright, e 0 `ENOBUFS`. A falha foi "Execution context was destroyed" no caminho da publicação sem JavaScript, no WebKit, depois de
+"Restaurar". Não se sabe se o jogo ainda estava aberto. O gestor pôs o corte em 8,5 min: acima, parar antes do commit e levar a ele os dez casos mais lentos.
+
+**Consertos que não afrouxam:** `medir-tela.ts` e `vitrine.spec.ts` leem o anel e o ponteiro no rótulo quando o campo é transparente. Antes, sem anel no botão, o campo ainda dizia "tem anel".
+
+| De | Para | Por quê |
+| --- | --- | --- |
+| foto guardada de 1200 por 750 | 800 por 500 | o tamanho máximo novo |
+| a testemunha das dez fotos à vista ao abrir | no HTML ao abrir, e à vista depois de "Mostrar mais" | a lista abre com 12 |
+| anel e ponteiro lidos no campo | no rótulo | o campo ficou transparente |
+
+**Testes novos, no Chromium e no WebKit:** 11 no site e 6 no painel. "Mostrar mais": 12, 24 e 30; nenhuma das 14 fotos escondidas pedida; 1 leitura do banco; botão de 127 por 44 px; salto 0; sem JavaScript, as 30 e nenhum
+botão; se ele não chega, todas em 10 s; axe com a lista aberta. A faixa sem foto: 385 por 180 px em 1280, igual à da foto, e nenhuma de 360 a 768. "Salvar" em 1280 por 720: inteiro sem foto, com foto, com a
+publicada e com recusa nos campos. **Só com a foto recusada, fora da vista,** com a tela rolada 694 px até ela. O teclado: campos, foto, descrição, tirar, salvar. O controle do arquivo: 7 momentos com JavaScript e 5 sem, e nunca os dois.
+**Vermelho visto:** 23 defeitos plantados no site e 13 no painel, em cada motor; só o salto no WebKit não se vê, porque esse motor não o conta. **O tempo de 300 s** de um teste novo é o que o mesmo arquivo já usa.
+
+**Não medido:** leitor de tela e aparelho de verdade; o salto no WebKit. **Sem vermelho próprio:** o caso "só pelo teclado", o das dez fotos ajustado e o nome que some ao marcar "Tirar a foto".
+
+### A Emenda 1, os três ajustes, e a suíte do painel com a máquina livre (30/12/2026)
+
+- **A corrida de "Restaurar", provada:** ele sai da lista para a própria lista, e o teste se dava por satisfeito com a antiga. Em 40 cliques, com o envio atrasado de 0 a 195 ms: 4 vezes "context was destroyed", **15 vezes leu a lista
+  velha e passou**, e 21 vezes leu a nova. Com o conserto, que espera o aviso do passo, 40 de 40 na nova. Sem espera fixa, nova tentativa nem limite maior. Era defeito do teste, e não do portal. O caminho da foto não o tem.
+- **A faixa** exige o lilás 300. **O foco de "Mostrar mais"** exige o título inteiro à vista também em 683x320, 640x400, 640x450 e 320x568, visto vermelho sem a correção.
+- **Desvio do agente:** com o filtro errado, rodou quase a suíte do painel inteira. Não conta como rodada.
+
+**`npm run test:painel:local`, líder técnico, máquina livre e nenhum outro agente, 19:16 a 19:25: código 0, 281 passaram, 7,9 min no Playwright, 8 min 48 s ao todo, 0 `ENOBUFS`, 0 contas sobrando.** Abaixo do corte de 8,5 min.
+
 ## revisor
 
 ### Primeira passagem (30/12/2026): correção obrigatória, 1 achado e 5 notas
@@ -1290,6 +1430,22 @@ no fim da leitura.
 
 - **Não conferiu na primeira passagem, por não ter terminal:** o antes e o depois. O líder técnico rodou os três comandos pedidos: `tokens.css` sem linha a menos; um arquivo apagado, o
   `servico-fora.painel.ts`, que a Q15 renomeou; e as mudanças dos testes, à disposição da segunda passagem.
+
+### Emenda 1, primeira passagem (30/12/2026): correção obrigatória, 3 achados e 6 notas. Nenhum defeito de lógica no código
+
+1. `SEGURANCA.md` §3 dizia que o texto da busca "ainda não está aceito", contra a §6. **Corrigido.**
+2. A spec do painel prometia "Salvar" à vista em toda recusa, e com só a foto recusada a tela rola até ela. **Corrigido na spec, com a exceção escrita; vai ao gestor como desvio.**
+3. Cinco prints ainda no lilás 400. **Refeitos:** estavam em curso durante a revisão.
+
+**Notas:** o anel de foco sem `:has()` no Firefox 113 a 120, **corrigido**; os 10 segundos na spec, **escritos**; os números de memória, **acertados**; o design antigo aponta para o D16. **Ficam:** a foto recusada quando o tempo acaba
+num degrau do meio, só com a fila cheia; e a faixa também na confirmação, que mostra o cartão como o visitante o vê, acima de 768 px.
+
+### Emenda 1, segunda passagem (30/12/2026), invocação nova: APROVADO COM RESSALVA, nenhuma correção obrigatória
+
+Ele declarou uma quebra: o diff trazia trechos do relatório da primeira passagem. **Oito notas, e nenhuma aplicada agora, para não abrir uma terceira rodada:** (N1) "Salvar" fora da vista com só a foto recusada, desvio para o gestor; (N2) a
+faixa na confirmação, além do pedido, sem frase na spec do painel; (N3) a foto recusada quando o tempo acaba num degrau do meio; (N4) o teste da recusa só da foto não cobra o texto do erro na janela; (N5) comentário antigo em
+`tests/painel/noticias.painel.ts:399`; (N6) "sem ela", na §3 do `SEGURANCA.md`, ficou ambíguo: é "sem a fila"; (N7) a `proposal.md` e a spec delta arquivadas ainda dizem 1.200 px, e a spec principal está certa; (N8) o "Antes de lançar" da
+R2 no README não tem número a trocar: remete ao PLANO, e ele, à §3, já atualizada.
 
 ## guardiao-appsec
 
@@ -1363,6 +1519,26 @@ Sem pedido de comando. Riscos aceitos: nenhum. Os três ajustes de texto entrara
 - **Riscos aceitos pelo Gabriel:** nenhum.
 - **Não conferiu:** a prévia, os prints por dentro, este relatório e parte dos testes novos.
 
+### Emenda 1, primeira passagem (30/12/2026): APROVADO COM RESSALVAS
+
+Bloqueante 0, alta 0, média 0, **baixa 1**, informativa 3. Checklist inteiro. Nenhum metadado sobra na foto, o cliente só recebe cartões prontos e dois textos, os 16 prints não mostram e-mail, chave, sessão nem pessoa, e a linha da §6
+é igual, letra por letra, ao aceite do Gabriel.
+
+- **G1, baixa, AS-16:** a §3 se contradizia sobre o aceite do texto da busca. **Corrigido.**
+- **G2, informativa:** o comentário da memória e o da fila, no `tratar-foto.ts`. **Corrigido.** A fila de três num servidor três vezes mais lento cabe sem folga: perto de 19,7 s de 20.
+- **G3, informativa:** os cinco prints no lilás antigo. **Refeitos.**
+- **G4, informativa:** o tempo que acaba num degrau do meio recusa a foto, mesmo já havendo uma versão pronta. Falha fechada, sem correção obrigatória. **Fica.**
+
+### Emenda 1, segunda passagem (30/12/2026), invocação nova: APROVADO COM RESSALVAS
+
+Bloqueante 0, alta 0, média 0, **baixa 2**, informativa 3. Os sete pedidos de comando dele rodaram: P2 a P7, vazios, sem chave nem link; P1 confirmou o B2.
+
+- **B1, baixa, AS-14:** a 7.3 pede na prévia a memória de uma foto pesada, e não o tempo nem a fila. **O líder técnico mede os três na 7.3:** a memória, o tempo de uma foto que passe pelos quatro degraus e o de algumas juntas, e a §3 passa a dizer quantas cabem.
+- **B2, baixa, AS-16:** a linha da `aceite-da-r3` no PLANO não cita a decisão sobre o texto da busca. **Entra no commit de registro do PR do grupo.**
+- **I1:** a frase do Gabriel nomeia o endereço da página, e a §6 inclui os registros da Vercel e do Supabase. A pergunta que ele respondeu nomeava os três lugares. **I2:** o mesmo da N3. **I3:** o cabeçalho do `SEGURANCA.md` não cita a linha nova da §6.
+
+As notas N4 a N7, o B2 e o I3 vão ao gestor, com a proposta de entrarem no commit de registro do PR.
+
 ## Desvios do líder técnico
 
 - **30/12/2026:** o defeito do iPhone (`Promise.withResolvers`), achado pelo `revisor` na primeira passagem, foi corrigido na terceira passagem do `dev-frontend` sem parar antes na ponte. O gestor aceitou desta
@@ -1401,3 +1577,156 @@ arquivos do escopo daquele agente. Escopos esperados — `especificador` `opensp
 - **A consulta do README** "Conferir se sobrou foto apagada" rodou no banco local, sem erro, e veio vazia. Com foto sobrando, não foi vista.
 - **Não rodados:** `npm run banco:tipos:check`, que lê produção e fica vermelho até a 7.5; e `npm run test:painel` e `npm run test:banco` na hospedagem, que esperam a 7.2.
 - `.github/` e o retrato da R1 sem diferença contra a `main`; em `supabase/migrations`, só a `0023`.
+
+## A resposta do Gabriel, literal (30/12/2026 16:16)
+
+Os números são os da lista de 8 itens que o líder técnico mandou a ele às 15:58, e não os da entrega.
+
+> 1. Mudar: a notícia sem foto não pode ficar com o espaço vazio antes da data. Usem um fundo simples com as cores da liga no lugar da foto, ou tirem o vão. O que for mais simples.
+> 2. Mudar: o "Salvar" precisa aparecer sem rolar. Voltem ao protótipo, com o cartão do "Salvar" em cima e o da Imagem embaixo, ou levem a foto para a coluna da esquerda, depois do link.
+> 3. Aprovo o globo e o globo riscado.
+> 4. Aprovo as telas e os textos da foto, mas deixem um controle só para escolher o arquivo, sem a caixa do navegador embaixo do "Trocar a foto".
+> 5. Aprovo as telas da lista, da notícia nova, de publicar e de arquivar.
+> 6. Aceito que o texto da busca fique no endereço da página, como em qualquer site, até a aceite-da-r3. Tirem da tela o aviso "Não escreva nome de pessoa".
+> 7. Concordo com o limite dos 6 segundos (5 minutos com falha) e com o painel não mostrar quem fez cada mudança. O das 50 notícias depende de um teste: meçam o carregamento da página de notícias com 50 notícias com foto, no celular com internet lenta. Se ficar pesado, coloquem as fotos carregando só ao rolar e um botão "Mostrar mais". Se ficar bom, mantém como está.
+> 8. Confirmado: o "Password changed" está desligado no Supabase de teste.
+
+## Emenda 1: gestor, literal (30/12/2026 16:22)
+
+> Isto substitui o "pendente de confirmação" das 11:38. O que vale agora:
+>
+> | Item | Estado |
+> | --- | --- |
+> | Telas da `painel-de-noticias` e da `publicar-noticias`, e os globos | **Aprovados pelo Gabriel.** Registre literal na §7, no `REFERENCIA-VISUAL.md` §7 e nos relatórios |
+> | Risco do texto da busca | **Aceito pelo Gabriel até a `aceite-da-r3`.** Linha na §6, com o texto literal. Diga ali que o aviso saiu da tela por decisão dele, na mesma mensagem |
+> | "Password changed" | Confirmado: desligado em 30/12/2026. Libera a 7.2 |
+> | 6 segundos, e não mostrar quem mudou | Aceitos |
+> | As 50 notícias | Dependem da medida |
+> | Telas e textos da foto | Aprovados, com as mudanças 1, 2 e 4 |
+>
+> ## 2. Emenda 1 da `imagem-das-noticias`
+>
+> O sha `d95690d` continua aprovado como ponto de partida, mas **não vai ao PR sozinho**. As mudanças entram como Emenda 1 desta change, na mesma branch, num commit novo, com as specs principais e o relatório arquivado atualizados. Não é uma quarta change do grupo. Este texto vale como o Portão 1 da emenda: não precisa de proposta à parte.
+>
+> **Se você já tiver começado por outro caminho que atenda ao que ele pediu, me diga antes de refazer.**
+>
+> 1. **A notícia sem foto.** Uma faixa de cor lisa no lugar da foto, com um token de cor que já existe, sem desenho nem texto, e invisível para o leitor de tela. Só onde os cartões ficam lado a lado. No celular, em coluna única, não há vão, e o cartão fica como hoje, para não alongar a página. Vale também na inicial. Escolho a faixa, e não tirar o vão, porque sem ela os cartões da mesma linha ficariam de alturas diferentes.
+> 2. **O "Salvar".** A foto vai para a coluna da esquerda, depois do link, e "Salvar" volta ao alto da direita. Das duas opções dele, é a que resolve o computador e mantém, no celular e no teclado, a foto antes de "Salvar". Prova: em 1280 por 720, "Salvar" inteiro à vista ao abrir, sem foto, com foto e com recusa. Traga também a medida em 1024.
+> 3. **Um controle só.** Com JavaScript, só "Escolher foto" ou "Trocar a foto", e o nome do arquivo escolhido como texto simples, depois da escolha. Sem JavaScript, só o campo do navegador, porque é ele que mostra o que foi escolhido. Nunca os dois. Alvo de 44 px, foco visível, nome certo para o leitor de tela, no Chromium e no WebKit.
+> 4. **O aviso da busca** sai da tela, da spec e dos testes que o cobram. No README, uma frase para quem usa o painel: buscar pelo assunto, e não pelo nome de alguém.
+> 5. **A medida das 50.** Os critérios, fixados antes de medir:
+>    - 50 notícias, cada uma com uma foto **diferente e de peso realista**. As geradas têm 12 a 30 KB e enganariam: use imagens com detalhe, na casa de 150 a 300 KB depois do tratamento, e diga o peso médio;
+>    - celular em 390, com a rede lenta e o processador do perfil móvel do Lighthouse, três rodadas, a mediana;
+>    - **está bom** se o conteúdo principal aparece em até 2,5 s, as notas ficam nos mínimos da spec, o salto é 0 e, antes de rolar, a página baixa até 1 MB;
+>    - traga também quanto se baixa rolando até o fim. Passando de 5 MB, é pesado, mesmo com o resto bom.
+>
+>    As fotos já carregam só ao chegar perto: confirme com o número de pedidos antes de rolar. **Se ficar pesado**, faça o "Mostrar mais": 12 por vez, funcionando sem JavaScript, com o foco na primeira notícia nova, o leitor de tela avisado, e o filtro de categoria respeitado. Diga então se o peso de cada foto também precisa cair, com número, e traga isso como Qn.
+>
+> **Passagens autorizadas:** `dev-frontend`, `dev-dados` se a medida pedir, `qa-acessibilidade`, `guardiao-visual`, `revisor` e `guardiao-appsec`, uma de cada, só no que mudou, e uma segunda se houver correção. Achado médio ou alto e terceira rodada param, como sempre.
+>
+> ## 3. Depois
+>
+> A conferência final inteira, uma vez; um commit novo; e o Portão 2 local, no sha novo. Aprovado, vêm a 7.2 e o PR do grupo. Na entrega, os prints do que mudou, lado a lado, para eu mandar ao Gabriel numa lista só, com o roteiro da migração `0023`.
+>
+> A Q11, da liga, continua aberta e segura só o merge.
+
+## Q24: a medida das 50 notícias, a pergunta e a decisão do gestor, literais (30/12/2026 16:28)
+
+A entrega traz "16:48" na primeira linha, mas foi gravada às 16:25: o líder técnico escreveu a hora sem consultar o relógio.
+
+> Q24. Não paro por ela: sigo com os pontos 1 a 4 e o "Mostrar mais".
+>
+> **1. Decisões do gestor**
+>
+> Q24. O peso de cada foto cai agora, para a página abrir em 2,5 s no celular com internet lenta?
+>
+> - (a) Sim, nesta emenda: guardar a foto com até 800 px no lado maior, e baixar a qualidade por degraus até caber em 90 KB, com um piso de qualidade; o que não couber é aceito no piso. Custo: `tratar-foto.ts`, os testes dele, o D6 e a spec. Sem migração e sem dependência nova. Perde nitidez em tela muito densa.
+> - (b) Não: fica como está, e a foto principal chega em cerca de 5 s nessa rede. Custo: o critério dos 2,5 s não se cumpre.
+> - Recomendo (a), porque ainda não há foto nenhuma em produção: depois, as já guardadas teriam de ser enviadas de novo. Meço com imagens de detalhe antes de fixar os números, e digo o que saiu.
+>
+> **3. Evidência** (na minha máquina, build com o banco falso; Chromium em celular, 1,6 Mbps, 150 ms, processador 4 vezes mais lento; cada foto com endereço próprio e 223 KB)
+>
+> | O que | Critério | Medido | |
+> | --- | --- | --- | --- |
+> | Texto na tela | | 1,0 s, com 50 | |
+> | Conteúdo principal, que é a primeira foto | até 2,5 s | 4,6 s, com 50 (3 rodadas iguais) | não cumpre |
+> | Salto | 0 | 0 | cumpre |
+> | Baixado antes de rolar | até 1 MB | 916 KB, com 3 das 50 fotos | cumpre |
+> | Baixado rolando até o fim | até 5 MB | 11,2 MB, em 54 s | não cumpre |
+>
+> Então é pesado, e o "Mostrar mais" entra, 12 por vez. Doze fotos de 223 KB dão uns 2,7 MB (conta, não medida).
+>
+> **O botão não melhora a abertura.** Com 3 notícias, os mesmos 4,6 s. O que decide é o peso da foto. Com 12 notícias, em 390 por 844, mediana de 3:
+>
+> | Peso da foto | A primeira foto aparece em |
+> | --- | --- |
+> | 223 KB | 5,29 s |
+> | 149 KB | 3,78 s |
+> | 91 KB | 2,45 s |
+>
+> Dar prioridade à primeira foto (`fetchpriority`) não mudou nada: 5,28, 3,76 e 2,47 s.
+>
+> **5. Desvios e incompleto**
+>
+> - As fotos têm o mesmo conteúdo, com endereços diferentes e sem cache no navegador: cada uma foi baixada inteira. A medida das 50 usou 393 de largura (Pixel 5), e não 390.
+> - A nota do Lighthouse no celular **não foi medida**: ele não abriu o navegador aqui. Tento de novo na conferência final.
+> - Em rede de 400 kbps, a primeira foto leva 27,8 s, e o texto, 2,4 s. Uma rodada só.
+> - Quantos KB uma foto real tem com 800 px: não medido ainda.
+
+A resposta:
+
+> **Q24: (a), com um ajuste e as provas abaixo**
+>
+> A foto cai de peso agora, porque ainda não há nenhuma em produção.
+>
+> **O ajuste: 800 px de largura, e não no lado maior.** O cartão corta a foto para preencher a largura. Uma foto em pé, de 3 por 4, com 800 px no lado maior, ficaria com 600 de largura e seria esticada. Então: largura até 800, altura até 1200, sem nunca aumentar uma foto menor.
+>
+> **O peso:** alvo de 90 KB, qualidade baixando por degraus até um piso. O que não couber no piso é aceito como está, e a pessoa não recebe recusa por isso.
+>
+> **Provas:**
+>
+> 1. Com pelo menos seis imagens de detalhe, deitadas e em pé, sem pessoa real: peso, dimensões e qualidade final de cada uma. Uma delas é um **cartaz com texto pequeno**, que é um uso provável da liga. Diga quantas passaram de 90 KB no piso e qual foi o maior peso.
+> 2. O piso se escolhe olhando: um print do cartaz e um de foto, antes e depois, em 390 com densidade 3 e em 1280. Se o texto do cartaz ficar ruim no piso, suba o piso e aceite o peso maior.
+> 3. O tempo do tratamento com os degraus, no pior caso, dentro do limite que a change já tem. A trava de uma foto por vez continua.
+> 4. A abertura medida de novo, com 50 notícias e fotos **tratadas pelo código de verdade**: a primeira foto em até 2,5 s, na mediana de três. Os 2,45 s da sua tabela têm folga pequena. Se passar um pouco por causa de uma foto no piso, traga o número, e não corte mais a qualidade por conta própria.
+>
+> O limite do balde (1 MiB) não muda, e a `0023` também não. Atualize os números que dependem do peso da foto no `docs/SEGURANCA.md` e no "Antes de lançar" da R2: memória e cota.
+>
+> **"Mostrar mais": duas condições a mais**
+>
+> - **Não pode tirar a página da memória do site.** Se o botão usar um parâmetro no endereço e isso fizer a página ser montada a cada visita, ela passa a gastar o banco por pedido. Prefiro as 50 no HTML, com o botão só revelando. Sem JavaScript, podem aparecer todas, já que as fotos só carregam ao chegar perto.
+> - **Salto 0**, também no instante em que o JavaScript assume e a lista passa a mostrar 12.
+>
+> **A nota do Lighthouse**
+>
+> Ela é um dos critérios, e continua **não medida**. Precisa sair na conferência final, na sua máquina ou, se não abrir lá, no CI do PR. Se ficar para o CI, diga isso na entrega, com essas palavras.
+>
+> **O resto**
+>
+> A sua medida está aceita, com as ressalvas que você declarou (mesmo conteúdo em endereços diferentes, e 393 em vez de 390). O número de 400 kbps fica registrado, sem virar critério. Siga até o Portão 2 local, no sha novo.
+
+## O nome das branches: Gabriel, literal (30/12/2026 16:36, no chat do projeto)
+
+> Os nomes das branches se perderam. Voltem ao ADR-0005 (GitHub Flow): uma branch por grupo, a partir da main, com prefixo e nome que digam o conteúdo (feat/, fix/, chore/, docs/), como feat/r3-noticias-no-painel. Nada de claude/project-thread-xxxx. Essa change pode seguir com o nome errado. mas para as proximas changes quero que corrija isso
+
+Vale do quarto grupo em diante. A regra está no `PADROES-DE-CODIGO.md` §8; este grupo termina na branch que tem.
+
+## Conferência final da Emenda 1, líder técnico (30/12/2026, 19:31 a 20:05, no código que vai no commit)
+
+| Comando | Código | Contador | Antes da emenda |
+| --- | --- | --- | --- |
+| `npm audit` | 0 | 0 vulnerabilidades | 0 |
+| `npm run verificar` e `npm run build` | 0 e 0 | | |
+| `npm test -- --maxWorkers=6` | 0 | 5570 | 5532 |
+| `npx playwright test --trace off` | 0 | 984 passaram, 28 pulados | 973 e 28 |
+| `npm run test:painel:local` | 0 | 281 passaram, **6,6 min** no Playwright, 0 `ENOBUFS` | 275 em 8,1 |
+| `npm run test:banco:local` | 0 | 836; 478 fatos | iguais |
+| `npm run banco:rls` | 0 | 478 fatos | iguais |
+| `R2_PUBLICADA=true npm run test:desempenho` | 0 | 100 em desempenho, acessibilidade e SEO, nas 9 páginas publicadas | iguais |
+| `npm run prints:site`, sem e com a R2 | 0 e 0 | 12 e 16 | iguais |
+| `npx --no-install openspec validate --all --strict` | 0 | 22 | 22 |
+
+- **A suíte do painel, todas as rodadas de hoje:** 7,5 min, código 1; 10,0 min, no teto, código 1; 8,9 min, código 1, a corrida do teste; **7,9 min, 0; 6,6 min, 0**. As três primeiras, com a máquina ocupada ou sem saber se estava livre.
+- **`test:desempenho`, 1ª vez:** 1, "NÃO VERIFICADO", porque o build apontava para o projeto de teste, e o script recusa. Com o build do banco falso, 0.
+- **O desempenho no celular com 50 fotos** está na seção da medida, acima: o `test:desempenho` usa poucas notícias e o perfil de computador do repositório.
+- **Não rodados:** `banco:tipos:check`, até a 7.5; `test:painel` e `test:banco` na hospedagem, até a 7.2.

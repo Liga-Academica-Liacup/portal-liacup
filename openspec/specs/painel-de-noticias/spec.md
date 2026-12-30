@@ -353,8 +353,7 @@ um faz. Esse botão NÃO SHALL publicar. Numa publicada, ele NÃO SHALL aparecer
 ### Requirement: A busca e o filtro procuram em todas as notícias
 
 A lista SHALL ter uma busca pelo título e um filtro por situação, que se somam. Os dois SHALL procurar em todas as notícias do banco, e não só nas
-mostradas, sem diferenciar acento nem maiúscula. O que a pessoa digita SHALL ser procurado como texto comum, até 60 caracteres. A tela SHALL avisar,
-junto do campo, para não escrever nome de pessoa.
+mostradas, sem diferenciar acento nem maiúscula. O que a pessoa digita SHALL ser procurado como texto comum, até 60 caracteres.
 
 #### Scenario: Uma notícia fora das 100
 
@@ -391,7 +390,7 @@ junto do campo, para não escrever nome de pessoa.
 ### Requirement: O formulário põe, troca e tira a foto, sempre com descrição
 
 O formulário novo e o da edição SHALL deixar escolher uma foto, trocá-la e tirá-la, com teclado, leitor de tela e toque, com e sem JavaScript. Com foto, a
-descrição SHALL ser obrigatória, até 200 caracteres; sem foto, NÃO SHALL ser aceita. A tela SHALL ensinar a escrever a descrição e NÃO SHALL
+descrição SHALL ser obrigatória, até 200 caracteres; sem foto, NÃO SHALL ser aceita. A escolha SHALL ter um controle só, com o nome do arquivo escolhido à vista. A tela SHALL ensinar a escrever a descrição e NÃO SHALL
 pedir dado de quem aparece na foto.
 
 #### Scenario: Pôr uma foto
@@ -403,6 +402,19 @@ pedir dado de quem aparece na foto.
 
 - **WHEN** a pessoa escolhe uma foto com JavaScript
 - **THEN** vê a foto escolhida antes de salvar, na posição certa, e nada é enviado até ela salvar
+
+#### Scenario: Um controle só
+
+- **WHEN** a pessoa abre o formulário com JavaScript
+- **THEN** vê só o botão de escolher ou trocar a foto e, depois da escolha, o nome do arquivo como texto
+- **AND** sem JavaScript, vê só o campo do navegador
+
+#### Scenario: "Salvar" na primeira tela
+
+- **WHEN** a pessoa abre o formulário em 1280 por 720, com ou sem foto, ou depois de uma recusa nos campos de cima
+- **THEN** vê o botão "Salvar" inteiro, sem rolar
+- **AND** no teclado e no celular, a foto vem antes de "Salvar"
+- **AND** se só a foto ou a descrição dela é recusada, a tela vai até ela, com o erro à vista
 
 #### Scenario: Foto sem descrição, e descrição sem foto
 

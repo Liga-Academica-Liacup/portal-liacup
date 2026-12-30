@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import {
   AVISOS_DO_FORMULARIO,
   ROTULO_DA_ACAO,
+  TEXTOS_DA_BUSCA,
   TEXTOS_DA_LISTA,
   TEXTOS_DA_MOLDURA,
   TEXTOS_DO_FORMULARIO,
@@ -110,6 +111,15 @@ export async function esperarALista(page: Page, origem = '') {
   ).toBeVisible()
   await expect(page.getByRole('link', { name: TEXTOS_DA_LISTA.nova, exact: true })).toBeVisible()
   await expect(page.getByRole('contentinfo'), 'o rodapé do site').toHaveCount(0)
+}
+
+/** A busca da lista, sem o aviso sobre nome de pessoa, que saiu, nem descrição apontando para o que não existe. */
+export async function conferirQueNaoHaAviso(page: Page) {
+  const campoDaBusca = page.getByRole('search').getByLabel(TEXTOS_DA_BUSCA.rotulo)
+  await expect(campoDaBusca).toBeVisible()
+  await expect(campoDaBusca).toHaveAccessibleDescription('')
+  await expect(campoDaBusca).not.toHaveAttribute('aria-describedby')
+  await expect(page.getByRole('main')).not.toContainText(/nome de pessoa|fica no endereço/i)
 }
 
 /** O menu, que no computador está à vista e no celular se abre. */

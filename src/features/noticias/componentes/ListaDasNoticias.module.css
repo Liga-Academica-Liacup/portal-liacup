@@ -1,0 +1,94 @@
+/* A grade dos cartões e "Mostrar mais". Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css, com a origem de cada token no protótipo. */
+
+.lista {
+  position: relative;
+}
+
+/* Três colunas e 24 px de vão no protótipo ([data-resp3]): o vão na soma de
+   --space-2 e --space-3 (22 px). */
+.grade {
+  display: grid;
+  grid-template-columns: var(--colunas-das-noticias);
+  gap: calc(var(--space-2) + var(--space-3));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* display:flex no protótipo: o cartão estica até a altura da linha. */
+.item {
+  display: flex;
+}
+
+/* Os cortes do protótipo: [data-resp3] em duas colunas até 1024 px e em uma até
+   768 px. */
+@media (max-width: 1024px) {
+  .grade {
+    grid-template-columns: var(--colunas-das-noticias-tablet);
+  }
+}
+
+@media (max-width: 768px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* SEM JAVASCRIPT, e no navegador que não conhece `scripting`: todas as notícias, sem botão. */
+.mais {
+  display: none;
+}
+
+/* COM JAVASCRIPT LIGADO, desde o primeiro desenho: as de depois da 12ª ficam fora da tela, do teclado e do leitor
+   de tela, e as fotos delas não são pedidas. */
+@media (scripting: enabled) {
+  .escondida {
+    display: var(--escondida, none);
+  }
+
+  .mais {
+    display: var(--mais, flex);
+    justify-content: center;
+    margin-top: var(--space-8);
+  }
+
+  /* Ligado, mas ainda sem chegar: depois de 10 segundos, a animação troca as duas variáveis, e a lista inteira
+     aparece. São dez vezes a espera da descrição da foto, 1 s. O valor de partida vai escrito aqui e no `from`: sem
+     ele, o Safari não anima uma variável. */
+  .esperando {
+    --escondida: none;
+    --mais: flex;
+
+    animation: soltar calc(var(--espera-da-descricao-da-foto) * 10) step-end forwards;
+  }
+
+  .pronta {
+    animation: none;
+  }
+}
+
+@keyframes soltar {
+  from {
+    --escondida: none;
+    --mais: flex;
+  }
+
+  to {
+    --escondida: flex;
+    --mais: none;
+  }
+}
+
+/* Na técnica C7, como no cabeçalho do site. */
+.soParaLeitorDeTela {
+  position: absolute;
+  width: var(--tamanho-so-para-leitor-de-tela);
+  height: var(--tamanho-so-para-leitor-de-tela);
+  margin: calc(var(--tamanho-so-para-leitor-de-tela) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

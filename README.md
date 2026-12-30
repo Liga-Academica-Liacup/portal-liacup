@@ -1351,9 +1351,9 @@ Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cr
 - **Tirar do ar:** a notícia sai do site e volta a ser rascunho. Na lista, é o ícone do globo riscado.
 - **Arquivar:** guarda a notícia que não se usa mais, e a tira do site, se ela estiver lá. _Restaurar_ a traz de volta, sempre como
   rascunho. Nada se apaga.
-- **Achar uma notícia:** escreva parte do título, com ou sem acento, ou escolha a situação. Não escreva nome de pessoa: o que se busca fica
-  no endereço da página.
-- **O site mostra só as 50 notícias mais novas.**
+- **Achar uma notícia:** escreva parte do título, com ou sem acento, ou escolha a situação. Busque pelo assunto, e não pelo nome
+  de alguém: o que se busca fica no endereço da página.
+- **O site mostra só as 50 notícias mais novas,** 12 ao abrir e mais 12 a cada toque em _Mostrar mais_.
 - **Pôr ou trocar a foto:** no cartão _Imagem_ do formulário, escolha um JPG, PNG ou WebP, escreva a descrição e salve. A descrição é obrigatória: é
   o que ouve quem não vê a foto. **Só use foto com a autorização de quem aparece nela**, e não escreva nomes na descrição.
 - **Tirar a foto:** marque _Tirar a foto_ e salve. Ela é apagada e não dá para recuperar. No site, some em cerca de 2 minutos.

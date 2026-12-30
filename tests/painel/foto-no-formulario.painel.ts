@@ -32,7 +32,9 @@ import {
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { quemSeVe } from './medir-tela'
 import { boa, DESCRICAO, RECUSAS } from './recusas-da-foto'
+import { conferirSalvarAVista, conferirUmControleSo } from './salvar-e-o-controle-da-foto'
 import { salvarSemAFuncaoNova } from './sem-a-funcao-nova'
 
 /*
@@ -220,6 +222,11 @@ for (const javaScriptEnabled of [true, false]) {
         }
       )
 
+    test('um controle só para a foto, com o nome do arquivo escolhido à vista', ({
+      page,
+      cenario,
+    }) => conferirUmControleSo(page, cenario, javaScriptEnabled))
+
     test('mudar só a descrição: a foto continua a mesma', async ({ page, cenario }) => {
       const conta = await cenario.novaConta('editor')
       const foto_arquivo = await cenario.novaFoto(await lisa(320, 200).webp().toBuffer())
@@ -237,6 +244,11 @@ for (const javaScriptEnabled of [true, false]) {
     })
   })
 }
+
+test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no teclado e no celular', ({
+  page,
+  cenario,
+}) => conferirSalvarAVista(page, cenario))
 
 test('num navegador sem `Promise.withResolvers`: a prévia aparece, e a foto e o texto são salvos', ({
   page,
@@ -283,7 +295,8 @@ test('só pelo teclado: escolher a foto, descrever, tirar e salvar, com o foco v
   const paradas: string[] = []
   const parar = async (onde: ReturnType<typeof campoDaFoto>, nome: string) => {
     await expect(onde, nome).toBeFocused()
-    expect(await contorno(onde), nome).not.toBe('sem contorno')
+    /* O campo da foto é transparente: o anel que vale é o do botão que se vê. */
+    expect(await contorno(await quemSeVe(onde)), nome).not.toBe('sem contorno')
     paradas.push(nome)
   }
 

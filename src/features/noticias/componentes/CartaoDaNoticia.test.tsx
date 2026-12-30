@@ -58,7 +58,7 @@ describe('CartaoDaNoticia', () => {
     expect(container.querySelectorAll('p')).toHaveLength(1)
   })
 
-  it('é um artigo, sem área de imagem (Q6 (a))', () => {
+  it('é um artigo, e sem foto não tem imagem (Q6 (a))', () => {
     const { container } = render(<CartaoDaNoticia noticia={noticia({ foto: null })} />)
     expect(screen.getByRole('article')).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
@@ -120,17 +120,36 @@ describe('CartaoDaNoticia: com foto', () => {
     for (const seletor of ['.titulo', '.link']) expect(regra(seletor)).not.toMatch(/position:/)
   })
 
+  /* Emenda 1 (Gabriel, 30/12/2026): antes, sem faixa, sobrava um vão antes da data. */
   it.each([
     ['sem foto', { foto: null }, '/noticias/foto/a'],
     ['sem o endereço dela', { foto: FOTO }, null],
-  ])('%s, o cartão é o mesmo de antes, sem faixa nem espaço no lugar', (_, extra, endereco) => {
-    const { container: antes } = render(<CartaoDaNoticia noticia={noticia()} />)
-    const { container } = render(
-      <CartaoDaNoticia noticia={noticia(extra)} enderecoDaFoto={endereco} />
+  ])(
+    '%s, uma faixa lisa no lugar dela, sem desenho nem texto, e fora do leitor de tela',
+    (_, extra, endereco) => {
+      const { container: antes } = render(<CartaoDaNoticia noticia={noticia()} />)
+      const { container } = render(
+        <CartaoDaNoticia noticia={noticia(extra)} enderecoDaFoto={endereco} />
+      )
+      expect(container.innerHTML).toBe(antes.innerHTML)
+      expect(container.querySelector('img')).toBeNull()
+      const cartao = container.querySelector('article')!
+      expect(cartao.children).toHaveLength(5)
+      const faixa = cartao.firstElementChild!
+      expect(faixa).toHaveAttribute('aria-hidden', 'true')
+      expect(faixa).toBeEmptyDOMElement()
+      expect(faixa.className).toMatch(/foto.*semFoto/)
+    }
+  )
+
+  it('a faixa lisa tem o tamanho da foto, com uma cor da liga, e só onde os cartões ficam lado a lado', () => {
+    expect(regra('.semFoto')).toMatch(
+      /^\.semFoto \{\s*background: var\(--color-accent-300\);\s*\}$/
     )
-    expect(container.innerHTML).toBe(antes.innerHTML)
-    expect(container.querySelector('img, [class*="foto"]')).toBeNull()
-    expect(container.querySelector('article')!.children).toHaveLength(4)
+    expect(regra('.semFoto', blocoDaMidia('(max-width:'))).toMatch(/display:\s*none/)
+    expect(CSS.indexOf('.semFoto {'), 'depois da .foto, para a cor dela valer').toBeGreaterThan(
+      CSS.indexOf('.foto {')
+    )
   })
 })
 

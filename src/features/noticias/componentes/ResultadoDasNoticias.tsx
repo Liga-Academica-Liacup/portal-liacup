@@ -4,7 +4,7 @@
  * LeituraDasNoticias.
  *
  *   resultado                         mostra
- *   disponível, com notícias          o filtro e um cartão por notícia, na ordem recebida
+ *   disponível, com notícias          o filtro e um cartão por notícia, na ordem recebida, 12 por vez
  *   disponível, vazio, sem categoria  o estado vazio, sem o filtro
  *   disponível, vazio, com categoria  o estado sem resultado, com o filtro
  *   indisponível                      o estado indisponível, sem o filtro; nada do banco
@@ -13,12 +13,13 @@
  * servidor (rodada 6, Q13 (a)): /noticias não mostra carregando.
  */
 import type { ResultadoDeLeitura } from '@/lib/supabase/leitura'
+import { CONTEUDO_DAS_NOTICIAS } from '../conteudo'
 import { enderecoDaFoto } from '../endereco-da-foto'
 import type { CategoriaDaNoticia, NoticiaPublica } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
 import { EstadoDasNoticias } from './EstadoDasNoticias'
 import { FiltroDeCategorias } from './FiltroDeCategorias'
-import estilos from './ResultadoDasNoticias.module.css'
+import { ListaDasNoticias } from './ListaDasNoticias'
 import { SecaoDasNoticias } from './SecaoDasNoticias'
 
 type PropsDoResultado = {
@@ -50,19 +51,17 @@ export function ResultadoDasNoticias({ resultado, categoria }: PropsDoResultado)
       {resultado.itens.length === 0 ? (
         <EstadoDasNoticias variante="sem-resultado" />
       ) : (
-        /* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit tira o papel da lista sem marcador */
-        <ul role="list" className={estilos.grade}>
+        <ListaDasNoticias key={categoria ?? 'todas'} textos={CONTEUDO_DAS_NOTICIAS.mostrarMais}>
           {resultado.itens.map((noticia, posicao) => (
-            <li key={noticia.id} className={estilos.item}>
-              {/* 'site' escrito, e não o lado do pedido: ver o endereco-da-foto.ts. */}
-              <CartaoDaNoticia
-                noticia={noticia}
-                enderecoDaFoto={noticia.foto && enderecoDaFoto('site', noticia.foto.arquivo)}
-                carregarFoto={posicao === 0 ? 'ja' : 'ao-chegar-perto'}
-              />
-            </li>
+            /* 'site' escrito, e não o lado do pedido: ver o endereco-da-foto.ts. */
+            <CartaoDaNoticia
+              key={noticia.id}
+              noticia={noticia}
+              enderecoDaFoto={noticia.foto && enderecoDaFoto('site', noticia.foto.arquivo)}
+              carregarFoto={posicao === 0 ? 'ja' : 'ao-chegar-perto'}
+            />
           ))}
-        </ul>
+        </ListaDasNoticias>
       )}
     </SecaoDasNoticias>
   )

@@ -49,8 +49,8 @@ estava com a página aberta, os buscadores e quem copiou continuam com o que tê
 **O nome sai do site, e não do banco:** a notícia tirada do ar ou arquivada continua guardada, com o texto que tinha. Para o nome sair
 dali também, corrija o texto.
 
-**A busca da lista de notícias** leva o texto digitado em endereço, e por isso a tela pede para não escrever nome de pessoa. Se alguém
-escrever, o nome pode ficar em três lugares:
+**A busca da lista de notícias** leva o texto digitado em endereço. O Gabriel aceitou isso até a `aceite-da-r3`, e a tela não avisa
+(30/12/2026, `SEGURANCA.md` §6). Se alguém buscar um nome, ele pode ficar em três lugares:
 
 | Onde | Quem lê | Por quanto tempo |
 | --- | --- | --- |

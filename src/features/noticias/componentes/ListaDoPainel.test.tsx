@@ -230,12 +230,11 @@ describe('a busca e o filtro', () => {
     expect(screen.getByRole('button', { name: 'Buscar' })).toHaveAttribute('type', 'submit')
   })
 
-  it('os campos têm nome, a ajuda pede para não escrever nome de pessoa, e "Todas" é a primeira', () => {
+  it('os campos têm nome, sem ajuda nem descrição apontando para o vazio, e "Todas" é a primeira', () => {
     mostrar(AS_TRES)
     const campo = screen.getByLabelText('Buscar pelo título')
-    expect(campo).toHaveAccessibleDescription(
-      'Não escreva nome de pessoa: o que você busca fica no endereço da página.'
-    )
+    expect(campo).not.toHaveAttribute('aria-describedby')
+    expect(busca()).not.toHaveTextContent(/nome de pessoa/i)
     expect(campo).toHaveAttribute('placeholder', 'Buscar…')
     expect(campo).toHaveAttribute('maxlength', '60')
     const situacao = screen.getByLabelText<HTMLSelectElement>('Situação')

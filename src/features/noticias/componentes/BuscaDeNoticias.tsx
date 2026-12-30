@@ -3,7 +3,7 @@
  *
  * UM FORMULÁRIO COMUM, POR GET: o que se escolhe vai para o endereço, e a página abre de novo com o
  * resultado, com e sem JavaScript. Quem procura é o banco, em todas as notícias. O texto vazio e a opção
- * "Todas" são "sem filtro". Por ficar no endereço, a ajuda pede para não escrever nome de pessoa.
+ * "Todas" são "sem filtro".
  *
  * A `key` faz os campos acompanharem o endereço quando a lista muda sem a página recarregar, como em "Ver
  * todas as notícias": o React só lê o valor de partida uma vez.
@@ -44,7 +44,6 @@ export function BuscaDeNoticias({ filtro: { busca, situacao }, endereco }: Props
         nome="busca"
         valorInicial={busca}
         placeholder={TEXTOS_DA_BUSCA.exemplo}
-        ajuda={TEXTOS_DA_BUSCA.ajuda}
         tamanhoMaximo={TAMANHO_DA_BUSCA}
       />
       <Selecao

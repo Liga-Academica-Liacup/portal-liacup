@@ -688,3 +688,10 @@ O destino dos achados foi aceito, e está nas linhas da `publicar-noticias` e da
 > | "Password changed" | Leitura informada: desligado, em 30/12/2026. Confirma-se junto. `test:painel` e `test:banco` no projeto de teste seguem no lugar deles, a 7.2 |
 >
 > Pode transcrever a resposta literal nos relatórios das duas changes, com a palavra "pendente de confirmação". O `SEGURANCA.md` §7 e o `REFERENCIA-VISUAL.md` §7 esperam. Tudo isto segura só a `main`.
+
+## A resposta do Gabriel, literal (30/12/2026 16:16)
+
+Substitui a de cima, que estava pendente de confirmação. A mensagem inteira está em `openspec/changes/archive/2026-12-30-imagem-das-noticias/relatorio.md`, "A resposta do Gabriel, literal". O que é desta change:
+
+> 5. Aprovo as telas da lista, da notícia nova, de publicar e de arquivar.
+> 8. Confirmado: o "Password changed" está desligado no Supabase de teste.

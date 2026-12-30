@@ -73,8 +73,7 @@ Recusada a foto, nada SHALL ser guardado, nem a notícia nem o arquivo.
 
 ### Requirement: A foto guardada não traz dado escondido
 
-O portal SHALL guardar uma versão nova da foto, sem localização, aparelho, data nem nenhum outro dado do arquivo enviado, na posição certa, com até 1.200 pontos
-no lado maior e até 1 MiB. O arquivo original NÃO SHALL ser guardado em caso nenhum, também quando o tratamento falha. O nome guardado NÃO SHALL vir de quem
+O portal SHALL guardar uma versão nova da foto, sem localização, aparelho, data nem nenhum outro dado do arquivo enviado, na posição certa, com até 1 MiB. O arquivo original NÃO SHALL ser guardado em caso nenhum, também quando o tratamento falha. O nome guardado NÃO SHALL vir de quem
 envia.
 
 #### Scenario: Uma foto com localização
@@ -90,8 +89,24 @@ envia.
 
 #### Scenario: Uma foto pequena
 
-- **WHEN** a pessoa envia uma foto com menos de 1.200 pontos no lado maior
+- **WHEN** a pessoa envia uma foto com menos de 800 px de largura e de 1200 px de altura
 - **THEN** ela não é ampliada
+
+### Requirement: A foto guardada é leve
+
+A foto guardada SHALL ter até 800 px de largura e 1200 px de altura, na proporção, sem nunca ficar maior que a enviada. O sistema SHALL baixar a
+qualidade por degraus, até um piso, para ela caber em 90 KB. A que não couber no piso SHALL ser guardada assim mesmo, dentro do limite do
+armazenamento.
+
+#### Scenario: Uma foto em pé
+
+- **WHEN** a pessoa salva uma foto em pé de 3000 por 4000
+- **THEN** a guardada tem 800 px de largura
+
+#### Scenario: Muito detalhe
+
+- **WHEN** a foto não cabe em 90 KB nem no piso da qualidade
+- **THEN** ela é guardada no piso, e a pessoa não recebe recusa por isso
 
 ### Requirement: Pôr, trocar e tirar não deixam a notícia sem a foto dela
 

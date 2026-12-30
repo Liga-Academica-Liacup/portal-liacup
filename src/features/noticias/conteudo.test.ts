@@ -15,6 +15,7 @@ describe('os textos da página de Notícias', () => {
         titulo: 'O que anda acontecendo',
         todas: 'Todas as notícias',
       },
+      mostrarMais: { rotulo: 'Mostrar mais', aviso: 'Mostrando {quantas} notícias.' },
     })
   })
 

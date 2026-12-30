@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { paginasNoAr } from '../../src/lib/utils/paginas-publicas'
 import { contarPedidos, ehPedidoExterno, esperarAnimacoes, primeiraLinha } from './apoio'
+import { conferirAFaixa } from './faixa-sem-foto'
 import { TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
 import {
   contorno,
@@ -330,6 +331,10 @@ test('/noticias: um título de nível 1, o link do título abre em nova aba, e o
   expect(opcoesPeloTeclado).toBe(OPCOES_DO_FILTRO.length)
   expect(focoVisivel).toBe(OPCOES_DO_FILTRO.length)
 })
+
+test('a notícia sem foto: uma faixa lisa do tamanho da foto do lado, sem vão antes da data, e nenhuma em coluna única', ({
+  page,
+}) => conferirAFaixa(page, ORIGEM_R2_LIGADA))
 
 /*
  * O DESTAQUE DO CARTÃO (rodada 5, nota de design D9 e D10; pedidos do Gabriel de 21/12/2026).

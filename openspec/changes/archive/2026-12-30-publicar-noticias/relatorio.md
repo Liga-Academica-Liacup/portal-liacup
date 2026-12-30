@@ -462,3 +462,13 @@ e do leitor de tela. (b) O da ação em cima, como no protótipo, só trocando a
 > | "Password changed" | Leitura informada: desligado, em 30/12/2026. Confirma-se junto. `test:painel` e `test:banco` no projeto de teste seguem no lugar deles, a 7.2 |
 >
 > Pode transcrever a resposta literal nos relatórios das duas changes, com a palavra "pendente de confirmação". O `SEGURANCA.md` §7 e o `REFERENCIA-VISUAL.md` §7 esperam. Tudo isto segura só a `main`.
+
+## A resposta do Gabriel, literal (30/12/2026 16:16)
+
+Substitui a de cima, que estava pendente de confirmação. A mensagem inteira está em `openspec/changes/archive/2026-12-30-imagem-das-noticias/relatorio.md`, "A resposta do Gabriel, literal". O que é desta change:
+
+> 3. Aprovo o globo e o globo riscado.
+> 5. Aprovo as telas da lista, da notícia nova, de publicar e de arquivar.
+> 6. Aceito que o texto da busca fique no endereço da página, como em qualquer site, até a aceite-da-r3. Tirem da tela o aviso "Não escreva nome de pessoa".
+> 7. Concordo com o limite dos 6 segundos (5 minutos com falha) e com o painel não mostrar quem fez cada mudança. O das 50 notícias depende de um teste: meçam o carregamento da página de notícias com 50 notícias com foto, no celular com internet lenta. Se ficar pesado, coloquem as fotos carregando só ao rolar e um botão "Mostrar mais". Se ficar bom, mantém como está.
+> 8. Confirmado: o "Password changed" está desligado no Supabase de teste.

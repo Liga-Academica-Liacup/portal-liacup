@@ -1,4 +1,4 @@
-/* O formulário da notícia: os campos e, ao lado, o cartão de salvar. Serve também à arquivada. Nenhum
+/* O formulário da notícia: os campos, a foto embaixo deles e, ao lado, o cartão de salvar. Serve também à arquivada. Nenhum
    valor escrito à mão: tudo vem de src/estilos/tokens.css. O corte de 768 px é o do protótipo; o de
    1024 px, o do menu do painel.
 
@@ -14,7 +14,13 @@
   align-items: start;
 }
 
-/* Os cartões ao lado dos campos, com o mesmo vão do formulário. */
+/* "Salvar" no alto da direita, ao lado dos campos e da foto, que vêm antes dele no HTML. */
+.salvar {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Na arquivada: os cartões ao lado dos campos, com o mesmo vão do formulário. */
 .coluna {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -88,6 +94,10 @@
   .formulario {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
+  }
+
+  .salvar {
+    grid-area: auto;
   }
 }
 

@@ -13,7 +13,6 @@
  * em toda verificação automática, porque o HTML continua válido.
  */
 import type { ReactNode } from 'react'
-import { aparenciaDeBotao } from './aparencia-de-botao'
 import estilos from './Campo.module.css'
 
 export type TextosDoCampo = {
@@ -49,8 +48,8 @@ export function ligarAoControle(
 type PropsDaMoldura = TextosDoCampo & {
   /** O mesmo `id` dado a `ligarAoControle`. */
   id: string
-  /** `botao` desenha o rótulo como um botão, que abre o controle: só no CampoDeArquivo. */
-  formaDoRotulo?: 'texto' | 'botao'
+  /** `no-controle`: quem desenha o rótulo é o próprio controle, como no CampoDeArquivo. */
+  lugarDoRotulo?: 'em-cima' | 'no-controle'
   /** O controle. */
   children: ReactNode
 }
@@ -58,19 +57,19 @@ type PropsDaMoldura = TextosDoCampo & {
 export function MolduraDoCampo(props: PropsDaMoldura) {
   const { id, rotulo, children } = props
   const { ajuda = undefined, erro = undefined, rotuloEscondido = false } = props
-  const { formaDoRotulo = 'texto' } = props
+  const { lugarDoRotulo = 'em-cima' } = props
   const ids = idsDe(id)
-  const classeDoRotulo =
-    formaDoRotulo === 'botao' ? aparenciaDeBotao('secundario', 'total') : estilos.rotulo
 
   return (
     <div className={estilos.campo}>
-      <label
-        htmlFor={ids.controle}
-        className={rotuloEscondido ? estilos.rotuloEscondido : classeDoRotulo}
-      >
-        {rotulo}
-      </label>
+      {lugarDoRotulo === 'em-cima' ? (
+        <label
+          htmlFor={ids.controle}
+          className={rotuloEscondido ? estilos.rotuloEscondido : estilos.rotulo}
+        >
+          {rotulo}
+        </label>
+      ) : null}
 
       {children}
 

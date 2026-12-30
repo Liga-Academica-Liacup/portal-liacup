@@ -215,9 +215,11 @@ O modelo de branches é **GitHub Flow**, decidido e justificado no
 [`ADR-0005`](ADR-0005-modelo-de-branches.md) — que também registra por que o GitFlow foi recusado,
 para a pergunta não voltar do zero daqui a seis meses.
 
-- Uma feature, um branch, **sempre saindo da `main`**: `feat/F06-noticias`.
+- Um grupo de changes, uma branch, **sempre saindo da `main`**, com um nome que diga o conteúdo:
+  `feat/r3-noticias-no-painel`. Nunca o nome que a ferramenta sugere, como `claude/project-thread-xxxx`
+  (Gabriel, 30/12/2026; o terceiro grupo termina com o nome que tinha).
 - Prefixos: `feat/` para feature, `fix/` para defeito, `docs/` para documentação, `chore/` para
-  manutenção. Branch do plano de desenvolvimento carrega o código: `feat/F02-...`.
+  manutenção.
 - Commits no padrão `tipo: descrição em português`, no imperativo. O corpo explica **por quê**; o
   diff já diz o quê.
 - Pull request descreve o que muda, o que foi testado e como verificar.

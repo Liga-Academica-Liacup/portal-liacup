@@ -97,11 +97,13 @@ export async function publicarEDesfazer(
     expect(outras, 'notícias a mais no banco').toEqual([])
     return unica
   }
-  /** Na lista, com o aviso, que não volta ao recarregar, e a situação escrita. */
+  /**
+   * Na lista, com o aviso, que não volta ao recarregar, e a situação escrita. Quem diz que a lista é a nova é o aviso
+   * do passo: "Restaurar" sai da própria lista, e a de antes já tem o mesmo título e o mesmo endereço.
+   */
   const naLista = async (frase: string, titulo: string, situacao: SituacaoDaNoticia) => {
-    await naTela(telas.noticias, cabeca(TEXTOS_DA_LISTA.titulo))
+    await naTela(telas.noticias, avisoCom(page, frase))
     await esperarALista(page, origem)
-    await expect(avisoCom(page, frase)).toBeVisible()
     if (comJavaScript) {
       await expect(page).toHaveURL(origem + telas.noticias)
       await page.reload()

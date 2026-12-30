@@ -2,9 +2,11 @@
  * O cartão de uma notícia (change pagina-noticias, D6): a etiqueta da categoria, o título
  * (de nível 2, ou 3 dentro de uma seção com título, como na inicial), o resumo e "data · fonte".
  *
- * COM FOTO, ela fica numa faixa no alto, sem margem (change imagem-das-noticias, D8). Sem foto, o cartão é o
- * mesmo de antes, sem faixa nem espaço no lugar dela (Q9 (a), à espera do Gabriel). O endereço da foto vem
- * pronto, porque depende de quem mostra: o site usa a porta pública, e a confirmação, a do painel.
+ * COM FOTO, ela fica numa faixa no alto, sem margem (change imagem-das-noticias, D8). SEM FOTO, uma faixa lisa,
+ * com uma cor da liga, toma o lugar dela onde os cartões ficam lado a lado, para não sobrar um vão antes da
+ * data (Gabriel, 30/12/2026, Emenda 1). No celular, em coluna única, não há vão, e a faixa não aparece. O
+ * endereço da foto vem pronto, porque depende de quem mostra: o site usa a porta pública, e a confirmação, a
+ * do painel.
  *
  * Com link externo, o link é o do TÍTULO, estendido sobre o cartão inteiro por uma camada
  * do próprio link (Q8, Gabriel, rodada 4): qualquer ponto do cartão abre a publicação
@@ -29,7 +31,7 @@ type PropsDoCartao = {
   noticia: NoticiaPublica
   /** 2 numa página com h1; 3 dentro de uma seção com h2, como na inicial. */
   nivelDoTitulo?: 2 | 3
-  /** De `enderecoDaFoto`, se a notícia tem foto. Sem ele, o cartão sai sem a faixa. */
+  /** De `enderecoDaFoto`, se a notícia tem foto. Sem ele, a faixa é lisa. */
   enderecoDaFoto?: string | null
   /** `ja` só para o cartão que aparece ao abrir a tela. */
   carregarFoto?: 'ja' | 'ao-chegar-perto'
@@ -51,7 +53,9 @@ export function CartaoDaNoticia(props: PropsDoCartao) {
             carregar={carregarFoto}
           />
         </div>
-      ) : null}
+      ) : (
+        <div className={`${estilos.foto} ${estilos.semFoto}`} aria-hidden="true" />
+      )}
       {categoria ? (
         <span className={estilos.etiqueta}>
           <Etiqueta variante="apoio">{ROTULO_DA_CATEGORIA[categoria]}</Etiqueta>

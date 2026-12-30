@@ -20,6 +20,22 @@ const CONTRASTE_DO_FOCO = 3
 const CLICAVEIS =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])'
 
+/**
+ * QUEM A PESSOA VÊ NO LUGAR DE UM CONTROLE (Emenda 1 da imagem-das-noticias). O campo de arquivo recebe o foco e fica
+ * transparente: quem se vê, recebe o ponteiro e mostra o anel é o rótulo dele. Ler o anel no campo daria um verde
+ * falso, porque ele o tem, e ninguém o vê. Todo outro controle é ele mesmo, e o campo de arquivo à vista também.
+ */
+export async function quemSeVe(controle: Locator): Promise<Locator> {
+  const transparente = await controle.evaluate(
+    (elemento) => elemento.matches('[type="file"]') && getComputedStyle(elemento).opacity === '0'
+  )
+  if (!transparente) return controle
+  const rotulo = controle.page().locator(`label[for="${await controle.getAttribute('id')}"]`)
+  await expect(rotulo, 'o rótulo do campo transparente').toHaveCount(1)
+  await expect(rotulo).toBeVisible()
+  return rotulo
+}
+
 export class Medicao {
   readonly falhas: string[] = []
   readonly estados: string[] = []
@@ -66,11 +82,15 @@ export class Medicao {
 
     for (const alvo of await this.page.locator(CLICAVEIS).filter({ visible: true }).all()) {
       const { nome, largura, altura, fonte } = await alvo.evaluate((elemento) => {
-        const { width, height } = elemento.getBoundingClientRect()
+        /* Do campo de arquivo transparente, também o rótulo, que é quem recebe o toque: vale o menor. */
+        const caixas = [elemento]
+        if (elemento.matches('[type="file"]') && getComputedStyle(elemento).opacity === '0')
+          caixas.push(...((elemento as HTMLInputElement).labels ?? []))
+        const medidas = caixas.map((caixa) => caixa.getBoundingClientRect())
         return {
           nome: elemento.getAttribute('name') ?? elemento.textContent ?? '',
-          largura: width,
-          altura: height,
+          largura: Math.min(...medidas.map(({ width }) => width)),
+          altura: Math.min(...medidas.map(({ height }) => height)),
           fonte: elemento.matches('input, select, textarea')
             ? parseFloat(getComputedStyle(elemento).fontSize)
             : null,
@@ -131,7 +151,7 @@ export class Medicao {
         falhou(`o Tab ${i + 1} não chegou a "${nome}"`)
         return
       }
-      const comFoco = await contorno(alvo)
+      const comFoco = await contorno(await quemSeVe(alvo))
       this.#soma.focos += 1
       if (!comFoco.desenhado) falhou(`"${nome}" com foco não tem contorno`)
       if (comFoco.contraste < CONTRASTE_DO_FOCO)
@@ -139,9 +159,10 @@ export class Medicao {
     }
     await this.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     for (const alvo of alvos) {
-      await alvo.hover()
-      if ((await contorno(alvo)).desenhado)
-        falhou(`"${await alvo.textContent()}" com o ponteiro tem o contorno do foco`)
+      const visto = await quemSeVe(alvo)
+      await visto.hover()
+      if ((await contorno(visto)).desenhado)
+        falhou(`"${await visto.textContent()}" com o ponteiro tem o contorno do foco`)
     }
     await this.page.mouse.move(0, 0)
   }
@@ -164,7 +185,7 @@ export class Medicao {
  * NO CARTÃO DA NOTÍCIA, o link é o título, e o contorno é da camada dele (`::after`), em volta do cartão
  * inteiro: atrás dele está quem contém o cartão. É o que a confirmação mostra (change publicar-noticias).
  */
-function contorno(alvo: Locator) {
+export function contorno(alvo: Locator) {
   return alvo.evaluate((elemento) => {
     const tela = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
     if (!tela) throw new Error('sem canvas para ler a cor')

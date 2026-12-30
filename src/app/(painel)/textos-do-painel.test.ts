@@ -72,9 +72,8 @@ const D9 = [
   ...['Buscar…', 'Todas', 'Ver todas as notícias', '(abre em nova aba)'],
   /* Ações. */
   ...['Publicar', 'Tirar do ar', 'Arquivar', 'Restaurar'],
-  /* Busca. */
+  /* Busca. O aviso sobre nome de pessoa saiu da tela (Gabriel, 30/12/2026). */
   ...['Buscar pelo título', 'Buscar'],
-  'Não escreva nome de pessoa: o que você busca fica no endereço da página.',
   'Escreva mais do título para achar as outras.',
   ...['Nenhuma notícia encontrada.', 'Mude o texto ou a situação, ou veja todas.'],
   /* Confirmação: os títulos, o que vem antes do título da notícia e o efeito. */

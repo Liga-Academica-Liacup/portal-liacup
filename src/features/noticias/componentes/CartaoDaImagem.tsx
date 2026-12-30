@@ -4,6 +4,8 @@
  * O cartão "Imagem" do formulário (change imagem-das-noticias, D7 e D9): a prévia, o campo do arquivo, a
  * descrição e "Tirar a foto", que só vale ao salvar.
  *
+ * FICA EMBAIXO DOS CAMPOS, na mesma coluna (Emenda 1), para "Salvar" aparecer sem rolar.
+ *
  * SEM JAVASCRIPT, o navegador mostra o nome do arquivo escolhido, e a prévia é a da foto já guardada. Só aí
  * aparece o limite de 3,5 MB: com ele, a foto grande é reduzida antes do envio.
  *
@@ -45,17 +47,19 @@ export function CartaoDaImagem({ foto, guardada, copia }: PropsDoCartao) {
   const erro = escolha.recusa ? ERROS_DA_FOTO[escolha.recusa] : resposta?.erros.foto
 
   return (
-    <div role="group" aria-labelledby={`${id}-titulo`} className={doFormulario.lateral}>
+    <div role="group" aria-labelledby={`${id}-titulo`} className={doFormulario.cartao}>
       <p id={`${id}-titulo`} className={`${doFormulario.tituloDoCartao} ${estilos.titulo}`}>
         {TEXTOS_DA_FOTO.titulo}
       </p>
-      <LugarDaFoto>
-        {desenho ? (
-          <Previa desenho={desenho} />
-        ) : guardada ? (
-          <FotoDaNoticia key={guardada.endereco} {...guardada} carregar="ja" />
-        ) : null}
-      </LugarDaFoto>
+      <div className={estilos.lugar}>
+        <LugarDaFoto>
+          {desenho ? (
+            <Previa desenho={desenho} />
+          ) : guardada ? (
+            <FotoDaNoticia key={guardada.endereco} {...guardada} carregar="ja" />
+          ) : null}
+        </LugarDaFoto>
+      </div>
       <CampoDeArquivo
         ref={arquivo}
         nome={CAMPOS_DA_FOTO.arquivo}
