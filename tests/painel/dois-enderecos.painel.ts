@@ -4,6 +4,7 @@ import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import {
   ABAIXO_DE_EVENTOS,
   ABAIXO_DE_NOTICIAS,
+  ABAIXO_DO_PROCESSO_SELETIVO,
   CABECALHOS_DO_PAINEL,
   CODIGO_INVENTADO,
   conferirComoImagem,
@@ -17,6 +18,8 @@ import {
   lerResposta,
   MARCA_DO_PAINEL,
   NOMES,
+  PORTA_DO_PAINEL_DO_EDITAL,
+  PORTA_PUBLICA_DO_EDITAL,
   problemasDosCabecalhos,
   tudoDe,
 } from '../dois-enderecos'
@@ -37,6 +40,7 @@ import {
   campoDaSenha,
   campoDoEmail,
   botaoDeEntrar,
+  EDITAL,
   ENTRADA,
   entrar,
   esperarAVez,
@@ -48,6 +52,7 @@ import {
   NOTICIA_NOVA,
   NOTICIAS,
   PASTA_DO_SITE,
+  PUBLICAR_O_EDITAL,
   test,
 } from './apoio'
 import { PEDIDO, TROCA } from './apoio-da-recuperacao'
@@ -123,8 +128,17 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   [`${EVENTOS}/${ID_INVENTADO}/apagar`, '404'],
   [`${EVENTOS}/${ID_INVENTADO}/restaurar`, '404'],
   [`${EVENTOS}/${ID_INVENTADO}/publicar/abaixo`, '404'],
-
   ['/eventos/novo/abaixo', '404'],
+  /* O edital (edital-como-arquivo, D5 e D8): a tela, as três confirmações e a porta do download da diretoria. A porta pública
+     é só do endereço do site. */
+  [EDITAL, '307 /entrar'],
+  [`${EDITAL}?aviso=publicado`, '307 /entrar'],
+  ...ABAIXO_DO_PROCESSO_SELETIVO.map((endereco): [string, string] => [endereco, '307 /entrar']),
+  [`${EDITAL}/arquivo/malformado`, '307 /entrar'],
+  [PORTA_PUBLICA_DO_EDITAL, '404'],
+  [`${EDITAL}/apagar`, '404'],
+  [`${EDITAL}/publicar/abaixo`, '404'],
+  [`${PORTA_DO_PAINEL_DO_EDITAL}/abaixo`, '404'],
   /* O Next só acha a página pelo nome escrito por extenso. */
   ['/%65ntrar', '404'],
   /* Com o prefixo, não existem (enderecos-do-painel, D2). */
@@ -143,9 +157,12 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   ['/painel/eventos', '404'],
   ['/painel/eventos/novo', '404'],
   [`/painel/eventos/${ID_INVENTADO}`, '404'],
+  ['/painel/processo-seletivo', '404'],
+  ['/painel/processo-seletivo/publicar', '404'],
+  [`/painel${PORTA_DO_PAINEL_DO_EDITAL}`, '404'],
   ...DO_PAINEL_COMO_IMAGEM.map((endereco): [string, string] => [endereco, '404']),
-  /* `/noticias` e `/eventos` estão nos dois lados, e a resposta daqui é a de cima. */
-  ...ENDERECOS_SO_DO_SITE.filter((endereco) => ![NOTICIAS, EVENTOS].includes(endereco)).map(
+  /* `/noticias`, `/eventos` e `/processo-seletivo` estão nos dois lados, e a resposta daqui é a de cima. */
+  ...ENDERECOS_SO_DO_SITE.filter((endereco) => ![NOTICIAS, EVENTOS, EDITAL].includes(endereco)).map(
     (endereco): [string, string] => [endereco, '404']
   ),
 ]
@@ -358,6 +375,8 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   const contagem = { comEla: 0, semEla: 0, acoes: 0, comBarra: 0 }
   const enderecos = ['/', '/sobre', '/robots.txt', '/endereco-que-nao-existe']
   enderecos.push(ENTRADA, PEDIDO, TROCA, NOTICIAS, NOTICIA_NOVA, EVENTOS, EVENTO_NOVO)
+  /* Sem a tela do edital: no site, ela é a página pública, que muda de tamanho quando outro teste publica um. */
+  enderecos.push(PUBLICAR_O_EDITAL, PORTA_DO_PAINEL_DO_EDITAL)
   enderecos.push(...Object.values(NA_PREVIA))
   const lados = [
     { lado: 'site', origem: NO_AR.origemDoSite, hosts: NOMES.site(String(NO_AR.porta)) },
@@ -409,7 +428,14 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   const codigo = await cenario.novoCodigo(conta)
   const daEntrada = { email: conta.email, senha: conta.senha, codigo }
   for (const acao of acoesDoBuild(PASTA_DO_SITE))
-    for (const endereco of ['/', ENTRADA, NA_PREVIA.entrada, NOTICIA_NOVA, EVENTO_NOVO])
+    for (const endereco of [
+      '/',
+      ENTRADA,
+      NA_PREVIA.entrada,
+      NOTICIA_NOVA,
+      EVENTO_NOVO,
+      PUBLICAR_O_EDITAL,
+    ])
       for (const forma of FORMAS_DE_CHAMAR) {
         const onde = `${acao.nome} em ${endereco}, ${forma}, com a marca`
         const url = NO_AR.origemDoSite + endereco
@@ -485,6 +511,17 @@ test('na prévia, o site e o painel respondem no mesmo endereço, e só o painel
     ['/painel/eventos', '307 /painel/entrar'],
     ['/painel/eventos/x.png', '307 /painel/entrar'],
     ...ABAIXO_DE_EVENTOS.flatMap((endereco): [string, string][] => [
+      [`/painel${endereco}`, '307 /painel/entrar'],
+      [endereco, '404'],
+    ]),
+    /* O edital (edital-como-arquivo, D5 e D8): a página do site está no ar, e a porta pública leva quem pede um arquivo que
+       não é o do site à página. */
+    [EDITAL, '200'],
+    [PORTA_PUBLICA_DO_EDITAL, `307 ${EDITAL}`],
+    [`/painel${EDITAL}`, '307 /painel/entrar'],
+    [`/painel${PORTA_PUBLICA_DO_EDITAL}`, '404'],
+    [`/painel${EDITAL}/arquivo/x.png`, '307 /painel/entrar'],
+    ...ABAIXO_DO_PROCESSO_SELETIVO.flatMap((endereco): [string, string][] => [
       [`/painel${endereco}`, '307 /painel/entrar'],
       [endereco, '404'],
     ]),

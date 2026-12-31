@@ -79,6 +79,17 @@ export const COLUNAS_DA_DIRETORIA = Object.fromEntries(
 )
 
 /*
+ * O edital (edital-como-arquivo, D2, migração 0026) não é coleção: é uma linha só, com o lugar do
+ * site, que o público lê, e o da espera, que só a diretoria vê. Ela altera os seis campos, e
+ * ninguém cria nem apaga a linha.
+ */
+export const COLUNAS_DO_EDITAL_NO_SITE = ['numero', 'arquivo', 'tamanho']
+export const COLUNAS_DO_EDITAL = [
+  ...COLUNAS_DO_EDITAL_NO_SITE,
+  ...COLUNAS_DO_EDITAL_NO_SITE.map((coluna) => `espera_${coluna}`),
+]
+
+/*
  * Tabela sem política precisa estar aqui, com o motivo. Sem esta lista, o verificador
  * teria de aceitar qualquer tabela sem política.
  */
@@ -153,7 +164,9 @@ const TUDO = [
   'TRIGGER',
   'MAINTAIN',
 ]
-const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem', 'prova_da_contagem']
+const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem', 'prova_da_contagem', 'edital']
+// As que nasceram depois da 0016, com o mínimo para a chave de serviço.
+const COM_O_MINIMO = ['prova_da_contagem', 'edital']
 const FUNCOES_DE_GATILHO = [
   'public.tocar_alterado_em()',
   'public.descer_arquivamento_para_as_fotos()',
@@ -188,11 +201,14 @@ const FUNCAO_DO_GRAPHQL =
   'graphql_public.graphql("operationName" text, query text, variables jsonb, extensions jsonb)'
 
 /*
- * O armazenamento (imagem-das-noticias, D1, migração 0023): um balde, privado, e as quatro regras
- * dele. Cada regra diz a operação: sem isso, quem lê também assina um endereço que continua abrindo
- * depois de a notícia sair do ar. Conta sem papel não tem regra nenhuma, e não há regra de alterar.
+ * O armazenamento: o balde das fotos (imagem-das-noticias, D1, migração 0023) e o dos editais
+ * (edital-como-arquivo, D2, migração 0026), privados, com quatro regras cada um. Cada regra diz a
+ * operação: sem isso, quem lê também assina um endereço que continua abrindo depois de a notícia ou o
+ * edital sair do ar. Conta sem papel não tem regra nenhuma, e não há regra de alterar.
  */
-const NO_BALDE = "(bucket_id = 'fotos-das-noticias'::text)"
+const noBalde = (balde) => `(bucket_id = '${balde}'::text)`
+const FOTOS = noBalde('fotos-das-noticias')
+const EDITAIS = noBalde('editais')
 const NOME_EM_UUID = "(name ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'::text)"
 const LER = ['object.get_authenticated', 'object.get_authenticated_info']
 const APAGAR = ['object.delete', 'object.delete_many']
@@ -200,8 +216,11 @@ const nasOperacoes = (...nomes) =>
   `storage.allow_any_operation(ARRAY[${nomes.map((nome) => `'${nome}'::text`).join(', ')}])`
 const existeNoticia = (condicao) => `(EXISTS ( SELECT 1 FROM noticias noticia WHERE ${condicao}))`
 const USA_O_ARQUIVO = '((noticia.foto_arquivo)::text = objects.name)'
-const daDiretoria = (operacoes, ...mais) =>
-  `(${[NO_BALDE, NOME_EM_UUID, nasOperacoes(...operacoes), ABRE_O_BANCO, ...mais].join(' AND ')})`
+const existeEdital = (condicao) => `(EXISTS ( SELECT 1 FROM edital edital WHERE ${condicao}))`
+const DO_SITE = '((edital.arquivo)::text = objects.name)'
+const DA_ESPERA = '((edital.espera_arquivo)::text = objects.name)'
+const daDiretoria = (balde, operacoes, ...mais) =>
+  `(${[balde, NOME_EM_UUID, nasOperacoes(...operacoes), ABRE_O_BANCO, ...mais].join(' AND ')})`
 const regra = (nome, papel, operacao, using, check) =>
   fato(
     'regra',
@@ -215,7 +234,7 @@ const ARMAZENAMENTO = [
     'publico abre a foto da noticia publicada',
     'anon',
     'SELECT',
-    `(${NO_BALDE} AND ${nasOperacoes(...LER)} AND ` +
+    `(${FOTOS} AND ${nasOperacoes(...LER)} AND ` +
       existeNoticia(`(${USA_O_ARQUIVO} AND noticia.publicado AND (NOT noticia.arquivado))`) +
       ')',
     '-'
@@ -224,15 +243,50 @@ const ARMAZENAMENTO = [
     'diretoria abre e lista as fotos',
     'authenticated',
     'SELECT',
-    daDiretoria([...LER, 'object.list', ...APAGAR]),
+    daDiretoria(FOTOS, [...LER, 'object.list', ...APAGAR]),
     '-'
   ),
-  regra('diretoria envia foto', 'authenticated', 'INSERT', '-', daDiretoria(['object.upload'])),
+  regra(
+    'diretoria envia foto',
+    'authenticated',
+    'INSERT',
+    '-',
+    daDiretoria(FOTOS, ['object.upload'])
+  ),
   regra(
     'diretoria apaga foto que nenhuma noticia usa',
     'authenticated',
     'DELETE',
-    daDiretoria(APAGAR, `(NOT ${existeNoticia(USA_O_ARQUIVO)})`),
+    daDiretoria(FOTOS, APAGAR, `(NOT ${existeNoticia(USA_O_ARQUIVO)})`),
+    '-'
+  ),
+  fato('balde', 'editais', '', 'privado, ate 3670016 bytes, so application/pdf'),
+  regra(
+    'publico abre o edital do site',
+    'anon',
+    'SELECT',
+    `(${EDITAIS} AND ${nasOperacoes(...LER)} AND ${existeEdital(DO_SITE)})`,
+    '-'
+  ),
+  regra(
+    'diretoria abre e lista os editais',
+    'authenticated',
+    'SELECT',
+    daDiretoria(EDITAIS, [...LER, 'object.list', ...APAGAR]),
+    '-'
+  ),
+  regra(
+    'diretoria envia edital',
+    'authenticated',
+    'INSERT',
+    '-',
+    daDiretoria(EDITAIS, ['object.upload'])
+  ),
+  regra(
+    'diretoria apaga edital que nenhum lugar usa',
+    'authenticated',
+    'DELETE',
+    daDiretoria(EDITAIS, APAGAR, `(NOT ${existeEdital(`(${DO_SITE} OR ${DA_ESPERA})`)})`),
     '-'
   ),
 ]
@@ -261,14 +315,21 @@ export const LISTA_NOMINAL = [
   politica('mensagens', 'anon', 'INSERT', '-', 'true'),
   politica('mensagens', 'authenticated', 'SELECT', ABRE_O_BANCO, '-'),
   politica('mensagens', 'authenticated', 'UPDATE', ABRE_O_BANCO, ABRE_O_BANCO),
+  // A linha é sempre visível ao público, também vazia. O que ele não lê é a coluna da espera.
+  politica('edital', 'anon', 'SELECT', 'true', '-'),
+  politica('edital', 'authenticated', 'SELECT', ABRE_O_BANCO, '-'),
+  politica('edital', 'authenticated', 'UPDATE', ABRE_O_BANCO, ABRE_O_BANCO),
 
   ...COLECOES.flatMap((tabela) =>
     COLUNAS_DO_PUBLICO[tabela].flatMap((coluna) =>
       privilegios(`public.${tabela}.${coluna}`, 'anon', ['SELECT'])
     )
   ),
+  ...COLUNAS_DO_EDITAL_NO_SITE.flatMap((coluna) =>
+    privilegios(`public.edital.${coluna}`, 'anon', ['SELECT'])
+  ),
   ...privilegios('public.mensagens', 'anon', ['INSERT']),
-  ...[...COLECOES, 'mensagens'].flatMap((tabela) =>
+  ...[...COLECOES, 'mensagens', 'edital'].flatMap((tabela) =>
     privilegios(`public.${tabela}`, 'authenticated', ['SELECT'])
   ),
   ...COLECOES.flatMap((tabela) =>
@@ -278,11 +339,16 @@ export const LISTA_NOMINAL = [
   ),
   // Da mensagem recebida, só a situação muda.
   ...privilegios('public.mensagens.situacao', 'authenticated', ['UPDATE']),
-  ...TABELAS.filter((tabela) => tabela !== 'prova_da_contagem').flatMap((tabela) =>
+  ...COLUNAS_DO_EDITAL.flatMap((coluna) =>
+    privilegios(`public.edital.${coluna}`, 'authenticated', ['UPDATE'])
+  ),
+  ...TABELAS.filter((tabela) => !COM_O_MINIMO.includes(tabela)).flatMap((tabela) =>
     privilegios(`public.${tabela}`, 'service_role', TUDO)
   ),
   // A da prova nasceu com o mínimo: o script lê, registra e apaga, e nunca altera.
   ...privilegios('public.prova_da_contagem', 'service_role', ['SELECT', 'INSERT', 'DELETE']),
+  // A do edital também: a contagem só lê.
+  ...privilegios('public.edital', 'service_role', ['SELECT']),
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),
   ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),

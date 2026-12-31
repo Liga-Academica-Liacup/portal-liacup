@@ -20,6 +20,7 @@ import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import { Aviso } from '@/componentes/ui/Aviso'
 import { Botao } from '@/componentes/ui/Botao'
 import { AVISO_SEM_CONTA } from '@/lib/utils/aviso-sem-conta'
+import { AnuncioDoEnvio } from './AnuncioDoEnvio'
 import { CartaoLateral } from './CartaoLateral'
 import estilos from './FormularioDoPainel.module.css'
 
@@ -84,10 +85,7 @@ export function CartaoDeSalvar(props: PropsDoCartao) {
       <Link href={enderecos.lista} prefetch={false} className={aparenciaDeBotao('secundario')}>
         {textos.cancelar}
       </Link>
-      {/* Quem envia pela tecla Enter está no campo, e não ouviria o botão mudar. */}
-      <span role="status" className={estilos.soParaLeitorDeTela}>
-        {salvando ? textos.salvando : null}
-      </span>
+      <AnuncioDoEnvio>{salvando ? textos.salvando : null}</AnuncioDoEnvio>
     </CartaoLateral>
   )
 }

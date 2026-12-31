@@ -24,7 +24,7 @@
  * `tipos` só filtra o que a lista mostra. Quem confere o arquivo é o servidor.
  */
 import { useCallback, useId, useSyncExternalStore, type Ref } from 'react'
-import { aparenciaDeBotao } from './aparencia-de-botao'
+import { aparenciaDeBotao, type LarguraDoBotao } from './aparencia-de-botao'
 import estilos from './Campo.module.css'
 import doArquivo from './CampoDeArquivo.module.css'
 import { ligarAoControle, MolduraDoCampo, type TextosDoCampo } from './MolduraDoCampo'
@@ -35,11 +35,13 @@ type PropsDoArquivo = Omit<TextosDoCampo, 'rotuloEscondido'> & {
   tipos: string
   /** O arquivo escolhido, ou nulo se a pessoa desistiu. */
   aoEscolher?: (arquivo: File | null) => void
+  /** A do botão desenhado. Sem JavaScript, o campo do navegador ocupa sempre a largura toda. Padrão: `total`. */
+  largura?: LarguraDoBotao
   ref?: Ref<HTMLInputElement>
 }
 
 export function CampoDeArquivo(props: PropsDoArquivo) {
-  const { nome, tipos, aoEscolher = undefined, ref = undefined } = props
+  const { nome, tipos, aoEscolher = undefined, ref = undefined, largura = 'total' } = props
   const { rotulo, ajuda = undefined, erro = undefined } = props
   const textos = { rotulo, ajuda, erro }
   const id = useId()
@@ -49,9 +51,11 @@ export function CampoDeArquivo(props: PropsDoArquivo) {
 
   return (
     <MolduraDoCampo id={id} {...textos} lugarDoRotulo="no-controle">
-      <div className={doArquivo.controle}>
+      <div
+        className={`${doArquivo.controle}${largura === 'natural' ? ` ${doArquivo.natural}` : ''}`}
+      >
         <div className={doArquivo.botao}>
-          <label htmlFor={ligacao.id} className={aparenciaDeBotao('secundario', 'total')}>
+          <label htmlFor={ligacao.id} className={aparenciaDeBotao('secundario', largura)}>
             {rotulo}
           </label>
         </div>

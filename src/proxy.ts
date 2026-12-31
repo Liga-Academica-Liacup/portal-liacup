@@ -3,7 +3,12 @@ import type { NextRequest } from 'next/server'
 import { ladoPeloHost, type Lado } from '@/lib/utils/lado-do-pedido'
 import { ENDERECO_DO_SITE } from '@/lib/utils/metadados'
 import { enderecoForaDoAr } from '@/lib/utils/paginas-publicas'
-import { caminhoDeDentro, enderecoDoPainel, painelNoAr } from '@/lib/utils/painel-publicado'
+import {
+  caminhoDeDentro,
+  ehAPortaDoEdital,
+  enderecoDoPainel,
+  painelNoAr,
+} from '@/lib/utils/painel-publicado'
 import { gerarNonce, montarPoliticaDeConteudo } from '@/lib/utils/politica-de-conteudo'
 import { sitePublicado } from '@/lib/utils/site-publicado'
 
@@ -47,6 +52,8 @@ import { sitePublicado } from '@/lib/utils/site-publicado'
  *   /painel, o que    307 (redirecionamento             404, a pagina normal de nao
  *   vem abaixo ou     temporario) para /                encontrada; na previa, com o
  *   com extensao                                        painel ligado: passa
+ *   /processo-        307 (redirecionamento             painel desligado: 404, a
+ *   seletivo/edital/  temporario) para /                mesma pagina; ligado: passa
  *   qualquer outro    307 (redirecionamento             passa
  *                     temporario) para /
  *
@@ -204,7 +211,8 @@ function decidir(
     if (
       pathname === PAGINA_EM_CONSTRUCAO ||
       enderecoForaDoAr(pathname, process.env.R2_PUBLICADA) ||
-      (enderecoDoPainel(pathname) && (lado === 'site' || !painelNoAr()))
+      (enderecoDoPainel(pathname) && (lado === 'site' || !painelNoAr())) ||
+      (ehAPortaDoEdital(pathname) && !painelNoAr())
     ) {
       return semPagina(request, comPolitica)
     }

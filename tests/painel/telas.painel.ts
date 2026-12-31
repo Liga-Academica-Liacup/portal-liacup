@@ -185,9 +185,10 @@ test('só pelo teclado: entrar, mostrar a senha, errar, corrigir e sair', async 
   await expect(page).toHaveURL(PAINEL)
 
   await expect(page.getByRole('button', { name: sair })).toBeVisible()
-  /* O menu, na ordem: os três destinos, a volta ao site e "Sair". */
+  /* O menu, na ordem: os quatro destinos, a volta ao site e "Sair". */
   const { inicio, noticias, eventos } = TEXTOS_DA_MOLDURA
-  for (const name of [inicio, noticias, eventos, voltar]) {
+  const processoSeletivo = TEXTOS_DA_MOLDURA['processo-seletivo']
+  for (const name of [inicio, noticias, eventos, processoSeletivo, voltar]) {
     await keyboard.press('Tab')
     await expect(page.getByRole('link', { name })).toBeFocused()
   }

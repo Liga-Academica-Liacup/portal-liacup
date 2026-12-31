@@ -9,6 +9,10 @@
  * que um evento aparece, e em cada um há uma TESTEMUNHA publicada pela ação: sem ela à vista, a visita reprova. Os
  * "últimos" da inicial, que só aparecem sem nenhum evento futuro, têm o próprio caso.
  *
+ * O AVISO AO SITE DE UM ENVIO NÃO PODE SER COBERTO PELO DE OUTRO (edital-como-arquivo, 1.2). Por isso quem visita lê os
+ * lugares logo depois de cada envio da tela, antes de o de ontem receber o passo. E sem JavaScript o de ontem também o
+ * recebe pelo formulário: cada aviso se repete segundos depois, e o de um envio com JavaScript cobriria os seguintes.
+ *
  * Só no banco local, um de cada vez, e com a visita de antes provando a de depois, como em caminho-da-publicacao.ts.
  */
 import type { Page } from '@playwright/test'
@@ -25,7 +29,7 @@ import {
 import type { AcaoDaSituacao } from '../../src/lib/utils/acoes-da-situacao'
 import type { PassoComConfirmacao } from '../../src/lib/utils/painel-publicado'
 import type { SituacaoDoConteudo } from '../../src/lib/utils/situacao-do-conteudo'
-import { acaoDoBuild, chamarAcao } from '../acoes-do-painel'
+import { acaoDoBuild, chamarAcao, type FormaDeChamar } from '../acoes-do-painel'
 import { hojeEmBrasilia } from '../e2e/eventos-de-exemplo'
 import { abrirPedinte, comOsCookiesDe } from '../pedido-fora-do-navegador'
 import {
@@ -42,7 +46,7 @@ import {
 } from './apoio'
 import { avisoCom, botaoDaAcao, botaoDeSalvar, linhaDe } from './apoio-das-noticias'
 import { esperarALista, noBanco, noveCampos, preencher } from './apoio-dos-eventos'
-import { visitar } from './no-site'
+import { conferirOsTitulos, visitar } from './no-site'
 import { MARCAS, pedidoCerto, type Campos } from './pedidos-diretos'
 import { vigiarEnderecos } from './vigiar-enderecos'
 
@@ -72,7 +76,12 @@ const as = (dia: string, hora: string) => `${dia}T${hora}:00-03:00`
  * Faz uma ação num evento sem a tela, com a sessão da página, e confere no banco que ela agiu. Pela ação, e não direto no
  * banco: só ela faz o site largar a lista que ele guardou.
  */
-export function agirSemATela(page: Page, cenario: Cenario, origem: string) {
+export function agirSemATela(
+  page: Page,
+  cenario: Cenario,
+  origem: string,
+  forma: FormaDeChamar = 'com JavaScript'
+) {
   const quem = comOsCookiesDe(page.context(), abrirPedinte())
   return async (nome: string, { id }: Pick<EventoNoBanco, 'id'>, campos: Campos = {}) => {
     const agora = async () => {
@@ -85,7 +94,7 @@ export function agirSemATela(page: Page, cenario: Cenario, origem: string) {
     const lista = telasEm(origem).eventos
     const url = origem + certo.tela.replace(/^\/eventos/, lista)
     const acao = acaoDoBuild(PASTA_DO_SITE, nome)
-    await chamarAcao(quem, url, acao, 'com JavaScript', { ...certo.campos, ...campos })
+    await chamarAcao(quem, url, acao, forma, { ...certo.campos, ...campos })
     const depois = await agora()
     expect(depois.alterado_em, `${nome}, sem a tela: não agiu`).not.toBe(antes.alterado_em)
     return depois
@@ -129,7 +138,10 @@ export async function publicarEDesfazerOEvento(
     paraFora: [novo.inscricao_url],
   })
   const cabeca = (nome: string) => page.getByRole('heading', { level: 1, name: nome, exact: true })
+  /* As testemunhas são publicadas com JavaScript, antes de todo passo. O outro evento vai na forma do caso. */
   const agir = agirSemATela(page, cenario, origem)
+  const forma = comJavaScript ? 'com JavaScript' : 'pelo formulário'
+  const agirNoOutro = agirSemATela(page, cenario, origem, forma)
   /** O link ou o botão de um passo na linha, seja qual for o dia escrito no nome falado dele. */
   const icone = (acao: AcaoDaSituacao | 'editar', titulo: string) => {
     const rotulos = {
@@ -172,6 +184,31 @@ export async function publicarEDesfazerOEvento(
         naoAparecem: [...titulos].filter((titulo) => titulo !== aqui),
       })
       visitas += 1
+    }
+  }
+  const quemLe = abrirPedinte()
+  let leituras = 0
+  /** Logo depois do envio da tela, antes de qualquer outro: o da tela já mudou no site, e o outro está como estava. */
+  const logoDepois = async (
+    passo: string,
+    titulo: string,
+    situacao: SituacaoDoConteudo,
+    lado: LadoDoSite
+  ) => {
+    const ladoDoOutro = Date.parse(outro.data_evento) < Date.now() ? 'anteriores' : 'proximos'
+    for (const [endereco, aqui] of LUGARES) {
+      const aparecem = [
+        ...(situacao === 'publicada' && lado === aqui ? [titulo] : []),
+        ...(outro.publicado && ladoDoOutro === aqui ? [outro.titulo] : []),
+      ]
+      const resposta = await quemLe.get(origemDoSite + endereco)
+      expect(resposta.status()).toBe(200)
+      conferirOsTitulos(await resposta.text(), `logo depois de ${passo}, pela tela: ${endereco}`, {
+        testemunha: testemunhas[aqui].titulo,
+        aparecem,
+        naoAparecem: [...titulos].filter((um) => !aparecem.includes(um)),
+      })
+      leituras += 1
     }
   }
   const linha = async (): Promise<EventoNoBanco> => {
@@ -238,7 +275,8 @@ export async function publicarEDesfazerOEvento(
       ...MARCAS[situacao],
       alterado_em: depois.alterado_em,
     })
-    outro = await agir(nome, outro)
+    await logoDepois(acao, titulo, situacao, lado)
+    outro = await agirNoOutro(nome, outro)
     expect(outro, `${acao}, sem a tela`).toMatchObject(MARCAS[situacao])
   }
   /** Muda o do formulário pela tela, com ele no ar: sem "Revisar e publicar", porque a mudança já vai ao site. */
@@ -249,7 +287,9 @@ export async function publicarEDesfazerOEvento(
     await expect(page.getByRole('button', { name: TEXTOS_DO_FORMULARIO.revisar })).toHaveCount(0)
     await preencher(page, mudanca, comJavaScript)
     await botaoDeSalvar(page).click()
-    await naLista(AVISOS_DA_LISTA['alteracoes-salvas'], mudanca.titulo ?? titulo, 'publicada', lado)
+    const agora = mudanca.titulo ?? titulo
+    await naLista(AVISOS_DA_LISTA['alteracoes-salvas'], agora, 'publicada', lado)
+    await logoDepois('salvar', agora, 'publicada', lado)
   }
   await noSite('antes de tudo')
 
@@ -281,7 +321,7 @@ export async function publicarEDesfazerOEvento(
   const doOutro = { data: ontem, inicio: '10:00', fim: '11:00' }
   const outroCorrigido = cenario.tituloNovo('De ontem, corrigido')
   titulos.add(outroCorrigido)
-  outro = await agir('salvarEvento', outro, {
+  outro = await agirNoOutro('salvarEvento', outro, {
     ...doOutro,
     titulo: outroCorrigido,
     destino: 'revisar-e-publicar',
@@ -297,7 +337,7 @@ export async function publicarEDesfazerOEvento(
   /* A data, com os dois no ar: o de amanhã vai para ontem, e o de ontem, para amanhã. */
   await editar(corrigido, { data: ontem }, 'anteriores')
   expect(await linha()).toMatchObject(noBanco({ ...novo, titulo: corrigido, data: ontem }))
-  outro = await agir('salvarEvento', outro, { ...doOutro, data: amanha })
+  outro = await agirNoOutro('salvarEvento', outro, { ...doOutro, data: amanha })
   await noSite('depois de mudar a data', { proximos: outroCorrigido, anteriores: corrigido })
 
   await fazer('arquivar', corrigido, 'publicada', 'anteriores')
@@ -312,9 +352,11 @@ export async function publicarEDesfazerOEvento(
 
   await terminar(
     'o caminho da publicação dos eventos',
-    `passos 10, em 2 eventos · visitas ao site ${visitas}, todas com a testemunha à vista`
+    `passos 10, em 2 eventos · visitas ao site ${visitas}, e ${leituras} logo depois do envio, todas com a testemunha à vista`
   )
   expect(visitas).toBe(10 * LUGARES.length)
+  /* Os sete envios da tela que mudam um evento que já existe. */
+  expect(leituras).toBe(7 * LUGARES.length)
   expect(contagem.telas).toBe(17)
 }
 

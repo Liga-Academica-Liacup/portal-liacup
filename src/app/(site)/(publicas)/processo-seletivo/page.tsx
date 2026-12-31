@@ -1,3 +1,5 @@
+import { EditalNaFaixa } from '@/features/edital/componentes/EditalNaFaixa'
+import { lerEditalDoSite } from '@/features/edital/dados'
 import { Etapas } from '@/features/processo-seletivo/componentes/Etapas'
 import { FaixaDoTopo } from '@/features/processo-seletivo/componentes/FaixaDoTopo'
 import { PerguntasFrequentes } from '@/features/processo-seletivo/componentes/PerguntasFrequentes'
@@ -17,13 +19,19 @@ import estilos from './page.module.css'
  * quadro de quem pode se inscrever (lado a lado no desktop, um abaixo do outro
  * no celular) e as perguntas frequentes. O texto mora em
  * src/features/processo-seletivo/conteudo.ts, e nenhum componente o guarda.
+ *
+ * O EDITAL (change edital-como-arquivo, D7) fica na faixa, depois do aviso. Com o
+ * painel desligado, ninguém pergunta por ele ao banco. A página espera a resposta,
+ * guardada, por no máximo 1,5 segundo, e chega inteira: sem Suspense, nada muda de
+ * lugar depois de aparecer, nem na página de quem não tem edital.
  */
 /* Título, descrição, canônico e Open Graph saem da entrada da página na lista
    única, por uma função só (PADROES-DE-CODIGO.md, seção 11). */
 export const metadata = montarMetadados('/processo-seletivo')
 
-export default function PaginaDoProcessoSeletivo() {
+export default async function PaginaDoProcessoSeletivo() {
   const conteudo = CONTEUDO_DO_PROCESSO_SELETIVO
+  const edital = await lerEditalDoSite()
 
   return (
     <>
@@ -31,7 +39,9 @@ export default function PaginaDoProcessoSeletivo() {
         titulo={conteudo.titulo}
         apresentacao={conteudo.apresentacao}
         inscricoes={conteudo.inscricoes}
-      />
+      >
+        <EditalNaFaixa leitura={edital} />
+      </FaixaDoTopo>
 
       <div className={estilos.secaoDasColunas}>
         <div className={estilos.colunas}>

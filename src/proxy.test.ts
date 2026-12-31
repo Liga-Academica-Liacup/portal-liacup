@@ -233,3 +233,25 @@ describe('o interruptor do painel', () => {
     )
   })
 })
+
+/* O download do edital só existe com o painel no ar (change edital-como-arquivo, D5). A página não muda. */
+describe('o interruptor, na porta pública do edital', () => {
+  const PORTAS = [
+    '/processo-seletivo/edital/x',
+    '/processo-seletivo/edital/x.rsc',
+    '/processo-seletivo/%65dital/x',
+    '/processo-seletivo%2Fedital/x',
+  ]
+  it.each<[string | undefined, string | undefined, Decisao]>([
+    ['true', 'true', 'passa'],
+    ['true', undefined, 'sem página (404)'],
+    ['true', 'TRUE', 'sem página (404)'],
+    [undefined, 'true', '307 para /'],
+  ])('SITE_PUBLICADO=%j e PAINEL_PUBLICADO=%j: %s', async (site, painel, esperado) => {
+    vi.stubEnv('SITE_PUBLICADO', site)
+    vi.stubEnv('PAINEL_PUBLICADO', painel)
+    for (const endereco of PORTAS) expect(await decisaoPara(endereco), endereco).toBe(esperado)
+    const daPagina = site ? 'passa' : '307 para /'
+    expect(await decisaoPara('/processo-seletivo')).toBe(daPagina)
+  })
+})

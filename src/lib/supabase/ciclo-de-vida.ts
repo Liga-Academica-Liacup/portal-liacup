@@ -77,8 +77,11 @@ function falhar<const Falha extends { motivo: string }>(colecao: string, falha: 
   return falha
 }
 
-/** O motivo de um erro do banco, so pelo codigo: a mensagem dele nao sai daqui. */
-function falhaDoBanco(
+/**
+ * O motivo de um erro do banco, so pelo codigo: a mensagem dele nao sai daqui. O edital, que nao e colecao, tem a
+ * propria escrita e usa os mesmos motivos (change edital-como-arquivo, D1).
+ */
+export function falhaDoBanco(
   codigo: string | undefined
 ): Exclude<FalhaDeEscrita<never>, { motivo: 'conflito' }> {
   /* 42501 e permissao negada; PGRST301 a 303, sessao vencida ou que nao vale. */

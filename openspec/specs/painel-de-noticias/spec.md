@@ -16,8 +16,8 @@ funcionar sem JavaScript.
 
 #### Scenario: O menu
 
-- **WHEN** uma pessoa com sessão abre o início, uma tela das notícias ou uma dos eventos
-- **THEN** o menu mostra "Início", "Notícias" e "Eventos", e nenhum outro destino
+- **WHEN** uma pessoa com sessão abre o início, uma tela das notícias, uma dos eventos ou uma do processo seletivo
+- **THEN** o menu mostra "Início", "Notícias", "Eventos" e "Processo seletivo", e nenhum outro destino
 - **AND** o item da tela aberta está marcado, também para o leitor de tela
 
 #### Scenario: O menu no celular

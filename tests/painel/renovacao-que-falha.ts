@@ -10,6 +10,7 @@ import {
   chamarAcao,
   DOS_EVENTOS,
   FORMAS_DE_CHAMAR,
+  ID_INVENTADO,
   paginasEPortasDoBuild,
 } from '../acoes-do-painel'
 import type { Resposta } from '../pedido-fora-do-navegador'
@@ -25,11 +26,14 @@ import {
   NOTICIAS,
   PAINEL,
   PASTA_DO_SITE,
+  servico as testemunha,
   test,
   type Conta,
   type NoticiaNoBanco,
 } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
+import { ARQUIVO_DA_RENOVACAO, BALDE_DOS_EDITAIS } from './apoio-do-edital'
+import { pdf } from '../banco/pdfs-gerados'
 import type { abrirIntermediario } from './intermediario'
 
 /*
@@ -54,6 +58,8 @@ type Servico = Awaited<ReturnType<typeof abrirIntermediario>>
 const A_RENOVACAO = /^POST \/auth\/v1\/token\?grant_type=refresh_token/
 /** As que não pedem conta: quem as abre ainda não entrou. Fora destas, toda página e toda ação pede. */
 const PAGINAS_SEM_CONTA = ['/painel/entrar', '/painel/recuperar-senha', '/painel/nova-senha']
+/** A do download do edital, com o endereço de dentro. */
+const PORTA_DO_EDITAL = '/painel/processo-seletivo/arquivo/[arquivo]'
 const ACOES_SEM_CONTA = ['entrar', 'pedirLink', 'trocarSenha']
 
 /**
@@ -93,7 +99,11 @@ const textosDe = (valor: unknown): string[] =>
  * O que há de errado no formulário devolvido: a resposta tem o estado, com o aviso e só com textos que vieram no
  * pedido, e o começo que o Next põe em toda resposta de ação. Nenhuma tela e nenhum cookie.
  */
-function defeitosDoFormulario(resposta: Resposta, corpo: string, campos: Record<string, string>) {
+function defeitosDoFormulario(
+  resposta: Resposta,
+  corpo: string,
+  campos: Record<string, string | Blob>
+) {
   const defeitos: string[] = []
   if (resposta.status() !== 200) defeitos.push(`respondeu ${resposta.status()}`)
   if ('set-cookie' in resposta.headers()) defeitos.push('mexeu no cookie')
@@ -104,10 +114,11 @@ function defeitosDoFormulario(resposta: Resposta, corpo: string, campos: Record<
     .filter(({ aviso }) => aviso === 'sem-conta')
   if (estados.length !== 1 || linhas.length !== 2)
     defeitos.push(`${linhas.length} linhas, ${estados.length} com o aviso, e não 2 e 1`)
-  const doPedido = ['', 'sem-conta', ...Object.values(campos)]
+  const doPedido: unknown[] = ['', 'sem-conta', ...Object.values(campos)]
   const deFora = estados.flatMap(textosDe).filter((texto) => !doPedido.includes(texto))
   if (deFora.length > 0) defeitos.push(`${deFora.length} textos que não vieram no pedido`)
-  if (!estados.flatMap(textosDe).includes(campos.titulo ?? '')) defeitos.push('perdeu o título')
+  if (!estados.flatMap(textosDe).includes(String(campos.titulo ?? '')))
+    defeitos.push('perdeu o título')
   return defeitos
 }
 
@@ -146,7 +157,26 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
         evento.local ?? evento.titulo,
         eventoPublicado.titulo,
         eventoArquivado.titulo,
+        '98/2097',
+        '99/2098',
       ]
+      /* O edital: a linha vem do intermediário, porque a de verdade é uma só, e a-edital.painel.ts mexe nela agora. O arquivo
+         está no armazenamento, e quem pede o abre com a própria conta. */
+      const bytes = pdf()
+      const balde = testemunha.storage.from(BALDE_DOS_EDITAIS)
+      const posto = await balde.upload(ARQUIVO_DA_RENOVACAO, bytes, {
+        contentType: 'application/pdf',
+      })
+      expect(posto.error, 'pôr o PDF').toBeNull()
+      servico.inventarEdital({
+        numero: '98/2097',
+        arquivo: ARQUIVO_DA_RENOVACAO,
+        tamanho: bytes.length,
+        espera_numero: '99/2098',
+        espera_arquivo: ID_INVENTADO,
+        espera_tamanho: bytes.length,
+        alterado_em: '2026-12-01T12:00:00+00:00',
+      })
       const trazConteudo = (corpo: string) =>
         [conta.email, ...conteudo].some((texto) => corpo.includes(texto))
       /** A notícia ou o evento em que cada ação agiria. As que salvam e as que publicam, no rascunho. */
@@ -172,7 +202,9 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
         const doEvento = endereco.startsWith('/painel/eventos/') && pedaco === '[id]'
         const valores = doEvento
           ? [evento.id, eventoPublicado.id, eventoArquivado.id]
-          : trocas[pedaco]
+          : endereco === PORTA_DO_EDITAL
+            ? [ARQUIVO_DA_RENOVACAO]
+            : trocas[pedaco]
         if (!valores) throw new Error(`o teste não sabe pôr um valor em ${endereco}`)
         return valores.flatMap((valor) => preencher(endereco.replace(pedaco, valor)))
       }
@@ -257,7 +289,7 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
         const pedidos = lugares.flatMap(({ urls, ...lugar }) =>
           urls.map((url) => ({ ...lugar, url }))
         )
-        for (const { url, ehPorta, pedeConta } of pedidos)
+        for (const { endereco, url, ehPorta, pedeConta } of pedidos)
           for (const [forma, cabecalhos] of Object.entries(formasDeAbrir)) {
             const resposta = await pedirLugar(url, cookie, cabecalhos)
             const corpo = await resposta.text()
@@ -266,10 +298,19 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
             semOFormulario(corpo, onde)
             if (ehPorta) {
               contados.portas += 1
-              if (resposta.status() !== 404 || corpo !== '')
-                falhas.push(`${status}, ${onde}: ${resposta.status()}, e não 404 vazio`)
+              /* A do edital se abre por um botão da tela: sem a conta, leva à entrada, como as telas, e apaga o cookie, o que
+                 a entrada também faria (edital-como-arquivo, D5). A da foto é uma imagem, e responde que não existe. */
+              if (endereco === PORTA_DO_EDITAL) {
+                if (destino(resposta, corpo) !== ENTRADA)
+                  falhas.push(`${status}, ${onde}: não levou à entrada`)
+                if (/%PDF|application\/pdf/.test(corpo + resposta.headers()['content-type']))
+                  falhas.push(`${status}, ${onde}: trouxe o PDF`)
+                continue
+              }
               if ('set-cookie' in resposta.headers())
                 falhas.push(`${status}, ${onde}: mexeu no cookie`)
+              if (resposta.status() !== 404 || corpo !== '')
+                falhas.push(`${status}, ${onde}: ${resposta.status()}, e não 404 vazio`)
               continue
             }
             contados.paginas += 1
@@ -349,6 +390,9 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
       )
       expect(await cenario.noticias(), 'as notícias').toEqual(antes.noticias)
       expect(await cenario.eventos(), 'os eventos').toEqual(antes.eventos)
+
+      const apagado = await balde.remove([ARQUIVO_DA_RENOVACAO])
+      expect(apagado.data, 'apagar o PDF').toHaveLength(1)
 
       /* A sessão não foi gasta: com o serviço de volta, o mesmo cookie se renova e abre. */
       servico.responder(null)

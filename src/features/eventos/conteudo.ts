@@ -55,7 +55,7 @@ export const CONTEUDO_DOS_EVENTOS = {
       'Roda de conversa, Cine Paliativo, ações na Semana Universitária da UnB e discussões de artigos.',
     verAgenda: 'Ver agenda completa',
   },
-  /* A linha do cartão com link de inscrição, no lugar da observação do protótipo. */
+  /* A linha do cartão com link de inscrição. A observação, quando há, tem a linha dela. */
   inscricao: 'Inscrição prévia',
   /* O fim do nome acessível do título com link. */
   abreEmNovaAba: '(abre em nova aba)',

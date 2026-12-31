@@ -22,7 +22,14 @@ import {
   AVISOS_DO_FORMULARIO as AVISOS_DO_FORMULARIO_DO_EVENTO,
   ERROS_DOS_CAMPOS as ERROS_DO_EVENTO,
 } from '../src/features/eventos/conteudo'
+import {
+  AVISOS_DO_EDITAL,
+  ERRO_DO_NUMERO,
+  ERROS_DO_ARQUIVO,
+  TEXTOS_DO_ENVIO,
+} from '../src/features/edital/conteudo'
 import { AVISO_SEM_CONTA } from '../src/lib/utils/aviso-sem-conta'
+import { arquivoDe, pdf } from './banco/pdfs-gerados'
 import type { OpcoesDoEnvio, Resposta } from './pedido-fora-do-navegador'
 
 export type Acao = { readonly id: string; readonly nome: string; readonly arquivo: string }
@@ -122,14 +129,31 @@ export const CAMPOS_DOS_EVENTOS = {
 }
 
 /**
- * O que faz UMA ação agir, para quem chama todas com o mesmo pedido: às dos eventos, só o que é delas, com o título do
- * pedido; às outras, o pedido inteiro.
+ * As quatro do edital (change edital-como-arquivo, D8). As três dos passos só leem a versão, e a de enviar, também o número
+ * e o PDF. A versão daqui não é a de nenhuma linha: com sessão, elas perguntam ao banco, e param em "mudou antes".
+ */
+export const PASSOS_COM_ACAO: readonly string[] = [
+  'publicarEdital',
+  'tirarEditalDoAr',
+  'descartarEdital',
+]
+export const DO_EDITAL: readonly string[] = ['enviarEdital', ...PASSOS_COM_ACAO]
+export const CAMPOS_DO_EDITAL = {
+  numero: '02/2026',
+  arquivo: arquivoDe(pdf()),
+  versao: '2026-12-29T12:00:00.123456+00:00',
+}
+
+/**
+ * O que faz UMA ação agir, para quem chama todas com o mesmo pedido: às dos eventos e às do edital, só o que é delas, com o
+ * título do pedido nas primeiras; às outras, o pedido inteiro.
  */
 export function camposDaAcao(
   nome: string,
   doPedido: Record<string, string>,
   doEvento: { id: string; versao: string } = CAMPOS_DOS_EVENTOS
-): Record<string, string> {
+): Record<string, string | Blob> {
+  if (DO_EDITAL.includes(nome)) return CAMPOS_DO_EDITAL
   if (!DOS_EVENTOS.includes(nome)) return { ...CAMPOS_DAS_NOTICIAS, ...doPedido }
   const { id, versao } = doEvento
   return { ...CAMPOS_DOS_EVENTOS, id, versao, titulo: doPedido.titulo ?? CAMPOS_DOS_EVENTOS.titulo }
@@ -167,6 +191,11 @@ export const FRASES_DAS_ACOES: readonly string[] = [
   ERROS_DO_EVENTO.fimSemInicio,
   /* E as das quatro que mudam a situação deles (change publicar-eventos, D9). */
   ...Object.values(AVISOS_DA_LISTA_DOS_EVENTOS),
+  /* As do edital (change edital-como-arquivo, D9). */
+  ...Object.values(AVISOS_DO_EDITAL),
+  ERRO_DO_NUMERO,
+  ...Object.values(ERROS_DO_ARQUIVO),
+  ...Object.values(TEXTOS_DO_ENVIO.avisos),
 ]
 
 /** As duas formas em que o navegador chama uma ação: com JavaScript e pelo formulário puro. */
@@ -187,7 +216,7 @@ export const DA_SITUACAO: readonly string[] = [
  * As que recebem SÓ o formulário. As outras recebem antes o estado da tela, e com ele no lugar do
  * formulário estas parariam num erro: "não aconteceu nada" não provaria nada.
  */
-const SO_O_FORMULARIO = DA_SITUACAO
+const SO_O_FORMULARIO = [...DA_SITUACAO, ...PASSOS_COM_ACAO]
 
 /**
  * Chama a ação em `endereco`, com os campos dados, sem seguir redirecionamento. `headers` vence: quem

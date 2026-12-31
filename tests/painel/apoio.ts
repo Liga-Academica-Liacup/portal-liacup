@@ -50,7 +50,12 @@ export const NOTICIAS = '/noticias'
 export const NOTICIA_NOVA = '/noticias/nova'
 export const EVENTOS = '/eventos'
 export const EVENTO_NOVO = '/eventos/novo'
-/** As mesmas oito telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
+/** A tela do edital e as três confirmações (change edital-como-arquivo, D8). No site, a primeira é a página pública. */
+export const EDITAL = '/processo-seletivo'
+export const PUBLICAR_O_EDITAL = '/processo-seletivo/publicar'
+export const TIRAR_O_EDITAL = '/processo-seletivo/tirar-do-ar'
+export const DESCARTAR_O_EDITAL = '/processo-seletivo/descartar'
+/** As mesmas doze telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
 export const NA_PREVIA = {
   inicio: '/painel',
   entrada: '/painel/entrar',
@@ -60,6 +65,10 @@ export const NA_PREVIA = {
   nova: '/painel/noticias/nova',
   eventos: '/painel/eventos',
   eventoNovo: '/painel/eventos/novo',
+  edital: '/painel/processo-seletivo',
+  publicarOEdital: '/painel/processo-seletivo/publicar',
+  tirarOEdital: '/painel/processo-seletivo/tirar-do-ar',
+  descartarOEdital: '/painel/processo-seletivo/descartar',
 } as const
 export type Telas = { [tela in keyof typeof NA_PREVIA]: string }
 const NO_PAINEL: Telas = {
@@ -71,6 +80,10 @@ const NO_PAINEL: Telas = {
   nova: NOTICIA_NOVA,
   eventos: EVENTOS,
   eventoNovo: EVENTO_NOVO,
+  edital: EDITAL,
+  publicarOEdital: PUBLICAR_O_EDITAL,
+  tirarOEdital: TIRAR_O_EDITAL,
+  descartarOEdital: DESCARTAR_O_EDITAL,
 }
 const PREVIAS = [PREVIA.origem, PREVIA_COM_R2.origem]
 /** Os endereços das telas num servidor de teste. Sem origem, é o do painel no ar. */

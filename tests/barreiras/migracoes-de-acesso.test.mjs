@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
 import {
   COLECOES,
   COLUNAS_DA_DIRETORIA,
+  COLUNAS_DO_EDITAL,
+  COLUNAS_DO_EDITAL_NO_SITE,
   COLUNAS_DO_PUBLICO,
   LISTA_NOMINAL,
 } from '../../scripts/verificar-rls/lista-nominal.mjs'
@@ -52,8 +54,8 @@ describe('as concessões por coluna, da 0016 em diante', () => {
   // por coluna.
   const doPublico = concessoesPorColuna(TODAS, 'anon')
 
-  it('são 14 tabelas, e as 11 coleções são as que têm autor_id', () => {
-    expect(Object.keys(TABELAS)).toHaveLength(14)
+  it('são 15 tabelas, e as 11 coleções são as que têm autor_id', () => {
+    expect(Object.keys(TABELAS)).toHaveLength(15)
     const comAutor = Object.keys(TABELAS).filter((t) => TABELAS[t].includes('autor_id'))
     expect(comAutor).toHaveLength(11)
     expect(comAutor.sort()).toEqual([...COLECOES].sort())
@@ -87,7 +89,7 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
     const tabelas = [...(retirada ?? '').matchAll(/public\.(\w+)/g)].map(([, tabela]) => tabela)
     expect(tabelas.sort()).toEqual([...COLECOES, 'mensagens'].sort())
     expect(daTabelaInteira).toEqual([])
-    expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens'].sort())
+    expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens', 'edital'].sort())
   })
   for (const tabela of COLECOES) {
     it(`${tabela}: a diretoria grava todas as colunas menos as quatro do banco`, () => {
@@ -101,6 +103,12 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
   it('mensagens: só a situação, e nada na criação', () => {
     expect(gravadas.mensagens.insert.colunas).toEqual([])
     expect(gravadas.mensagens.update.colunas).toEqual(['situacao'])
+  })
+  it('edital: os seis campos dos dois lugares, só ao alterar', () => {
+    expect(gravadas.edital.insert).toEqual({ inteira: false, colunas: [] })
+    expect(gravadas.edital.update.colunas).toEqual(COLUNAS_DO_EDITAL)
+    const doBanco = ['id', 'alterado_em']
+    expect(TABELAS.edital.filter((coluna) => !doBanco.includes(coluna))).toEqual(COLUNAS_DO_EDITAL)
   })
   it('a autoria das 11 coleções é a conta que cria', () => {
     const comPadrao = [
@@ -337,6 +345,55 @@ describe('a 0023, a foto das notícias', () => {
       expect(regra).toMatch(/'object\.get_authenticated', 'object\.get_authenticated_info'/)
     }
     expect(foto).not.toMatch(/for (?:update|all)\b|object\.sign/)
+  })
+})
+
+/* O que o banco recusa está em tests/politicas/edital.test.ts. */
+describe('a 0026, o edital', () => {
+  const edital = ler('0026_edital_em_pdf.sql')
+  const comandos = edital
+    .split(/;\s*$/m)
+    .map((comando) => comando.trim().replace(/\s+/g, ' '))
+    .filter(Boolean)
+
+  it('a tabela nasce com o controle por linha, e o público só lê o lugar do site', () => {
+    const [criar, ligar] = comandos
+    expect(criar).toMatch(/^create table public\.edital /)
+    expect(ligar).toBe('alter table public.edital enable row level security')
+    const doPublico = concessoesPorColuna(TODAS, 'anon').edital
+    expect(doPublico.select).toEqual({ inteira: false, colunas: COLUNAS_DO_EDITAL_NO_SITE })
+    expect([doPublico.insert.colunas, doPublico.update.colunas]).toEqual([[], []])
+  })
+  /* Pela API ninguém cria linha, então esta restrição não se prova por ela: só aqui e no relatório. */
+  it('a linha é uma só, e a migração a cria vazia', () => {
+    expect(edital).toContain('add constraint edital_uma_linha_so check (id = 1)')
+    expect(comandos).toContain('insert into public.edital (id) values (1)')
+  })
+  it('ninguém cria nem apaga linha: as políticas são de ler e de alterar', () => {
+    const politicas = comandos.filter((c) => /^create policy "[^"]+" on public\.edital /.test(c))
+    expect(politicas.map((c) => / for (\w+) to (\w+) /.exec(c)?.slice(1).join(' '))).toEqual([
+      'select anon',
+      'select authenticated',
+      'update authenticated',
+    ])
+    expect(edital).not.toMatch(/^grant[^;]*\b(?:insert|delete|all)\b/m)
+  })
+  it('no armazenamento, só `insert` no balde e quatro `create policy`', () => {
+    const doArmazenamento = comandos.filter((comando) => /\bstorage\./.test(comando))
+    const ehRegra = (c) => /^create policy "[^"]+" on storage\.objects /.test(c)
+    expect(doArmazenamento.map(ehRegra)).toEqual([false, true, true, true, true])
+    expect(doArmazenamento[0]).toMatch(
+      /^insert into storage\.buckets .* on conflict \(id\) do nothing$/
+    )
+  })
+  it('a leitura diz sempre os dois nomes de operação, e nenhuma regra é de alterar', () => {
+    const regras = comandos.filter((c) => /^create policy "[^"]+" on storage\.objects /.test(c))
+    const leituras = regras.filter((regra) => / for select /.test(regra))
+    expect(leituras).toHaveLength(2)
+    for (const regra of leituras) {
+      expect(regra).toMatch(/'object\.get_authenticated', 'object\.get_authenticated_info'/)
+    }
+    for (const regra of regras) expect(regra).not.toMatch(/ for (?:update|all) |object\.sign/)
   })
 })
 

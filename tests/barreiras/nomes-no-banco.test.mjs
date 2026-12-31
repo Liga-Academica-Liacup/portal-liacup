@@ -186,10 +186,10 @@ const numerosDe = (linhas, nome) =>
   linhas.filter((linha) => linha.startsWith(`    ${nome}: `)).map((linha) => linha.split(': ')[1])
 
 describe('a contagem, sem opção nenhuma', () => {
-  it('diz as 17 contagens de cada projeto, e não altera nada', async () => {
+  it('diz as 18 contagens de cada projeto, e não altera nada', async () => {
     const r = await rodar({ projetos: { teste: { contas: 3 } } })
     expect([r.codigo, r.apagados.length]).toEqual([0, 0])
-    expect(r.saida).toContain('contagens: 34 · medidas: 34 · não medidas: 0')
+    expect(r.saida).toContain('contagens: 36 · medidas: 36 · não medidas: 0')
     expect(numerosDe(r.linhas, 'ligantes')).toEqual(['5', '5'])
     expect(numerosDe(r.linhas, 'docentes')).toEqual(['2', '2'])
     expect(numerosDe(r.linhas, 'mensagens')).toEqual(['0', '0'])
@@ -197,7 +197,7 @@ describe('a contagem, sem opção nenhuma', () => {
     expect(numerosDe(r.linhas, 'baldes')).toEqual(['0', '0'])
     expect(numerosDe(r.linhas, 'arquivos guardados')).toEqual(['0', '0'])
   })
-  it('as 14 tabelas são as que as migrações criam, e a coluna pedida existe em cada uma', async () => {
+  it('as 15 tabelas são as que as migrações criam, e a coluna pedida existe em cada uma', async () => {
     const pasta = new URL('../../supabase/migrations/', import.meta.url)
     const criadas = readdirSync(pasta).flatMap((arquivo) =>
       [
@@ -206,7 +206,7 @@ describe('a contagem, sem opção nenhuma', () => {
         ),
       ].map(([, nome]) => nome)
     )
-    expect(criadas).toHaveLength(14)
+    expect(criadas).toHaveLength(15)
     expect([...TABELAS].sort()).toEqual(criadas.sort())
     const { pedidos } = await rodar()
     const colunas = pedidos
@@ -295,7 +295,7 @@ describe('não medido nunca é zero: código 2', () => {
       expect(numerosDe(r.linhas, contagem)[1]).toMatch(/^NAO MEDIDO \(.+\)$/)
       expect(numerosDe(r.linhas, contagem)[0]).toMatch(/^\d+$/)
       const naoMedidas = contagem === 'baldes' ? 2 : 1
-      expect(r.saida).toContain(`medidas: ${34 - naoMedidas} · não medidas: ${naoMedidas}`)
+      expect(r.saida).toContain(`medidas: ${36 - naoMedidas} · não medidas: ${naoMedidas}`)
     })
   }
   it('os totais do Content-Range, lidos só no formato esperado', () => {
@@ -518,11 +518,11 @@ describe('a retirada não executada ou não confirmada: código 2', () => {
 })
 
 describe('só ligantes e docentes podem ser apagadas', () => {
-  it('o pedido de apagar recusa as outras 12 tabelas e qualquer outro nome', () => {
+  it('o pedido de apagar recusa as outras 13 tabelas e qualquer outro nome', () => {
     expect(TABELAS_COM_NOME).toEqual(['ligantes', 'docentes'])
     expect(Object.isFrozen(TABELAS_COM_NOME)).toBe(true)
     const outras = TABELAS.filter((tabela) => !['ligantes', 'docentes'].includes(tabela))
-    expect(outras).toHaveLength(12)
+    expect(outras).toHaveLength(13)
     for (const tabela of [...outras, 'ligantes?x=', '', undefined]) {
       expect(() => pedidoDeApagar('x', tabela)).toThrow()
     }
@@ -586,7 +586,7 @@ describe('o script de verdade, como processo, com um .env falso', () => {
   it('os três códigos de saída', () => {
     const contagem = processo([])
     expect(contagem.status).toBe(0)
-    expect(contagem.stdout).toContain('contagens: 34 · medidas: 34 · não medidas: 0')
+    expect(contagem.stdout).toContain('contagens: 36 · medidas: 36 · não medidas: 0')
     const diferente = processo(retirar('teste', 5))
     expect(diferente.status).toBe(1)
     expect(diferente.stdout).toContain('Nada foi apagado.')

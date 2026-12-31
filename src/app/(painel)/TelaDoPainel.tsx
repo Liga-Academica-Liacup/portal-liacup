@@ -15,10 +15,14 @@ import { MolduraDoPainel } from '@/componentes/layout/MolduraDoPainel'
 import { FormularioDeSair } from '@/features/entrada/componentes/FormularioDeSair'
 import { TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
 import { enderecoDaVoltaAoSite, type Lado } from '@/lib/utils/lado-do-pedido'
-import { enderecosDaSecao, enderecosDoPainel } from '@/lib/utils/painel-publicado'
+import {
+  enderecosDaSecao,
+  enderecosDoPainel,
+  enderecosDoProcessoSeletivo,
+} from '@/lib/utils/painel-publicado'
 import { TEXTOS_DA_MOLDURA } from './textos-da-moldura'
 
-const DESTINOS = ['inicio', 'noticias', 'eventos'] as const
+const DESTINOS = ['inicio', 'noticias', 'eventos', 'processo-seletivo'] as const
 
 type PropsDaTela = {
   /** O e-mail que a guarda devolveu. */
@@ -38,6 +42,7 @@ export function TelaDoPainel(props: PropsDaTela) {
     inicio: enderecosDoPainel(lado).inicio,
     noticias: enderecosDaSecao(lado, 'noticias').lista,
     eventos: enderecosDaSecao(lado, 'eventos').lista,
+    'processo-seletivo': enderecosDoProcessoSeletivo(lado).tela,
   }
   return (
     <MolduraDoPainel

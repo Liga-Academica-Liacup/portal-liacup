@@ -10,8 +10,7 @@ import {
   TEXTOS_DA_LISTA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import type { AvisoDoFormulario } from '../../src/features/noticias/tipos'
-import type { AcaoSobreANoticia } from '../../src/features/noticias/tipos'
+import type { AcaoSobreANoticia, AvisoDoFormulario } from '../../src/features/noticias/tipos'
 import { AVISO_SEM_CONTA } from '../../src/lib/utils/aviso-sem-conta'
 import { expect, esperarOJavaScript, telasEm } from './apoio'
 
@@ -127,5 +126,7 @@ export async function conferirQueNaoHaAviso(page: Page) {
 
 /** O menu, que no computador está à vista e no celular se abre. */
 export const menuDoPainel = (page: Page) => page.locator('#menu-do-painel')
-export const itemDoMenu = (page: Page, item: 'inicio' | 'noticias' | 'eventos') =>
-  menuDoPainel(page).getByRole('link', { name: TEXTOS_DA_MOLDURA[item], exact: true })
+export const itemDoMenu = (
+  page: Page,
+  item: 'inicio' | 'noticias' | 'eventos' | 'processo-seletivo'
+) => menuDoPainel(page).getByRole('link', { name: TEXTOS_DA_MOLDURA[item], exact: true })

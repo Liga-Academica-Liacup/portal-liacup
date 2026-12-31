@@ -357,8 +357,8 @@ site.
 
 #### Scenario: O site pedido no endereço do painel
 
-- **WHEN** alguém pede, no endereço do painel, com ele no ar, uma página da lista única que não seja `/`, `/noticias` nem `/eventos`, `/vitrine`,
-  `/em-construcao` ou um endereço que não existe
+- **WHEN** alguém pede, no endereço do painel, com ele no ar, uma página da lista única que não seja `/`, `/noticias`, `/eventos` nem `/processo-seletivo`, `/vitrine`,
+  `/em-construcao`, o endereço público de um edital ou um endereço que não existe
 - **THEN** recebe status 404, com a página de não encontrada sem o cabeçalho, o menu nem o rodapé do site
 - **AND** o link dela leva ao começo do painel
 
@@ -369,9 +369,10 @@ site.
 
 #### Scenario: O mesmo endereço nos dois lados
 
-- **WHEN** alguém pede `/noticias` ou `/eventos` no endereço do painel, com ele no ar e com as páginas da R2 ligadas ou desligadas
-- **THEN** com sessão, vê a lista do painel, e sem sessão, é levado à entrada, e nunca vê a página pública de Notícias nem a de Eventos
-- **AND** no endereço do site, `/noticias` e `/eventos` respondem como antes, e `/noticias/nova` e `/eventos/novo` são endereços que não existem
+- **WHEN** alguém pede `/noticias`, `/eventos` ou `/processo-seletivo` no endereço do painel, com ele no ar e com as páginas da R2 ligadas ou desligadas
+- **THEN** com sessão, vê a tela do painel, e sem sessão, é levado à entrada, e nunca vê a página pública de Notícias, a de Eventos nem a do Processo seletivo
+- **AND** no endereço do site, `/noticias`, `/eventos` e `/processo-seletivo` respondem como antes, e `/noticias/nova`, `/eventos/novo` e `/processo-seletivo/publicar`
+  são endereços que não existem
 
 #### Scenario: Um endereço parecido com o do painel
 
@@ -438,6 +439,14 @@ existe.
 - **AND** sem sessão, todas levam a `/entrar`, e a resposta não diz se o evento existe nem em que situação está
 - **AND** numa prévia, elas ficam em `/painel/eventos` e abaixo dele, e `/eventos` continua a ser a página pública
 
+#### Scenario: As telas do processo seletivo
+
+- **WHEN** uma pessoa com sessão pede, no endereço do painel, `/processo-seletivo` e as confirmações, em `/processo-seletivo/publicar`, `/processo-seletivo/tirar-do-ar` e
+  `/processo-seletivo/descartar`
+- **THEN** cada uma responde com a sua tela, sem passar por outro endereço
+- **AND** sem sessão, todas levam a `/entrar`, e a resposta não diz se há edital no site nem à espera
+- **AND** numa prévia, elas ficam em `/painel/processo-seletivo` e abaixo dele, e `/processo-seletivo` continua a ser a página pública
+
 #### Scenario: O início do painel
 
 - **WHEN** uma pessoa com sessão abre `/` no endereço do painel
@@ -446,12 +455,13 @@ existe.
 
 #### Scenario: O caminho inteiro
 
-- **WHEN** uma pessoa entra, sai, pede o link, troca a senha, cria, edita, publica, tira do ar, arquiva e restaura uma notícia e um evento e usa cada link das telas, com
-  e sem JavaScript, no endereço do painel
+- **WHEN** uma pessoa entra, sai, pede o link, troca a senha, cria, edita, publica, tira do ar, arquiva e restaura uma notícia e um evento, envia, publica, troca, descarta e
+  tira do ar um edital e usa cada link das telas, com e sem JavaScript, no endereço do painel
 - **THEN** nenhum link, desvio ou envio passa por um endereço começado por `/painel`
 - **AND** depois de entrar e de trocar a senha, a página mostrada é a do painel, e não a página inicial do site
 - **AND** depois de salvar uma notícia ou de mudar a situação dela, a página mostrada é a do painel, e não a página pública de Notícias
 - **AND** depois de salvar um evento ou de mudar a situação dele, a página mostrada é a do painel, e não a página pública de Eventos
+- **AND** depois de cada ação sobre o edital, a página mostrada é a do painel, e não a página pública do Processo seletivo
 
 #### Scenario: Um pedido que se diz do painel no endereço do site
 

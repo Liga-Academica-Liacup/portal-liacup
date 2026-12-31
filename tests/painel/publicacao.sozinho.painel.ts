@@ -12,13 +12,14 @@ import { conferirOsTitulos, publicarATestemunha } from './no-site'
 
 /*
  * PUBLICAR, VISTO NO SITE, NO CHROMIUM (change publicar-noticias, 4.1). O caminho, e por que é um de cada
- * vez e só no banco local, estão em caminho-da-publicacao.ts.
+ * vez e só no banco local, estão em caminho-da-publicacao.ts. Sem JavaScript vem primeiro, pelo motivo escrito em
+ * publicacao-dos-eventos.sozinho.painel.ts (change edital-como-arquivo, 4.1).
  */
 for (const [nome, lugar] of [
   ['no endereço do painel', R2_LIGADA],
   ['na prévia', { origem: PREVIA_COM_R2.origem, origemDoSite: PREVIA_COM_R2.origem }],
 ] as const)
-  for (const javaScriptEnabled of [true, false])
+  for (const javaScriptEnabled of [false, true])
     test.describe(javaScriptEnabled ? 'com JavaScript' : 'sem JavaScript', () => {
       test.use({ javaScriptEnabled })
       soNoBancoLocal(

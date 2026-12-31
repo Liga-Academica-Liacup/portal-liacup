@@ -78,10 +78,14 @@ e pode passar testando uma versão antiga do código.
 falso, sem contas:
 
 ```bash
-npm run test:painel:local
+npm run test:painel:local -- --parte=juntos
+npm run test:painel:local -- --parte=em-serie
 ```
 
-Ela sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
+São duas partes, uma depois da outra, como no GitHub: num comando só, a suíte encosta no limite de 10 minutos e pode falhar no
+encerramento.
+
+Cada uma sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
 apaga tudo no fim. `npm run test:painel` faz o mesmo no projeto de **teste**, com as chaves de teste do `.env`; entre duas
 execuções dela, espere um minuto, porque o serviço de contas recusa quem pede demais. As duas recusam o endereço de
 produção antes de qualquer pedido, e nenhuma grava print, vídeo nem o que foi digitado.
@@ -201,7 +205,8 @@ ar.**
 O fluxo de trabalho, da F01 em diante:
 
 1. crie um branch **a partir da `main`**: `git checkout -b feat/F02-camada-de-dados`;
-2. abra uma alteracao proposta (pull request), uma por grupo de ate tres changes;
+2. abra uma alteracao proposta (pull request), uma por grupo de changes (o
+   `docs/PLANO-DE-DESENVOLVIMENTO.md` diz quais);
 3. o CI roda todas as verificacoes automaticamente;
 4. revise pelo endereco de pre-visualizacao;
 5. com o CI verde e o Portao 2 aprovado pelo gestor, o lider tecnico incorpora. **Com o CI vermelho, o botao de
@@ -443,7 +448,7 @@ comandos e **dois portões**, e os portões são as únicas paradas obrigatória
 | 4     | `openspec archive` | **Antes do PR**: as specs da change entram em `openspec/specs/` e a change vai para `openspec/changes/archive/` |
 | —     | **Portão 2**       | O PR é conferido contra a definição de pronto, e a prévia da Vercel é olhada antes do merge                     |
 
-Até três changes seguidas vão num PR só: cada uma tem um Portão 2 local, sem PR, e o do grupo é no PR.
+Várias changes seguidas vão num PR só, sem número fixo: o `docs/PLANO-DE-DESENVOLVIMENTO.md` diz quais entram e qual fecha. Cada uma tem um Portão 2 local, sem PR, e o do grupo é no PR.
 
 O arquivamento vem **antes** do PR porque a `main` é protegida: arquivar depois do merge exigiria
 um segundo PR só para isso. Se o Portão 2 pedir ajuste, a change volta do arquivo antes do merge.
@@ -1227,10 +1232,10 @@ no código, em `src/lib/utils/lado-do-pedido.ts`, e não numa variável.
 | Na sua máquina | `http://localhost:3000` | `http://painel.localhost:3000`, com o `npm run dev` aberto |
 
 - **As telas**, em `painel.liacup.com.br` e na sua máquina: `/` (o início do painel), `/noticias` (a lista, a notícia nova e a
-  edição), `/eventos` (a lista, o evento novo e a edição), `/entrar`, `/recuperar-senha` e `/nova-senha` (change `enderecos-do-painel`, decisão do
-  Gabriel de 28/12/2026). Ali, `/noticias` e `/eventos` são as listas da diretoria; em `liacup.com.br`, continuam as páginas do site. Com o painel no ar, um endereço ali que comece por `/painel` não
+  edição), `/eventos` (a lista, o evento novo e a edição), `/processo-seletivo` (o edital), `/entrar`, `/recuperar-senha` e `/nova-senha` (change `enderecos-do-painel`, decisão do
+  Gabriel de 28/12/2026). Ali, `/noticias`, `/eventos` e `/processo-seletivo` são as telas da diretoria; em `liacup.com.br`, continuam as páginas do site. Com o painel no ar, um endereço ali que comece por `/painel` não
   existe: dá "página não encontrada".
-- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/noticias`, `/painel/eventos`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
+- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/noticias`, `/painel/eventos`, `/painel/processo-seletivo`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
   junto do site. Por isso ela não prova os endereços curtos: na Vercel, a primeira prova deles é com o domínio e o painel ligado, na
   `aceite-da-r3`. Na máquina e no CI, os testes os conferem.
 - **Limite da prévia:** ali, uma ação do painel enviada a outra tela, até a uma página do site, acontece, porque os dois têm o mesmo endereço. Só com
@@ -1275,7 +1280,7 @@ novo antes de 12 horas, quem estava dentro continua.
 | **Preview** da `release/1.0.0` | `false`                                 | não precisa                                    |
 
 Quem põe os valores é o Gabriel, no fim do grupo de changes. Onde o painel estiver ligado, o mesmo ambiente precisa também das
-duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0022` e da
+duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0026` e da
 [prova registrada](#sal_do_resumo_de_origem-o-segredo-do-limite-de-tentativas). **Mudar
 a variável só vale depois de uma nova implantação.**
 
@@ -1416,6 +1421,42 @@ Em _Eventos_, a diretoria vê todos, do mais distante no futuro ao mais antigo. 
 
 **"Não foi possível conferir a sua conta agora",** nas notícias e nos eventos: nada foi salvo, e o texto continua na tela. Espere alguns minutos e salve de
 novo, sem fechar a página.
+
+### Edital pelo painel
+
+Em _Processo seletivo_, a diretoria põe o edital no site, em PDF. Há um de cada vez: o que está no site e, se alguém enviou outro, o que está à espera.
+
+- **Enviar:** escreva o número, como `02/2026`, escolha o PDF, de até 3,5 MB e sem senha, e toque em _Enviar e revisar_. Nada vai ao site ainda.
+- **Publicar:** a tela seguinte mostra o botão como ele fica no site. Toque nele para conferir se é o arquivo certo, e depois em _Publicar_.
+- **Trocar:** envie o novo e publique. **O antigo é apagado do portal.** Antes de publicar, a tela oferece baixá-lo: é a última chance de guardar uma cópia.
+- **Tirar do ar:** o edital sai do site, e o arquivo é apagado. Não há volta.
+- **Descartar:** apaga o que está à espera. O site não muda.
+- **O endereço antigo** ainda pode abrir o arquivo por cerca de 2 minutos. Quem já baixou continua com a cópia.
+- **"Inscrições fechadas" continua na página,** mesmo com o edital de um processo novo no ar. Publicar o edital não abre inscrição. Se for um processo novo, avise quem cuida do portal antes de publicar.
+- **Antes de enviar, confira o que o arquivo traz.** Nunca telefone, e-mail pessoal, CPF nem lista de pessoas inscritas (`docs/DADOS-PESSOAIS.md`, 1.8).
+- **Para tirar o nome de quem escreveu, no Word:** em _Arquivo › Informações_, _Verificar se há Problemas › Inspecionar Documento_, remova _Propriedades do Documento e Informações Pessoais_, e só então salve
+  como PDF. **No Google Docs:** baixe em _Arquivo › Fazer download › Documento PDF_, e abra as propriedades do PDF para conferir se há nome ali.
+- **"Este PDF tem um programa, um formulário ou um arquivo dentro":** abra o documento original e salve de novo como PDF simples. Se só existir o PDF, use _Imprimir › Salvar como PDF_.
+- **"O arquivo ainda não foi apagado":** ele não está mais oferecido no site, e o portal tenta de novo na próxima mudança do edital, a partir do dia seguinte. **Se o arquivo traz dado de alguém, não espere:** quem cuida do
+  Supabase o apaga no mesmo dia. É passo de pessoa, nunca de agente. **Faça o mesmo sempre que alguém tiver
+  enviado, por engano, um arquivo com dado de alguém,** mesmo que já o tenha trocado, tirado ou descartado, e mesmo que a tela tenha dito que o envio não deu certo: em alguns casos o arquivo fica guardado sem que a tela avise:
+  1. abra o projeto do site em `supabase.com`, o que está no ar, e não o de teste, e toque em _SQL Editor_, com o papel (_role_) em `postgres`, como vem;
+  2. cole a consulta abaixo e toque em _Run_. Ela só lê:
+
+     ```sql
+     select name, created_at, created_at < now() - interval '1 hour' as pode_apagar
+     from storage.objects o
+     where bucket_id = 'editais'
+       and not exists (
+         select 1 from public.edital e where o.name in (e.arquivo::text, e.espera_arquivo::text)
+       )
+     order by created_at;
+     ```
+
+  3. se não vier nenhuma linha, não sobrou nada. Se vier com `pode_apagar` em _false_, alguém pode estar enviando: espere completar uma hora e rode de novo;
+  4. onde vier _true_, abra _Storage_, entre em `editais` e ache o arquivo com aquele nome. **Compare o código inteiro antes de apagar:** ali nada impede apagar o edital que está no site. Não mude nenhuma configuração do
+     balde;
+  5. rode a consulta de novo, para ver que ele sumiu.
 
 ### Quem esqueceu a senha do painel
 

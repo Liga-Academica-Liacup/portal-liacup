@@ -144,6 +144,18 @@ site, e não do banco: para sair dali também, corrija o texto. O portal não al
 
 O painel ainda não está no ar, e por ele nenhum nome entrou em produção.
 
+### 1.8 O edital em PDF
+
+O edital do processo seletivo vai ao site como arquivo, do jeito que foi enviado. **Ele pode trazer o nome de quem assina ou da comissão**, e as propriedades do arquivo podem trazer o nome de
+quem o escreveu e o do programa. O portal confere se é um PDF simples, e não lê o que está escrito nele.
+
+**A regra abaixo é proposta, sem revisão jurídica, à espera do Gabriel:** podem ir o nome de quem responde pelo processo e o e-mail da liga. **Nunca** telefone, e-mail pessoal, CPF nem lista de pessoas inscritas. A tela avisa ao escolher o arquivo, e o README diz como limpar as propriedades.
+
+**Se a pessoa pedir para sair:** tire o edital do ar, ou envie e publique outro sem o nome dela. O arquivo antigo é apagado do portal, e não há volta. Pelo endereço antigo, ele ainda pode abrir por
+cerca de 2 minutos. **O arquivo que está à espera também está guardado:** se o nome estiver nele, use _Descartar_. **Sempre que um arquivo com dado de alguém tiver sido enviado, diga a tela o que disser,** quem cuida do Supabase confere no mesmo dia se ele ficou guardado, e o apaga, pelo README ("Edital pelo painel"). O portal não alcança a cópia de quem já baixou nem a de um buscador.
+
+O painel ainda não está no ar, e em produção não há edital nenhum.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -163,6 +175,9 @@ O painel ainda não está no ar, e por ele nenhum nome entrou em produção.
 | **Finalidade do nome de quem fala num evento** | Dizer ao público quem conduz a atividade. **Proposta, sem revisão jurídica**, à espera do Gabriel |
 | **Base legal do nome de quem fala** | Autorização da pessoa, pedida pela liga antes de escrever o nome. **Proposta, sem revisão jurídica**, à espera do Gabriel |
 | **Prazo do nome de quem fala** | Enquanto o evento existir, também em "Anteriores", ou até a pessoa pedir para sair. **Proposta, sem revisão jurídica**, à espera do Gabriel |
+| **Finalidade dos nomes no edital** | Publicar a regra do processo seletivo e quem responde por ela. **Proposta, sem revisão jurídica**, à espera do Gabriel |
+| **Base legal dos nomes no edital** | Legítimo interesse em dar publicidade ao processo e a quem responde por ele. **Proposta, sem revisão jurídica**, à espera do Gabriel |
+| **Prazo dos nomes no edital** | Enquanto for o edital do site, ou até alguém pedir para sair. **Proposta, sem revisão jurídica**, à espera do Gabriel |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
 | **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |
@@ -190,8 +205,9 @@ não é apagar, e a pessoa que pediu para sair do banco não saiu.
 
 Vale notar o contraste com o resto do portal. Para o conteúdo — notícias, eventos, projetos —
 **apagar arquiva**, e a remoção definitiva é recusada até para a diretoria, por duas camadas
-independentes no banco. Só **duas** operações removem de verdade, e as duas são de dado pessoal: a purga
-desta seção e a retirada dos nomes do banco (seção 6.3). Elas rodam com a credencial de serviço, fora do
+independentes no banco. Só **duas** operações removem linha do banco de verdade, e as duas são de dado pessoal: a purga
+desta seção e a retirada dos nomes do banco (seção 6.3). **Com arquivo é diferente:** a foto de uma notícia, quando é trocada ou tirada, e o edital, quando é trocado, tirado do ar ou descartado,
+são apagados de vez, pelo painel (seções 1.6 e 1.8). A purga e a retirada dos nomes rodam com a credencial de serviço, fora do
 alcance de qualquer tela, e a de produção só no terminal do Gabriel, na hora de usar. O `npm run banco:semear` também apaga, mas só as próprias linhas de exemplo, pelos
 identificadores fixos delas, e é recusado em produção: não é caminho para remover dado pessoal.
 

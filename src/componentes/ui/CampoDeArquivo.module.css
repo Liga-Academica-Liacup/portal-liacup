@@ -52,6 +52,11 @@
       clip-path: none;
     }
 
+    /* O campo transparente tem a largura de quem o envolve, e assim acompanha a do botão. */
+    .natural {
+      width: fit-content;
+    }
+
     /* Transparente, no lugar do botão e do tamanho dele. O toque passa por ele e chega ao rótulo, que tem o hover e o
        pressionado de todo botão e abre a lista de arquivos. */
     .arquivo {

@@ -18,6 +18,7 @@ import {
   NOTICIAS,
   PAINEL,
   PASTA_DO_SITE,
+  PUBLICAR_O_EDITAL,
   PEDIDO,
   test,
   TROCA,
@@ -104,6 +105,8 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
       NA_PREVIA.nova,
       EVENTO_NOVO,
       NA_PREVIA.eventoNovo,
+      PUBLICAR_O_EDITAL,
+      NA_PREVIA.publicarOEdital,
       ...DO_PAINEL_COMO_IMAGEM,
     ].flatMap((e) => [origemDoSite + e, origem + e]))
       for (const forma of FORMAS_DE_CHAMAR) {

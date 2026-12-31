@@ -49,3 +49,13 @@ uma regra no painel do Supabase deixa `npm run banco:rls` vermelho**.
 - **Ninguém assina endereço, nem de ler nem de enviar**: ele continuaria valendo depois de a notícia sair do ar ou de a sessão acabar. Regra nova diz a operação, e na
   leitura vão sempre os dois nomes, `object.get_authenticated` e `object.get_authenticated_info`.
 - **Arquivo não se apaga por SQL**, nem o balde: só pela API ou no painel.
+
+## O edital
+
+A tabela `edital` tem uma linha só, que a migração `0026` cria: o edital do site e o que está à espera, cada um com o número, o arquivo e o tamanho. Os PDFs
+ficam no balde `editais`, privado, até 3.670.016 bytes cada um. As regras seguem as das fotos: ninguém assina endereço, ninguém grava por cima, e a recusa de
+apagar **não dá erro**.
+
+- **Quem visita** lê e abre só o do site. O que está à espera não se lê nem com o nome certo. **Conta sem papel**, nada.
+- **A diretoria** altera os seis campos, envia e lista. Ninguém cria nem apaga a linha, **nem a chave de serviço, que só lê**.
+- **O banco recusa apagar um arquivo que está num dos dois lugares.** Primeiro se grava a linha, depois se apaga o arquivo.

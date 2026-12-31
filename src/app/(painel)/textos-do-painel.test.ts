@@ -127,6 +127,9 @@ const DOS_EVENTOS = [
   'Não usar esta foto',
 ]
 
+/* Do D8 da edital-como-arquivo, só o item do menu. Os outros são comparados em features/edital/conteudo.test.ts. */
+const DO_EDITAL = ['Processo seletivo']
+
 const textosDe = (valor: unknown): string[] => {
   if (typeof valor === 'string') return [valor]
   if (typeof valor !== 'object' || valor === null) return []
@@ -145,7 +148,9 @@ it('os dos arquivos de conteúdo são os do D8 e os dos dois D9, sem nenhum a ma
     [estadosDaLista.acoes.verTodas, filtro.todas, abreEmNovaAba],
     [TEXTOS_DA_ENTRADA.sair, TEXTOS_DA_ENTRADA.voltar, TEXTOS_DA_ENTRADA.entrouComo],
   ])
-  expect([...new Set(daqui)].sort()).toEqual([...D8, ...D9, ...DA_FOTO, ...DOS_EVENTOS].sort())
+  expect([...new Set(daqui)].sort()).toEqual(
+    [...D8, ...D9, ...DA_FOTO, ...DOS_EVENTOS, ...DO_EDITAL].sort()
+  )
 })
 
 it('a contagem e o limite de cada campo dizem o número', () => {
@@ -171,6 +176,7 @@ it('nenhuma tela do painel escreve frase solta no HTML', () => {
     'src/componentes/padroes/*.tsx',
     'src/features/noticias/componentes/*.tsx',
     'src/features/eventos/componentes/*.tsx',
+    'src/features/edital/componentes/*.tsx',
   ]
     .flatMap((onde) => globSync(onde))
     .filter((arquivo) => !arquivo.endsWith('.test.tsx'))
@@ -185,7 +191,11 @@ it('nenhuma tela do painel escreve frase solta no HTML', () => {
 /* Os da moldura valem para todas as seções (change painel-de-eventos, D2). O nome de uma seção é também o título da
    lista dela, e por isso fica de fora. */
 it('nenhuma feature escreve de volta um texto da moldura', () => {
-  const secoes: readonly string[] = [TEXTOS_DA_MOLDURA.noticias, TEXTOS_DA_MOLDURA.eventos]
+  const secoes: readonly string[] = [
+    TEXTOS_DA_MOLDURA.noticias,
+    TEXTOS_DA_MOLDURA.eventos,
+    TEXTOS_DA_MOLDURA['processo-seletivo'],
+  ]
   const textos = Object.values(TEXTOS_DA_MOLDURA).filter((texto) => !secoes.includes(texto))
   expect(textos).toHaveLength(5)
   const arquivos = globSync('src/features/**/*.{ts,tsx}').filter((a) => !/\.test\.tsx?$/.test(a))

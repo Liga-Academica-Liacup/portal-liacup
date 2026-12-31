@@ -95,7 +95,7 @@ describe('D4: todo esquema que a API expõe', () => {
   it('o verde cita cada esquema lido, com a contagem, e diz de onde veio a lista', () => {
     const { codigo, saida } = conferir(CATALOGO)
     expect(codigo).toBe(0)
-    expect(saida).toMatch(/public \(exposto\): tabelas 14 · visoes 0 · funcoes 3 ·/)
+    expect(saida).toMatch(/public \(exposto\): tabelas 15 · visoes 0 · funcoes 3 ·/)
     expect(saida).toMatch(/graphql_public \(exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toMatch(/privado \(nao exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toContain('a lista da hospedagem nao fica no banco e nao foi lida')
@@ -201,8 +201,9 @@ describe('o armazenamento: os baldes e as regras de acesso aos arquivos', () => 
   it('sem defeito: o verde diz quantos baldes e quantas regras leu, e os limites do balde', () => {
     const { codigo, saida } = conferir(CATALOGO)
     expect(codigo).toBe(0)
-    expect(saida).toContain('armazenamento — baldes: 1 · regras de acesso aos arquivos: 4')
+    expect(saida).toContain('armazenamento — baldes: 2 · regras de acesso aos arquivos: 8')
     expect(saida).toContain(`${BALDE}: privado, ate 1048576 bytes, so image/webp`)
+    expect(saida).toContain('editais: privado, ate 3670016 bytes, so application/pdf')
   })
   it.each([
     ['público', 'publico, ate 1048576 bytes, so image/webp'],
@@ -238,7 +239,7 @@ describe('o armazenamento: os baldes e as regras de acesso aos arquivos', () => 
   })
   it('a regra que alcança conta sem exigir o papel falha, mesmo se entrar na lista nominal', () => {
     const daLista = nominal.LISTA_NOMINAL.filter(({ tipo }) => tipo === 'regra')
-    expect(daLista).toHaveLength(4)
+    expect(daLista).toHaveLength(8)
     expect(verificador.regrasQuebradas([...CATALOGO])).toEqual([])
     for (const papel of ['authenticated', 'public', 'anon,authenticated']) {
       const aberta = fato(

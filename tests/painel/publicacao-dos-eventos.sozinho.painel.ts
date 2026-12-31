@@ -20,13 +20,14 @@ import { MARCAS } from './pedidos-diretos'
 
 /*
  * PUBLICAR UM EVENTO, VISTO NO SITE, NO CHROMIUM (change publicar-eventos, 4.1). O caminho, e por que é um de cada vez e
- * só no banco local, estão em caminho-da-publicacao-dos-eventos.ts.
+ * só no banco local, estão em caminho-da-publicacao-dos-eventos.ts. Sem JavaScript vem primeiro: o aviso ao site se repete
+ * segundos depois, e o do caso com JavaScript, no mesmo servidor, cobriria a falta do aviso deste.
  */
 for (const [nome, lugar] of [
   ['no endereço do painel', R2_LIGADA],
   ['na prévia', { origem: PREVIA_COM_R2.origem, origemDoSite: PREVIA_COM_R2.origem }],
 ] as const)
-  for (const javaScriptEnabled of [true, false])
+  for (const javaScriptEnabled of [false, true])
     test.describe(javaScriptEnabled ? 'com JavaScript' : 'sem JavaScript', () => {
       test.use({ javaScriptEnabled })
       soNoBancoLocal(

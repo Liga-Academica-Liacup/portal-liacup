@@ -25,6 +25,7 @@ const CAMINHO_DA_ENTRADA = '/painel/entrar'
 const CAMINHO_DO_PEDIDO = '/painel/recuperar-senha'
 const CAMINHO_DA_TROCA = '/painel/nova-senha'
 const CAMINHO_DAS_FOTOS = '/painel/noticias/foto/'
+const CAMINHO_DOS_EDITAIS = '/processo-seletivo/edital/'
 
 /** O nome e o único valor do aviso que viaja no endereço (D6). Outro valor é ignorado pela tela. */
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
@@ -127,6 +128,20 @@ export function enderecosDoPainel(lado: Lado): EnderecosDoPainel {
 /** Os endereços de uma seção, para quem serve a mais de uma. */
 export function enderecosDaSecao(lado: Lado, secao: SecaoDoPainel): EnderecosDaSecao {
   return daSecao(prefixoDo(lado), secao)
+}
+
+/**
+ * As telas do processo seletivo (change edital-como-arquivo, D8). O edital não é uma lista de itens, e por isso não está em
+ * `SECOES`: tem uma tela e três confirmações, sem identificador.
+ */
+export function enderecosDoProcessoSeletivo(lado: Lado) {
+  const tela = `${prefixoDo(lado)}/processo-seletivo`
+  return {
+    tela,
+    publicar: `${tela}/publicar`,
+    'tirar-do-ar': `${tela}/tirar-do-ar`,
+    descartar: `${tela}/descartar`,
+  } as const
 }
 
 /**
@@ -256,6 +271,14 @@ export function ehAEntradaDoPainel(caminho: string): boolean {
 export function ehDaRecuperacao(caminho: string): boolean {
   const endereco = paraComparar(caminho)
   return endereco === CAMINHO_DO_PEDIDO || endereco === CAMINHO_DA_TROCA
+}
+
+/**
+ * Diz se o caminho é o da porta PÚBLICA do edital, que só existe com o painel no ar (change edital-como-arquivo, D5). Não é
+ * um endereço do painel: no dele, a porta é outra.
+ */
+export function ehAPortaDoEdital(caminho: string): boolean {
+  return decodificar(caminho).startsWith(CAMINHO_DOS_EDITAIS)
 }
 
 /** O mesmo, para a porta da foto de uma notícia, que não é uma tela. */

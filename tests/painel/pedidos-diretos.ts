@@ -14,6 +14,7 @@ import {
   CAMPOS_DOS_EVENTOS,
   chamarAcao,
   DA_SITUACAO,
+  DO_EDITAL,
   DOS_EVENTOS,
   type Acao,
   type FormaDeChamar,
@@ -79,8 +80,8 @@ export const listaDe = (nome: string): string => (DOS_EVENTOS.includes(nome) ? E
 
 /** As da entrada: não gravam notícia nem evento. */
 const SEM_CONTEUDO = ['entrar', 'sair', 'pedirLink', 'trocarSenha']
-/** As que gravam notícias são as do build que não são da entrada nem dos eventos: ação nova cai aqui sozinha. */
-const DE_OUTROS = [...SEM_CONTEUDO, ...DOS_EVENTOS]
+/** As que gravam notícias são as do build que não são da entrada, dos eventos nem do edital: ação nova cai aqui sozinha. */
+const DE_OUTROS = [...SEM_CONTEUDO, ...DOS_EVENTOS, ...DO_EDITAL]
 export const QUE_GRAVAM = acoesDoBuild(PASTA_DO_SITE).filter(
   ({ nome }) => !DE_OUTROS.includes(nome)
 )
@@ -92,6 +93,8 @@ export const QUE_GRAVAM_EVENTOS = acoesDoBuild(PASTA_DO_SITE).filter(({ nome }) 
     conteúdo; qualquer outra fora da tabela falha aqui, para não rodar no projeto de teste sem ninguém ver. */
 export const poePublicada = ({ nome }: Pick<Acao, 'nome'>) => {
   if (SEM_CONTEUDO.includes(nome)) return false
+  /* As do edital têm uma linha só, que é a do site: também só no banco local (a-edital.painel.ts). */
+  if (DO_EDITAL.includes(nome)) return true
   const { parte, fica } = oQueFaz(nome)
   return parte.publicado || fica.publicado
 }

@@ -42,7 +42,7 @@ import { lerSalvar } from './salvar-e-o-controle-da-foto'
 const COMPRIDA = 'anticonstitucionalissimamente-'
 
 /** Mede um estado nas nove janelas. O foco, na de 390 e na de 1280: em `sempre`, em todas. */
-function medidorDe(page: Page, nome: string) {
+export function medidorDe(page: Page, nome: string) {
   const medicao = new Medicao(page, nome)
   let estados = 0
   return {

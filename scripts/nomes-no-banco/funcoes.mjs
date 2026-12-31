@@ -6,7 +6,7 @@
  * por parâmetro, e o teste (tests/barreiras/nomes-no-banco.test.mjs) passa falsos.
  *
  * A CONTAGEM, por projeto, com a chave secreta só no cabeçalho `apikey`:
- *   - linhas das 14 tabelas: `HEAD` com `Prefer: count=exact`; o total vem no cabeçalho
+ *   - linhas das 15 tabelas: `HEAD` com `Prefer: count=exact`; o total vem no cabeçalho
  *     `Content-Range`, e nenhuma linha é pedida;
  *   - contas: a listagem da administração de autenticação, página por página;
  *   - baldes: a listagem do armazenamento, página por página;
@@ -57,6 +57,7 @@ export const TABELAS = [
   'mensagens',
   'controle_de_origem',
   'prova_da_contagem',
+  'edital',
 ]
 // A coluna que a contagem cita. Só a prova da contagem (0020) não tem `id`.
 const colunaDe = (tabela) => (tabela === 'prova_da_contagem' ? 'rotulo' : 'id')

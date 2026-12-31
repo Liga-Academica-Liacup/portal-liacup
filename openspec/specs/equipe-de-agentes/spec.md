@@ -929,7 +929,7 @@ decisão de produto) SHALL ir à entrega numa linha que pede a ele.
 #### Scenario: Uma change termina no meio do grupo
 
 - **WHEN** uma change que não fecha o grupo termina
-- **THEN** o líder técnico grava na ponte o commit enviado e a evidência da suíte inteira rodada na máquina, sem abrir alteração proposta,
+- **THEN** o líder técnico grava na ponte o commit enviado e a evidência dos testes do que ela tocou, sem abrir alteração proposta,
   e para
 
 #### Scenario: A entrega precisa de algo que só o Gabriel faz
@@ -1283,8 +1283,9 @@ seguinte.
 ### Requirement: Um grupo de changes vai à versão principal numa alteração proposta só
 
 Changes seguidas SHALL ficar na mesma branch e ser incorporadas juntas. Cada uma SHALL continuar com proposta, revisão, auditoria e Portão 2
-local próprios, e a seguinte SHALL partir do commit aprovado nele. O grupo SHALL fechar com três changes, ou antes, quando um passo em
-produção não puder esperar ou um portão precisar do CI ou da prévia.
+local próprios, e a seguinte SHALL partir do commit aprovado nele. O grupo NÃO SHALL ter número fixo de changes: o gestor SHALL dizer no
+plano quais entram e qual fecha. Ele SHALL fechar antes se um passo em produção não puder esperar, ou se aparecer um defeito que só o CI ou a
+prévia mostrem.
 
 #### Scenario: A proposta diz o lugar da change no grupo
 
@@ -1301,3 +1302,14 @@ produção não puder esperar ou um portão precisar do CI ou da prévia.
 
 - **WHEN** uma change é arquivada com um passo que só acontece no fim do grupo
 - **THEN** o passo fica escrito no plano do projeto, com quem o faz e quando, e a change que fecha o grupo o copia para as próprias tarefas
+
+### Requirement: Na máquina, cada change roda só os testes do que tocou
+
+A suíte inteira SHALL rodar no CI da alteração proposta do grupo, e SHALL continuar sendo condição da incorporação. Na máquina, ela SHALL rodar uma
+vez por release, na change de aceite dela, e cada change SHALL rodar só os testes de navegador do que tocou.
+
+#### Scenario: Uma change altera uma tela no meio do grupo
+
+- **WHEN** a change é conferida na máquina antes do commit
+- **THEN** rodam as conferências estáticas, os testes de unidade e só os testes de navegador dos arquivos novos ou tocados
+- **AND** nenhum caso é cortado, e nada do CI muda

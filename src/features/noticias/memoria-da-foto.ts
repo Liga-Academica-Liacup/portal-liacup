@@ -12,6 +12,7 @@
  *
  * Vale por servidor, e a Vercel pode ter mais de um.
  */
+import { contarAIdade } from '@/lib/utils/contar-a-idade'
 import type { LeituraDaFoto } from './tipos'
 
 /** Quanto uma foto fica guardada, em milissegundos. Aumentar é decisão do gestor (Q4 (a) e Q19). */
@@ -36,15 +37,6 @@ type Memoria = {
 const MEMORIA = Symbol.for('portal-liacup.fotos-do-site')
 const servidor = globalThis as { [MEMORIA]?: Memoria }
 const memoria = () => (servidor[MEMORIA] ??= { guardadas: new Map(), emLeitura: new Map() })
-
-/**
- * Conta o tempo a partir de agora, pelos dois relógios, e vale o que andou mais: a data pode ser acertada para trás, e
- * o outro pode parar enquanto a Vercel suspende o servidor.
- */
-function contarAIdade(): () => number {
-  const [data, relogio] = [Date.now(), performance.now()]
-  return () => Math.max(Date.now() - data, performance.now() - relogio)
-}
 
 /** Em segundos inteiros, para baixo. Zero: já não serve. */
 const segundosQueRestam = ({ idade }: Lida) => Math.max(0, Math.floor((PRAZO - idade()) / 1000))

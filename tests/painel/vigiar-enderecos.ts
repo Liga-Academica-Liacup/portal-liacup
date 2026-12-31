@@ -1,8 +1,8 @@
 /*
  * O QUE UM CAMINHO PELO PAINEL ANOTA (changes enderecos-do-painel, 4.2, e painel-de-noticias, 4.1): cada
  * endereço pedido, cada desvio e cada link escrito, e o que neles tem a forma do outro lado. Não é teste:
- * usam-no caminho-inteiro.ts, caminho-das-noticias.ts, caminho-dos-eventos.ts, caminho-da-publicacao.ts e
- * caminho-da-publicacao-dos-eventos.ts.
+ * usam-no caminho-inteiro.ts, caminho-das-noticias.ts, caminho-dos-eventos.ts, caminho-da-publicacao.ts,
+ * caminho-da-publicacao-dos-eventos.ts e caminho-do-edital.ts.
  */
 import type { Page } from '@playwright/test'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
@@ -18,6 +18,9 @@ const UM = String.raw`[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}`
 const DE_UM_CONTEUDO = new RegExp(
   String.raw`^(/painel)?/(noticias|eventos)/${UM}(/(publicar|tirar-do-ar|arquivar))?$`
 )
+
+/** O download do edital, com a sessão (change edital-como-arquivo, D5). */
+const DO_DOWNLOAD = new RegExp(String.raw`^(/painel)?/processo-seletivo/arquivo/${UM}$`)
 
 /*
  * QUANTOS DESVIOS SE LEEM NO CABEÇALHO, NO MÍNIMO: o da primeira tela sem sessão, e um de cada ação do
@@ -46,10 +49,11 @@ export function vigiarEnderecos(
   const minimoDeDesvios = desviosEsperados(page, comJavaScript, acoes)
   const telas = telasEm(origem)
   const naPrevia = telas.inicio !== '/'
-  /** Para onde os links do painel podem levar: as telas daqui, e as de uma notícia ou de um evento. */
+  /** Para onde os links do painel podem levar: as telas daqui, as de uma notícia ou de um evento, e o PDF do edital. */
   const ehDestino = (caminho: string) =>
     (Object.values(telas) as string[]).includes(caminho) ||
-    (DE_UM_CONTEUDO.test(caminho) && caminho.startsWith('/painel') === naPrevia)
+    ((DE_UM_CONTEUDO.test(caminho) || DO_DOWNLOAD.test(caminho)) &&
+      caminho.startsWith('/painel') === naPrevia)
   const falhas: string[] = []
   const contagem = { pedidos: 0, desvios: 0, links: 0, telas: 0 }
   /** Diz se um endereço da origem é do painel, e com a forma daquele lado. */

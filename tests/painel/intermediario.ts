@@ -47,11 +47,24 @@ export type LinhaInventada = {
   alterado_em: string
 }
 
+/** A linha do edital, com os dois lugares ocupados (change edital-como-arquivo, 4.1). */
+export type LinhaDoEditalInventada = {
+  numero: string
+  arquivo: string
+  tamanho: number
+  espera_numero: string
+  espera_arquivo: string
+  espera_tamanho: number
+  alterado_em: string
+}
+const DO_EDITAL = /^GET \/rest\/v1\/edital\?/
+
 export async function abrirIntermediario() {
   const destino = exigir('SUPABASE_TESTE_URL')
   let proibido: RegExp | null = null
   let mudo: RegExp | null = null
   let recusado: { quais: RegExp; status: number } | null = null
+  let edital: { linha: LinhaDoEditalInventada } | null = null
   let lista: { linhas: readonly unknown[]; total: number; secao: Secao } | null = null
   let barrados = 0
   let recebidos = 0
@@ -79,6 +92,14 @@ export async function abrirIntermediario() {
           'content-range': `${quais}/${total}`,
         })
         .end(JSON.stringify(linhas))
+      return
+    }
+    if (edital && DO_EDITAL.test(qual)) {
+      const versao = new URL(`http://x${pedido.url}`).searchParams.get('alterado_em')
+      const achada = !versao || versao === `eq.${edital.linha.alterado_em}`
+      resposta
+        .writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        .end(JSON.stringify(achada ? [edital.linha] : []))
       return
     }
     const semResposta = mudo?.test(qual) ?? false
@@ -128,6 +149,13 @@ export async function abrirIntermediario() {
     /** O mesmo, na lista dos eventos (change painel-de-eventos, 4.2). */
     inventarEventos: (linhas: readonly EventoInventado[] | null, total = linhas?.length ?? 0) => {
       lista = linhas && { linhas, total, secao: 'eventos' }
+    },
+    /**
+     * Responde esta linha a quem lê o edital. A de verdade é uma só, e outro teste mexe nela ao mesmo tempo
+     * (a-edital.painel.ts). `null` volta a perguntar ao banco.
+     */
+    inventarEdital: (linha: LinhaDoEditalInventada | null) => {
+      edital = linha && { linha }
     },
     /** Quantos caíram, ficaram sem resposta ou foram recusados desde a última ordem. */
     barrados: () => barrados,

@@ -10,11 +10,11 @@ inscrições estão fechadas para ninguém chegar numa página vazia. Nasceu na 
 
 ### Requirement: A página mostra o estado de inscrições fechadas
 
-Com o site publicado, `/processo-seletivo` SHALL mostrar, na ordem do protótipo aprovado, a faixa
-do topo, a coluna das etapas, o quadro de quem pode se inscrever e as perguntas frequentes. Fora
-de edital, a faixa do topo SHALL anunciar que as inscrições estão fechadas e convidar a acompanhar a
-liga no Instagram, sem botão de inscrição, sem link de edital e sem data ou previsão do próximo
-processo seletivo. A etapa da análise do produto SHALL dizer o que é o produto, com o texto da liga.
+Com o site publicado, `/processo-seletivo` SHALL mostrar a faixa do topo, as etapas, o quadro de quem pode se
+inscrever e as perguntas frequentes. A faixa SHALL anunciar que as inscrições estão fechadas e convidar a
+acompanhar a liga no Instagram, sem botão de inscrição e sem data ou previsão do próximo processo seletivo. Sem
+edital no site, ela NÃO SHALL ter link de edital. A etapa da análise do produto SHALL dizer o que é o produto, com
+o texto da liga.
 
 #### Scenario: A faixa do topo
 
@@ -27,7 +27,7 @@ processo seletivo. A etapa da análise do produto SHALL dizer o que é o produto
 - **AND** o aviso tem um link para `https://www.instagram.com/liacup.unb/`, que abre em nova aba
   sem dar à página aberta acesso à página de origem nem o endereço de origem, e cujo nome acessível
   diz o destino e contém o texto visível do link
-- **AND** não aparecem "Fazer inscrição" nem "Baixar o edital"
+- **AND** não aparece "Fazer inscrição" e, sem edital no site ou com o painel desligado, não aparece "Baixar o edital"
 
 #### Scenario: Sem previsão do próximo processo seletivo
 
@@ -205,3 +205,47 @@ nenhuma do aviso, e SHALL manter alvo de pelo menos 44 × 44 px.
 
 - **WHEN** os testes medem o link do aviso nas sete larguras
 - **THEN** ele tem pelo menos 44 × 44 px
+
+### Requirement: Com um edital no site, a faixa o oferece sem sugerir inscrição aberta
+
+Com o painel ligado e um edital no site, a faixa do topo SHALL oferecer, depois do aviso de inscrições fechadas, o botão "Baixar o edital (PDF)" e, junto dele, o
+número, "para consulta" e o tamanho do arquivo. O selo, o título, a apresentação e o aviso NÃO SHALL mudar. A faixa NÃO SHALL dizer que o edital está vigente ou
+aberto, nem trazer data.
+
+#### Scenario: O edital com as inscrições fechadas
+
+- **WHEN** alguém abre a página com o Edital 02/2026, de 1,2 MB, no site
+- **THEN** lê o selo e o aviso de inscrições fechadas e, depois deles, o botão e "Edital 02/2026, para consulta · 1,2 MB"
+- **AND** o nome acessível do botão contém o texto visível dele, o número, o tipo e o tamanho
+- **AND** não aparece "Fazer inscrição"
+
+#### Scenario: As medidas
+
+- **WHEN** os testes medem a página com um edital, nas nove janelas
+- **THEN** há zero violações de acessibilidade, zero rolagem horizontal, e o botão tem pelo menos 44 × 44 px e foco visível
+
+### Requirement: A página só depende do banco quando há painel, e diz quando não consegue conferir
+
+Com o painel desligado, a página NÃO SHALL perguntar nada ao banco e SHALL ser igual à de antes do edital. Com o painel ligado, ela NÃO SHALL esperar o banco por mais de
+um segundo e meio, e SHALL usar a última resposta boa guardada. Sem nenhuma resposta, ela SHALL dizer que não foi possível conferir se há um edital, com o
+resto da página inteiro.
+
+#### Scenario: O painel desligado
+
+- **WHEN** alguém abre a página com o painel desligado, mesmo com um edital guardado
+- **THEN** nenhum pedido vai ao banco, e a página é a de antes, sem nenhum pixel diferente
+
+#### Scenario: Sem edital
+
+- **WHEN** alguém abre a página com o painel ligado e nenhum edital no site
+- **THEN** ela é a de antes, sem nenhum pixel diferente
+
+#### Scenario: O banco fora, sem resposta guardada
+
+- **WHEN** o banco não responde e não há resposta guardada
+- **THEN** a faixa diz "Não foi possível conferir agora se há um edital para baixar.", e o resto da página aparece inteiro
+
+#### Scenario: Depois de publicar ou de tirar do ar
+
+- **WHEN** a diretoria publica, troca ou tira do ar o edital, com a confirmação do banco
+- **THEN** a visita seguinte já mostra a mudança

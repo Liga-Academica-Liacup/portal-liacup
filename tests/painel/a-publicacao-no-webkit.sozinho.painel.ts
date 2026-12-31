@@ -7,7 +7,7 @@ import { publicarEDesfazer } from './caminho-da-publicacao'
 
 /*
  * PUBLICAR, VISTO NO SITE, NO MOTOR DO IPHONE (change publicar-noticias, 4.1). Quem leva o cookie é o
- * apoio, como em navegadores.painel.ts.
+ * apoio, como em navegadores.painel.ts. A ordem dos casos está em publicacao.sozinho.painel.ts.
  *
  * O NOME COMEÇA POR "a" DE PROPÓSITO: o aparelho muda o navegador, e o Playwright junta os arquivos por
  * navegador, na ordem em que aparecem. Se este viesse depois de um do Chromium, rodaria por último, e
@@ -19,7 +19,7 @@ for (const [nome, lugar] of [
   ['no endereço do painel', R2_LIGADA],
   ['na prévia', { origem: PREVIA_COM_R2.origem, origemDoSite: PREVIA_COM_R2.origem }],
 ] as const)
-  for (const javaScriptEnabled of [true, false])
+  for (const javaScriptEnabled of [false, true])
     test.describe(javaScriptEnabled ? 'com JavaScript' : 'sem JavaScript', () => {
       test.use({ javaScriptEnabled })
       soNoBancoLocal(

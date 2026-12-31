@@ -7,7 +7,8 @@
  *   npm run test:painel:local   num banco local criado na hora, sem segredo nenhum. Pede o
  *                               Docker ligado, como o test:banco:local
  *
- * No CI, e só lá, `npm run test:painel:local -- --parte=juntos` e `--parte=em-serie`: cada job roda uma,
+ * Para a suíte inteira, `npm run test:painel:local -- --parte=juntos` e depois `--parte=em-serie`: num comando só, ela
+ * encosta no limite de 10 minutos (edital-como-arquivo, Q5). No CI, cada job roda uma,
  * e grava os números para o Verificacoes somar. As partes estão em ./testar-painel/partes.mjs.
  *
  * Para quem não programa: abre o site de verdade num navegador, entra, erra a senha, sai, e confere
@@ -242,7 +243,7 @@ process.on('SIGINT', () => {})
 try {
   if (modo === undefined) {
     imprimir(
-      'Uso: npm run test:painel, ou npm run test:painel:local. No CI, a local com -- --parte=<nome>.'
+      'Uso: npm run test:painel, ou npm run test:painel:local. Inteira, a local em duas vezes, com -- --parte=<nome>.'
     )
     process.exitCode = SAIDA.NAO_EXECUTADA
   } else process.exitCode = modo === 'local' ? rodarComBancoLocal() : await rodarNoProjeto()

@@ -144,6 +144,40 @@ export type Database = {
         }
         Relationships: []
       }
+      edital: {
+        Row: {
+          alterado_em: string
+          arquivo: string | null
+          espera_arquivo: string | null
+          espera_numero: string | null
+          espera_tamanho: number | null
+          id: number
+          numero: string | null
+          tamanho: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          arquivo?: string | null
+          espera_arquivo?: string | null
+          espera_numero?: string | null
+          espera_tamanho?: number | null
+          id?: number
+          numero?: string | null
+          tamanho?: number | null
+        }
+        Update: {
+          alterado_em?: string
+          arquivo?: string | null
+          espera_arquivo?: string | null
+          espera_numero?: string | null
+          espera_tamanho?: number | null
+          id?: number
+          numero?: string | null
+          tamanho?: number | null
+        }
+        Relationships: []
+      }
       eventos: {
         Row: {
           alterado_em: string

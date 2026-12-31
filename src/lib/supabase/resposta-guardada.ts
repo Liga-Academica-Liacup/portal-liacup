@@ -15,7 +15,7 @@
  *
  * QUANDO A DIRETORIA MUDA ALGO (change publicar-noticias, D5), o site não espera os 5 minutos. São duas
  * funções, no fim do arquivo: uma para a mudança que o banco confirmou, e outra para a que pode ter
- * acontecido. Cada uma vale para todas as listas de um domínio, `noticias` ou `eventos`, e só para elas.
+ * acontecido. Cada uma vale para todas as listas de um domínio, `noticias`, `eventos` ou `edital`, e só para elas.
  *
  * CADA RESPOSTA GUARDADA LEVA DUAS ETIQUETAS, uma de cada função: `noticias` e `noticias:sem-confirmacao`.
  * Não junte as duas. O Next guarda uma data de expiração por etiqueta, e o `'max'` escreve a dele, daqui
@@ -115,7 +115,7 @@ export function renovarRespostasPorTras(dominio: string): void {
 
 /**
  * O site não espera os 5 minutos da resposta guardada depois de uma gravação no painel. Vale para todo item que já existia,
- * esteja ele no site ou não. Criar não entra: o item nasce rascunho. `dominio` é `noticias` ou `eventos`.
+ * esteja ele no site ou não. Criar não entra: o item nasce rascunho. `dominio` é `noticias`, `eventos` ou `edital`.
  */
 export function avisarOSite(
   dominio: string,

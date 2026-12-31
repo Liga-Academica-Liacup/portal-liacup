@@ -6,15 +6,14 @@
  *
  * Fora da situação de partida, só a situação de agora e a volta à lista.
  *
- * O cartão e o botão são de cada seção, que os passa prontos.
+ * O cartão e o botão são de cada seção, que os passa prontos. O desenho do quadro é da MolduraDaConfirmacao.
  */
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import type { SituacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
-import { AvisoDoEnvio } from './AvisoDoEnvio'
 import { EtiquetaDaSituacao, type RotulosDaSituacao } from './EtiquetaDaSituacao'
-import estilos from './QuadroDaConfirmacao.module.css'
+import { Efeito, MolduraDaConfirmacao, PassoQueNaoVale } from './MolduraDaConfirmacao'
 
 export type TextosDaConfirmacao = {
   /** Antes do título: "Você vai publicar". */
@@ -58,33 +57,28 @@ export function QuadroDaConfirmacao(props: PropsDoQuadro) {
 
   if (!vale)
     return (
-      <div className={estilos.quadro}>
-        <p className={estilos.frase}>
-          {textos.naoVale} <EtiquetaDaSituacao situacao={situacao} rotulos={textos.situacoes} />
-        </p>
-        <div className={estilos.botoes}>{volta}</div>
-      </div>
+      <PassoQueNaoVale volta={volta}>
+        {textos.naoVale} <EtiquetaDaSituacao situacao={situacao} rotulos={textos.situacoes} />
+      </PassoQueNaoVale>
     )
 
   return (
-    <div className={largura === 'estreita' ? estilos.quadro : `${estilos.quadro} ${estilos.largo}`}>
-      <p className={estilos.frase}>
-        {textos.voceVai} <strong>{titulo}</strong>
-      </p>
+    <MolduraDaConfirmacao
+      voceVai={textos.voceVai}
+      nome={titulo}
+      largura={largura === 'estreita' ? 'estreita' : 'larga'}
+      semConfirmacao={textos.semConfirmacao}
+      botoes={
+        <>
+          {volta}
+          {botao}
+        </>
+      }
+    >
       {efeitos.map((efeito) => (
-        <p key={efeito} className={estilos.efeito}>
-          {efeito}
-        </p>
+        <Efeito key={efeito}>{efeito}</Efeito>
       ))}
       {cartao}
-      <div>
-        <AvisoDoEnvio frase={textos.semConfirmacao}>
-          <div className={estilos.botoes}>
-            {volta}
-            {botao}
-          </div>
-        </AvisoDoEnvio>
-      </div>
-    </div>
+    </MolduraDaConfirmacao>
   )
 }

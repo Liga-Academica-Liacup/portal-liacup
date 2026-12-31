@@ -18,6 +18,7 @@ import {
   acoesDoBuild,
   camposDaAcao,
   chamarAcao,
+  DO_EDITAL,
   DOS_EVENTOS,
   FORMAS_DE_CHAMAR,
   FRASES_DAS_ACOES,
@@ -27,6 +28,7 @@ import { DO_PAINEL_COMO_IMAGEM, NOMES } from '../dois-enderecos'
 import {
   avisoGeral,
   cookiesDaSessao,
+  EDITAL,
   entrar,
   ENTRADA,
   esperarAVez,
@@ -41,6 +43,7 @@ import {
   NOTICIAS,
   PAINEL,
   PASTA_DO_SITE,
+  PUBLICAR_O_EDITAL,
   test,
   type NoticiaNoBanco,
 } from './apoio'
@@ -67,6 +70,7 @@ import {
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { oEditalComOServicoFora } from './edital-com-o-servico-fora'
 import { osEventosComOServicoFora } from './eventos-com-o-servico-fora'
 import { aFotoComOServicoFora } from './foto-com-o-servico-fora'
 import { abrirIntermediario, type LinhaInventada } from './intermediario'
@@ -97,6 +101,7 @@ test.afterEach(() => {
   servico.responder(null)
   servico.inventarLista(null)
   servico.inventarEventos(null)
+  servico.inventarEdital(null)
 })
 test.afterAll(() => servico.fechar())
 
@@ -170,19 +175,20 @@ test('a senha muda, e o fim das outras sessões não se confirma: a pessoa entra
  * CADA AÇÃO PELO ENDEREÇO DO SITE, COM O PAINEL NO AR (change painel-em-subdominio, D3). Mora aqui
  * porque é o intermediário que conta os pedidos ao serviço de contas. A conta, a senha, o código do
  * link e a sessão são de verdade, e o `Origin` é o do próprio nome: se algo deixasse a ação começar,
- * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)), e as dos eventos à parte, para os
- * dois primeiros não crescerem (change painel-de-eventos, 4.1). Uma ação nova cai nos dois primeiros sozinha.
+ * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)), e as dos eventos e as do edital à
+ * parte, para os dois primeiros não crescerem (changes painel-de-eventos e edital-como-arquivo, 4.1). Uma ação nova cai nos dois primeiros sozinha.
  */
+const DO_SEGUNDO_GRUPO = [...DOS_EVENTOS, ...DO_EDITAL]
 const EM_DOIS_GRUPOS = [
   {
     grupo: '',
-    dela: (nome: string) => !DOS_EVENTOS.includes(nome),
+    dela: (nome: string) => !DO_SEGUNDO_GRUPO.includes(nome),
     telas: [NOTICIAS, NOTICIA_NOVA],
   },
   {
-    grupo: ', as dos eventos',
-    dela: (nome: string) => DOS_EVENTOS.includes(nome),
-    telas: [EVENTOS, EVENTO_NOVO, NOTICIA_NOVA],
+    grupo: ', as dos eventos e do edital',
+    dela: (nome: string) => DO_SEGUNDO_GRUPO.includes(nome),
+    telas: [EVENTOS, EVENTO_NOVO, NOTICIA_NOVA, EDITAL, PUBLICAR_O_EDITAL],
   },
 ].flatMap((um) => FORMAS_DE_CHAMAR.map((forma) => ({ ...um, forma })))
 for (const { grupo, dela, telas, forma } of EM_DOIS_GRUPOS)
@@ -885,3 +891,6 @@ test('mais de cem notícias: a lista mostra as cem mais novas e diz quantas exis
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
   expect(medicao.estados).toHaveLength(2)
 })
+
+/* No fim: ele espera a vez de quem está mexendo na linha do edital, que a esta altura já acabou. */
+oEditalComOServicoFora(() => servico)

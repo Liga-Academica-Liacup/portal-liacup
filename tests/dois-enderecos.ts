@@ -44,6 +44,8 @@ export const DO_PAINEL_COMO_IMAGEM = [
   '/painel/noticias/x.png',
   '/painel/noticias/x.woff2',
   '/painel/eventos/x.png',
+  /* A porta do edital no painel, que também tem a guarda (change edital-como-arquivo, D5). */
+  '/painel/processo-seletivo/arquivo/x.png',
 ]
 
 /** Como as telas se chamavam em todo lado, e ainda se chamam na prévia. */
@@ -123,6 +125,21 @@ const EVENTOS_COM_O_PREFIXO = [
   `/painel/eventos/${ID_INVENTADO}/restaurar`,
 ]
 
+/** As telas do edital e a porta dele, com o prefixo (change edital-como-arquivo, D5 e D8): %70 é "p". */
+const EDITAL_COM_O_PREFIXO = [
+  '/painel/processo-seletivo',
+  '/painel/processo-seletivo/',
+  '/painel/processo-seletivo.rsc',
+  '/painel/%70rocesso-seletivo',
+  '/painel/processo-seletivo/publicar',
+  '/painel/processo-seletivo/publicar.rsc',
+  '/painel/processo-seletivo/%70ublicar',
+  '/painel/processo-seletivo/tirar-do-ar',
+  '/painel/processo-seletivo/descartar',
+  `/painel/processo-seletivo/arquivo/${ID_INVENTADO}`,
+  '/painel/processo-seletivo/arquivo/malformado',
+]
+
 /**
  * Como as telas se chamam em painel.liacup.com.br (change enderecos-do-painel, D1), nas mesmas formas.
  * No endereço do site, não são de ninguém: a resposta é a de qualquer outro que não existe.
@@ -172,10 +189,29 @@ export const ABAIXO_DE_EVENTOS = [
   `/eventos/${ID_INVENTADO}/arquivar`,
 ]
 
+/**
+ * O que o painel tem abaixo de `/processo-seletivo`, que no site é a página pública (change edital-como-arquivo, D5 e D8): as
+ * três confirmações e a porta do download da diretoria.
+ */
+export const PORTA_DO_PAINEL_DO_EDITAL = `/processo-seletivo/arquivo/${ID_INVENTADO}`
+export const ABAIXO_DO_PROCESSO_SELETIVO = [
+  '/processo-seletivo/publicar',
+  '/processo-seletivo/tirar-do-ar',
+  '/processo-seletivo/descartar',
+  PORTA_DO_PAINEL_DO_EDITAL,
+]
+/** A porta do download de quem visita: só existe no endereço do site, e só com o painel no ar. */
+export const PORTA_PUBLICA_DO_EDITAL = `/processo-seletivo/edital/${ID_INVENTADO}`
+
 /** O que se pede dos dois lados, em dois grupos, para nenhum caso de teste ficar comprido demais. */
 export const DO_PAINEL_POR_GRUPO = {
   'a entrada e as notícias': [...COM_O_PREFIXO, ...ENDERECOS_CURTOS, ...ABAIXO_DE_NOTICIAS],
-  'os eventos': [...EVENTOS_COM_O_PREFIXO, ...ABAIXO_DE_EVENTOS],
+  'os eventos e o edital': [
+    ...EVENTOS_COM_O_PREFIXO,
+    ...ABAIXO_DE_EVENTOS,
+    ...EDITAL_COM_O_PREFIXO,
+    ...ABAIXO_DO_PROCESSO_SELETIVO,
+  ],
 }
 /** Tudo o que se pede dos dois lados: nenhum responde no endereço do site. */
 export const ENDERECOS_DO_PAINEL = Object.values(DO_PAINEL_POR_GRUPO).flat()
@@ -188,8 +224,8 @@ export const MARCA_DO_PAINEL = 'x-pedido-do-painel'
 
 /**
  * O que é só do site: no endereço do painel, com ele no ar, nada disto responde. As da R2 também estão
- * aqui, ligadas ou não. `/noticias` e `/eventos` são as exceções: existem nos dois lados, e a tabela do lado do painel,
- * em tests/painel/dois-enderecos.painel.ts, as troca.
+ * aqui, ligadas ou não. `/noticias`, `/eventos` e `/processo-seletivo` são as exceções: existem nos dois lados, e a tabela do
+ * lado do painel, em tests/painel/dois-enderecos.painel.ts, as troca.
  */
 export const ENDERECOS_SO_DO_SITE = [
   ...TODAS_AS_PAGINAS.map(({ endereco }) => endereco).filter((endereco) => endereco !== '/'),
@@ -205,12 +241,17 @@ export const ENDERECOS_SO_DO_SITE = [
 
 /** Cada nome e o que não existe, do mesmo tamanho. Só o primeiro achado se troca. */
 const PARES = [
+  /* Antes do identificador: a porta do edital com outro identificador é a mesma porta. */
+  ['edital', 'editax'],
   ['inel', 'inex'],
   ['ntrar', 'ntrax'],
   ['-senha', '-senhx'],
   ['nova', 'novx'],
   ['novo', 'noxo'],
   ['3b4a5f60', '3b4a5f6x'],
+  ['publicar', 'publicax'],
+  ['tirar-do-ar', 'tirar-do-ax'],
+  ['descartar', 'descartax'],
 ] as const
 /** Fora de `/painel`, o que termina como imagem escapa do interruptor: o par perde também o ponto. */
 const PARES_DE_IMAGEM = [
@@ -298,7 +339,7 @@ export async function conferirComoImagem(
       if (JSON.stringify(igualada) !== JSON.stringify(semEla))
         falhas.push(`${onde}: ${comEla.status}, e sem a extensão, ${semEla.status}, ou outro texto`)
       const tudo = `${comEla.destino} ${comEla.daReescrita} ${comEla.texto.replace(O_PEDIDO_REPETIDO, '')}`
-      const achado = /.{0,50}(painel|Editar Not|Editar Eve).{0,50}/i.exec(tudo)
+      const achado = /.{0,50}(painel|Editar Not|Editar Eve|Enviar um edital).{0,50}/i.exec(tudo)
       if (achado) falhas.push(`${onde}: cita o painel, em ${achado[0]}`)
     }
   return { falhas, comparadas }

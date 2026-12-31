@@ -12,6 +12,7 @@ export const TEXTOS_DA_MOLDURA = {
   inicio: 'Início',
   noticias: 'Notícias',
   eventos: 'Eventos',
+  'processo-seletivo': 'Processo seletivo',
   abrirMenu: 'Abrir menu',
   fecharMenu: 'Fechar menu',
 } as const

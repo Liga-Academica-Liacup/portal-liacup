@@ -129,7 +129,8 @@ sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro 
 
 #### Scenario: Sair de qualquer tela
 
-- **WHEN** a pessoa escolhe sair no início, na lista, no formulário novo, na edição ou na confirmação, das notícias ou dos eventos, com e sem JavaScript
+- **WHEN** a pessoa escolhe sair no início, na lista, no formulário novo, na edição ou na confirmação, das notícias ou dos eventos, ou na tela ou numa confirmação do
+  processo seletivo, com e sem JavaScript
 - **THEN** o resultado é o mesmo em todas
 
 #### Scenario: Sair enviado a uma tela que não o oferece
@@ -149,9 +150,16 @@ sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro 
   oferece, como a lista de notícias
 - **THEN** a ação não acontece, e nenhum evento é criado nem alterado
 
+#### Scenario: Uma ação do edital enviada a uma tela que não a oferece
+
+- **WHEN** alguém com sessão manda direto, no endereço do painel, o pedido de enviar, publicar, tirar do ar ou descartar o edital a uma tela que não o oferece, como a
+  lista de eventos
+- **THEN** a ação não acontece, e nenhum edital é guardado, trocado nem apagado
+
 #### Scenario: Uma ação enviada a outra tela, na prévia
 
-- **WHEN** na prévia, onde o site e o painel têm o mesmo endereço, o pedido de sair ou o de uma ação das notícias ou dos eventos chega a uma tela que não o oferece
+- **WHEN** na prévia, onde o site e o painel têm o mesmo endereço, o pedido de sair ou o de uma ação das notícias, dos eventos ou do edital chega a uma tela que não o
+  oferece
 - **THEN** a ação só acontece com a sessão certa e sem vir de outra origem, e só com a conta de quem enviou o pedido
 - **AND** a que grava conteúdo exige também que o pedido diga a origem, e "sair" não exige
 - **AND** sem sessão, ou vinda de outra origem, nada muda

@@ -14,14 +14,19 @@
  *
  * O NOME DO ARQUIVO é um identificador sorteado aqui. O do pedido nunca é lido.
  *
- * NO REGISTRO, só linhas fixas: nem o identificador nem o que o armazenamento disse. Todo pedido a ele dura no
- * máximo 5 segundos e é cancelado.
+ * NO REGISTRO, só linhas fixas: nem o identificador nem o que o armazenamento disse. Os pedidos a ele são de
+ * lib/supabase/armazenamento.ts, iguais nas notícias e no edital.
  */
 import { after } from 'next/server'
+import {
+  abrirArquivo,
+  apagarArquivos,
+  apagarSemDono,
+  guardarArquivo,
+} from '@/lib/supabase/armazenamento'
 import { abrirBancoDaSessao } from '@/lib/supabase/banco-da-sessao'
 import type { ResultadoDaCriacao, ResultadoDeEscrita } from '@/lib/supabase/ciclo-de-vida'
 import { lerComASessao } from '@/lib/supabase/conteudo-do-painel'
-import { esperarNoMaximo } from '@/lib/supabase/pedido-ao-banco'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import { ehIdentificador } from '@/lib/utils/identificador'
 import { guardarAlteracoes, guardarNoticiaNova } from './dados'
@@ -29,8 +34,6 @@ import { abrirComMemoria, type LeituraComPrazo } from './memoria-da-foto'
 import type { ConteudoDaNoticia, LeituraDaFoto, MudancaDaFoto } from './tipos'
 
 const BALDE = 'fotos-das-noticias'
-
-type Balde = ReturnType<Awaited<ReturnType<typeof abrirBancoDaSessao>>['storage']['from']>
 
 const registrar = (oQue: string) => console.error(`[noticias] ${oQue}`)
 
@@ -52,65 +55,28 @@ export async function abrirFotoDoPainel(arquivo: string): Promise<LeituraDaFoto>
   return abrirFoto(arquivo, () => abrirBancoDaSessao())
 }
 
-/**
- * A que o banco esconde e a que não existe voltam iguais do armazenamento, e aqui também. O nome malformado não
- * chega até aqui.
- */
 async function abrirFoto(
   arquivo: string,
-  abrirCliente: () => Promise<Pick<ReturnType<typeof criarClienteDeLeituraPublica>, 'storage'>>
+  abrirCliente: Parameters<typeof abrirArquivo>[2]
 ): Promise<LeituraDaFoto> {
-  const cancelar = new AbortController()
-  try {
-    const { storage } = await abrirCliente()
-    const { data, error } = await esperarNoMaximo(
-      storage.from(BALDE).download(arquivo, {}, { cache: 'no-store', signal: cancelar.signal }),
-      cancelar
-    )
-    if (data) return { situacao: 'aberta', foto: data }
-    /* O armazenamento responde 400 e escreve o 404 no corpo. */
-    if (error.statusCode === '404' || error.status === 404) return NAO_ENCONTRADA
-  } catch {
-    /* Sem rede, sem resposta a tempo ou sem configuração: a linha abaixo vale para todos. */
-  }
+  const aberto = await abrirArquivo(BALDE, arquivo, abrirCliente)
+  if (aberto.situacao === 'aberto') return { situacao: 'aberta', foto: aberto.bytes }
+  if (aberto.situacao === 'nao-encontrado') return NAO_ENCONTRADA
   registrar('foto nao aberta')
   return { situacao: 'indisponivel' }
 }
 
 /* ---------- PÔR, TROCAR E TIRAR (D5) ------------------------------------------------------ */
 
-/** Faz um pedido ao armazenamento. `null` se ele recusou, falhou ou não respondeu a tempo. */
-async function noBalde<T>(
-  pedir: (balde: Balde) => Promise<{ data: T | null; error: unknown }>
-): Promise<T | null> {
-  const cancelar = new AbortController()
-  try {
-    const { storage } = await abrirBancoDaSessao(cancelar.signal)
-    const { data, error } = await esperarNoMaximo(pedir(storage.from(BALDE)), cancelar)
-    return error ? null : data
-  } catch {
-    return null
-  }
-}
-
-/**
- * Guarda a foto já tratada e devolve o identificador, ou `null`. Sem resposta, o arquivo pode ter ficado lá, sem
- * dono. A validade zero é para a cópia do próprio Supabase: a foto retirada tem de deixar de abrir logo.
- */
+/** Guarda a foto já tratada e devolve o identificador, ou `null`. */
 async function enviarFoto(webp: Buffer): Promise<string | null> {
-  const arquivo = crypto.randomUUID()
-  const guardada = await noBalde((balde) =>
-    balde.upload(arquivo, webp, { contentType: 'image/webp', cacheControl: '0' })
-  )
-  if (guardada) return arquivo
-  registrar('foto nao guardada')
-  return null
+  const arquivo = await guardarArquivo(BALDE, webp, 'image/webp')
+  if (!arquivo) registrar('foto nao guardada')
+  return arquivo
 }
 
-/** Apagar o que o banco não deixa volta SEM erro, com a lista vazia: por isso se conta quantos saíram. */
 async function apagarFoto(arquivo: string): Promise<void> {
-  const apagados = await noBalde((balde) => balde.remove([arquivo]))
-  if (apagados?.length !== 1) registrar('foto nao apagada')
+  if (!(await apagarArquivos(BALDE, [arquivo]))) registrar('foto nao apagada')
 }
 
 /** O identificador da foto que a notícia tem, ou `null` nele se não tem. */
@@ -203,11 +169,6 @@ export async function salvarComFoto(
 
 /* ---------- OS ARQUIVOS SEM DONO (Q6 (a)) ------------------------------------------------- */
 
-const FOTOS_POR_PAGINA = 100
-const APAGADAS_POR_VEZ = 20
-/** Protege o envio em curso: a foto nova existe antes de a notícia a usar. */
-const IDADE_MINIMA = 24 * 60 * 60 * 1000
-
 /** A foto já está salva: nada daqui pode dizer à pessoa o contrário. */
 function limparDepoisDaResposta(): void {
   try {
@@ -223,36 +184,7 @@ function limparDepoisDaResposta(): void {
  * em uso. Se algo falhar, a próxima foto salva tenta de novo. `agora` só se passa no teste. Nunca lança.
  */
 export async function apagarFotosSemDono(agora: number = Date.now()): Promise<void> {
-  const semDono = await acharFotosSemDono(agora - IDADE_MINIMA)
-  if (semDono?.length === 0) return
-  const apagadas = semDono ? await noBalde((balde) => balde.remove(semDono)) : null
-  if (!apagadas || apagadas.length !== semDono?.length) registrar('fotos sem dono nao apagadas')
-}
-
-/** Os nomes, ou `null` se algum pedido falhou: sem saber o que está em uso, nada se apaga. */
-async function acharFotosSemDono(criadasAntesDe: number): Promise<string[] | null> {
-  const semDono: string[] = []
-  for (let lidas = 0; semDono.length < APAGADAS_POR_VEZ; lidas += FOTOS_POR_PAGINA) {
-    const pagina = await noBalde((balde) =>
-      balde.list('', {
-        limit: FOTOS_POR_PAGINA,
-        offset: lidas,
-        sortBy: { column: 'created_at', order: 'asc' },
-      })
-    )
-    if (!pagina) return null
-    /* Data que não se lê conta como nova, e o arquivo fica. */
-    const velhas = pagina
-      .filter(({ created_at }) => Date.parse(created_at ?? '') < criadasAntesDe)
-      .map(({ name }) => name)
-    if (velhas.length > 0) {
-      const emUso = await fotosEmUso(velhas)
-      if (!emUso) return null
-      semDono.push(...velhas.filter((nome) => !emUso.has(nome)))
-    }
-    if (velhas.length < FOTOS_POR_PAGINA) break
-  }
-  return semDono.slice(0, APAGADAS_POR_VEZ)
+  if (!(await apagarSemDono(BALDE, fotosEmUso, agora))) registrar('fotos sem dono nao apagadas')
 }
 
 async function fotosEmUso(nomes: readonly string[]): Promise<Set<string | null> | null> {

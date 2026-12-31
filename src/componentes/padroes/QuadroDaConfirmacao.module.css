@@ -17,7 +17,7 @@
   box-shadow: var(--shadow-lg);
 }
 
-/* O cartão de evento ocupa no site a largura toda da página, em três colunas: aqui também. */
+/* O cartão de evento tem três colunas no site: aqui o quadro alarga, e o cartão fica com 880 px, contra 1000 lá. */
 .largo {
   max-width: var(--largura-conteudo-da-pagina);
 }

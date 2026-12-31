@@ -15,6 +15,7 @@ só o tipo do resultado e as constantes da leitura.
 | `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos, e como se expira. É o único que usa o cache do Next   |
 | `ciclo-de-vida.ts`       | Criar, alterar, arquivar e restaurar, a edição concorrente, e a situação de notícias e de eventos |
 | `mudar-pelo-pedido.ts`   | Publicar, tirar do ar, arquivar e restaurar a partir do formulário, depois da guarda              |
+| `armazenamento.ts`       | Abrir, guardar, apagar e limpar arquivos, igual na foto das notícias e no edital                  |
 | `banco-da-sessao.ts`     | O cliente do painel, com a sessão de quem pede, abaixo                                            |
 | `conteudo-do-painel.ts`  | Ler e abrir para gravar com a sessão da pessoa, igual em todas as seções do painel                |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                               |
@@ -29,7 +30,7 @@ só o tipo do resultado e as constantes da leitura.
 ## Qual cliente usar
 
 - **`criarClienteDeLeituraPublica`**: leitura do que o público vê, com a chave publicável. É o das
-  notícias e dos eventos, sempre por `lerDoBanco`, que aplica as regras abaixo e guarda a resposta.
+  notícias, dos eventos e do edital, sempre por `lerDoBanco`, que aplica as regras abaixo e guarda a resposta.
 - **`criarClienteDeServidor`**: leitura ou escrita comum, com a chave publicável, respeitando as
   políticas de acesso.
 - **`abrirBancoDaSessao`** (`banco-da-sessao.ts`): leitura e escrita de conteúdo pelo painel. O banco recebe a

@@ -37,7 +37,9 @@ restringe pasta. O líder técnico confere pelo `git status` depois da sua passa
 
 ## Antes de devolver
 
-Rode, e relate o resultado de cada um: `npm run verificar`, `npm test` e `npx playwright test`.
+Rode, e relate o resultado de cada um: `npm run verificar`, `npm test` e, dos testes
+de navegador, só os arquivos do que você tocou. A suíte inteira não roda a cada change (Gabriel, 31/12/2026;
+`docs/EQUIPE-DE-AGENTES.md` §2).
 Falhou, você conserta antes de devolver — não devolve com a conta para o próximo.
 
 ## O que você não faz

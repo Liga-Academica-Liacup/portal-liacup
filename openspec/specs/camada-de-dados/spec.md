@@ -20,7 +20,7 @@ migrações numeradas que rodam em ordem, e NÃO SHALL ser alterados pelo painel
 
 ### Requirement: Toda tabela nasce fechada
 
-Cada uma das 14 tabelas SHALL ter controle de acesso por linha ativo na mesma migração que a cria,
+Cada uma das 15 tabelas SHALL ter controle de acesso por linha ativo na mesma migração que a cria,
 e cada política SHALL ser testada provando que **bloqueia**, não só que permite.
 
 #### Scenario: Suíte de políticas roda
@@ -87,7 +87,7 @@ divergirem do banco, para que "os tipos estão atualizados" seja medição e nã
 ### Requirement: Dado pessoal tem prazo, conteúdo do site não se apaga
 
 Dado pessoal SHALL ser removido em definitivo ao fim do prazo declarado, e conteúdo do site
-SHALL ser arquivado em vez de removido. Nome de pessoa guardado no banco SHALL ser tratado como dado
+SHALL ser arquivado em vez de removido, menos o edital, cujo original é da liga. Nome de pessoa guardado no banco SHALL ser tratado como dado
 pessoal, mesmo numa tabela de conteúdo: quando precisa sair, é removido em definitivo, e não arquivado
 (gestor e Gabriel, 18/12/2026). A foto trocada ou retirada de uma notícia SHALL sair do mesmo jeito, e a notícia continua.
 
@@ -108,6 +108,12 @@ pessoal, mesmo numa tabela de conteúdo: quando precisa sair, é removido em def
 - **WHEN** alguém da diretoria tira ou troca a foto de uma notícia
 - **THEN** o arquivo deixa de existir no armazenamento, e não fica arquivado
 - **AND** a notícia e o texto dela continuam
+
+#### Scenario: O edital sai
+
+- **WHEN** alguém da diretoria troca, tira do ar ou descarta um edital
+- **THEN** o arquivo dele deixa de existir no armazenamento, e o número dele, no banco
+- **AND** nenhum histórico fica guardado
 
 ### Requirement: Os testes de política carregam só as variáveis que usam
 
@@ -382,7 +388,7 @@ porque nome de pessoa é dado pessoal.
 #### Scenario: A contagem
 
 - **WHEN** quem mantém roda a contagem
-- **THEN** a saída traz, para cada projeto, o número de linhas das 14 tabelas, de contas, de baldes e de
+- **THEN** a saída traz, para cada projeto, o número de linhas das 15 tabelas, de contas, de baldes e de
   arquivos guardados
 - **AND** nenhum nome, e-mail, conteúdo nem valor de chave aparece, e nada é alterado
 
@@ -954,3 +960,29 @@ diretoria os grava. A versão do portal anterior a eles SHALL continuar funciona
 
 - **WHEN** a verificação de acesso compara o banco com a lista escrita
 - **THEN** os três campos estão nela, sem sobra nem falta, e um acesso a mais ou a menos a deixa vermelha
+
+### Requirement: O banco guarda um edital no site e um à espera, e só mostra o do site
+
+O banco SHALL guardar no máximo um edital no site e um à espera, cada um inteiro (número, arquivo e tamanho) ou vazio, e SHALL recusar número fora da forma
+`02/2026`, tamanho acima de 3,5 MB e o mesmo arquivo nos dois lugares. Quem visita SHALL ler só o do site e abrir só o arquivo dele. O armazenamento SHALL ser
+fechado, aceitar só PDF até esse tamanho e recusar apagar um arquivo em uso.
+
+#### Scenario: Quem visita pergunta pelo que está à espera
+
+- **WHEN** alguém sem conta pede ao banco os dados do edital à espera, ou ao armazenamento o arquivo dele, com o nome certo
+- **THEN** o banco e o armazenamento recusam
+
+#### Scenario: Um edital pela metade
+
+- **WHEN** uma gravação deixa um dos dois lugares só com parte dos três dados
+- **THEN** o banco recusa, e nada muda
+
+#### Scenario: Um segundo edital no site
+
+- **WHEN** alguém da diretoria tenta criar outra linha ou apagar a que existe, direto no banco
+- **THEN** o banco recusa
+
+#### Scenario: Apagar um arquivo em uso
+
+- **WHEN** alguém da diretoria tenta apagar ou gravar por cima do arquivo que está no site ou à espera
+- **THEN** o armazenamento recusa, e o arquivo continua

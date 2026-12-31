@@ -1,6 +1,7 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.33 · 31 de dezembro de 2026** · change `publicar-eventos`: na §3, as quatro ações que mudam a situação do evento, "Revisar e publicar", o tipo, o fim e a observação no site, a saída da
+**Versão 3.34 · 31 de dezembro de 2026** · change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
+e os limites; na §7, o PDF de teste. A versão 3.33, do mesmo dia, veio da change `publicar-eventos`: na §3, as quatro ações que mudam a situação do evento, "Revisar e publicar", o tipo, o fim e a observação no site, a saída da
 coluna `imagem_url` e os limites. A versão 3.32, do mesmo dia, veio da change `painel-de-eventos`: na §3, criar e salvar eventos, o destino da guarda que devolve o formulário e os limites; na §6, a busca
 dos eventos, à espera do Gabriel. A versão 3.31, de 30 de dezembro, veio da change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
 o tamanho do pedido, a oitava exceção da guarda e os limites; na §6, o texto da busca no endereço, aceito pelo Gabriel até a `aceite-da-r3`; na §7, os prints da change. A versão 3.30, do mesmo dia, veio da change `publicar-noticias`: na §3, as quatro ações que mudam a situação da notícia, o site logo depois
@@ -515,6 +516,25 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     Criar não expira nada;
   - **a coluna `noticias.imagem_url` sai do banco** (migração `0025`), com a leitura do público que ela tinha. A migração para, sem apagar nada, se houver algum valor, e diz só
     a contagem. O verificador passou a 486 fatos. **Em produção, a `0024` e a `0025` entram nesta ordem, as duas antes do merge, e nunca só a `0025`.**
+  Desde a `edital-como-arquivo` (31/12/2026), também fora do ar, a diretoria põe o edital do processo seletivo no site, em PDF:
+  - **uma linha só no banco** (migração `0026`, AS-10), com dois lugares, o do site e o da espera. Quem visita lê só o do site; ninguém cria nem apaga a linha; a diretoria altera seis
+    campos. O armazenamento `editais` é fechado, só aceita PDF de até 3.670.016 bytes, ninguém grava por cima, e não se apaga o arquivo que a linha ainda usa. O verificador passou a
+    506 fatos, 15 tabelas e 2 armazenamentos. A chave de serviço só lê a linha, para a contagem;
+  - **quatro ações** (AS-11): enviar, publicar, tirar do ar e descartar. A ordem é a guarda, a origem, os campos, a versão e o banco, com a sessão da pessoa. A versão e a situação de
+    partida vão no comando que grava, e a ação que não vale para o estado de agora não faz nada;
+  - **o PDF é conferido pelo conteúdo, só no servidor** (AS-14). O nome e o tipo que o navegador declara não são lidos. É recusado o que está vazio, passa do peso, não começa como PDF,
+    está cortado, tem senha ou proteção, ou traz programa, formulário para enviar ou arquivo dentro: `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/EmbeddedFiles`, `/RichMedia`,
+    `/SubmitForm`, `/ImportData` e `/XFA`, também com o nome em código e dentro das partes comprimidas que guardam objetos. Nenhuma dependência nova. O teto é de 1.000 partes e 16 MiB
+    abertos: o pior arquivo hostil medido levou 0,83 s numa máquina local, e não na Vercel. O custo cresce com o peso do arquivo, e não com o
+    número de partes (achado G-01 do guardião, corrigido em 31/12/2026: antes, um arquivo feito de propósito levava mais de 30 s);
+  - **o nome guardado é sorteado,** e o do arquivo baixado sai só do número: `edital-liacup-02-2026.pdf`;
+  - **duas portas de leitura.** A do site, `/processo-seletivo/edital/<arquivo>`, lê como visitante, só com o site e o painel ligados, e só o edital do site. O antigo, o inventado, o
+    malformado e o que está à espera recebem a mesma resposta, a ida à página, e ela não diz se há um à espera. É a **nona exceção da guarda** (AS-11), porque é pública. A do painel,
+    `/processo-seletivo/arquivo/<arquivo>`, começa pela guarda, abre só os dois arquivos da linha e nunca se guarda em cópia. As duas mandam baixar, com `nosniff`, sem nenhum
+    cabeçalho do armazenamento, e cada uma responde 404 no endereço da outra;
+  - **primeiro a gravação, depois o apagar.** Publicar, tirar do ar e descartar apagam de vez o arquivo que sai. Sem a confirmação do banco, nada se apaga, e a tela manda conferir;
+  - **a página do processo seletivo passa a ler o banco,** só com o painel ligado, com espera de até 1,5 s. Desligado, é a mesma da R1, e nenhum pedido sai;
+  - **em produção, a `0026` entra depois da `0024` e da `0025`, as três antes do merge.**
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -560,12 +580,34 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
 - **Limites declarados de publicar e tirar um evento do ar** (`publicar-eventos`). Valem os das notícias, acima, no que é comum, e:
   - a situação de partida, a versão e a confirmação valem para o que passa pelo portal. Para quem é da diretoria e fala direto com o banco, a trava é só o papel;
   - com o banco fora logo depois de uma mudança confirmada, `/eventos` e a inicial dizem que a agenda está indisponível, em vez de mostrar a versão antiga;
-  - sem a confirmação do banco, a mudança pode levar até a segunda visita para aparecer;
+  - sem a confirmação do banco, a mudança pode levar até a segunda visita para aparecer. Se o banco gravar mais de 6 segundos depois de o portal
+    desistir de esperar, vale o limite das notícias, acima: a versão antiga pode ficar por 5 minutos ou mais;
   - **mudar a data de um evento publicado pode levá-lo a "Anteriores", ou de volta a "Próximos", sem aviso.** Quem corrige não passa pela confirmação. O README manda conferir no site;
   - o evento cujo dia vira com a confirmação aberta é publicado do mesmo jeito, e vai para "Anteriores";
   - **o nome de quem fala continua no site depois do evento,** em "Anteriores", até alguém corrigir ou tirar do ar (`DADOS-PESSOAIS.md`, 1.7);
   - quem está com a página aberta, e as cópias já feitas por outros, não mudam;
   - "Este evento mudou" não diz quem mudou, e pode ser a própria pessoa.
+- **Limites declarados do edital** (`edital-como-arquivo`). Valem os de publicar, acima, no que é comum, e:
+  - **a conferência não é um antivírus.** Ela não procura no conteúdo comprimido das páginas e das imagens; não alcança um objeto escondido ali e apontado pelo índice, nem ações fora da
+    lista. Quem envia é a diretoria, e o arquivo desce como anexo, e não abre dentro do site;
+  - **um PDF feito de propósito ainda pode passar com programa,** porque a conferência não lê a descrição de cada parte como um leitor de PDF lê; à espera do Gabriel (§6);
+  - **ela pode recusar um PDF bom:** com um sinal de dúvida na escrita, como um texto que não acaba; com arquivo anexado, com campo de formulário que envia, ou com uma forma rara de compressão nas partes que guardam objetos. A frase diz como sair;
+  - ela não vê **dado pessoal** no texto nem nas propriedades do arquivo. A tela e o README avisam (AS-16; `DADOS-PESSOAIS.md`, 1.8);
+  - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem essa conferência, só com o tipo PDF declarado e no peso;
+  - **o endereço antigo ainda pode abrir por cerca de 2 minutos:** 60 segundos na memória do servidor e mais 60 na cópia da Vercel. A primeira foi medida no servidor local; a segunda é conta,
+    e só se mede na prévia. Quem já baixou e os buscadores ficam com a cópia;
+  - **tirar, trocar e descartar não têm volta.** Se o apagar falha, a tela diz, e o arquivo sobra, fechado para quem visita, até a próxima mudança do edital: enviar, publicar, tirar do ar
+    ou descartar, com o arquivo já com mais de 24 horas. Sem outra mudança, fica, e o README diz como quem cuida do Supabase o apaga. A tela não diz que um arquivo ficou em
+    quatro casos (§6): ao enviar por cima do que está à espera; quando a resposta do armazenamento se perde; quando o envio é recusado e o apagar dele falha; e quando a resposta do banco se perde, em qualquer dos quatro passos. Por isso o README manda conferir no
+    mesmo dia sempre que um arquivo com dado de alguém tiver sido enviado, tenha a tela dito o que for;
+  - não fica registrado quem publicou;
+  - **a cota:** cada servidor lê o arquivo uma vez e pergunta ao banco no máximo uma vez por segundo, também com endereços inventados: 600 pedidos com 6.000 endereços inventados deram 1 leitura e
+    600 perguntas. Por isso o botão recém-publicado pode esperar até 1 segundo. A saída da Vercel pode ser gasta por quem insistir, como com qualquer arquivo do site;
+  - depois de uma falha do banco, a porta do site fica até 30 segundos dizendo que não foi possível baixar;
+  - **trocar bem na hora de uma pergunta em curso** pode devolver a pessoa à página uma vez. Tocar de novo resolve;
+  - com o serviço de contas fora, tocar em "Baixar o PDF" no painel leva à entrada e encerra a sessão, como abrir qualquer tela dele. Nada sai;
+  - desligar o painel tira o edital do site. Com o mesmo número, a página não diz que o arquivo mudou;
+  - **a página continua dizendo "Inscrições fechadas"** ao lado do edital de um processo novo. A confirmação e o README avisam, e quem resolve é a `estado-das-inscricoes`, a quinta do mesmo grupo.
 - **Limites declarados da foto das notícias** (`imagem-das-noticias`):
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, só com o tipo WebP declarado, ou apontar a notícia para um arquivo
     que não existe. O balde continua exigindo o tipo e o tamanho;
@@ -1656,6 +1698,18 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 **À espera, e não aceito:** o mesmo risco do texto da busca no endereço, na busca dos **eventos**, da `painel-de-eventos` (AS-16, baixa). O gestor pergunta ao Gabriel no fim do
 grupo, antes do PR, se o aceite de cima vale para as duas. Se ele não confirmar, a busca dos eventos sai antes do PR (Q9 (a), gestor, 31/12/2026).
 
+**À espera, e não aceito:** o PDF do edital que fica guardado sem a tela avisar, da `edital-como-arquivo` (G-2 da segunda passagem do guardião, 31/12/2026; AS-16, baixa). São quatro casos, todos com uma falha do
+banco, do armazenamento ou da rede no meio: (1) alguém envia outro por cima do que está à espera, e o de antes não é apagado; (2) o armazenamento guarda o arquivo novo, mas a resposta se perde, e a tela diz só que não
+foi possível; (3) o envio é recusado, porque outra pessoa mudou antes, e o arquivo novo não é apagado; (4) o banco grava, mas a resposta se perde, ao enviar, publicar, tirar do ar ou descartar: na dúvida, o portal não apaga nada, e a tela só pede para conferir a situação. Quem tira do ar o edital com o
+nome de alguém vê que ele saiu do site, e o arquivo continua guardado. **O que pode acontecer:** um PDF com dado de alguém continua guardado até a próxima mudança
+do edital feita mais de 24 horas depois. **Quem o alcança:** só quem tem conta da diretoria ou o painel do Supabase; quem visita, não. O README manda conferir no mesmo dia. O gestor pergunta ao Gabriel no fim
+do grupo, antes do PR; sem a resposta, o grupo não vai à `main`.
+
+**À espera, e não aceito:** um PDF feito de propósito pode passar pela conferência com um programa dentro, da `edital-como-arquivo` (AS-14, baixa; achado do `dev-dados` e da terceira passagem do guardião, 31/12/2026). A conferência não lê a descrição de cada parte como um leitor de PDF lê, e pode se enganar. As formas conhecidas, sem promessa de que sejam todas: (1) numa parte que guarda
+objetos, a posição de um deles aponta para dentro de um texto; (2) a conferência toma por comprimida uma parte que não é, e olha só o pedaço inofensivo do começo. Acontece quando a palavra da compressão está num texto, num comentário, numa descrição interna ou logo depois de um nome sem valor. **O que pode acontecer:** quem visita baixa um PDF com programa, que só roda se o
+leitor de PDF da pessoa abrir essas formas e permitir programa; nenhum leitor foi testado. **Quem conseguiria:** quem fizer o arquivo de propósito e convencer a diretoria a publicá-lo. O arquivo desce como anexo, e não abre
+dentro do site. O gestor pergunta ao Gabriel no fim do grupo, antes do PR; sem a resposta, o grupo não vai à `main`.
+
 ### Saíram da lista
 
 Cada linha saiu depois de conferida pelo `guardiao-appsec` na auditoria da change citada na
@@ -1752,6 +1806,7 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-1/*.png` | 16 | As telas refeitas a pedido do Gabriel, "como estava" e "como ficou", em 390, 1024 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com banco falso e o e-mail da conta fictícia escondido. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** Vistas pelo Gabriel, que em 30/12/2026 21:13 aprovou os itens 3, 4 e 5 e mandou mudar a faixa sem foto e o lugar dos cartões: as telas refeitas estão na linha de baixo |
 | `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-2/*.png` | 8 | A ilustração da notícia sem foto e o formulário com "Salvar" e "Imagem" à direita, "como estava" e "como ficou", em 390, 1024 e 1280 px. Tiradas pelo líder técnico, com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia da suíte (`@example.com`); o "como estava" é recorte dos prints da linha de cima. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** **Aprovadas pelo Gabriel em 30/12/2026 21:44:** "Aprovo os itens 1, 2 e 3.", em que o 1 é a ilustração e o 2, o formulário |
 | `openspec/changes/archive/2026-12-31-painel-de-eventos/prints/*.png` | 18 | As telas de eventos do painel e as duas mudanças nas notícias, em 390 e 1280 px: 6 folhas lado a lado com o protótipo e 12 sem par nele. Montadas pelo `guardiao-visual` com os prints do `dev-frontend` e os do `prototipo/Portal-LIACUP.html` (scripts temporários, não versionados), num banco criado na máquina, com conteúdo fictício e a conta da suíte (`@example.com`), coberta nas folhas. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** À espera do Gabriel |
+| `tests/banco/pdf-do-chromium.pdf` | 1 | Gerado por rotina versionada: saída de `node tests/banco/gerar-pdf-do-chromium.mjs` (RP-13). Uma página com texto, link e imagem fictícios, sem nome de pessoa nas propriedades. Prova que a conferência do edital aceita o PDF de um programa de verdade |
 | `openspec/changes/archive/2026-12-29-enderecos-do-painel/prints/{antes/,depois/,lado-a-lado-}recuperar-sem-internet-{390,1280}.png` | 6 | "Recuperar a senha" sem internet, antes (`d12860f`) e depois, em 390 × 844 e 1280 × 800, e as duas folhas lado a lado, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina. Nenhuma mostra credencial, código, e-mail nem dado real. **Aprovados pelo Gabriel em 29/12/2026 01:26**, resposta literal: "APROVO", à pergunta do gestor, trazida por ele na ponte, com `lado-a-lado-recuperar-sem-internet-390` e `lado-a-lado-recuperar-sem-internet-1280`: "Você aprova o botão "Voltar para a entrada" na tela "Recuperar a senha" sem internet?" |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -1762,7 +1817,7 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
 `preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel`, os 40 da `painel-de-noticias`, os 34 da `publicar-noticias`, os 71 da `imagem-das-noticias` e os 18 da `painel-de-eventos`.
-Total: 471 arquivos.
+Total: 472 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

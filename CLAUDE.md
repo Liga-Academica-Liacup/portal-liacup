@@ -58,7 +58,7 @@ Líder técnico   /opsx:apply    ->  dev-frontend / dev-dados implementam
                                ->  guardiao-visual compara com o protótipo
                                ->  revisor revisa o diff
                                ->  guardiao-appsec audita (BLOQUEADO volta para o dev)
-Líder técnico   /opsx:archive, suíte inteira na máquina, conferências, commit e push, sem PR
+Líder técnico   /opsx:archive, só os testes do que foi tocado, conferências, commit e push, sem PR
 PORTÃO 2 LOCAL  o gestor aprova esse sha na ponte; a change seguinte do grupo parte dele
 
 No fim do grupo:
@@ -70,13 +70,19 @@ Líder técnico   headRefOid = sha aprovado e base main, merge, PR lido de novo 
 ```
 
 **Um PR por grupo de changes** (Gabriel, 23/12/2026, aplicado pelo gestor; Q14 (a) da `seguranca-do-painel`). As changes de um grupo
-ficam na mesma branch e vão à `main` num PR só. Cada uma mantém o próprio Portão 1, a revisão, a auditoria e o Portão 2 local. O grupo
-fecha com três changes, ou antes, quando um passo em produção não puder esperar ou um portão precisar do CI ou da prévia. A proposta de
+ficam na mesma branch e vão à `main` num PR só. Cada uma mantém o próprio Portão 1, a revisão, a auditoria e o Portão 2 local. **Não há
+número fixo de changes** (Gabriel, 31/12/2026: "O do github mantém, mas quero mais entregas por PR."): o gestor diz, no `PLANO`, quais entram e qual fecha. O
+grupo fecha antes se um passo em produção não puder esperar, ou se aparecer um defeito que só o CI ou a prévia mostrem. Código de duas
+changes não vai no mesmo commit: cada uma é a volta atrás dela mesma. A proposta de
 cada change diz se ela entra no grupo aberto ou o fecha. Passo que só acontece no fim do grupo fica escrito no
 [`PLANO`](docs/PLANO-DE-DESENVOLVIMENTO.md), com quem o faz e quando, e a change que fecha o grupo o copia para o próprio `tasks.md`.
 
 **Nenhuma linha de código sem proposta aprovada no Portão 1.** Se a spec estiver errada, pare e
 reporte; não corrija por conta própria.
+
+**A suíte inteira não roda na máquina a cada change** (Gabriel, 31/12/2026: "só precisa fazer 1x na entrega da r3"). Por change, só
+os testes do que foi tocado; o CI do PR do grupo roda tudo e continua sendo condição do merge. A tabela do que roda em cada momento
+está em [`docs/EQUIPE-DE-AGENTES.md`](docs/EQUIPE-DE-AGENTES.md) §2.
 
 **Dieta de processo** (Gabriel, 20/11/2026; o texto inteiro está em
 [`docs/EQUIPE-DE-AGENTES.md`](docs/EQUIPE-DE-AGENTES.md) §2):
@@ -191,7 +197,7 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
    não incorporado.
 5. **Conferir o resultado, não a aparência:** `git status --porcelain` vazio e `git rev-parse HEAD`
    igual ao `git ls-remote origin <branch>`.
-6. **Um grupo de até três changes, uma branch curta**, a partir da `main`, incorporada em poucos dias. Nada de
+6. **Um grupo de changes, uma branch**, a partir da `main`, incorporada em poucos dias. Nada de
    branch de semanas. **O nome diz o conteúdo**, com o prefixo `feat/`, `fix/`, `chore/` ou `docs/`, como
    `feat/r3-noticias-no-painel`; nunca `claude/project-thread-xxxx` (Gabriel, 30/12/2026; ADR-0005).
 7. **Mensagem de commit em arquivo**, com `git commit -F mensagens-do-envio/<nome>`, escrita sem

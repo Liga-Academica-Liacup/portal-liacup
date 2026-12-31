@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { lisa } from '../banco/fotos-geradas'
-import { BALDE, nomeDeTeste, nomesNoBalde } from '../politicas/arquivos'
+import { pdf } from '../banco/pdfs-gerados'
+import { BALDE, EDITAIS, nomeDeTeste, nomesNoBalde } from '../politicas/arquivos'
 import {
   LISTA_DE_CONTAS,
   MARCA_DAS_NOTICIAS,
@@ -100,5 +101,40 @@ soNoBancoLocal(
     expect(comATestemunha.length, 'a contagem não vê a testemunha').toBe(sobraram.length + 1)
     expect(sobraram.length).toBe(0)
     expect(await nomesNoBalde(servico), 'a testemunha ficou').toEqual([])
+  }
+)
+
+/* O edital é uma linha só, que cada teste devolve vazia (change edital-como-arquivo, 4.1). */
+soNoBancoLocal(
+  'no fim da suíte: o edital está vazio, e nenhum PDF ficou no armazenamento (só no banco local)',
+  async () => {
+    const { data, error } = await servico
+      .from('edital')
+      .select('numero, arquivo, tamanho, espera_numero, espera_arquivo, espera_tamanho')
+    const sobraram = await nomesNoBalde(servico, '', EDITAIS)
+    /* O que daria um falso 0: com um de propósito, a mesma contagem o vê. */
+    const testemunha = nomeDeTeste()
+    const balde = servico.storage.from(EDITAIS)
+    const posto = await balde.upload(testemunha, pdf(), { contentType: 'application/pdf' })
+    const comATestemunha = await nomesNoBalde(servico, '', EDITAIS)
+    await balde.remove([testemunha])
+    console.log(
+      `editais da suíte que ficaram: linhas ${data?.length} · arquivos ${sobraram.length}`
+    )
+    expect(error, 'ler o edital').toBeNull()
+    expect(data).toEqual([
+      {
+        numero: null,
+        arquivo: null,
+        tamanho: null,
+        espera_numero: null,
+        espera_arquivo: null,
+        espera_tamanho: null,
+      },
+    ])
+    expect(posto.error, 'pôr a testemunha').toBeNull()
+    expect(comATestemunha.length, 'a contagem não vê a testemunha').toBe(sobraram.length + 1)
+    expect(sobraram).toEqual([])
+    expect(await nomesNoBalde(servico, '', EDITAIS), 'a testemunha ficou').toEqual([])
   }
 )

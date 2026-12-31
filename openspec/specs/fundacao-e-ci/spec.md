@@ -685,6 +685,12 @@ contas sem resposta, devolvendo a tela logo em seguida.
 - **THEN** ela passa, e a saída a mostra como exceção, com o motivo
 - **AND** a rota da foto do painel passa pela guarda, e qualquer outro método na rota pública reprova
 
+#### Scenario: O edital, que é público
+
+- **WHEN** a verificação encontra a rota pública do edital, que só lê, e lê como visitante
+- **THEN** ela passa só se começar pela conferência de que o site está publicado e o painel, no ar, e a saída a mostra como exceção, com o motivo
+- **AND** a rota do edital no painel passa pela guarda, e qualquer outro método na rota pública reprova
+
 #### Scenario: A saída que não interrompe, fora do lugar
 
 - **WHEN** uma página, uma rota ou uma ação que não é das quatro de salvar usa a saída que não interrompe

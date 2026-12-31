@@ -169,7 +169,8 @@ composição, hierarquia e acabamento; o CI não a automatiza nem a substitui.
 - **Seção nova do painel usa as peças comuns** (`painel-de-eventos`, 31/12/2026): as telas, de `componentes/padroes`; a busca, a contagem, a situação e a versão, de `lib/utils`; a leitura e a gravação com a sessão, de `lib/supabase/conteudo-do-painel.ts`; publicar, tirar do ar, arquivar e restaurar, de `lib/supabase/mudar-pelo-pedido.ts` (`publicar-eventos`). A feature traz os campos, as regras e os textos dela, e a peça os recebe prontos: nenhuma peça comum sabe de que seção é.
 - Escrita passa por Server Action ou rota de API, nunca direto do navegador para o banco.
 - Toda consulta traz só as colunas que usa. `select('*')` é preguiça que vira lentidão.
-- **Arquivo enviado por alguém passa por `src/lib/utils/tratar-foto.ts` antes de ser guardado** (`imagem-das-noticias`, 30/12/2026): o formato conferido pelos bytes, a redução e a cópia nova, sem os dados do aparelho. O original nunca é guardado. O caminho de guardar, trocar e apagar é o `dados-da-foto.ts` da feature, e as duas portas que abrem a foto montam a resposta num lugar só, `resposta-da-foto.ts`.
+- **Foto enviada por alguém passa por `src/lib/utils/tratar-foto.ts` antes de ser guardada** (`imagem-das-noticias`, 30/12/2026): o formato conferido pelos bytes, a redução e a cópia nova, sem os dados do aparelho. O original nunca é guardado. O caminho de guardar, trocar e apagar é o `dados-da-foto.ts` da feature, e as duas portas que abrem a foto montam a resposta num lugar só, `resposta-da-foto.ts`.
+- **PDF enviado por alguém passa por `src/lib/utils/conferir-pdf.ts` antes de ser guardado** (`edital-como-arquivo`, 31/12/2026): é conferido pelos bytes e guardado como veio, com os dados de autor e programa que trouxer, e a tela avisa disso. Ele só sai como anexo, com o nome escolhido pelo portal.
 - **O cartão recebe a foto com o endereço pronto,** montado por `endereco-da-foto.ts`: nas páginas do site, com o lado `'site'` escrito; no painel, com o lado do pedido. Ali se usa `<img>`, porque o redimensionador do Next recusa de propósito a foto das notícias (`SEGURANCA.md` §3).
 
 ---
@@ -287,14 +288,17 @@ Foi assim que `tsconfig.tsbuildinfo` e `supabase/.temp/cli-latest` seguiram vers
 linhas correspondentes serem escritas. Por isso a verificação não lê o `.gitignore`: ela pergunta ao
 git **o que está rastreado agora**, que é a única pergunta cuja resposta não engana.
 
-**A exceção é nominal, e o motivo dela nomeia um comando, salvo o gabarito visual** (emenda de 18/11/2026, change `prototipo-no-repositorio`, decisão do Gabriel na Q2). Hoje são **duas**:
+**A exceção é nominal, e o motivo dela nomeia um comando, salvo o gabarito visual** (emenda de 18/11/2026, change `prototipo-no-repositorio`, decisão do Gabriel na Q2). Hoje são **três**:
 `src/lib/supabase/tipos.ts`, porque é o contrato tipado que as features consomem sem acesso ao
 banco — e que não fica à deriva, já que **`npm run banco:tipos:check`** regera a partir do esquema e
 falha se o versionado divergir. E `prototipo/prints/*.png`, os 23 prints do protótipo aprovado,
 saída de `npm run prints:prototipo`. O motivo é o único desta lista que **não é mecânico**: o
 gabarito precisa ser visto no GitHub por quem confere o Portão 2 sem rodar comando — o gestor e a
 liga. Não fica à deriva porque o design não muda; regerar é decisão, e o diff dos 23 arquivos
-aparece inteiro no PR que a tomar. O gabarito só se regera quando o arquivo do protótipo muda,
+aparece inteiro no PR que a tomar. A terceira é `tests/banco/pdf-do-chromium.pdf` (`edital-como-arquivo`,
+31/12/2026), saída de `node tests/banco/gerar-pdf-do-chromium.mjs`: sem ele,
+**`npx vitest run src/lib/utils/conferir-pdf.test.ts`** falha, visto em 31/12/2026, porque os testes de unidade rodam
+sem navegador. O gabarito só se regera quando o arquivo do protótipo muda,
 porque regerar em outra máquina altera pixels sem que nada tenha mudado.
 
 ### Por que "motivo escrito" não bastava — o requisito pegou a própria exceção

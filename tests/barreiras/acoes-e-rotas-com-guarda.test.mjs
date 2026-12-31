@@ -12,7 +12,8 @@
  *
  * AS EXCEÇÕES (entrar-no-painel, D3) têm nome, uma a uma. A rota da imagem não tem guarda, porque é
  * igual para todos. A da foto de uma notícia (imagem-das-noticias, D2) também não, porque só lê, e como
- * visitante: vale para o GET, e qualquer outro método nela reprova. As ações e as páginas de entrar, de pedir o link e de trocar a senha
+ * visitante: vale para o GET, e qualquer outro método nela reprova. A do download do edital (edital-como-arquivo, D5) é
+ * igual, e ainda tem de começar por `if (!painelNoAr()) return ...`, a trava do painel no ar. As ações e as páginas de entrar, de pedir o link e de trocar a senha
  * (recuperar-a-senha, D5) trocam de guarda: quem as usa ainda não tem sessão, e as seis começam por
  * `await exigirPainelNoAr()`, com as mesmas exigências.
  *
@@ -64,6 +65,9 @@ import { ACOES_SEM_CONTA_DEVOLVEM } from '../acoes-sem-conta.mjs'
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const GUARDA = 'exigirPapelDaDiretoria'
 const GUARDA_DA_ENTRADA = 'exigirPainelNoAr'
+/** A trava da porta pública do edital, e o único arquivo de onde ela vale. */
+const TRAVA = 'painelNoAr'
+const DONO_DA_TRAVA = 'src/lib/utils/painel-publicado.ts'
 const DESTINO_SEM_ENCERRAR = 'naoEncontrada'
 const DESTINO_SEM_CONTA = 'semConta'
 const DESTINOS = new Set(['entrada', 'entradaComAviso', DESTINO_SEM_ENCERRAR, DESTINO_SEM_CONTA])
@@ -152,6 +156,12 @@ const EXCECOES = [
     arquivo: 'src/app/(site)/(publicas)/noticias/foto/[arquivo]/route.ts',
     metodo: 'GET',
     motivo: 'pública: só lê a foto de uma notícia, e lê como visitante',
+  },
+  {
+    arquivo: 'src/app/(site)/(publicas)/processo-seletivo/edital/[arquivo]/route.ts',
+    metodo: 'GET',
+    trava: TRAVA,
+    motivo: 'pública: só lê o edital do site, como visitante, e só com o painel no ar',
   },
 ]
 
@@ -361,6 +371,32 @@ function problemaDaFuncao(no, guardaValida, guarda) {
   return guardaValida ? null : `${guarda} não vem do arquivo único da guarda`
 }
 
+/** O que há de errado com a porta que começa pela trava, ou null: `if (!painelNoAr()) return ...`, sem esperar nada. */
+function problemaDaTrava(no, travaValida) {
+  if (!ehFuncao(no) || !ts.isBlock(no.body)) return OPACA
+  const instrucoes = no.body.statements
+  const primeira = instrucoes[diretivas(instrucoes).length]
+  const condicao = primeira && ts.isIfStatement(primeira) ? primeira.expression : undefined
+  const chamada =
+    condicao &&
+    ts.isPrefixUnaryExpression(condicao) &&
+    condicao.operator === ts.SyntaxKind.ExclamationToken &&
+    condicao.operand
+  const pelaTrava =
+    chamada &&
+    ts.isCallExpression(chamada) &&
+    ts.isIdentifier(chamada.expression) &&
+    chamada.expression.text === TRAVA &&
+    chamada.arguments.length === 0 &&
+    !primeira.elseStatement &&
+    ts.isReturnStatement(primeira.thenStatement) &&
+    !esperaAlgo(primeira.thenStatement)
+  if (!pelaTrava || no.parameters.some(roda)) return SEM_TRAVA
+  return travaValida ? null : `${TRAVA} não vem de ${DONO_DA_TRAVA}`
+}
+const esperaAlgo = (no) => ts.isAwaitExpression(no) || (ts.forEachChild(no, esperaAlgo) ?? false)
+const SEM_TRAVA = `não começa por if (!${TRAVA}()) return ...`
+
 /** As funções com 'use server' por dentro, em qualquer profundidade. */
 function acoesPorDentro(fonte) {
   const lista = []
@@ -522,8 +558,14 @@ function conferir(raiz) {
     for (const rota of rotas) {
       r.rotas += 1
       const excecao = EXCECOES.find((e) => e.arquivo === arquivo && e.metodo === rota.nome)
-      if (excecao) r.excecoes.push(excecao)
-      else julgar('rota', rota)
+      if (!excecao) {
+        julgar('rota', rota)
+        continue
+      }
+      r.excecoes.push(excecao)
+      const daqui = origemDaGuarda(raiz, arquivo, fonte, TRAVA) === DONO_DA_TRAVA
+      const problema = excecao.trava ? problemaDaTrava(rota.no, daqui) : null
+      if (problema) r.problemas.push(`${arquivo}${linha(rota.no)} rota ${rota.nome}: ${problema}`)
     }
   }
 
@@ -589,7 +631,7 @@ function problemasDe(texto, arquivo = 'src/features/x/acoes.ts') {
 }
 
 describe('toda ação, toda rota e toda página do painel começam pela guarda única', () => {
-  it('o repositório: nenhuma sem a guarda, e oito exceções nomeadas', () => {
+  it('o repositório: nenhuma sem a guarda, e nove exceções nomeadas', () => {
     const r = conferir(RAIZ)
     relatar('repositório', r)
     expect(r.problemas).toEqual([])
@@ -599,7 +641,7 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     expect(r.paginas).toBeGreaterThanOrEqual(2)
     expect(r.excecoes).toHaveLength(EXCECOES.length)
     expect(new Set(r.excecoes)).toEqual(new Set(EXCECOES))
-    expect(EXCECOES).toHaveLength(8)
+    expect(EXCECOES).toHaveLength(9)
   }, 30_000)
 
   it('a guarda correta passa: ação no topo, dentro de função, e rota', () => {
@@ -769,6 +811,58 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     expect(plantar({ ...DONO, [doPainel]: comGuarda })).toMatchObject({
       excecoes: [],
       problemas: [],
+    })
+  })
+
+  describe('RP-12, o edital: a porta pública começa pela trava, e a do painel, pela guarda', () => {
+    const excecao = EXCECOES[8]
+    const DONOS = { ...DONO, [DONO_DA_TRAVA]: `export const ${TRAVA} = () => true\n` }
+    const COM_IMPORT = `import { ${TRAVA} } from '@/lib/utils/painel-publicado'\n`
+    const trava = `if (!${TRAVA}()) return naoExiste()`
+    const porta = (corpo, metodo = 'GET') =>
+      `export async function ${metodo}() { ${corpo}; return ler() }\n`
+    const problemasDaPorta = (texto) =>
+      plantar({ ...DONOS, [excecao.arquivo]: texto }).problemas.map((p) =>
+        p.replace(excecao.arquivo, '')
+      )
+
+    it('com a trava, passa, e só no GET', () => {
+      expect(plantar({ ...DONOS, [excecao.arquivo]: COM_IMPORT + porta(trava) })).toMatchObject({
+        rotas: 1,
+        excecoes: [excecao],
+        problemas: [],
+      })
+      for (const metodo of [...METODOS].filter((m) => m !== 'GET'))
+        expect(problemasDaPorta(COM_IMPORT + porta(trava) + porta(trava, metodo))).toEqual([
+          `:3 rota ${metodo}: ${SEM}`,
+        ])
+    })
+
+    it.each([
+      ['sem a trava', 'await outra()'],
+      ['depois de outra instrução', `await outra(); ${trava}`],
+      ['sem devolver', `if (!${TRAVA}()) avisar()`],
+      ['ao contrário', `if (${TRAVA}()) return naoExiste()`],
+      ['com outra condição junto', `if (!${TRAVA}() && x) return naoExiste()`],
+      ['que lê antes de devolver', `if (!${TRAVA}()) return await ler()`],
+      ['com outro nome', 'if (!r2Publicada()) return naoExiste()'],
+    ])('%s: reprova', (_caso, corpo) => {
+      expect(problemasDaPorta(COM_IMPORT + porta(corpo))).toEqual([`:2 rota GET: ${SEM_TRAVA}`])
+    })
+
+    it('com a trava de outro arquivo, ou escrita ali mesmo: reprova', () => {
+      for (const deOutro of [`import { ${TRAVA} } from '@/lib/guarda'\n`, `const ${TRAVA} = f\n`])
+        expect(problemasDaPorta(deOutro + porta(trava))).toEqual([
+          `:2 rota GET: ${TRAVA} não vem de ${DONO_DA_TRAVA}`,
+        ])
+    })
+
+    it('a do painel não é exceção: a trava não basta', () => {
+      const doPainel = 'src/app/(painel)/painel/processo-seletivo/arquivo/[arquivo]/route.ts'
+      expect(plantar({ ...DONOS, [doPainel]: COM_IMPORT + porta(trava) }).problemas).toEqual([
+        `${doPainel}:2 rota GET: ${SEM}`,
+      ])
+      expect(plantar({ ...DONOS, [doPainel]: IMPORT + porta(CHAMA) }).problemas).toEqual([])
     })
   })
 

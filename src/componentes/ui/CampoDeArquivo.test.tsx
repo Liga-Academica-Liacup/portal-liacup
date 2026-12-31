@@ -32,6 +32,14 @@ describe('CampoDeArquivo', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Não abre.')
   })
 
+  it('o botão ocupa a largura toda, ou só a do texto quando quem usa pede', () => {
+    const classe = () => screen.getByText('Arquivo').className
+    const { rerender } = render(<CampoDeArquivo rotulo="Arquivo" nome="a" tipos="image/png" />)
+    expect(classe()).toMatch(/larguraTotal/)
+    rerender(<CampoDeArquivo rotulo="Arquivo" nome="a" tipos="image/png" largura="natural" />)
+    expect(classe()).not.toMatch(/larguraTotal/)
+  })
+
   it('avisa quem usa do arquivo escolhido, e também de quando a pessoa desiste', () => {
     const aoEscolher = vi.fn()
     render(<CampoDeArquivo rotulo="Arquivo" nome="a" tipos="image/png" aoEscolher={aoEscolher} />)

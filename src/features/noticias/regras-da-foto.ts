@@ -4,6 +4,7 @@
  * ela, e o erro de cada campo.
  */
 import { conferirAlteracao, tamanhoMaximo } from '@/lib/supabase/contrato-de-escrita'
+import { arquivoEscolhido } from '@/lib/utils/arquivo-escolhido'
 import type { FotoTratada } from '@/lib/utils/tratar-foto'
 import { ERROS_DA_FOTO, ERROS_DOS_CAMPOS } from './conteudo'
 import { CAMPOS_DA_FOTO, type ErrosDaFoto, type EstadoDaFoto, type MudancaDaFoto } from './tipos'
@@ -29,25 +30,12 @@ export type PedidoDaFoto = {
  * identificador de foto que venha no pedido não é lido.
  */
 export function pedidoDaFoto(formulario: FormData): PedidoDaFoto | null {
-  const escolhida = formulario.get(CAMPOS_DA_FOTO.arquivo)
+  const arquivo = arquivoEscolhido(formulario, CAMPOS_DA_FOTO.arquivo)
   const descricao = formulario.get(CAMPOS_DA_FOTO.descricao)
   const tirar = formulario.get(CAMPOS_DA_FOTO.tirar) === CAMPOS_DA_FOTO.sim
-  const veioArquivo =
-    escolhida !== null && typeof escolhida !== 'string' && !nenhumaEscolhida(escolhida)
-  if (!veioArquivo && !tirar && typeof descricao !== 'string') return null
-  return {
-    arquivo: veioArquivo ? escolhida : null,
-    descricao: typeof descricao === 'string' ? descricao : '',
-    tirar,
-  }
+  if (!arquivo && !tirar && typeof descricao !== 'string') return null
+  return { arquivo, descricao: typeof descricao === 'string' ? descricao : '', tirar }
 }
-
-/**
- * Sem foto escolhida, o navegador envia um arquivo vazio e sem nome. Com JavaScript, o Next o entrega com o
- * nome "undefined"; sem JavaScript, com o nome vazio. Um arquivo vazio com outro nome foi escolhido, e é erro.
- */
-const nenhumaEscolhida = ({ size, name }: File) =>
-  size === 0 && (name === '' || name === 'undefined')
 
 /** O que a pessoa mandou, de volta à tela. */
 export function estadoDoPedido({ arquivo, descricao, tirar }: PedidoDaFoto): EstadoDaFoto {

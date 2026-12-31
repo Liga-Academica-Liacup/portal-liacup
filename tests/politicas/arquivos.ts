@@ -1,6 +1,6 @@
 /*
- * OS ARQUIVOS DE TESTE no balde das fotos, e a contagem do que uma execução deixa (change
- * imagem-das-noticias, D1). Não é teste.
+ * OS ARQUIVOS DE TESTE num balde, e a contagem do que uma execução deixa (change
+ * imagem-das-noticias, D1). Não é teste. Sem dizer qual, o balde é o das fotos; o do edital é `EDITAIS`.
  *
  * TODO ARQUIVO DE TESTE COMEÇA PELO MESMO PREFIXO, que cabe num uuid: assim a limpeza acha também o que
  * uma execução interrompida deixou, e o que uma regra aberta por engano aceitou, sem tocar em mais nada
@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto'
 import type { Cliente } from './clientes'
 
 export const BALDE = 'fotos-das-noticias'
+export const EDITAIS = 'editais'
 export const PREFIXO = '7e57f070'
 const POR_PAGINA = 100
 
@@ -19,11 +20,11 @@ const POR_PAGINA = 100
 export const nomeDeTeste = () => `${PREFIXO}${randomUUID().slice(PREFIXO.length)}`
 
 /** Os nomes de tudo o que há no balde, página por página e pasta por pasta. */
-export async function nomesNoBalde(servico: Cliente, pasta = ''): Promise<string[]> {
+export async function nomesNoBalde(servico: Cliente, pasta = '', balde = BALDE): Promise<string[]> {
   const nomes: string[] = []
   for (let lidos = 0; ;) {
     const { data, error } = await servico.storage
-      .from(BALDE)
+      .from(balde)
       .list(pasta, { limit: POR_PAGINA, offset: lidos })
     if (error) throw new Error(`o balde não foi listado: ${error.message}`)
     if (data.length === 0) return nomes
@@ -31,23 +32,23 @@ export async function nomesNoBalde(servico: Cliente, pasta = ''): Promise<string
     for (const { id, name } of data) {
       const caminho = pasta === '' ? name : `${pasta}/${name}`
       /* A pasta não é arquivo: o serviço a mostra sem identificador. */
-      nomes.push(...(id === null ? await nomesNoBalde(servico, caminho) : [caminho]))
+      nomes.push(...(id === null ? await nomesNoBalde(servico, caminho, balde) : [caminho]))
     }
   }
 }
 
 /** Apaga os arquivos e os baldes de teste. Balde, só se alguma regra deixou criar um. */
-export async function apagarArquivosDeTeste(servico: Cliente): Promise<void> {
+export async function apagarArquivosDeTeste(servico: Cliente, balde = BALDE): Promise<void> {
   const ehDeTeste = (nome: string) => nome.toLowerCase().startsWith(PREFIXO)
   const baldes = await servico.storage.listBuckets()
   if (baldes.error) throw new Error(`os baldes não foram listados: ${baldes.error.message}`)
-  for (const { id } of baldes.data.filter((balde) => ehDeTeste(balde.id))) {
+  for (const { id } of baldes.data.filter((um) => ehDeTeste(um.id))) {
     const { error } = await servico.storage.deleteBucket(id)
     if (error) throw new Error(`sobrou balde de teste: ${error.message}`)
   }
-  const deTeste = (await nomesNoBalde(servico)).filter(ehDeTeste)
+  const deTeste = (await nomesNoBalde(servico, '', balde)).filter(ehDeTeste)
   if (deTeste.length === 0) return
-  const { data, error } = await servico.storage.from(BALDE).remove(deTeste)
+  const { data, error } = await servico.storage.from(balde).remove(deTeste)
   if (error || data.length !== deTeste.length) {
     throw new Error(`sobrou arquivo de teste: ${error?.message ?? 'nem todos saíram'}`)
   }
@@ -75,8 +76,8 @@ export async function apagarContasDe(servico: Cliente, emails: readonly string[]
   }
 }
 
-/** Quantas contas, notícias, baldes e fotos há no projeto inteiro. */
-export async function oQueHaNoProjeto(servico: Cliente) {
+/** Quantas contas, notícias, baldes e arquivos, os de um balde, há no projeto inteiro. */
+export async function oQueHaNoProjeto(servico: Cliente, balde = BALDE) {
   const noticias = await servico.from('noticias').select('id', { count: 'exact', head: true })
   if (noticias.error || noticias.count === null) throw new Error('as notícias não foram contadas')
   const baldes = await servico.storage.listBuckets()
@@ -85,6 +86,6 @@ export async function oQueHaNoProjeto(servico: Cliente) {
     contas: (await contas(servico)).length,
     noticias: noticias.count,
     baldes: baldes.data.length,
-    arquivos: (await nomesNoBalde(servico)).length,
+    arquivos: (await nomesNoBalde(servico, '', balde)).length,
   }
 }
