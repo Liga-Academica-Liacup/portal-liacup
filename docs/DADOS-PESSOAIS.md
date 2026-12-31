@@ -140,9 +140,9 @@ O painel ainda não está no ar, e em produção não há foto nenhuma.
 | **Finalidade da autoria do conteúdo** | Saber que conta da diretoria criou cada conteúdo |
 | **Base legal da autoria** | Legítimo interesse em cuidar do que o portal publica. **Esta escolha não passou por revisão jurídica** |
 | **Prazo da autoria** | Até a conta ser apagada de vez |
-| **Finalidade da foto de uma notícia** | Mostrar o que a notícia conta. **Proposta, sem revisão jurídica e sem confirmação da liga** |
-| **Base legal da foto** | Autorização de quem aparece nela. **Proposta, sem revisão jurídica e sem confirmação da liga** |
-| **Prazo da foto** | Enquanto a notícia existir, ou até alguém pedir para sair. **Proposta, sem revisão jurídica e sem confirmação da liga** |
+| **Finalidade da foto de uma notícia** | Mostrar o que a notícia conta. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
+| **Base legal da foto** | Autorização de quem aparece nela. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
+| **Prazo da foto** | Enquanto a notícia existir, ou até alguém pedir para sair. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
 | **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |

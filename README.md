@@ -1195,8 +1195,8 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   pergunta diz ao Gabriel que as páginas passam a ler o banco de produção com a chave ainda no `.env`, e, sem a resposta
   registrada, não se lança (`docs/SEGURANCA.md`, seção 6). E o líder técnico registra a evidência de que produção e
   prévia têm guardados separados (a trava da seção 3 do mesmo documento), para produção não mostrar os exemplos.
-  **E mais uma, da foto das notícias:** a medida na prévia de quantas vezes o Supabase é lido, e a conversa com o Gabriel sobre os
-  dois limites. Está na linha da `aceite-da-r3` do `docs/PLANO-DE-DESENVOLVIMENTO.md`. Sem ela, não se lança.
+  **E mais uma, da foto das notícias:** a conversa com o Gabriel sobre os dois limites. A medida na prévia já foi feita, em
+  30/12/2026, e está na seção 3 do `docs/SEGURANCA.md`. A condição está na linha da `aceite-da-r3` do `docs/PLANO-DE-DESENVOLVIMENTO.md`. Sem ela, não se lança.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.

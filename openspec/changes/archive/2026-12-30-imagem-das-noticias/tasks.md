@@ -186,7 +186,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
       - **Ajuste do gestor (Portão 1, 7):** a Q11 vai ao Gabriel para ele levar à liga, e não como decisão dele sozinho.
 - [x] 7.2 **Depois da leitura e antes do PR, líder técnico:** `npm run test:painel` e `npm run test:banco` no projeto de teste, com código 0 e o número de
       contas e de arquivos igual antes e depois. Vermelho para o PR.
-- [ ] 7.3 **No PR, líder técnico:**
+- [x] 7.3 **No PR, líder técnico:** feita no `c63ba27`, em 30/12/2026, com as medidas no fim do `relatorio.md`. A memória da foto pesada na Vercel ficou **não medida**.
       - Medir também, na prévia: quantas vezes o Supabase é lido com variações do pedido da foto (`?`, `Accept`, `Accept-Encoding`, `Authorization`) e com códigos inventados, com os bytes e o tempo de cada consulta (Q22), a memória de uma foto pesada (Q19), o tempo de uma que passe pelos quatro degraus e o de algumas juntas (guardião, B1 da Emenda 1).
       - o CI verde na primeira tentativa, com as portas novas do banco de teste, e a duração do job "Banco e painel", agora com 1,43 GB a mais para baixar;
       - no log, os dois casos só do banco local: "o rascunho e a arquivada não aparecem em /noticias nem na inicial do site, e a publicada, sim" e "a edição de
@@ -199,7 +199,11 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
         mesmo commit da `main` num build sem cache, e leva-se ao gestor.
 - [x] 7.4 **Antes do merge, gestor:** a autorização de quem aparece nas fotos, no documento de insumos da liga. **Encerrada:** o Gabriel avisou a liga e deu o assunto por resolvido, 30/12/2026 21:44; não segura mais o merge.
 - [ ] 7.5 **Depois do Portão 2 do grupo e antes do merge, Gabriel:** a `0023` em produção, com as sessões de agente fechadas, no Git Bash. Se um resultado for
-      diferente do escrito, parar e avisar, sem rodar de novo.
+      diferente do escrito, parar, sem rodar de novo, e, nesta ordem: limpar a janela com o comando abaixo, apagar o token do dia no painel do Supabase, se já foi criado, e avisar o gestor.
+
+      ```bash
+      unset SUPABASE_SERVICE_ROLE_KEY SUPABASE_ACCESS_TOKEN
+      ```
 
       1. A contagem de antes. Esperado: código 0, `ligantes` e `docentes` em 0. Anotar `baldes` e `arquivos guardados` de produção.
 
@@ -220,7 +224,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
          npm run banco:migrar -- --projeto producao
          ```
 
-      4. A conferência do acesso. Esperado: código 0, com o mesmo número de fatos da 6.1, nenhum sobrando e nenhum faltando.
+      4. A conferência do acesso. Esperado: código 0, com **478 fatos**, 0 sobrando e 0 faltando.
 
          ```bash
          npm run banco:rls:producao

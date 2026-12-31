@@ -1994,3 +1994,93 @@ Bloqueante 0, alta 0, média 0, baixa 0, informativa 2. **O bloqueio saiu.**
 - **I2, AS-09:** a trava de anexo procura `upload-artifact`, só nos jobs de alteração proposta. Se um job da `main` rodar a suíte do painel, a trava precisa cobri-lo na mesma change.
 
 As notas 1 a 3 e a I1 não foram corrigidas aqui: mexer nelas pediria a terceira passagem dos dois. Vão ao gestor na entrega do grupo, para a primeira change do grupo seguinte.
+
+## O PR do grupo e as medidas da prévia (7.3, 30/12/2026)
+
+**O CI do `c63ba27`, execução 52874156802, verde na primeira tentativa.** A suíte do painel: 251 casos em 4,7 min no "Banco e painel" (7 min 58 s o job) e 32 em 3,7 min no "Painel, em serie"
+(5 min 59 s). O `Verificacoes`: `soma: 283 casos (283 passaram, 0 pulados) · suíte inteira: 283 · partes: 2 · projetos: 3`. Site: 525, 383, 54 e 22, com 28 pulados. Unidade 5.570; banco 836.
+No log, passaram os 2 casos da `painel-de-noticias`, os 27 da `publicar-noticias` e os 24 desta. A Q27 fica provada pelo CI; a causa exata da falha de antes continua não provada.
+
+**A prévia:** deployment 8973620293, sha `c63ba2764ea731b6f0e12d496a3f64e861f5f4ef`, um status, `success`, de `vercel[bot]`. Projeto de teste, com contas de editor, notícias e imagens geradas.
+
+**P23,** em nove respostas: `/`, `/noticias`, `/eventos`, `/processo-seletivo` e `/painel/entrar` (200); `/painel`, `/painel/noticias` e `/painel/noticias/x.png` sem sessão (307 para `/painel/entrar`);
+e a foto de código inventado (404).
+
+- Em todas: CSP com nonce e sem `unsafe-inline`, `Strict-Transport-Security: max-age=63072000`, `nosniff`, `Permissions-Policy`, `noindex`, e nenhum `Set-Cookie` nem `Access-Control-Allow-Origin`
+- No site, `Referrer-Policy: strict-origin-when-cross-origin`. No painel, `same-origin`, com `Cross-Origin-Opener-Policy: same-origin` e `X-Robots-Tag: noindex, nofollow`
+- `Cache-Control: private, no-cache, no-store` nas páginas, e `private, no-store` no 404 da foto
+- `/painel/noticias/x.png` com sessão: 404, com os cabeçalhos do painel
+
+| O quê | Medido |
+| --- | --- |
+| Entrar e sair | cookie `__Host-liacup-painel`, `Secure`, `HttpOnly`, `Lax`; continuou depois de recarregar; no fim, 0 cookies e `/painel` em 307 |
+| Criar · editar | 2,8 s · 2,0 s |
+| Publicar, corrigir, tirar do ar, publicar de novo, arquivar, restaurar e publicar | cada passo, de 1,0 a 2,7 s, menos restaurar, que não foi cronometrado; o site certo na 1ª visita, na inicial e em `/noticias`, em 0,3 a 1,1 s |
+| Foto: pôr · trocar · tirar | 1,9 s · 3,7 s · 3,7 s |
+| A foto antiga deixa de abrir | trocada, 30,6 s; tirada, 53,7 s |
+| `/_next/image` com a foto | 400 |
+| Pedido de 4,2 MiB · de 4,6 MiB | 500, do Next · 413, da Vercel (`FUNCTION_PAYLOAD_TOO_LARGE`); nada gravado |
+| Variações do pedido da foto (Q22) | `?` e `Authorization` passam pela cópia da Vercel; `Accept` e `Accept-Encoding`, não. 12 seguidos, com as quatro variações, e 30 juntos, só com o `?` diferente: nas respostas que vieram do servidor, o prazo só diminuiu, de 59 a 56 s |
+| 20 códigos inventados (Q22) | 20 vezes 404 sem cópia, 0 byte de corpo, mediana 613 ms (516 a 887); 10 malformados, 277 ms |
+| Foto dos quatro degraus (`gira-110`), envio inteiro (B1) | sozinha, 8,6 e 7,8 s; três juntas, 7,9 a 15,0 s; seis juntas, 7,5 a 23,4 s; oito juntas, 7,2 a 23,7 s; as 19 guardadas, com 95.804 bytes cada uma |
+| Foto que para no primeiro degrau (`gira-200`), envio inteiro | sozinha, 7,1 e 6,8 s; três juntas, 6,9 a 10,3 s; seis juntas, 6,3 a 12,4 s; 35.706 bytes |
+| A mais pesada aceita (`gira-20`), envio inteiro | sozinha, 9,4 e 9,0 s; três juntas, 8,1 a 14,2 s; guardada com 1.034.922 bytes |
+| Violações da CSP na tela | 0 |
+
+**Deduzido, e não lido:** as leituras no Supabase. O prazo que só diminui indica uma leitura só; os 0,34 s a mais do código inventado indicam uma consulta. O registro do Supabase não foi consultado.
+
+**Não medido:** a memória da foto pesada na Vercel (Q19), que de fora não se vê. Na máquina, o pico foi de 817 MB, dos 2 GB, e nenhum envio derrubou a prévia. O Gabriel a lê no painel da Vercel antes de ligar o
+`PAINEL_PUBLICADO`. Também não: quantos servidores atenderam, mais de oito fotos dos quatro degraus juntas, mais de três da mais pesada aceita, nem os bytes de cada consulta ao Supabase.
+
+**Desvios:**
+
+- Foram três execuções, por dois erros do líder técnico na escolha da amostra. **Na primeira,** a "mais pesada aceita" era a `gira-14`, que não foi guardada nem nela nem na segunda, que mediu a `gira-20`. O motivo mostrado na tela
+  não foi lido, e os tempos da `gira-14` são a espera do próprio roteiro. **E a "dos quatro degraus" era a `gira-200`,** que para no primeiro: o guardião achou isso na terceira passagem, e a terceira execução mediu a `gira-110` (Q32)
+- **A prova da amostra, na máquina,** com o `tratarFoto` do site e as qualidades contadas: `gira-110`, 4 degraus (80, 70, 60 e 50), 95.804 bytes; `gira-200`, 1 degrau (80), 35.706; `gira-20`, 2 (80 e 50), 1.034.922. Na prévia, os
+  tamanhos guardados foram os mesmos
+- **Na terceira execução,** cada envio respondeu 303, e depois de cada leva havia tantos arquivos quanto notícias, e `/noticias` abria. Nenhuma recusa pela fila aconteceu, e por isso a frase dela não foi vista na Vercel
+- **O segredo da Vercel** foi pela quinta forma da §5, entregue ao roteiro pela entrada padrão. `curl` 8.7.1, conferido e não usado. O navegador não achava nenhum endereço além do host conferido. As buscas pelo valor, nos 6 commits, na árvore e no índice: código 1,
+  vazias. A linha do `.env`, por contagem com `grep`: nome 1, aspas 0, `#` 0, vazio 0, fim 0
+- Contas 0, fotos 0 e notícias 3, iguais antes e depois. As três entradas ficam na contagem até a limpeza de 24 horas
+- A descrição do PR para na Emenda 1, e as duas respostas que ela diz pendentes já chegaram. O gestor aceitou como está
+
+### Q31, a decisão do gestor, trechos literais (30/12/2026 22:18)
+
+> # Q31: (a), um commit só de texto
+>
+> O conteúdo do `c63ba27` está conferido, e não tenho correção de código a pedir. **O Portão 2 do grupo ainda não está aprovado:** ele sai no sha novo, depois que eu conferir as condições abaixo. Não faça o merge no `c63ba27`.
+>
+> [...]
+>
+> - diff só de texto: `.md` e, se preciso, o `ambiente-decidido.txt`. Nada em `src`, `scripts`, `tests`, `supabase` nem `.github`;
+> - **autorizo a terceira passagem, uma de cada revisor**, só sobre esse diff. Não dispenso: ele muda o `SEGURANCA.md`. Se um deles pedir correção, pare e traga a mim;
+> - as três conferências antes do commit, com 0, 0 e 1;
+> - CI verde e P23 igual na prévia do sha novo. As medidas de foto e de tempo não se repetem;
+> - lado do GitHub relido.
+>
+> [...]
+>
+> O P23 do sha novo vai só na entrega, e não em outro commit. Senão isto não termina.
+
+### revisor, terceira passagem (30/12/2026): APROVADO COM RESSALVA, nada obrigatório
+
+Quatro baixas (a retirada da foto não foi medida num navegador; os 30 pedidos juntos só variaram o `?`; até quantas juntas cada foto foi medida; o motivo da recusa da `gira-14` não foi lido) e uma informativa (o README ainda pedia a
+medida da prévia). Corrigidas.
+
+### guardiao-appsec, terceira passagem (30/12/2026): APROVADO COM RESSALVAS, uma correção obrigatória
+
+Bloqueante 0, alta 0, média 0, baixa 1, informativa 5. **A1, baixa, AS-14, obrigatória:** os tempos escritos como da foto dos quatro degraus eram de outra. Medida a certa e corrigido. Das informativas, corrigidas: a retirada da foto, o motivo
+da recusa, os bytes das consultas no PLANO, a frase da §3 sobre `x.png` e a limpeza da chave e do token no alto da 7.5. O pedido de comando P1, a busca do valor do segredo na árvore: código 1, vazia.
+
+### Q32, a decisão do gestor, trechos literais (30/12/2026 22:24)
+
+> # Q32: (a), medir a foto certa
+>
+> 1. **Meça a `gira-110` na prévia do `c63ba27`:** sozinha duas vezes, e três, seis e oito juntas. Antes de medir, prove que é a foto certa: na máquina, com a contagem de degraus e o tamanho final. Na prévia, confira o tamanho guardado. Foi essa conferência que faltou.
+>
+> [...]
+>
+> 5. **Autorizo a quarta passagem, uma de cada revisor,** só no que mudou desde a terceira. Correção obrigatória, ou afirmação falsa no texto: pare e traga a mim. Nota baixa de redação não reabre o ciclo: liste na entrega, e ela vai para o próximo grupo.
+
+As notas baixas da segunda passagem foram corrigidas neste mesmo commit: as três referências da §5, a obrigação 4 e a linha da change no PLANO, a §2 do `DADOS-PESSOAIS.md`, e a trava de anexo, escrita no PLANO.
+Na 7.5, o número de fatos está por extenso: 478.

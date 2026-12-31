@@ -408,7 +408,8 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     primeira tela com endereço variável, e `/painel/noticias/x.png` chegava a ela por fora. Um dos que não passam e não existe, como `/x.png`, responde
     404 com os cabeçalhos comuns do site, também com o painel desligado. Uma ação chamada por ali nem começa: a página não encontrada não conhece nenhuma.
     No endereço do painel é igual, sem os cabeçalhos dele: `/noticias/x.png` não chega à edição, porque só o interruptor põe `/painel` na frente. Medido com
-    o `next start`; na Vercel, que compara os endereços com código próprio, confere-se na prévia do PR do grupo.
+    o `next start`. Na Vercel, que compara os endereços com código próprio, conferiu-se na prévia do `c63ba27`, em 30/12/2026, só `/painel/noticias/x.png`: 307 para a entrada sem sessão e 404 com ela, com os cabeçalhos do painel.
+    `/x.png` e o endereço do painel, que a prévia não tem, não foram conferidos ali.
 
   Desde a `enderecos-do-painel` (29/12/2026), também fora do ar:
   - **os endereços sem `/painel`** em `painel.liacup.com.br`: o interruptor acha a página por dentro, acrescentando `/painel` a todo caminho, menos
@@ -476,7 +477,11 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     tela. A pior foto aceita leva o processo a 702 MB. Oito na fila levam-no a até 817 MB, e até 17,5 s, perto dos 20: com a máquina ocupada, as últimas são recusadas. Sem a fila, duas passavam de 1,3 GB, e o servidor tem 2 GB. **A fila vale por
     servidor:** se a Vercel abrir dois, tratam-se duas ao mesmo tempo. Também se a biblioteca não parar até 10 segundos depois da hora: a fila anda, e podem ser duas no mesmo servidor. **Uma
     conta da diretoria que insista com fotos pesadas pode deixar as outras sem salvar foto** enquanto durar; a notícia sem foto nova continua a salvar, e a tela quase sempre diz para tentar de novo. A foto que chega à vez
-    com pouco tempo ainda pode receber a frase que culpa a foto. **A medida é da máquina de desenvolvimento, e não da Vercel;**
+    com pouco tempo ainda pode receber a frase que culpa a foto. **Essas medidas são da máquina de desenvolvimento.**
+    **Na Vercel, na prévia do `c63ba27`, em 30/12/2026,** o tempo do envio inteiro, com a subida do arquivo, feito da máquina de desenvolvimento, sem JavaScript, com fotos de 50 milhões de pontos. **A que passa pelos quatro degraus:** 7,8 e 8,6 s sozinha, até 15,0 s com três juntas,
+    até 23,4 s com seis e até 23,7 s com oito. A mais pesada aceita, 9,0 e 9,4 s sozinha e até 14,2 s com três; com mais de três, não foi medida. Todas foram guardadas. **Deduz-se** que cada foto dos quatro degraus ocupa a fila por perto de 3,2 s, e que
+    seis no mesmo servidor chegam perto dos 20 s, sem folga. As oito terminaram quase junto com as seis, o que sugere mais de um servidor; quantos atenderam não foi lido. Acima disso, conte com recusas. **A memória na Vercel não foi medida:** de fora não se vê. O que se
+    sabe é o pico de 817 MB na máquina, dos 2 GB do servidor, e que nenhum envio derrubou a prévia. O Gabriel a lê no painel da Vercel antes de ligar o `PAINEL_PUBLICADO` (PLANO, `aceite-da-r3`);
   - **a foto sem dono se apaga sozinha:** ao salvar outra, até 20 com mais de 24 horas que nenhuma notícia usa.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
@@ -498,7 +503,8 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - se o banco gravar mais de 6 segundos depois de o portal desistir de esperar, a versão antiga também pode ficar por 5 minutos ou mais;
   - com o banco fora logo depois de uma mudança, o site diz que não conseguiu carregar, em vez de mostrar a versão antiga, por até 30 segundos depois
     de o banco voltar. É de propósito: a versão antiga pode ser a que alguém acabou de tirar do ar;
-  - com mais de um servidor na Vercel, a demora **não foi medida**: mede-se na prévia, no PR do grupo;
+  - **a demora na Vercel, medida na prévia do `c63ba27`, em 30/12/2026:** em cada mudança, a inicial e `/noticias` já vieram certas na primeira visita, em 0,3 a 1,1 s. A prova não diz quantos servidores
+    atenderam, e por isso não cobre o caso de vários ao mesmo tempo;
   - quem está com a página aberta, os buscadores e quem copiou continuam com o que têm;
   - **o texto da busca viaja em endereço**, e por isso pode ficar em três lugares: no histórico do navegador, no registro da Vercel, que recebe o endereço
     da página, e no do Supabase, que recebe o endereço do pedido ao banco. **Quem lê:** o histórico, quem usa aquele aparelho; os registros, quem entra
@@ -514,12 +520,13 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
 - **Limites declarados da foto das notícias** (`imagem-das-noticias`):
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, só com o tipo WebP declarado, ou apontar a notícia para um arquivo
     que não existe. O balde continua exigindo o tipo e o tamanho;
-  - **a foto retirada ainda se vê** por até 60 segundos na Vercel e mais 60 no navegador, cerca de 2 minutos somados. É conta, e mede-se na prévia. No projeto de
-    teste, direto no Supabase, ela parou de abrir em 92 ms. Página aberta, foto salva e buscadores ficam com o que têm, sem prazo;
+  - **a foto retirada ainda se vê** por até 60 segundos na Vercel e mais 60 no navegador, cerca de 2 minutos somados, por conta. **Medido na prévia do `c63ba27`, em 30/12/2026,**
+    com pedidos diretos, sem a cópia do navegador: a foto trocada parou de abrir em 30,6 s, e a tirada, em 53,7 s. No projeto de teste, direto no Supabase, ela parou de abrir em 92 ms. Página aberta, foto salva e buscadores ficam com o que têm, sem prazo;
   - **a cota do Supabase ainda se gasta com insistência.** A memória da porta vale por servidor, e a Vercel pode abrir vários. Quem pedir muitas fotos certas, sem parar, gasta até perto de 150 MB
-    por dia, por foto de 105 KB e por servidor, de 5 GB no mês. É conta: uma leitura por minuto. Uma foto fora do comum, que pode ter até 1 MiB, gasta dez vezes isso. **Com mais de 60 fotos publicadas,** quem pedir também as antigas, pelo endereço certo, volta a ler do Supabase sempre: num rodízio de 60, uma leitura por foto; de 61, uma por pedido, medido; sem cota, o site inteiro fica sem banco. **Não é risco aceito:** a R2 está desligada, e não liga antes de medir na prévia e levar ao Gabriel;
-  - **um código de foto inventado, bem formado, consulta o Supabase a cada pedido, sem teto e sem conta,** porque o 404 não se guarda. Traz poucos bytes, e o custo não foi medido (guardião, G1). **Também
-    não é risco aceito:** é limite aberto, e a R2 não liga antes da medida e da conversa com o Gabriel;
+    por dia, por foto de 105 KB e por servidor, de 5 GB no mês. É conta: uma leitura por minuto. Uma foto fora do comum, que pode ter até 1 MiB, gasta dez vezes isso. **Com mais de 60 fotos publicadas,** quem pedir também as antigas, pelo endereço certo, volta a ler do Supabase sempre: num rodízio de 60, uma leitura por foto; de 61, uma por pedido, medido; sem cota, o site inteiro fica sem banco. **Medido na prévia do `c63ba27`, em 30/12/2026:** o `?` e o `Authorization` passam pela cópia da Vercel e chegam ao servidor; `Accept` e `Accept-Encoding`, não. Em 12 pedidos seguidos da mesma foto, com essas quatro variações, e em 30 juntos, só com o `?` diferente, o prazo prometido nas respostas que vieram do servidor só diminuiu: **deduz-se daí** uma leitura só no Supabase, que não foi contada no registro dele. **Não é risco aceito:** a R2 está desligada, e não liga antes de levar o limite ao Gabriel;
+  - **um código de foto inventado, bem formado, consulta o Supabase a cada pedido, sem teto e sem conta,** porque o 404 não se guarda. **Medido na prévia do `c63ba27`, em 30/12/2026:**
+    20 códigos, 20 respostas 404 sem a cópia da Vercel, com 0 byte de corpo e mediana de 613 ms, contra 277 ms do código malformado, que não vai ao banco. **Deduz-se daí** uma consulta por código, de perto de 0,34 s;
+    nem as consultas nem os bytes entre o portal e o Supabase foram lidos no registro dele (guardião, G1). **Também não é risco aceito:** é limite aberto, e a R2 não liga antes da conversa com o Gabriel;
   - o portal não sabe se há autorização de quem aparece, e a tela não fala dela, por decisão do Gabriel (30/12/2026 12:54). O README diz. A descrição é texto livre, e alguém pode escrever um nome apesar do aviso;
   - sem JavaScript, o pedido acima de 4 MB dá página de erro, e o que foi escrito se perde. Acima de 4,5 MB, a página é a da Vercel;
   - se o banco não confirma a gravação, a foto nova e a antiga ficam, porque a notícia pode estar usando uma delas. A que sobrar sai na limpeza, quando alguém
@@ -1036,7 +1043,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     `scripts/conferir-partes-do-ci.mjs:39` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:48` e `:49` (`GITHUB_OUTPUT`, o arquivo
     onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`,
     `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI)
-    e `tests/painel/iniciar-site.mjs:15`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
+    e `tests/painel/iniciar-site.mjs:18`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
     `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:82`, ao OpenSpec, com as três variáveis que desligam a
@@ -1103,7 +1110,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
       (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
       `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
       **teste**; o endereço de produção é recusado antes de qualquer pedido;
-    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:113`
+    - o ambiente inteiro que recebeu, com `NODE_OPTIONS` a mais em dois servidores: `tests/painel/iniciar-site.mjs:27` (com `env:` na `:29`), o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:129`
       lhe põe o valor de prova no lugar da chave de serviço e esvazia a do projeto de teste, e a cópia do site não tem `.env`.
 
   - **o que a `recuperar-a-senha` acrescentou** (26/12/2026): o ambiente do terminal entregue inteiro à função, em
