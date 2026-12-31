@@ -23,6 +23,7 @@ import {
   type Cenario,
 } from './apoio'
 import {
+  botaoDeNaoUsar,
   caixaDeTirar,
   campoDaDescricao,
   campoDaFoto,
@@ -45,7 +46,7 @@ import { boa, DESCRICAO } from './recusas-da-foto'
 /* ---------- "SALVAR" À VISTA ---------------------------------------------------------------- */
 
 /** Onde está "Salvar" na janela, e se ele aparece inteiro, sem nada por cima. */
-const lerSalvar = (page: Page) =>
+export const lerSalvar = (page: Page) =>
   botaoDeSalvar(page).evaluate((botao) => {
     const { left, right, top, bottom } = botao.getBoundingClientRect()
     const [x, y] = [(left + right) / 2, (top + bottom) / 2]
@@ -76,7 +77,8 @@ async function conferirAsColunas(page: Page) {
       return [{ left, right, top, bottom }]
     })
   })
-  const [campos, salvar, foto] = cartoes
+  /* Na ordem do HTML, que mudou por decisão do Gabriel (31/12/2026 03:01): "Salvar" é o último, e se vê em cima. */
+  const [campos, foto, salvar] = cartoes
   if (!campos || !foto || !salvar || cartoes.length !== 3) throw new Error('não são três cartões')
   const perto = (a: number, b: number, oQue: string) =>
     expect(Math.abs(a - b), oQue).toBeLessThanOrEqual(0.5)
@@ -91,8 +93,10 @@ async function conferirAsColunas(page: Page) {
 
 /**
  * Em 1280 por 720, "Salvar" inteiro ao abrir e com a recusa em todos os campos ou só no último. Com a recusa só da foto,
- * o foco vai a ela e a tela rola; e em 1024 os cartões ficam um embaixo do outro: ali o número só vai para o registro. E a
- * ordem do teclado e a do celular, a mesma que se vê.
+ * o foco vai a ela e a tela rola; e em 1024 os cartões ficam um embaixo do outro: ali o número só vai para o registro.
+ *
+ * A ORDEM mudou por decisão do Gabriel (31/12/2026 03:01, change painel-de-eventos): no HTML, no teclado e no celular, os
+ * campos, a foto e "Salvar". Só com duas colunas ele se vê antes da foto. Antes, era campos, "Salvar" e a foto.
  */
 export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   const conta = await cenario.novaConta('editor')
@@ -149,10 +153,19 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
     registros.push(await conferirAsColunas(page))
   }
   const { arquivo, descricao, tirar } = CAMPOS_DA_FOTO
-  /* A ordem do teclado, na edição com foto: os campos, "Salvar" e os outros do cartão, e a foto. */
+  const { salvar, cancelar } = TEXTOS_DO_FORMULARIO
+  /* A última aberta: no projeto de teste, o rascunho, que tem o botão de revisar. */
+  const doCartao = publicada ? [salvar, cancelar] : [salvar, DESTINO_DO_FORMULARIO.campo, cancelar]
+  /* O Safari, de fábrica, pula os links no Tab, e "Cancelar" é um link: ali, ele não conta. */
+  const semLinks = page.context().browser()?.browserType().name() === 'webkit'
+  const doTeclado = (lista: readonly string[]) =>
+    lista.filter((parada) => !(semLinks && parada === cancelar))
+  /* A ordem do teclado, na edição com foto: os campos, a foto, "Salvar" e os outros do cartão dele. Mudou por decisão do
+     Gabriel (31/12/2026 03:01): a foto vinha por último. */
+  const esperadas = doTeclado([...CAMPOS, arquivo, descricao, tirar, ...doCartao])
   await campo(page, 'titulo').focus()
   const paradas = ['titulo']
-  for (let i = 0; i < 20 && paradas.at(-1) !== tirar; i += 1) {
+  for (let i = 0; i < 20 && paradas.at(-1) !== esperadas.at(-1); i += 1) {
     await page.keyboard.press('Tab')
     const parada = await page.evaluate(
       () =>
@@ -161,14 +174,7 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
     /* O campo de data tem uma parada para o dia, o mês, o ano e o calendário. */
     if (parada !== paradas.at(-1)) paradas.push(parada)
   }
-  const { salvar, cancelar } = TEXTOS_DO_FORMULARIO
-  /* A última aberta: no projeto de teste, o rascunho, que tem o botão de revisar. */
-  const doCartao = publicada ? [salvar, cancelar] : [salvar, DESTINO_DO_FORMULARIO.campo, cancelar]
-  /* O Safari, de fábrica, pula os links no Tab, e "Cancelar" é um link: ali, ele não conta. */
-  const semLinks = page.context().browser()?.browserType().name() === 'webkit'
-  const doTeclado = (lista: readonly string[]) =>
-    lista.filter((parada) => !(semLinks && parada === cancelar))
-  expect(doTeclado(paradas)).toEqual(doTeclado([...CAMPOS, ...doCartao, arquivo, descricao, tirar]))
+  expect(paradas).toEqual(esperadas)
 
   await abrirNova()
   await botaoDeSalvar(page).click()
@@ -203,13 +209,40 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   await ler('só a descrição recusada', false)
   await erroAVista(ERROS_DA_FOTO.semDescricao)
 
-  /* No celular, um embaixo do outro: "Salvar" antes da foto, como no protótipo. */
+  /* No celular, um embaixo do outro: a foto antes de "Salvar", na notícia nova e na edição com foto. Mudou por decisão do
+     Gabriel (31/12/2026 03:01): era "Salvar" antes da foto, como no protótipo. */
+  for (const tela of [NOTICIA_NOVA, `${NOTICIAS}/${rascunho.id}`]) {
+    await page.goto(tela)
+    await esperarOJavaScript(page.locator('main form'))
+    for (const width of [390, 1024]) {
+      await page.setViewportSize({ width, height: 844 })
+      const alvos = [
+        campo(page, 'link_externo'),
+        await quemSeVe(campoDaFoto(page)),
+        campoDaDescricao(page),
+        botaoDeSalvar(page),
+      ]
+      const ordem: number[] = []
+      for (const alvo of alvos) ordem.push(Math.round((await alvo.boundingBox())?.y ?? NaN))
+      expect(ordem, `em ${width}: os campos, a foto e "Salvar"`).toEqual(
+        ordem.toSorted((a, b) => a - b)
+      )
+      registros.push(`em ${width}: campo, foto, descrição e "Salvar" em ${ordem.join(', ')} px`)
+    }
+    /* Um pixel a mais, e são duas colunas. */
+    await page.setViewportSize({ width: 1025, height: 844 })
+    registros.push(`em 1025: ${await conferirAsColunas(page)}`)
+  }
+  /* E a recusa só da foto, no celular, também leva o foco a ela. */
   await page.setViewportSize({ width: 390, height: 844 })
-  const [daFoto, doSalvar] = await Promise.all([
-    (await quemSeVe(campoDaFoto(page))).boundingBox(),
-    botaoDeSalvar(page).boundingBox(),
-  ])
-  expect(doSalvar?.y ?? Infinity, '"Salvar" antes da foto').toBeLessThan(daFoto?.y ?? 0)
+  await abrirNova()
+  await preencher(page, seisCampos(cenario.tituloNovo('Recusada')))
+  await escolher(page, SVG)
+  await campoDaDescricao(page).fill(DESCRICAO)
+  await botaoDeSalvar(page).click()
+  await esperarAviso(page, 'invalida')
+  await expect(campoDaFoto(page)).toBeFocused()
+  await erroAVista(ERROS_DA_FOTO['nao-e-foto'])
   console.log(
     `"Salvar" em 1280 × 720:\n  ${registros.join('\n  ')}\n  teclado: ${paradas.join(', ')}`
   )
@@ -278,11 +311,8 @@ export async function conferirUmControleSo(page: Page, cenario: Cenario, comJava
   expect((await contorno(visto)).desenhado, 'anel sem foco').toBe(false)
   await campo(page, 'link_externo').focus()
   await page.keyboard.press('Tab')
-  await expect(botaoDeSalvar(page), 'depois do link, "Salvar"').toBeFocused()
-  /* Os outros dois controles do cartão "Salvar" ficam entre ele e a foto. O WebKit pula o que é link. */
-  const comFoco = () => daFoto.evaluate((um) => um.matches(':focus'))
-  for (let i = 0; i < 3 && !(await comFoco()); i += 1) await page.keyboard.press('Tab')
-  await expect(daFoto, 'depois do cartão "Salvar", a foto').toBeFocused()
+  /* Mudou por decisão do Gabriel (31/12/2026 03:01): entre os dois ficava o cartão "Salvar". */
+  await expect(daFoto, 'depois do link, a foto').toBeFocused()
   const anel = await contorno(visto)
   expect(anel.desenhado, 'o anel no que se vê').toBe(true)
   expect(anel.contraste).toBeGreaterThanOrEqual(3)
@@ -300,8 +330,10 @@ export async function conferirUmControleSo(page: Page, cenario: Cenario, comJava
   if (comJavaScript) {
     await escolher(page, await boa())
     await conferir('escolhida de novo', true)
-    await caixaDeTirar(page).check()
-    await conferir('depois de marcar "Tirar a foto"', false)
+    /* Numa notícia sem foto guardada não há o que tirar: quem desiste usa o outro (painel-de-eventos, D8). */
+    await expect(caixaDeTirar(page)).toHaveCount(0)
+    await botaoDeNaoUsar(page).click()
+    await conferir('depois de "Não usar esta foto"', false)
   }
 
   await abrir(`${NOTICIAS}/${id}`)
@@ -310,10 +342,14 @@ export async function conferirUmControleSo(page: Page, cenario: Cenario, comJava
   await conferir('com a foto guardada', false)
   await escolher(page, await boa())
   await conferir('com outra no lugar da guardada', true)
+  if (comJavaScript) {
+    await caixaDeTirar(page).check()
+    await conferir('depois de marcar "Tirar a foto"', false)
+  }
 
   console.log(
     `um controle só, ${comJavaScript ? 'com' : 'sem'} JavaScript: momentos ${conferidos} · com os dois 0 · ` +
       `${caixa?.width.toFixed(0)} × ${caixa?.height.toFixed(0)} px · anel com ${anel.contraste.toFixed(2)}:1`
   )
-  expect(conferidos).toBe(comJavaScript ? 7 : 5)
+  expect(conferidos).toBe(comJavaScript ? 8 : 5)
 }

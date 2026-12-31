@@ -62,6 +62,14 @@ const descricao = () => screen.getByLabelText('Descrição da imagem')
 const titulo = () => screen.getByLabelText('Título')
 const previa = () => screen.queryByRole('img', { name: 'Prévia da foto escolhida' })
 const tirar = () => screen.queryByRole('checkbox', { name: 'Tirar a foto' })
+const naoUsar = () => screen.queryByRole('button', { name: 'Não usar esta foto' })
+const RECUSADO = new File(['texto'], 'foto.jpg')
+/** O jsdom não esvazia o campo trocado pelo teste, como o navegador faz. */
+const esvaziarDeVerdade = () =>
+  Object.defineProperty(campoDaFoto(), 'value', {
+    configurable: true,
+    set: () => Object.defineProperty(campoDaFoto(), 'files', { configurable: true, value: [] }),
+  })
 const escolher = (...files: File[]) =>
   act(async () => void fireEvent.change(campoDaFoto(), { target: { files } }))
 const salvar = () =>
@@ -91,7 +99,7 @@ afterEach(() => {
 })
 
 describe('o cartão "Imagem"', () => {
-  it('é um grupo com nome, com o arquivo e a descrição, depois de "Salvar"', () => {
+  it('é um grupo com nome, com o arquivo e a descrição, antes de "Salvar"', () => {
     render(formularioNovo())
     const grupo = screen.getByRole('group', { name: 'Imagem' })
     expect(screen.getByLabelText('Escolher foto')).toBe(campoDaFoto())
@@ -101,25 +109,35 @@ describe('o cartão "Imagem"', () => {
     expect(descricao()).toHaveAccessibleDescription(TEXTOS_DA_FOTO.ajudaDaDescricao)
     const salvarNaTela = screen.getByRole('button', { name: 'Salvar' })
     expect(
-      salvarNaTela.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING
+      grupo.compareDocumentPosition(salvarNaTela) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     expect(tirar(), 'não há foto para tirar').toBeNull()
   })
 
-  it('a ordem do HTML é a que se vê: os campos e, numa coluna, "Salvar" e a foto', () => {
+  it('a ordem do HTML é a do celular: os campos, a foto e "Salvar"', () => {
     render(formularioNovo())
     const grupo = screen.getByRole('group', { name: 'Imagem' })
     const link = screen.getByLabelText(/^Link de redirecionamento/)
     const cartaoDeSalvar = screen.getByRole('button', { name: 'Salvar' }).parentElement!
-    expect(cartaoDeSalvar.nextElementSibling).toBe(grupo)
     const coluna = grupo.parentElement!
-    expect([...coluna.children]).toEqual([cartaoDeSalvar, grupo])
+    expect([...coluna.children]).toEqual([grupo, cartaoDeSalvar])
     expect(coluna.previousElementSibling).toContainElement(link)
-    const css = readFileSync(
-      'src/features/noticias/componentes/FormularioDaNoticia.module.css',
-      'utf8'
+    expect(cartaoDeSalvar.className).toContain('deSalvar')
+    expect(grupo.className).not.toContain('deSalvar')
+  })
+
+  it('só com duas colunas "Salvar" sobe, e nada mais troca a ordem pela aparência', () => {
+    const css = readFileSync('src/componentes/padroes/FormularioDoPainel.module.css', 'utf8')
+    const [emToda, ...cortes] = css.replace(/\/\*[^]*?\*\//g, '').split('@media ')
+    expect(css).not.toMatch(/grid-(area|row)/)
+    expect(css.match(/\border:/g)).toHaveLength(2)
+    expect(emToda).toMatch(/\.deSalvar \{\s*order: -1;\s*\}/)
+    /* A largura do corte é medida no navegador, em 1024 e 1025 (tests/painel). */
+    const umaColuna = cortes.filter((corte) => corte.includes('grid-template-columns'))
+    expect(umaColuna).toHaveLength(1)
+    expect(umaColuna[0], 'numa coluna, vale a ordem do HTML').toMatch(
+      /^\(max-width: [^]*\.deSalvar \{\s*order: 0;\s*\}/
     )
-    expect(css, 'nada troca a ordem pela aparência').not.toMatch(/grid-(area|row)|\border:/)
   })
 
   it('na edição, mostra a foto guardada, com a descrição dela e "Tirar a foto"', () => {
@@ -245,14 +263,10 @@ describe('escolher uma foto', () => {
   })
 
   it('desiste da foto: marcar "Tirar a foto" a solta, e escolher outra desmarca a caixa', async () => {
-    render(formularioNovo())
+    render(edicao)
     await escolher(ORIGINAL)
     expect(screen.getByText(ORIGINAL.name)).toBeInTheDocument()
-    /* O jsdom não esvazia o campo trocado pelo teste, como o navegador faz. */
-    Object.defineProperty(campoDaFoto(), 'value', {
-      configurable: true,
-      set: () => Object.defineProperty(campoDaFoto(), 'files', { configurable: true, value: [] }),
-    })
+    esvaziarDeVerdade()
     fireEvent.click(tirar()!)
     expect(screen.queryByText(ORIGINAL.name), 'o nome some junto').toBeNull()
     expect(previa()).toBeNull()
@@ -269,24 +283,127 @@ describe('"Ao salvar, ela é apagada" só aparece com uma foto guardada', () => 
   it.each([
     ['com a foto escolhida e ainda não salva', () => ORIGINAL],
     ['depois de um arquivo recusado', () => new File(['texto'], 'foto.jpg')],
-  ])('sem foto guardada, %s, a caixa aparece sem a frase', async (_quando, arquivo) => {
+  ])('sem foto guardada, %s, nem a caixa nem a frase', async (_quando, arquivo) => {
     render(formularioNovo())
     await escolher(arquivo())
-    expect(tirar()).toBeInTheDocument()
-    expect(tirar()).not.toHaveAccessibleDescription()
+    expect(tirar()).toBeNull()
+    expect(naoUsar()).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent(FRASE)
   })
 
-  it('sem foto guardada nem JavaScript, a caixa volta marcada, também sem a frase', () => {
+  it('sem foto guardada nem JavaScript, a caixa também não aparece', () => {
     const depois = renderToString(formularioNovo(comFoto({ tirar: true })))
-    expect(depois).toContain(TEXTOS_DA_FOTO.tirar)
+    expect(depois).not.toContain(TEXTOS_DA_FOTO.tirar)
     expect(depois).not.toContain(FRASE)
+  })
+
+  /* Sem JavaScript e com o banco fora, a página volta sem ler a foto. Sem a caixa, o segundo "Salvar" gravaria o
+     texto e deixaria a foto, sem avisar. */
+  it.each([
+    ['marcada, a caixa volta marcada', true],
+    ['sem marcar, ela não aparece', false],
+  ])('na edição, com a foto que não foi lida: %s', (_, marcada) => {
+    const depois = new DOMParser().parseFromString(
+      renderToString(
+        <FormularioDaNoticia
+          estadoInicial={{ ...comFoto({ tirar: marcada }), aviso: 'indisponivel' }}
+          categorias={OPCOES_DE_CATEGORIA}
+          noticia={{ id: ID, situacao: null, foto: null }}
+        />
+      ),
+      'text/html'
+    )
+    const caixa = depois.querySelector<HTMLInputElement>('form [name="tirar_foto"]')
+    expect(caixa?.checked ?? null).toBe(marcada || null)
+    expect(depois.body.textContent.includes(FRASE)).toBe(marcada)
   })
 
   it('com foto guardada, a frase continua depois de escolher outra, que também a apaga', async () => {
     render(edicao)
     await escolher(ORIGINAL)
     expect(tirar()).toHaveAccessibleDescription(FRASE)
+  })
+})
+
+/* Change painel-de-eventos, D8. */
+describe('"Não usar esta foto"', () => {
+  const daEdicaoComErro = (foto: Partial<EstadoDaFoto>) =>
+    vi.mocked(salvarNoticia).mockResolvedValue({
+      ...daEdicao,
+      aviso: 'invalida',
+      foto: { ...FOTO_VAZIA, ...foto },
+    })
+
+  it('não existe sem arquivo escolhido, com ou sem foto guardada, nem sem JavaScript', () => {
+    const { unmount } = render(formularioNovo())
+    expect(naoUsar()).toBeNull()
+    unmount()
+    render(edicao)
+    expect(naoUsar()).toBeNull()
+    expect(renderToString(edicao)).not.toContain(TEXTOS_DA_FOTO.naoUsar)
+  })
+
+  it.each([
+    ['aceito', ORIGINAL],
+    ['recusado', RECUSADO],
+  ])(
+    'com o arquivo %s: solta, o foco vai ao botão de escolher, e a guardada fica',
+    async (_, a) => {
+      vi.mocked(salvarNoticia).mockResolvedValue({ ...daEdicao, aviso: 'recusada' })
+      render(edicao)
+      fireEvent.change(descricao(), { target: { value: 'Digitada' } })
+      await escolher(a)
+      esvaziarDeVerdade()
+      naoUsar()!.focus()
+      fireEvent.click(naoUsar()!)
+      expect(salvarNoticia, 'o botão não envia o formulário').not.toHaveBeenCalled()
+      expect(campoDaFoto()).toHaveFocus()
+      expect(campoDaFoto()).toBeValid()
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByText(a.name)).toBeNull()
+      expect(previa()).toBeNull()
+      expect(naoUsar()).toBeNull()
+      expect(screen.getByRole('img', { name: GUARDADA.descricao })).toBeInTheDocument()
+      expect(descricao()).toHaveValue('Digitada')
+      expect(tirar()).not.toBeChecked()
+      await salvar()
+      const envio = enviado(salvarNoticia)
+      expect((envio.get('foto') as File | null)?.size ?? 0, 'o arquivo ainda vai no envio').toBe(0)
+      expect(envio.get('foto_descricao')).toBe('Digitada')
+      expect(envio.has('tirar_foto'), 'a guardada seria tirada').toBe(false)
+    }
+  )
+
+  it('sem foto guardada, o botão volta a dizer "Escolher foto"', async () => {
+    render(formularioNovo())
+    await escolher(ORIGINAL)
+    expect(screen.getByLabelText('Trocar a foto')).toBe(campoDaFoto())
+    fireEvent.click(naoUsar()!)
+    expect(screen.getByLabelText('Escolher foto')).toBe(campoDaFoto())
+  })
+
+  it('a recusa do servidor some com o arquivo recusado', async () => {
+    daEdicaoComErro({ erros: { foto: ERROS_DA_FOTO['nao-abre'], foto_descricao: null } })
+    render(edicao)
+    await escolher(ORIGINAL)
+    await salvar()
+    expect(campoDaFoto()).toBeInvalid()
+    fireEvent.click(naoUsar()!)
+    expect(campoDaFoto()).toBeValid()
+    expect(document.body).not.toHaveTextContent(ERROS_DA_FOTO['nao-abre'])
+  })
+
+  it('antes de a cópia ficar pronta: ela não volta depois, nem vai no envio', async () => {
+    const abrindo = Promise.withResolvers<unknown>()
+    abrirImagem.mockReturnValue(abrindo.promise)
+    render(formularioNovo())
+    await escolher(ORIGINAL)
+    esvaziarDeVerdade()
+    fireEvent.click(naoUsar()!)
+    await act(async () => abrindo.resolve({ width: 40, height: 30, close: vi.fn() }))
+    expect(previa()).toBeNull()
+    await salvar()
+    expect((enviado().get('foto') as File | null)?.size ?? 0).toBe(0)
   })
 })
 
@@ -315,13 +432,34 @@ describe('a foto que o navegador não abre', () => {
     expect(criarNoticia).not.toHaveBeenCalled()
     expect(campoDaFoto()).toHaveFocus()
     expect(titulo()).toHaveValue('Digitei')
-    fireEvent.click(tirar()!)
+    fireEvent.click(naoUsar()!)
     await salvar()
     expect(criarNoticia).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('depois de uma recusa do servidor', () => {
+  it.each([
+    ['só nos campos', true, false, titulo],
+    ['só na foto', false, true, campoDaFoto],
+    ['nos campos e na foto', true, true, titulo],
+  ])(
+    'com erro %s, o foco vai ao primeiro, e o aviso é lido',
+    async (_, nosCampos, naFoto, onde) => {
+      vi.mocked(criarNoticia).mockResolvedValue({
+        ...comFoto(
+          naFoto ? { erros: { foto: ERROS_DA_FOTO['nao-abre'], foto_descricao: null } } : {}
+        ),
+        erros: nosCampos ? { ...nova.erros, titulo: 'Campo obrigatório.' } : nova.erros,
+      })
+      render(formularioNovo())
+      await salvar()
+      expect(onde()).toHaveFocus()
+      const avisos = screen.getAllByRole('alert').map((um) => um.textContent)
+      expect(avisos).toContain('Confira os campos destacados antes de salvar.')
+    }
+  )
+
   it('o texto, o arquivo e a prévia continuam, e o erro é do campo e é anunciado', async () => {
     responder({ erros: { foto: null, foto_descricao: 'Descreva a foto.' }, escolherDeNovo: true })
     render(formularioNovo())
@@ -407,7 +545,7 @@ describe('depois de uma recusa do servidor', () => {
 })
 
 describe('sem JavaScript', () => {
-  const html = (estado?: EstadoDoFormulario) => renderToString(formularioNovo(estado))
+  const html = () => renderToString(formularioNovo())
 
   it('o campo do arquivo está dentro do formulário, e o limite de peso só aparece ali', () => {
     const pagina = new DOMParser().parseFromString(html(), 'text/html')
@@ -419,7 +557,14 @@ describe('sem JavaScript', () => {
   })
 
   it('depois de uma recusa, pede para escolher a foto de novo, e a caixa volta marcada', () => {
-    const depois = html(comFoto({ descricao: 'Digitada', escolherDeNovo: true, tirar: true }))
+    /* Com foto guardada: sem ela, não há o que tirar. */
+    const depois = renderToString(
+      <FormularioDaNoticia
+        estadoInicial={comFoto({ descricao: 'Digitada', escolherDeNovo: true, tirar: true })}
+        categorias={OPCOES_DE_CATEGORIA}
+        noticia={{ id: ID, situacao: 'rascunho', foto: GUARDADA }}
+      />
+    )
     expect(depois).toContain(TEXTOS_DA_FOTO.escolherDeNovo)
     expect(depois).toContain('Digitada')
     expect(depois).toMatch(/<input[^>]*type="checkbox"[^>]*checked=""/)
@@ -434,6 +579,14 @@ describe('a notícia arquivada', () => {
     expect(screen.getByRole('img', { name: GUARDADA.descricao })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Imagem' })).toBeInTheDocument()
     expect(document.querySelector('input, textarea, form')).toBeNull()
+  })
+
+  it('a situação fica em cima e a foto embaixo, na tela e no HTML', () => {
+    render(<NoticiaArquivada valores={valores} foto={GUARDADA} enderecoDaLista="/noticias" />)
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Arquivada',
+      'Imagem',
+    ])
   })
 
   it('sem foto, não mostra o cartão dela', () => {

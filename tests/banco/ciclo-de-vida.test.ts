@@ -391,6 +391,28 @@ describe('a escrita com contrato (LB-32, LB-33)', () => {
     })
   })
 
+  /* Change painel-de-eventos, D3. */
+  it('salvar um evento arquivado, com a versao certa: conflito, e nada muda', async () => {
+    const arquivado = await semTipos(servico)
+      .from('eventos')
+      .insert({ ...linhaMinima('eventos'), arquivado: true })
+      .select('*')
+      .single()
+    if (arquivado.error) throw new Error(`preparacao falhou: ${arquivado.error.message}`)
+    const antes = arquivado.data as Linha
+    const conteudo = { titulo: `${MARCA} trocado`, tipo: 'Roda' }
+    const r = await alterarComVersao(
+      semTipos(diretoria),
+      'eventos',
+      antes.id,
+      antes.alterado_em,
+      conteudo
+    )
+    recusou(comoResposta(r), 'eventos: salvar um arquivado')
+    expect(r).toEqual({ ok: false, motivo: 'conflito', conteudoTentado: conteudo })
+    expect(await lerLinha('eventos', antes.id)).toEqual(antes)
+  })
+
   it.each([
     ['autor_id', null],
     ['inventado', null],

@@ -120,6 +120,7 @@ describe('Campo', () => {
 
   it.each([
     ['data', 'date', '2026-12-31'],
+    ['hora', 'time', '19:00'],
     ['link', 'url', 'https://example.com'],
   ] as const)(
     'o tipo %s usa o campo do navegador, com o valor de partida',

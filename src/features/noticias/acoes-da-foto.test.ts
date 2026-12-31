@@ -530,6 +530,16 @@ describe.each(ACOES_QUE_GRAVAM)('%s: nada se faz com o arquivo antes da hora', (
     ninguemAbriu(lido)
   })
 
+  /* Change painel-de-eventos, D7. */
+  it('o serviço de contas sem resposta: o mesmo, e a tela pede para escolher de novo', async () => {
+    const { campos, lido } = await comFoto()
+    painel.servico.quebrar(async () => new Response('x', { status: 503 }))
+    const estado = await acao(campos)
+    expect(estado).toMatchObject({ aviso: 'sem-conta' })
+    expect(daFoto(estado)).toMatchObject({ descricao: DESCRICAO, escolherDeNovo: true })
+    ninguemAbriu(lido)
+  })
+
   it('sem origem: a foto não é aberta, e a tela pede para escolher de novo', async () => {
     const { campos, lido } = await comFoto()
     delete aparelho.cabecalhos.origin

@@ -16,8 +16,9 @@ import {
 } from '../../src/features/noticias/conteudo'
 import {
   acoesDoBuild,
-  CAMPOS_DAS_NOTICIAS,
+  camposDaAcao,
   chamarAcao,
+  DOS_EVENTOS,
   FORMAS_DE_CHAMAR,
   FRASES_DAS_ACOES,
   ENDERECOS_SEM_INTERRUPTOR,
@@ -31,7 +32,10 @@ import {
   esperarAVez,
   esperarOJavaScript,
   esperarSemAcesso,
+  EVENTO_NOVO,
+  EVENTOS,
   expect,
+  lerCookies,
   NA_PREVIA,
   NOTICIA_NOVA,
   NOTICIAS,
@@ -63,6 +67,7 @@ import {
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { osEventosComOServicoFora } from './eventos-com-o-servico-fora'
 import { aFotoComOServicoFora } from './foto-com-o-servico-fora'
 import { abrirIntermediario, type LinhaInventada } from './intermediario'
 import { aRenovacaoQueFalha } from './renovacao-que-falha'
@@ -91,11 +96,13 @@ test.afterEach(() => {
   servico.calar(null)
   servico.responder(null)
   servico.inventarLista(null)
+  servico.inventarEventos(null)
 })
 test.afterAll(() => servico.fechar())
 
 aFotoComOServicoFora(() => servico)
 aRenovacaoQueFalha(() => servico)
+osEventosComOServicoFora(() => servico)
 
 const sair = { name: TEXTOS_DA_ENTRADA.sair }
 
@@ -163,10 +170,23 @@ test('a senha muda, e o fim das outras sessões não se confirma: a pessoa entra
  * CADA AÇÃO PELO ENDEREÇO DO SITE, COM O PAINEL NO AR (change painel-em-subdominio, D3). Mora aqui
  * porque é o intermediário que conta os pedidos ao serviço de contas. A conta, a senha, o código do
  * link e a sessão são de verdade, e o `Origin` é o do próprio nome: se algo deixasse a ação começar,
- * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)).
+ * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)), e as dos eventos à parte, para os
+ * dois primeiros não crescerem (change painel-de-eventos, 4.1). Uma ação nova cai nos dois primeiros sozinha.
  */
-for (const forma of FORMAS_DE_CHAMAR)
-  test(`cada ação do painel, chamada pelo endereço do site, ${forma}: nenhuma acontece`, async ({
+const EM_DOIS_GRUPOS = [
+  {
+    grupo: '',
+    dela: (nome: string) => !DOS_EVENTOS.includes(nome),
+    telas: [NOTICIAS, NOTICIA_NOVA],
+  },
+  {
+    grupo: ', as dos eventos',
+    dela: (nome: string) => DOS_EVENTOS.includes(nome),
+    telas: [EVENTOS, EVENTO_NOVO, NOTICIA_NOVA],
+  },
+].flatMap((um) => FORMAS_DE_CHAMAR.map((forma) => ({ ...um, forma })))
+for (const { grupo, dela, telas, forma } of EM_DOIS_GRUPOS)
+  test(`cada ação do painel${grupo}, chamada pelo endereço do site, ${forma}: nenhuma acontece`, async ({
     page,
     pedinte,
     cenario,
@@ -179,9 +199,12 @@ for (const forma of FORMAS_DE_CHAMAR)
     const codigo = await cenario.novoCodigo(conta)
     /* Uma notícia de verdade, na versão certa: se "salvar" começasse, ela mudaria. */
     const noticia = await cenario.novaNoticia(conta)
-    const daNoticia = `${NOTICIAS}/${noticia.id}`
+    const evento = await cenario.novoEvento(conta)
+    const daEdicao = telas.includes(EVENTOS)
+      ? `${EVENTOS}/${evento.id}`
+      : `${NOTICIAS}/${noticia.id}`
+    const doEvento = { id: evento.id, versao: evento.alterado_em }
     const campos = {
-      ...CAMPOS_DAS_NOTICIAS,
       titulo: cenario.tituloNovo('Pelo endereço do site'),
       id: noticia.id,
       versao: noticia.alterado_em,
@@ -198,7 +221,9 @@ for (const forma of FORMAS_DE_CHAMAR)
     const antes = await contar()
     const pedidosAntes = servico.recebidos()
 
-    const acoes = acoesDoBuild(PASTA_DO_SITE)
+    const todas = acoesDoBuild(PASTA_DO_SITE)
+    const acoes = todas.filter(({ nome }) => dela(nome))
+    expect(acoes.length, 'ações do grupo').toBeGreaterThan(1)
     const nomes = NOMES.site(String(QUE_CAI.porta))
     const enderecos = [
       '/',
@@ -206,11 +231,14 @@ for (const forma of FORMAS_DE_CHAMAR)
       ENTRADA,
       PEDIDO,
       TROCA,
-      NOTICIAS,
-      NOTICIA_NOVA,
-      daNoticia,
-      ...Object.values(NA_PREVIA),
-      `/painel${daNoticia}`,
+      ...telas,
+      daEdicao,
+      NA_PREVIA.inicio,
+      NA_PREVIA.entrada,
+      NA_PREVIA.pedido,
+      NA_PREVIA.troca,
+      ...telas.map((tela) => `/painel${tela}`),
+      `/painel${daEdicao}`,
       ...DO_PAINEL_COMO_IMAGEM,
       ...ENDERECOS_SEM_INTERRUPTOR,
     ]
@@ -220,7 +248,8 @@ for (const forma of FORMAS_DE_CHAMAR)
     const chamar = async (host: string, { acao, endereco }: (typeof porNome)[number]) => {
       const headers = { host, Origin: `http://${host}`, ...(cookie && { cookie }) }
       const url = QUE_CAI.origemDoSite + endereco
-      const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
+      const dela = camposDaAcao(acao.nome, campos, doEvento)
+      const resposta = await chamarAcao(pedinte, url, acao, forma, dela, headers)
       const corpo = await resposta.text()
       const onde = `${acao.nome} em ${host}${endereco}, ${forma}`
       chamadas += 1
@@ -254,13 +283,14 @@ for (const forma of FORMAS_DE_CHAMAR)
     expect(pedidos, 'pedidos ao serviço de contas').toBe(0)
     expect(chamadas).toBe(nomes.length * porNome.length)
     expect(await cenario.noticias(), 'as notícias').toEqual([noticia])
+    expect(await cenario.eventos(), 'os eventos').toEqual([evento])
     expect(await contar(), 'tentativas contadas').toEqual(antes)
     expect(await cenario.ultimaEntrada(conta), 'a conta entrou').toBe(entrou)
     await page.goto(PAINEL)
     await expect(page.getByRole('main').getByText(conta.email), 'a sessão caiu').toBeVisible()
 
     /* O que daria um falso 0: pelo endereço do painel, a mesma chamada entra, e se conta. */
-    const daEntrada = acoes.find(({ nome }) => nome === 'entrar')
+    const daEntrada = todas.find(({ nome }) => nome === 'entrar')
     if (!daEntrada) throw new Error('a ação de entrar não está no build')
     const certos = { ...campos, senha: conta.senha }
     const ate = servico.recebidos()
@@ -572,8 +602,8 @@ test('o banco fora com uma busca: a tela diz, nunca que nada foi encontrado, e "
   await expect(page.getByLabel(TEXTOS_DA_BUSCA.rotulo)).toHaveValue(busca)
 })
 
-/* A guarda não confirma a sessão, e leva à entrada: o que foi digitado se perde. É o limite declarado. */
-test('o serviço de contas fora ao salvar: nada se grava, e a tela é a de entrada', async ({
+/* Change painel-de-eventos, D7 e D10: com JavaScript, a tela não sai do formulário, e a sessão fica. */
+test('o serviço de contas fora ao salvar, com JavaScript: nada se grava, o texto e a sessão ficam, e com ele de volta salva', async ({
   page,
   cenario,
 }) => {
@@ -582,7 +612,40 @@ test('o serviço de contas fora ao salvar: nada se grava, e a tela é a de entra
   await entrar(page, conta)
   for (const tela of [NOTICIA_NOVA, `${NOTICIAS}/${noticia.id}`]) {
     await page.goto(tela)
-    await preencher(page, seisCampos(cenario.tituloNovo('Contas fora')))
+    const digitado = seisCampos(cenario.tituloNovo('Contas fora'))
+    await preencher(page, digitado)
+    const antes = await cenario.noticias()
+    const sessao = await lerCookies(page, QUE_CAI.origem)
+    expect(sessao.length, 'cookies da sessão antes').toBeGreaterThan(0)
+    servico.barrar(/ \/auth\//)
+    await botaoDeSalvar(page).click()
+    await esperarAviso(page, 'sem-conta')
+    /* Uma pergunta só, a da ação: a página não foi montada de novo, e a guarda dela não rodou. */
+    expect(servico.barrados(), 'pedidos ao serviço que caíram').toBe(1)
+    expect(new URL(page.url()).pathname).toBe(tela)
+    expect(await lerCampos(page), `o que foi digitado em ${tela}`).toEqual(digitado)
+    expect(await lerCookies(page, QUE_CAI.origem), 'a sessão mudou').toEqual(sessao)
+    expect(await cenario.noticias(), `gravou em ${tela}`).toEqual(antes)
+
+    servico.barrar(null)
+    await botaoDeSalvar(page).click()
+    await esperarALista(page)
+    await expect(linhaDe(page, digitado.titulo)).toHaveCount(1)
+  }
+})
+
+/* A guarda não confirma a sessão, e leva à entrada: o que foi digitado se perde. É o limite declarado. */
+test('o serviço de contas fora ao salvar, sem JavaScript: nada se grava, e a tela é a de entrada', async ({
+  abrirOutro,
+  cenario,
+}) => {
+  const page = await abrirOutro({ baseURL: QUE_CAI.origem, javaScriptEnabled: false })
+  const conta = await cenario.novaConta('editor')
+  const noticia = await cenario.novaNoticia(conta)
+  await entrar(page, conta)
+  for (const tela of [NOTICIA_NOVA, `${NOTICIAS}/${noticia.id}`]) {
+    await page.goto(tela)
+    await preencher(page, seisCampos(cenario.tituloNovo('Contas fora')), false)
     servico.barrar(/ \/auth\//)
     await botaoDeSalvar(page).click()
     await esperarNoCaminho(page, ENTRADA, 'não chegou à entrada')

@@ -210,8 +210,9 @@ export function aFotoComOServicoFora(pegar: () => Servico) {
         const trocada = (await cenario.noticias()).find(({ id }) => id === noticia.id)
         expect(trocada?.foto_descricao, 'a troca não foi gravada').toBe(DESCRICAO)
         expect(trocada?.foto_arquivo).not.toBe(antiga)
+        /* Sem contar com a ordem em que o armazenamento diz que os recebeu: ela vem do relógio do banco. */
         const depois = arquivosDe(conta)
-        expect(depois).toEqual([criada?.foto_arquivo, trocada?.foto_arquivo])
+        expect(depois.toSorted()).toEqual([criada?.foto_arquivo, trocada?.foto_arquivo].toSorted())
 
         if (!javaScriptEnabled) await escolher(page, await boa())
         await botaoDeSalvar(page).click()

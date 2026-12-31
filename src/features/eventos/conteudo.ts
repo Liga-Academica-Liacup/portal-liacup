@@ -1,7 +1,20 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
+import type { AvisoDaSecao } from '@/lib/utils/painel-publicado'
+import type { SituacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
+import {
+  ACOES_COMUNS_DA_LISTA,
+  AVISOS_COMUNS_DO_FORMULARIO,
+  AVISOS_DE_SALVO,
+  CONTAGEM_COMUM_DA_LISTA,
+  ERROS_COMUNS_DOS_CAMPOS,
+  ROTULO_DE_SITUACAO,
+  TEXTOS_COMUNS_DA_BUSCA,
+  TEXTOS_COMUNS_DO_FORMULARIO,
+} from '@/lib/utils/textos-do-painel'
+import type { AvisoDoFormulario, CampoDoFormulario, FimForaDoFormulario } from './tipos'
 
 /*
- * Os textos da página de Eventos e do bloco da agenda na inicial.
+ * Os textos da página de Eventos, do bloco da agenda na inicial e, na segunda metade, das telas de eventos do painel.
  *
  * PROVISÓRIOS, À ESPERA DA LIGA (Q3 (a) e Q5 (a) do Portão 1 da change pagina-eventos,
  * aprovadas pelo gestor em 21/12/2026). "Eventos", "Agenda da Liga", os nomes das abas e
@@ -60,4 +73,130 @@ export const CONTEUDO_DOS_EVENTOS = {
       tentarDeNovo: 'Tentar de novo',
     },
   },
+} as const
+
+/*
+ * O PAINEL (change painel-de-eventos, D9). Todos PROVISÓRIOS, à espera do aval do Gabriel. Os iguais aos das notícias
+ * estão em lib/utils/textos-do-painel.ts, e o aviso do serviço de contas fora, em lib/utils/aviso-sem-conta.ts.
+ */
+export const ERROS_DOS_CAMPOS = {
+  ...ERROS_COMUNS_DOS_CAMPOS,
+  hora: 'Informe uma hora que existe.',
+  fimAntes:
+    'O fim precisa ser depois do início, no mesmo dia. Mude a hora ou deixe o fim em branco.',
+  fimSemInicio: 'Informe a hora de início ou apague a de fim.',
+} as const
+
+/** O fim gravado que não é um instante, posto por fora do painel. No arquivado, aparece sozinha. */
+export const FIM_QUE_NAO_SE_MOSTRA = 'Há um fim gravado que esta tela não consegue mostrar.'
+
+/** O erro do campo do fim quando há um gravado que o formulário não sabe mostrar (D4). */
+export function fraseDoFimGravado({ motivo, gravado }: FimForaDoFormulario): string {
+  if (!gravado)
+    return `${FIM_QUE_NAO_SE_MOSTRA} Informe a hora de fim ou marque a caixa para apagar.`
+  const quando = `${gravado.dia}, às ${gravado.hora}`
+  return motivo === 'outro-dia'
+    ? `O fim gravado é ${quando}, e este formulário só guarda o fim no mesmo dia do início. Informe outra hora de fim ou marque a caixa para apagar.`
+    : `Há um fim gravado, ${quando}, e nenhuma hora de início. Informe as duas horas ou marque a caixa para apagar o fim.`
+}
+
+/** Uma frase para cada aviso de quando não salvou. A de `sem-conta` é a das duas seções. */
+export const AVISOS_DO_FORMULARIO: Readonly<
+  Record<Exclude<AvisoDoFormulario, 'sem-conta'>, string>
+> = {
+  ...AVISOS_COMUNS_DO_FORMULARIO,
+  /* A tela não sabe quem mudou, e não diz que foi outra pessoa. */
+  conflito:
+    'Este evento mudou depois que você o abriu, e este envio não foi gravado. Se você já tinha tentado salvar, a mudança pode ser a sua.',
+  'sem-confirmacao':
+    'Não recebemos a confirmação. Olhe a lista antes de tentar de novo: o evento pode ter sido salvo.',
+}
+
+export const AVISOS_DA_LISTA: Readonly<Record<AvisoDaSecao<'eventos'>, string>> = AVISOS_DE_SALVO
+
+/** O banco não respondeu, nas telas de eventos do painel: as frases do site. */
+export const FORA_DO_AR = {
+  ...CONTEUDO_DOS_EVENTOS.estadosDaLista.indisponivel,
+  tentarDeNovo: CONTEUDO_DOS_EVENTOS.estadosDaLista.acoes.tentarDeNovo,
+} as const
+
+/** A busca e o filtro da lista. "Todas" são as situações, como nas notícias. */
+export const TEXTOS_DA_BUSCA = {
+  ...TEXTOS_COMUNS_DA_BUSCA,
+  situacao: ROTULO_DE_SITUACAO,
+  todas: 'Todas',
+} as const
+
+export const TEXTOS_DA_LISTA = {
+  ...CONTAGEM_COMUM_DA_LISTA,
+  /* No gênero dos eventos. */
+  escrevaMais: 'Escreva mais do título para achar os outros.',
+  ...ACOES_COMUNS_DA_LISTA,
+  /* Protótipo. */
+  titulo: 'Eventos',
+  novo: 'Novo evento',
+  colunas: {
+    titulo: 'Evento',
+    quando: 'Quando',
+    data: 'Data',
+    local: 'Local',
+    situacao: ROTULO_DE_SITUACAO,
+  },
+  lados: { proximos: 'Próximos', anteriores: 'Anteriores' },
+  /* Novos. */
+  vazia: 'Nenhum evento ainda.',
+  quaisVieram: 'Mostrando os 100 de data mais distante no futuro.',
+  semResultado: {
+    titulo: 'Nenhum evento encontrado.',
+    texto: 'Mude o texto ou a situação, ou veja todos.',
+  },
+  verTodos: 'Ver todos os eventos',
+} as const
+
+export const ROTULO_DA_SITUACAO: Readonly<Record<SituacaoDoConteudo, string>> = {
+  rascunho: 'Rascunho',
+  publicada: 'Publicado',
+  arquivada: 'Arquivado',
+}
+
+/** O que o cartão ao lado dos campos diz de cada situação. */
+export const EXPLICACAO_DA_SITUACAO: Readonly<Record<SituacaoDoConteudo, string>> = {
+  rascunho: 'Ao salvar, o evento fica como rascunho. Quem visita o site não vê.',
+  /* Sem prazo: salvar não expira a resposta guardada do site (D6). */
+  publicada:
+    'Este evento está no site. Ao salvar, a mudança vale para lá também, mas pode demorar a aparecer.',
+  arquivada: 'Este evento está arquivado. Aqui, ele só pode ser lido.',
+}
+
+const ROTULO_DO_CAMPO: Readonly<Record<CampoDoFormulario, string>> = {
+  /* Protótipo. */
+  titulo: 'Título',
+  data: 'Data',
+  tipo: 'Tipo',
+  descricao: 'Descrição',
+  local: 'Local',
+  observacao: 'Observação',
+  /* Novos. */
+  inicio: 'Hora de início',
+  fim: 'Hora de fim',
+  inscricao_url: 'Link de inscrição (URL)',
+}
+
+export const TEXTOS_DO_FORMULARIO = {
+  ...TEXTOS_COMUNS_DO_FORMULARIO,
+  tituloDoNovo: 'Novo item · Eventos',
+  tituloDaEdicao: 'Editar Eventos',
+  tituloDoArquivado: 'Evento arquivado',
+  campos: ROTULO_DO_CAMPO,
+  ajudas: {
+    tipo: 'Por exemplo, Roda de conversa ou Cine Paliativo.',
+    inicio: 'Sem hora, o site mostra só o dia. 00h00 vale como sem hora informada.',
+    fim: 'No mesmo dia do início. Se o evento dura mais de um dia, crie um evento para cada dia.',
+    descricao: 'Pode ter o nome de quem vai falar no evento. Nunca telefone nem dado de paciente.',
+    observacao: 'Uma linha curta, como Aberto ao público.',
+    inscricao_url: 'Se preenchido, o site mostra o link de inscrição enquanto o evento não passa.',
+  },
+  apagarOFim: 'Apagar o fim gravado',
+  /** No arquivado, no lugar da hora. */
+  semHora: 'Sem hora informada',
 } as const

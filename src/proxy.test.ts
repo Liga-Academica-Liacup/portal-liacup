@@ -179,6 +179,10 @@ describe('o interruptor do painel', () => {
       ['/entrar.rsc', '/painel/entrar.rsc'],
       ['/%65ntrar', '/painel/%65ntrar'],
       ['/noticias/1', '/painel/noticias/1'],
+      /* A R2 está desligada: ela só vale para as páginas do site (change painel-de-eventos). */
+      ['/eventos', '/painel/eventos'],
+      ['/eventos/novo', '/painel/eventos/novo'],
+      ['/eventos/1', '/painel/eventos/1'],
       ['/recuperar-senha', '/painel/recuperar-senha'],
       ['/nova-senha?codigo=x', '/painel/nova-senha'],
     ]

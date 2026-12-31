@@ -6,6 +6,7 @@ import {
   LISTA_DE_CONTAS,
   MARCA_DAS_NOTICIAS,
   NA_HOSPEDAGEM,
+  NO_SITE_DOS_EVENTOS,
   PEDIDOS_DE_LINK,
   servico,
 } from './apoio'
@@ -52,6 +53,30 @@ test('no fim da suíte: nenhuma notícia dos testes ficou no banco', async () =>
   const comATestemunha = (await daSuite()).count
   await servico.from('noticias').delete().eq('titulo', titulo)
   console.log(`notícias da suíte que ficaram no banco: ${sobraram}`)
+  expect(error, 'pôr a testemunha').toBeNull()
+  expect(comATestemunha, 'a contagem não vê a testemunha').toBe((sobraram ?? 0) + 1)
+  expect(sobraram).toBe(0)
+  expect((await daSuite()).count, 'a testemunha ficou').toBe(0)
+})
+
+/* O mesmo, para os eventos (change painel-de-eventos, 4.1). Os três que o site lê na suíte inteira saem aqui. */
+test('no fim da suíte: nenhum evento dos testes ficou no banco', async () => {
+  const daSuite = () =>
+    servico
+      .from('eventos')
+      .select('id', { count: 'exact', head: true })
+      .like('titulo', `%${MARCA_DAS_NOTICIAS}%`)
+  const doSite = Object.values(NO_SITE_DOS_EVENTOS).map(({ id }) => id)
+  await servico.from('eventos').delete().in('id', doSite)
+  const sobraram = (await daSuite()).count
+  /* O que daria um falso 0: com um de propósito, a mesma contagem o vê. */
+  const titulo = `[EXEMPLO] ${MARCA_DAS_NOTICIAS} testemunha`
+  const { error } = await servico
+    .from('eventos')
+    .insert({ titulo, data_evento: '2031-08-22T22:00:00Z' })
+  const comATestemunha = (await daSuite()).count
+  await servico.from('eventos').delete().eq('titulo', titulo)
+  console.log(`eventos da suíte que ficaram no banco: ${sobraram}`)
   expect(error, 'pôr a testemunha').toBeNull()
   expect(comATestemunha, 'a contagem não vê a testemunha').toBe((sobraram ?? 0) + 1)
   expect(sobraram).toBe(0)

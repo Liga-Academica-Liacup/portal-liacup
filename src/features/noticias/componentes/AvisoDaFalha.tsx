@@ -8,10 +8,9 @@
  * frase. Por isso ele só avisa, e o aviso sai aqui, em cima do que este componente envolve: na lista, no
  * mesmo lugar dos outros avisos; na confirmação, logo acima dos botões. A tela rola até ele, se preciso.
  */
-import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Aviso } from '@/componentes/ui/Aviso'
+import { createContext, use, useState, type ReactNode } from 'react'
+import { AvisoDoPainel } from '@/componentes/padroes/AvisoDoPainel'
 import { AVISOS_DA_LISTA } from '../conteudo'
-import estilos from './ListaDoPainel.module.css'
 
 const AvisarFalha = createContext<(falhou: boolean) => void>(() => {})
 
@@ -26,18 +25,12 @@ type PropsDoAviso = {
 
 export function AvisoDaFalha({ outroAviso = null, children }: PropsDoAviso) {
   const [falhou, setFalhou] = useState(false)
-  const lugar = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (falhou) lugar.current?.scrollIntoView({ block: 'nearest' })
-  }, [falhou])
-
   return (
     <AvisarFalha value={setFalhou}>
       {falhou ? (
-        <div ref={lugar} className={estilos.aviso}>
-          <Aviso>{AVISOS_DA_LISTA['sem-confirmacao']}</Aviso>
-        </div>
+        <AvisoDoPainel aoAparecer="fica-a-vista">
+          {AVISOS_DA_LISTA['sem-confirmacao']}
+        </AvisoDoPainel>
       ) : (
         outroAviso
       )}

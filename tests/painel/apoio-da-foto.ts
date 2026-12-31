@@ -35,6 +35,9 @@ export const campoDaDescricao = (page: Page) =>
   page.getByLabel(TEXTOS_DA_FOTO.descricao, { exact: true })
 export const caixaDeTirar = (page: Page) =>
   page.getByRole('checkbox', { name: TEXTOS_DA_FOTO.tirar, exact: true })
+/** A saída de quem escolheu um arquivo e desistiu (change painel-de-eventos, D8). Só com JavaScript, e com um arquivo. */
+export const botaoDeNaoUsar = (page: Page) =>
+  page.getByRole('button', { name: TEXTOS_DA_FOTO.naoUsar, exact: true })
 /** O desenho da foto escolhida. Só existe com JavaScript. */
 export const previaDaFoto = (page: Page) =>
   page.getByRole('img', { name: TEXTOS_DA_FOTO.previa, exact: true })

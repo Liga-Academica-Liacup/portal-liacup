@@ -1,6 +1,6 @@
 /*
  * A descricao e o local do evento tem tamanho maximo (change seguranca-do-painel, D3, Q7 (a);
- * migracao 0018).
+ * migracao 0018), e o tipo e a observacao tambem (change painel-de-eventos, D1; migracao 0024).
  *
  * A restricao e da tabela, e nao da politica: vale para a diretoria E para a chave de
  * servico. Texto vazio tambem e recusado, porque sem texto e nulo, como na `fonte` da 0017.
@@ -21,6 +21,8 @@ import { limpar } from './preparo'
 const LIMITES: [string, number][] = [
   ['descricao', 2_000],
   ['local', 200],
+  ['tipo', 60],
+  ['observacao', 120],
 ]
 const RESTRICAO_DA_TABELA = '23514'
 

@@ -3,11 +3,17 @@ import { conferirAlteracao } from '@/lib/supabase/contrato-de-escrita'
 import {
   dataDoEventoParaGravar,
   enderecoDoLado,
+  fimForaDoFormulario,
   inicioDoDiaEmBrasilia,
   ladoDaBusca,
+  ladoDoEvento,
   quandoDoEvento,
+  quandoParaGravar,
+  quandoParaOFormulario,
+  quandoParaSalvar,
   separarPeloDia,
 } from './regras'
+import type { ErroDoQuando, QuandoDigitado } from './tipos'
 
 /*
  * A fronteira entre próximos e anteriores (change leitura-de-noticias-e-eventos, D4,
@@ -274,5 +280,240 @@ describe('a data do evento a gravar', () => {
     ['2018-11-04', null],
   ])('%j, %j não existe: nulo', (dia, hora) => {
     expect(dataDoEventoParaGravar(dia, hora)).toBeNull()
+  })
+})
+
+/* ---------- O PAINEL (change painel-de-eventos, D4 e D5) --------------------------------- */
+
+describe('de que lado da agenda o evento está', () => {
+  /* Às 23h00 de 10/06 em Brasília já é dia 11 em UTC. */
+  const AS_23H = new Date('2031-06-10T23:00:00-03:00')
+  const evento = (dataEvento: string) => ({
+    id: dataEvento,
+    titulo: '',
+    descricao: null,
+    dataEvento,
+    local: null,
+    inscricaoUrl: null,
+  })
+
+  it.each([
+    ['2031-06-10T19:00:00-03:00', 'proximos'],
+    ['2031-06-10T00:00:00-03:00', 'proximos'],
+    ['2031-06-09T23:59:59-03:00', 'anteriores'],
+    ['2031-06-11T00:00:00-03:00', 'proximos'],
+    ['infinity', 'proximos'],
+    ['-infinity', 'anteriores'],
+  ] as const)('%s: %s, como no site', (dataEvento, lado) => {
+    expect(ladoDoEvento(dataEvento, AS_23H)).toBe(lado)
+    expect(separarPeloDia([evento(dataEvento)], AS_23H)[lado]).toHaveLength(1)
+  })
+})
+
+describe('o dia, o início e o fim do formulário', () => {
+  const FUSOS = ['America/Sao_Paulo', 'UTC', 'Asia/Tokyo']
+  let conferidos = 0
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+  afterAll(() => {
+    process.stdout.write(`Dia, início e fim conferidos, em ${FUSOS.length} fusos: ${conferidos}\n`)
+  })
+
+  /** "2027-08-22 19:00 21:00". Um traço é o campo vazio. */
+  const digitado = (texto: string): QuandoDigitado => {
+    const [data = '', inicio = '', fim = ''] = texto.split(' ').map((c) => (c === '-' ? '' : c))
+    return { data, inicio, fim }
+  }
+  const DIA = '2027-08-22'
+
+  describe.each(FUSOS)('com o servidor em %s', (fuso) => {
+    /* A última coluna é o que a edição mostra depois. */
+    it.each<[string, string, string | null, string]>([
+      [`${DIA} - -`, '2027-08-22T03:00:00.000Z', null, `${DIA} - -`],
+      [`${DIA} 00:00 -`, '2027-08-22T03:00:00.000Z', null, `${DIA} - -`],
+      [`${DIA} 19:00 -`, '2027-08-22T22:00:00.000Z', null, `${DIA} 19:00 -`],
+      [
+        `${DIA} 19:00 21:00`,
+        '2027-08-22T22:00:00.000Z',
+        '2027-08-23T00:00:00.000Z',
+        `${DIA} 19:00 21:00`,
+      ],
+      [
+        `${DIA} 00:01 23:59`,
+        '2027-08-22T03:01:00.000Z',
+        '2027-08-23T02:59:00.000Z',
+        `${DIA} 00:01 23:59`,
+      ],
+      /* Horário de verão, UTC−2: com −3 fixo, uma hora de diferença. */
+      [
+        '2018-12-01 19:00 23:30',
+        '2018-12-01T21:00:00.000Z',
+        '2018-12-02T01:30:00.000Z',
+        '2018-12-01 19:00 23:30',
+      ],
+      ['2018-12-01 - -', '2018-12-01T02:00:00.000Z', null, '2018-12-01 - -'],
+      /* No dia em que ele começou, a meia-noite não existiu, e o resto do dia, sim. */
+      [
+        '2018-11-04 01:00 02:00',
+        '2018-11-04T03:00:00.000Z',
+        '2018-11-04T04:00:00.000Z',
+        '2018-11-04 01:00 02:00',
+      ],
+    ])('%s grava, e volta igual', (texto, data_evento, data_fim, volta) => {
+      vi.stubEnv('TZ', fuso)
+      const quando = { data_evento, data_fim }
+      expect(quandoParaGravar(digitado(texto))).toEqual({ aceito: true, quando })
+      expect(conferirAlteracao('eventos', quando).aceito).toBe(true)
+      expect(quandoParaOFormulario(quando)).toEqual(digitado(volta))
+      expect(fimForaDoFormulario(quando)).toBeNull()
+      conferidos += 1
+    })
+
+    it.each<[string, Partial<Record<keyof QuandoDigitado, ErroDoQuando>>]>([
+      /* O fim igual ao início ou antes dele, também 00h00. */
+      [`${DIA} 19:00 19:00`, { fim: 'fim-antes' }],
+      [`${DIA} 19:00 18:59`, { fim: 'fim-antes' }],
+      [`${DIA} 19:00 00:00`, { fim: 'fim-antes' }],
+      /* O fim sem início, ou com o início às 00h00. */
+      [`${DIA} - 21:00`, { inicio: 'fim-sem-inicio' }],
+      [`${DIA} 00:00 21:00`, { inicio: 'fim-sem-inicio' }],
+      [`${DIA} - 00:00`, { inicio: 'fim-sem-inicio' }],
+      /* O que não existe. */
+      ['- - -', { data: 'obrigatorio' }],
+      ['2027-02-30 19:00 21:00', { data: 'nao-existe' }],
+      ['0000-01-01 - -', { data: 'nao-existe' }],
+      ['22/08/2027 - -', { data: 'nao-existe' }],
+      ['infinity - -', { data: 'nao-existe' }],
+      [`${DIA} 24:00 -`, { inicio: 'nao-existe' }],
+      [`${DIA} 9:00 -`, { inicio: 'nao-existe' }],
+      [`${DIA} 19:00:00 -`, { inicio: 'nao-existe' }],
+      [`${DIA} 19:00 21:60`, { fim: 'nao-existe' }],
+      [`${DIA} - 25:00`, { fim: 'nao-existe' }],
+      /* O relógio pulou de 23h59 para 01h00. Informar uma hora resolve: o erro é no início. */
+      ['2018-11-04 - -', { inicio: 'nao-existe' }],
+      ['2018-11-04 00:30 -', { inicio: 'nao-existe' }],
+      ['2018-11-04 01:00 00:30', { fim: 'nao-existe' }],
+      /* Tudo de uma vez. */
+      ['- 24:00 25:00', { data: 'obrigatorio', inicio: 'nao-existe', fim: 'nao-existe' }],
+      ['2027-02-30 - 21:00', { data: 'nao-existe', inicio: 'fim-sem-inicio' }],
+    ])('%s é recusado, com o campo', (texto, erros) => {
+      vi.stubEnv('TZ', fuso)
+      expect(quandoParaGravar(digitado(texto))).toEqual({ aceito: false, erros })
+      conferidos += 1
+    })
+  })
+
+  /* "O fim que este formulário não sabe mostrar" (ajuste 2 do gestor, 31/12/2026). */
+  describe('o fim gravado por fora do painel', () => {
+    const INICIO = '2027-08-22T22:00:00+00:00'
+    const SEM_HORA = '2027-08-22T03:00:00+00:00'
+    const NO_DIA_23 = {
+      quando: { data_evento: INICIO, data_fim: '2027-08-23T15:00:00+00:00' },
+      fora: { motivo: 'outro-dia', gravado: { dia: '23 de agosto de 2027', hora: '12h00' } },
+    }
+    const SEM_INICIO = {
+      quando: { data_evento: SEM_HORA, data_fim: '2027-08-23T00:00:00+00:00' },
+      fora: { motivo: 'sem-inicio', gravado: { dia: '22 de agosto de 2027', hora: '21h00' } },
+    }
+
+    it.each([
+      ['em outro dia', NO_DIA_23],
+      ['sem hora de início', SEM_INICIO],
+      [
+        'à meia-noite, que já é o dia seguinte',
+        {
+          quando: { data_evento: INICIO, data_fim: '2027-08-23T03:00:00+00:00' },
+          fora: { motivo: 'outro-dia', gravado: { dia: '23 de agosto de 2027', hora: '00h00' } },
+        },
+      ],
+      [
+        'em outro dia e sem início',
+        {
+          quando: { data_evento: SEM_HORA, data_fim: '2027-08-23T15:00:00+00:00' },
+          fora: { motivo: 'sem-inicio', gravado: { dia: '23 de agosto de 2027', hora: '12h00' } },
+        },
+      ],
+      [
+        'que não é um instante',
+        {
+          quando: { data_evento: INICIO, data_fim: 'infinity' },
+          fora: { motivo: 'outro-dia', gravado: null },
+        },
+      ],
+    ])('%s: é reconhecido, e o campo do fim vem vazio', (_nome, { quando, fora }) => {
+      for (const fuso of FUSOS) {
+        vi.stubEnv('TZ', fuso)
+        expect(fimForaDoFormulario(quando)).toEqual(fora)
+        expect(quandoParaOFormulario(quando)).toMatchObject({ data: DIA, fim: '' })
+        conferidos += 1
+      }
+    })
+
+    it('sem fim, ou com o fim que cabe nos campos, não há o que perguntar', () => {
+      const cabe = { data_evento: INICIO, data_fim: '2027-08-23T02:59:00+00:00' }
+      expect(fimForaDoFormulario(cabe)).toBeNull()
+      expect(quandoParaOFormulario(cabe)).toEqual(digitado(`${DIA} 19:00 23:59`))
+      expect(fimForaDoFormulario({ data_evento: SEM_HORA, data_fim: null })).toBeNull()
+    })
+
+    it.each([
+      ['em outro dia', NO_DIA_23.quando],
+      ['sem hora de início', SEM_INICIO.quando],
+    ])(
+      '%s: salvar sem mexer é recusado no campo do fim; com a caixa, o fim sai',
+      (_nome, gravado) => {
+        const comoAbriu = quandoParaOFormulario(gravado)
+        expect(quandoParaSalvar(comoAbriu, false, gravado)).toEqual({
+          aceito: false,
+          erros: { fim: 'fim-gravado' },
+        })
+        expect(quandoParaSalvar(comoAbriu, true, gravado)).toEqual({
+          aceito: true,
+          quando: { data_evento: new Date(gravado.data_evento).toISOString(), data_fim: null },
+        })
+      }
+    )
+
+    it('uma hora de fim válida substitui a gravada, com ou sem a caixa', () => {
+      const quando = {
+        data_evento: '2027-08-22T22:00:00.000Z',
+        data_fim: '2027-08-23T00:00:00.000Z',
+      }
+      for (const gravado of [NO_DIA_23.quando, SEM_INICIO.quando])
+        for (const caixa of [true, false])
+          expect(quandoParaSalvar(digitado(`${DIA} 19:00 21:00`), caixa, gravado)).toEqual({
+            aceito: true,
+            quando,
+          })
+    })
+
+    it('uma hora de fim que não vale continua recusada, mesmo com a caixa', () => {
+      for (const caixa of [true, false])
+        expect(quandoParaSalvar(digitado(`${DIA} 19:00 18:00`), caixa, NO_DIA_23.quando)).toEqual({
+          aceito: false,
+          erros: { fim: 'fim-antes' },
+        })
+    })
+
+    it('mudar o dia do evento não resolve calado, e os outros erros saem juntos', () => {
+      expect(quandoParaSalvar(digitado('2027-08-23 10:00 -'), false, NO_DIA_23.quando)).toEqual({
+        aceito: false,
+        erros: { fim: 'fim-gravado' },
+      })
+      expect(quandoParaSalvar(digitado('- 24:00 -'), false, NO_DIA_23.quando)).toEqual({
+        aceito: false,
+        erros: { data: 'obrigatorio', inicio: 'nao-existe', fim: 'fim-gravado' },
+      })
+    })
+
+    it('no evento comum, o fim em branco apaga o gravado, e o início não muda', () => {
+      const gravado = { data_evento: INICIO, data_fim: '2027-08-23T00:00:00+00:00' }
+      for (const caixa of [true, false])
+        expect(quandoParaSalvar(digitado(`${DIA} 19:00 -`), caixa, gravado)).toEqual({
+          aceito: true,
+          quando: { data_evento: '2027-08-22T22:00:00.000Z', data_fim: null },
+        })
+    })
   })
 })

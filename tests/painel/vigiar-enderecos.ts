@@ -1,7 +1,7 @@
 /*
  * O QUE UM CAMINHO PELO PAINEL ANOTA (changes enderecos-do-painel, 4.2, e painel-de-noticias, 4.1): cada
  * endereço pedido, cada desvio e cada link escrito, e o que neles tem a forma do outro lado. Não é teste:
- * usam-no caminho-inteiro.ts, caminho-das-noticias.ts e caminho-da-publicacao.ts.
+ * usam-no caminho-inteiro.ts, caminho-das-noticias.ts, caminho-dos-eventos.ts e caminho-da-publicacao.ts.
  */
 import type { Page } from '@playwright/test'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
@@ -9,9 +9,14 @@ import { expect, telasEm } from './apoio'
 import { esperarNoCaminho } from './apoio-da-recuperacao'
 
 const COM_O_PREFIXO = /^\/painel(?![\w-])/
-/** A edição e, embaixo dela, a confirmação de cada passo (change publicar-noticias, D3). */
-const DE_UMA_NOTICIA =
-  /^(\/painel)?\/noticias\/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}(\/(publicar|tirar-do-ar|arquivar))?$/
+/**
+ * A edição de uma notícia e, embaixo dela, a confirmação de cada passo (change publicar-noticias, D3); e a de um evento,
+ * que não tem passos (change painel-de-eventos, D2).
+ */
+const UM = String.raw`[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}`
+const DE_UM_CONTEUDO = new RegExp(
+  String.raw`^(/painel)?/(noticias/${UM}(/(publicar|tirar-do-ar|arquivar))?|eventos/${UM})$`
+)
 
 /*
  * QUANTOS DESVIOS SE LEEM NO CABEÇALHO, NO MÍNIMO: o da primeira tela sem sessão, e um de cada ação do
@@ -40,10 +45,10 @@ export function vigiarEnderecos(
   const minimoDeDesvios = desviosEsperados(page, comJavaScript, acoes)
   const telas = telasEm(origem)
   const naPrevia = telas.inicio !== '/'
-  /** Para onde os links do painel podem levar: as telas daqui, e as de uma notícia. */
+  /** Para onde os links do painel podem levar: as telas daqui, e as de uma notícia ou de um evento. */
   const ehDestino = (caminho: string) =>
     (Object.values(telas) as string[]).includes(caminho) ||
-    (DE_UMA_NOTICIA.test(caminho) && caminho.startsWith('/painel') === naPrevia)
+    (DE_UM_CONTEUDO.test(caminho) && caminho.startsWith('/painel') === naPrevia)
   const falhas: string[] = []
   const contagem = { pedidos: 0, desvios: 0, links: 0, telas: 0 }
   /** Diz se um endereço da origem é do painel, e com a forma daquele lado. */

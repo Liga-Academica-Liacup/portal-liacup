@@ -1,15 +1,13 @@
 import type { Page } from '@playwright/test'
 import { NO_AR, PREVIA, PREVIA_COM_R2 } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import {
-  AVISOS_DO_FORMULARIO,
-  ERROS_DOS_CAMPOS,
-  TEXTOS_DA_MOLDURA,
-} from '../../src/features/noticias/conteudo'
+import { TEXTOS_DA_MOLDURA } from '../../src/app/(painel)/textos-da-moldura'
+import { AVISOS_DO_FORMULARIO, ERROS_DOS_CAMPOS } from '../../src/features/noticias/conteudo'
 import {
   acaoDoBuild,
   acoesDoBuild,
   CAMPOS_DAS_NOTICIAS,
+  camposDaAcao,
   chamarAcao,
   FORMAS_DE_CHAMAR,
   ID_INVENTADO,
@@ -32,6 +30,7 @@ import {
   NA_PREVIA,
   PASTA_DO_SITE,
   PEDIDO,
+  porId,
   telasEm,
   test,
   TROCA,
@@ -54,6 +53,7 @@ import {
   oQueAconteceu,
   pedidoCerto,
   QUE_GRAVAM,
+  QUE_GRAVAM_EVENTOS,
   QUE_PUBLICAM,
   SEM_PUBLICAR,
   type Campos,
@@ -74,7 +74,8 @@ type DoCaso = Pick<DoTeste, 'cenario' | 'pedinte' | 'pedinteDaPagina' | 'abrirOu
   page: Page
 }
 
-test('as ações do build que gravam conteúdo são seis, e a tabela dos pedidos diz o que faz cada uma agir', () => {
+test('as ações do build que gravam conteúdo são oito, seis delas das notícias, e a tabela dos pedidos diz o que faz cada uma agir', () => {
+  expect(QUE_GRAVAM_EVENTOS.map(({ nome }) => nome).sort()).toEqual(['criarEvento', 'salvarEvento'])
   expect(QUE_GRAVAM.map(({ nome }) => nome).sort()).toEqual([
     'arquivarNoticia',
     'criarNoticia',
@@ -217,6 +218,12 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
   )
   const autora = await cenario.novaConta('editor')
   const noticia = await cenario.novaNoticia(autora)
+  /* O alvo de "salvar" dos eventos, que na prévia também chega por aqui, repassado. */
+  const evento = await cenario.novoEvento(autora)
+  const eventoAgora = async () => {
+    const todos = await cenario.eventos()
+    return { quantos: todos.length, atual: todos.find(({ id }) => id === evento.id) ?? evento }
+  }
   const enderecos = [`/painel/noticias/${noticia.id}`, '/painel/noticias/x.png']
 
   for (const { origem } of [NO_AR, PREVIA]) {
@@ -256,11 +263,11 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
             await cenario.mudarNoticia(noticia, { ...noticia, ...parte })
             const atual = await linhaNoBanco(cenario, noticia)
             const quantas = (await cenario.noticias()).length
+            const eventoAntes = await eventoAgora()
             const pedeOLink = acao.nome === 'pedirLink'
             /* No projeto de teste, nenhum link se pede para e-mail com conta: ele iria para fora. */
             const email = NA_HOSPEDAGEM && pedeOLink ? cenario.emailSemConta() : conta.email
-            const campos: Campos = {
-              ...CAMPOS_DAS_NOTICIAS,
+            const doPedido: Campos = {
               titulo: cenario.tituloNovo('Pela imagem'),
               id: atual.id,
               versao: atual.alterado_em,
@@ -268,6 +275,10 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
               senha: acao.nome === 'trocarSenha' ? cenario.senhaNova() : conta.senha,
               ...(acao.nome === 'trocarSenha' && { codigo: await cenario.novoCodigo(conta) }),
             }
+            const campos = camposDaAcao(acao.nome, doPedido, {
+              id: evento.id,
+              versao: eventoAntes.atual.alterado_em,
+            })
             const resposta = await chamarAcao(pedinte, origem + endereco, acao, forma, campos, {
               [CABECALHO_DO_ENDERECO]: cenario.novoEndereco(),
               ...(comSessao && { cookie }),
@@ -281,6 +292,8 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
               : 0
             const depois = await linhaNoBanco(cenario, noticia)
             const criadas = (await cenario.noticias()).length - quantas
+            const eventoDepois = await eventoAgora()
+            const criados = eventoDepois.quantos - eventoAntes.quantos
             if (pedeOLink && (estado || contados !== 0))
               links[noPainel ? 'noPainel' : 'naPrevia'] += 1
             lidos.push(
@@ -293,6 +306,9 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
                 depois.alterado_em !== atual.alterado_em &&
                   `mudou no banco: publicado ${depois.publicado}, arquivado ${depois.arquivado}`,
                 criadas !== 0 && `criou ${criadas} no banco`,
+                eventoDepois.atual.alterado_em !== eventoAntes.atual.alterado_em &&
+                  'mudou o evento no banco',
+                criados !== 0 && `criou ${criados} evento no banco`,
                 'x-nextjs-action-not-found' in cabecalhos && 'ação não encontrada',
               ]
                 .filter(Boolean)
@@ -464,7 +480,7 @@ test('acima de cada limite, e com o que não existe: recusado no campo certo; ex
      (publicar-noticias, D1). */
   const arquivada = await cenario.novaNoticia(conta, { arquivado: true })
   expect(await chamar('salvarNoticia', arquivada, {}), 'arquivada').toBe('conflito')
-  expect((await cenario.noticias())[1], 'a arquivada mudou').toEqual(arquivada)
+  expect(porId(await cenario.noticias()), 'a arquivada mudou').toEqual(porId([noticia, arquivada]))
 
   const noLimite = {
     titulo: comprido(200),
@@ -475,7 +491,10 @@ test('acima de cada limite, e com o que não existe: recusado no campo certo; ex
   expect(await chamar('criarNoticia', noticia, noLimite), 'exatamente no limite').toBe(
     FEZ('criarNoticia')
   )
-  expect((await cenario.noticias())[2]).toMatchObject(noLimite)
+  const deAntes = [noticia.id, arquivada.id]
+  const criadas = (await cenario.noticias()).filter(({ id }) => !deAntes.includes(id))
+  expect(criadas).toHaveLength(1)
+  expect(criadas[0]).toMatchObject(noLimite)
   console.log(`fora da forma: chamadas ${chamadas} · gravaram 0 · no limite: 4 campos, 1 gravada`)
   expect(chamadas).toBe(DO_CONTEUDO.length * recusados.length + daEdicao.length)
 })

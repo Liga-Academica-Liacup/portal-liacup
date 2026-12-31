@@ -1,5 +1,6 @@
 /*
- * Os seis campos da notícia (change painel-de-noticias, D7 e D8). O `name` de cada um é o que a ação lê.
+ * Os seis campos da notícia (change painel-de-noticias, D7 e D8). O `name` de cada um é o que a ação lê. O cartão em
+ * volta é do FormularioDoPainel.
  *
  * A FONTE É UM SETOR OU UM VEÍCULO, e nunca uma pessoa: o aviso é a ajuda do campo, e por isso o leitor de
  * tela o lê junto com o nome dele, antes de a pessoa digitar.
@@ -8,7 +9,6 @@ import { Campo } from '@/componentes/ui/Campo'
 import { Selecao, type OpcaoDaSelecao } from '@/componentes/ui/Selecao'
 import { TEXTOS_DO_FORMULARIO } from '../conteudo'
 import type { CampoDoFormulario, EstadoDoFormulario } from '../tipos'
-import estilos from './FormularioDaNoticia.module.css'
 
 const { campos, semCategoria, opcional, ajudaDaFonte, ajudaDoLink, exemploDoLink } =
   TEXTOS_DO_FORMULARIO
@@ -31,7 +31,7 @@ export function CamposDaNoticia({ estado: { valores, erros }, categorias }: Prop
   })
 
   return (
-    <div className={estilos.cartao}>
+    <>
       <Campo {...doCampo('titulo')} obrigatorio />
       <Selecao
         {...doCampo('categoria')}
@@ -48,6 +48,6 @@ export function CamposDaNoticia({ estado: { valores, erros }, categorias }: Prop
         ajuda={ajudaDoLink}
         placeholder={exemploDoLink}
       />
-    </div>
+    </>
   )
 }

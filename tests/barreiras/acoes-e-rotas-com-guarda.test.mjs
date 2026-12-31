@@ -31,6 +31,12 @@
  * texto escrito ali mesmo: constante, conta, escolha, outro nome ou a guarda entregue a outra função
  * reprovam, porque não se consegue ler o destino.
  *
+ * O DESTINO QUE NÃO INTERROMPE (painel-de-eventos, D7): com `semConta` e o serviço de contas sem resposta, a guarda
+ * devolve `null`, e a ação continua a rodar. Por isso só o usam as ações de salvar nomeadas em SAIDAS, na primeira
+ * instrução, guardando a conta numa constante; e a segunda instrução tem de ser `if (!conta) return naoSalvou(...)`:
+ * uma função deste mesmo arquivo, que não espera nada, com o aviso 'sem-conta'. O teste não lê o que ela faz por
+ * dentro; isso é dos testes das ações, que contam os pedidos.
+ *
  * O QUE SE LÊ: todo arquivo de código de `src/`, menos os de teste, pela árvore de sintaxe do
  * TypeScript.
  *   - 'use server' no topo: cada coisa exportada é uma ação;
@@ -53,12 +59,34 @@ import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
+import { ACOES_SEM_CONTA_DEVOLVEM } from '../acoes-sem-conta.mjs'
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const GUARDA = 'exigirPapelDaDiretoria'
 const GUARDA_DA_ENTRADA = 'exigirPainelNoAr'
 const DESTINO_SEM_ENCERRAR = 'naoEncontrada'
-const DESTINOS = new Set(['entrada', 'entradaComAviso', DESTINO_SEM_ENCERRAR])
+const DESTINO_SEM_CONTA = 'semConta'
+const DESTINOS = new Set(['entrada', 'entradaComAviso', DESTINO_SEM_ENCERRAR, DESTINO_SEM_CONTA])
+/** O aviso que a devolução leva. */
+const AVISO_DA_SAIDA = 'sem-conta'
+/** As ações em que a guarda pode devolver em vez de interromper: a lista que o teste do painel também lê. */
+const SAIDAS = ACOES_SEM_CONTA_DEVOLVEM
+/**
+ * O QUE A LISTA PODE TER, escrito aqui: as quatro da decisão do gestor (painel-de-eventos, D7 e Q10). Um nome a mais
+ * só na lista reprova. Outra ação é decisão do gestor.
+ */
+const DECIDIDAS = [
+  'src/features/noticias/acoes.ts criarNoticia',
+  'src/features/noticias/acoes.ts salvarNoticia',
+  'src/features/eventos/acoes.ts criarEvento',
+  'src/features/eventos/acoes.ts salvarEvento',
+]
+const nomeDa = ({ arquivo, acao }) => `${arquivo} ${acao}`
+/** Os nomes da lista que ninguém decidiu, ou repetidos. */
+const naoDecididas = (lista) =>
+  lista
+    .map(nomeDa)
+    .filter((nome, i, todos) => !DECIDIDAS.includes(nome) || todos.indexOf(nome) !== i)
 /** A única porta em que a guarda pode deixar a sessão como está. Outra é decisão do gestor. */
 const PORTA_DA_FOTO = 'src/app/(painel)/painel/noticias/foto/[arquivo]/route.ts'
 const METODOS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'])
@@ -271,6 +299,52 @@ function ehAGuarda(expressao, guarda) {
   )
 }
 
+/** A chamada da guarda que começa a função com o destino que não interrompe, ou null. */
+function saidaDaFuncao(no) {
+  const instrucoes = no.body.statements
+  const comeco = diretivas(instrucoes).length
+  const [primeira, segunda] = [instrucoes[comeco], instrucoes[comeco + 1]]
+  const declaradas = ts.isVariableStatement(primeira) ? primeira.declarationList.declarations : []
+  const expressao = ts.isExpressionStatement(primeira)
+    ? primeira.expression
+    : declaradas[0].initializer
+  const { expression: nome, arguments: destinos } = expressao.expression
+  if (!destinos[0] || !ts.isStringLiteralLike(destinos[0])) return null
+  return destinos[0].text === DESTINO_SEM_CONTA ? { nome, declaradas, segunda } : null
+}
+
+/** Se a segunda instrução só devolve a tela a quem ficou sem conta. */
+function devolveLogo({ declaradas, segunda }, fonte) {
+  const conta = declaradas.length === 1 && declaradas[0].name
+  if (!conta || !ts.isIdentifier(conta)) return false
+  if (!segunda || !ts.isIfStatement(segunda) || segunda.elseStatement) return false
+  const { expression: condicao, thenStatement: entao } = segunda
+  const semConta =
+    ts.isPrefixUnaryExpression(condicao) &&
+    condicao.operator === ts.SyntaxKind.ExclamationToken &&
+    ts.isIdentifier(condicao.operand) &&
+    condicao.operand.text === conta.text
+  const devolvida = ts.isReturnStatement(entao) ? entao.expression : undefined
+  if (!semConta || !devolvida || !ts.isCallExpression(devolvida)) return false
+  const comOAviso = devolvida.arguments.some(
+    (a) => ts.isStringLiteralLike(a) && a.text === AVISO_DA_SAIDA
+  )
+  return comOAviso && soChamaDaqui(devolvida, declaracoes(fonte))
+}
+
+/** Se tudo o que roda no nó são funções deste arquivo que não esperam nada. */
+function soChamaDaqui(no, locais) {
+  if (ts.isCallExpression(no)) {
+    const funcao = ts.isIdentifier(no.expression) ? locais.get(no.expression.text) : undefined
+    if (!ehFuncao(funcao) || tem(funcao, ts.SyntaxKind.AsyncKeyword)) return false
+    return no.arguments.every((a) => soChamaDaqui(a, locais))
+  }
+  if (ts.isAwaitExpression(no) || ts.isNewExpression(no) || ts.isTaggedTemplateExpression(no))
+    return false
+  /* `forEachChild` para no primeiro filho que responde verdadeiro: aqui, o que reprova. */
+  return !ts.forEachChild(no, (filho) => !soChamaDaqui(filho, locais))
+}
+
 /** O que há de errado com a função, ou null. `guardaValida` diz se o import é o da guarda única. */
 function problemaDaFuncao(no, guardaValida, guarda) {
   if (!no || !no.body || !(ehFuncao(no) || ts.isMethodDeclaration(no)))
@@ -333,14 +407,15 @@ function trazInteira(no, alcanca) {
 
 /**
  * O que há de errado com os destinos da guarda no arquivo: { no, problema }. `daPorta` é a função que pode
- * usar o que não encerra a sessão. As funções de `jaReprovadas` não se repetem.
+ * usar o que não encerra a sessão, e `daSaida`, as chamadas que podem usar o que não interrompe. As funções de
+ * `jaReprovadas` não se repetem.
  */
-function problemasDosDestinos(fonte, { daPorta, jaReprovadas, alcanca }) {
+function problemasDosDestinos(fonte, { daPorta, daSaida, jaReprovadas, alcanca }) {
   const lista = []
   const visitar = (no, dentroDe) => {
     if (jaReprovadas.has(no)) return
     const funcao = no === daPorta ? no : dentroDe
-    const problema = problemaDoDestino(no, funcao !== undefined, alcanca)
+    const problema = problemaDoDestino(no, funcao !== undefined, daSaida, alcanca)
     if (problema) lista.push({ no, problema })
     ts.forEachChild(no, (filho) => visitar(filho, funcao))
   }
@@ -348,7 +423,7 @@ function problemasDosDestinos(fonte, { daPorta, jaReprovadas, alcanca }) {
   return lista
 }
 
-function problemaDoDestino(no, naPorta, alcanca) {
+function problemaDoDestino(no, naPorta, daSaida, alcanca) {
   if (trazInteira(no, alcanca)) return OUTRO_NOME
   /* O nome entre aspas é o de `guarda['...']`. */
   if (ts.isStringLiteralLike(no) && no.text === GUARDA) return OUTRO_NOME
@@ -359,11 +434,14 @@ function problemaDoDestino(no, naPorta, alcanca) {
   const [destino, ...resto] = chamada.arguments
   if (resto.length > 0 || !ts.isStringLiteralLike(destino) || !DESTINOS.has(destino.text))
     return DESTINO_ILEGIVEL
+  if (destino.text === DESTINO_SEM_CONTA) return daSaida.has(no) ? null : SO_AO_SALVAR
   return destino.text === DESTINO_SEM_ENCERRAR && !naPorta ? SO_NA_FOTO : null
 }
 
 const OUTRO_NOME = `${GUARDA} usada sem ser chamada pelo nome: não dá para ler o destino`
 const DESTINO_ILEGIVEL = `o destino de ${GUARDA} não é um dos textos dela, escrito na chamada`
+const SO_AO_SALVAR = `'${DESTINO_SEM_CONTA}' só vale no começo das ações de salvar nomeadas neste teste`
+const SEM_DEVOLVER = 'sem conta, a segunda instrução não devolve a tela'
 const SO_NA_FOTO = `'${DESTINO_SEM_ENCERRAR}' só vale no GET da foto do painel`
 
 function conferir(raiz) {
@@ -384,6 +462,7 @@ function conferir(raiz) {
     problemas: [],
   }
   const jaReprovadas = new Set()
+  const daSaida = new Set()
   for (const [guarda, { length }] of Object.entries(donos))
     if (length > 1)
       r.problemas.push(`${guarda} exportada por ${length} arquivos: a guarda é uma só`)
@@ -410,6 +489,13 @@ function conferir(raiz) {
       const excecao = EXCECOES.find((e) => e.arquivo === arquivo && e.acao === acao.nome)
       if (excecao) r.excecoes.push(excecao)
       julgar('ação', acao, excecao?.guarda)
+      const nomeada = SAIDAS.find((s) => s.arquivo === arquivo && s.acao === acao.nome)
+      const saida = nomeada && !jaReprovadas.has(acao.no) && saidaDaFuncao(acao.no)
+      if (!saida) continue
+      r.saidas = [...(r.saidas ?? []), nomeada]
+      daSaida.add(saida.nome)
+      if (!devolveLogo(saida, fonte))
+        r.problemas.push(`${arquivo}${linha(acao.no)} ação ${acao.nome}: ${SEM_DEVOLVER}`)
     }
     for (const acao of porDentro) julgar('ação', acao)
 
@@ -452,6 +538,7 @@ function conferir(raiz) {
       donos[GUARDA].some((dono) => dono.arquivo === resolver(raiz, arquivo, alvo.text))
     for (const { no, problema } of problemasDosDestinos(fonte, {
       daPorta,
+      daSaida,
       jaReprovadas,
       alcanca,
     })) {
@@ -469,7 +556,8 @@ const relatar = (rotulo, r) =>
       `problemas: ${r.problemas.length}\n` +
       r.excecoes
         .map((e) => `  exceção: ${e.arquivo} ${e.metodo ?? e.acao ?? 'página'}: ${e.motivo}\n`)
-        .join('')
+        .join('') +
+      (r.saidas ?? []).map((s) => `  devolve a tela sem conta: ${s.arquivo} ${s.acao}\n`).join('')
   )
 
 /* ---------- os exemplos plantados, numa pasta temporária ------------------------------ */
@@ -786,6 +874,119 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
       const { problemas } = plantar({ ...DONO, 'src/features/x.ts': texto })
       expect(problemas.length).toBeGreaterThan(0)
       expect(problemas.join('\n')).toContain(OUTRO_NOME)
+    })
+  })
+
+  describe('o destino que não interrompe, só nas ações de salvar nomeadas', () => {
+    const [{ arquivo: ACOES }] = SAIDAS
+    const COM = `const conta = await ${GUARDA}('${DESTINO_SEM_CONTA}')`
+    const DEVOLVE = `if (!conta) return naoSalvou(f, '${AVISO_DA_SAIDA}', versao(f))`
+    const LOCAIS =
+      'function naoSalvou(f, aviso, resto) { return { aviso, ...resto } }\n' +
+      'function versao(f) { return {} }\nasync function gravar(f) {}\n'
+    const acao = (corpo, nome = 'salvarNoticia') =>
+      `export async function ${nome}(anterior, f) { ${corpo} }\n`
+    const ver = (texto, arquivo = ACOES) =>
+      plantar({ ...DONO, [arquivo]: `${TOPO}${LOCAIS}${texto}` })
+
+    it('o repositório: as ações nomeadas o usam, e nenhum outro arquivo o conhece', () => {
+      expect(conferir(RAIZ).saidas.map(nomeDa).sort()).toEqual(SAIDAS.map(nomeDa).sort())
+      expect(naoDecididas(SAIDAS), 'na lista, e fora da decisão do gestor').toEqual([])
+      expect(SAIDAS).toHaveLength(4)
+      const citam = arquivosDe(RAIZ, 'src').filter((arquivo) =>
+        /['"`]semConta['"`]/.test(readFileSync(join(RAIZ, arquivo), 'utf8'))
+      )
+      const arquivos = new Set(SAIDAS.map(({ arquivo }) => arquivo))
+      expect(citam.sort()).toEqual([...arquivos, 'src/lib/supabase/guarda-do-painel.ts'].sort())
+    }, 30_000)
+
+    it.each([
+      ['uma quinta ação', { arquivo: ACOES, acao: 'apagarNoticia' }],
+      ['uma ação da situação', { arquivo: ACOES, acao: 'publicarNoticia' }],
+      [
+        'o nome certo em outro arquivo',
+        { arquivo: 'src/features/x/acoes.ts', acao: 'criarNoticia' },
+      ],
+      ['um nome repetido', SAIDAS[0]],
+    ])('RP-12, %s posta na lista: reprova', (_caso, aMais) => {
+      expect(naoDecididas([...SAIDAS, aMais])).toEqual([nomeDa(aMais)])
+    })
+
+    it('passa em cada uma da lista, com a devolução na segunda instrução', () => {
+      const corpo = `${COM}; ${DEVOLVE}; await gravar(f)`
+      const arquivos = {}
+      for (const { arquivo, acao: nome } of SAIDAS)
+        arquivos[arquivo] = (arquivos[arquivo] ?? TOPO + LOCAIS) + acao(corpo, nome)
+      const r = plantar({ ...DONO, ...arquivos })
+      expect(r).toMatchObject({ acoes: SAIDAS.length, excecoes: [], problemas: [] })
+      expect(r.saidas.map(nomeDa).sort()).toEqual(SAIDAS.map(nomeDa).sort())
+    })
+
+    it.each([
+      ['segue sem conta', `${COM}; await gravar(f)`],
+      ['acaba na guarda', COM],
+      ['não guarda a conta', `await ${GUARDA}('${DESTINO_SEM_CONTA}'); ${DEVOLVE}`],
+      ['devolve na terceira instrução', `${COM}; const id = f.get('id'); ${DEVOLVE}`],
+      ['abre a foto antes de devolver', `${COM}; await tratarFoto(f); ${DEVOLVE}`],
+      ['roda outra coisa na mesma linha', `${COM}, x = await gravar(f); ${DEVOLVE}`],
+      ['confere outra coisa', `${COM}; if (!f) return naoSalvou(f, 'sem-conta')`],
+      ['confere ao contrário', `${COM}; if (conta) return naoSalvou(f, 'sem-conta')`],
+      ['confere mais uma coisa', `${COM}; if (!conta && f) return naoSalvou(f, 'sem-conta')`],
+      ['não devolve nada', `${COM}; if (!conta) return`],
+      ['só avisa', `${COM}; if (!conta) naoSalvou(f, 'sem-conta')`],
+      ['devolve outro aviso', `${COM}; if (!conta) return naoSalvou(f, 'recusada')`],
+      ['tem um senão', `${COM}; ${DEVOLVE}; else await gravar(f)`],
+      ['grava ao devolver', `${COM}; if (!conta) return gravar(f, 'sem-conta')`],
+      ['grava num argumento', `${COM}; if (!conta) return naoSalvou(gravar(f), 'sem-conta')`],
+      [
+        'grava dentro de um objeto',
+        `${COM}; if (!conta) return naoSalvou(f, 'sem-conta', { x: gravar(f) })`,
+      ],
+      ['espera ao devolver', `${COM}; if (!conta) return naoSalvou(await f, 'sem-conta')`],
+      ['chama o que vem de fora', `${COM}; if (!conta) return salvar(f, 'sem-conta')`],
+    ])('RP-12, a ação que %s: reprova, com o nome dela', (_caso, corpo) => {
+      const { problemas } = ver(acao(corpo))
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0]).toMatch(
+        new RegExp(`^${ACOES}:\\d+ ação salvarNoticia: ${SEM_DEVOLVER}$`)
+      )
+    })
+
+    const CERTO = `${COM}; ${DEVOLVE}; await gravar(f)`
+    it.each([
+      ['uma quinta ação', ACOES, TOPO + LOCAIS + acao(CERTO, 'apagarNoticia')],
+      ['a ação de outro arquivo', 'src/features/x/acoes.ts', TOPO + LOCAIS + acao(CERTO)],
+      [
+        'uma ação que não é a exportada',
+        ACOES,
+        `${TOPO}${LOCAIS}export async function a() { ${CHAMA} }\nasync function salvarNoticia(f) { ${CERTO} }`,
+      ],
+      [
+        'uma página',
+        'src/app/(painel)/painel/page.tsx',
+        `${IMPORT}${LOCAIS}export default async function P(f) { ${CERTO} }`,
+      ],
+      [
+        'uma rota',
+        'src/app/(painel)/painel/x/route.ts',
+        `${IMPORT}${LOCAIS}export async function GET(f) { ${CERTO} }`,
+      ],
+      [
+        'a porta da foto',
+        PORTA_DA_FOTO,
+        `${IMPORT}${LOCAIS}export async function GET(f) { ${CERTO} }`,
+      ],
+      [
+        'um arquivo qualquer',
+        'src/lib/x.ts',
+        `${IMPORT}${LOCAIS}export async function a(f) { ${CERTO} }`,
+      ],
+      ['a segunda chamada da ação certa', ACOES, TOPO + LOCAIS + acao(`${CERTO}; { ${COM} }`)],
+    ])('RP-12, %s: reprova, e nomeia o arquivo', (_caso, arquivo, texto) => {
+      const { problemas } = plantar({ ...DONO, [arquivo]: texto })
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0].startsWith(`${arquivo}:`)).toBe(true)
+      expect(problemas[0].endsWith(SO_AO_SALVAR)).toBe(true)
     })
   })
 

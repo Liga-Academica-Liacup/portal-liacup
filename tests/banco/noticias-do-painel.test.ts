@@ -14,6 +14,8 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ConteudoDaNoticia, ListaDoPainel } from '@/features/noticias/tipos'
+import { filtroDaLista } from '@/lib/utils/busca-da-lista'
+import { TETO_DA_LISTA_DO_PAINEL } from '@/lib/utils/contagem-da-lista'
 import { exigir } from '../politicas/ambiente'
 import { apagarContas, clienteDeServico, criarConta, type Cliente } from '../politicas/clientes'
 import { linhaMinima, MARCA } from '../politicas/colecoes'
@@ -29,7 +31,6 @@ vi.mock('next/server', async (original) => ({
 
 type Camada = typeof import('@/features/noticias/dados')
 let camada: Camada
-let filtroDaLista: (typeof import('@/features/noticias/regras'))['filtroDaLista']
 let navegador: (typeof import('./navegador-falso'))['navegador']
 
 let servico: Cliente
@@ -70,7 +71,6 @@ const itensDe = (lista: ListaDoPainel) => {
 beforeAll(async () => {
   vi.resetModules()
   camada = await import('@/features/noticias/dados')
-  ;({ filtroDaLista } = await import('@/features/noticias/regras'))
   ;({ navegador } = await import('./navegador-falso'))
   const { criarSessao } = await import('@/lib/supabase/sessao')
 
@@ -283,7 +283,7 @@ it('com mais de 100 no banco: as 100 mais novas, na ordem, e o total de todas', 
   const lista = await camada.listarNoticiasDoPainel()
   expect(lista).toMatchObject({ situacao: 'disponivel', total: todas.count })
   const itens = itensDe(lista)
-  expect(itens).toHaveLength(camada.TETO_DA_LISTA_DO_PAINEL)
+  expect(itens).toHaveLength(TETO_DA_LISTA_DO_PAINEL)
   expect(itens.map(({ id }) => id)).toEqual(todas.data?.slice(0, 100).map(({ id }) => id))
   expect(itens[0]?.id).toBe(criada.ok ? criada.id : 'não criou')
 })

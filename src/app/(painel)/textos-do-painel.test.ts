@@ -1,6 +1,8 @@
 /*
- * OS TEXTOS DAS TELAS DE NOTÍCIAS DO PAINEL: os dos arquivos de conteúdo são os da tabela do D8 da change
+ * OS TEXTOS DA MOLDURA E DAS TELAS DE NOTÍCIAS DO PAINEL: os dos arquivos de conteúdo são os da tabela do D8 da change
  * painel-de-noticias, os da do D9 da publicar-noticias e os da do D9 da imagem-das-noticias, copiadas aqui à mão. Texto novo entra lá primeiro.
+ * Os da moldura estão em ./textos-da-moldura.ts, e nenhuma feature os escreve de volta. Os das telas de eventos são
+ * comparados com o D9 da painel-de-eventos em features/eventos/conteudo.test.ts.
  *
  * O QUE ELE NÃO VÊ: se a cópia daqui é igual às tabelas dos design.md, que ele não lê; os outros textos da
  * feature `entrada`; e a frase escrita direto numa tela dentro de um atributo ou de uma expressão. O último
@@ -24,10 +26,11 @@ import {
   TEXTOS_DA_CONFIRMACAO,
   TEXTOS_DA_FOTO,
   TEXTOS_DA_LISTA,
-  TEXTOS_DA_MOLDURA,
   TEXTOS_DO_FORMULARIO,
 } from '@/features/noticias/conteudo'
 import { ROTULO_DA_CATEGORIA } from '@/features/noticias/regras'
+import { AVISO_SEM_CONTA } from '@/lib/utils/aviso-sem-conta'
+import { TEXTOS_DA_MOLDURA } from './textos-da-moldura'
 
 /* A tabela do D8, linha por linha, sem as três frases que o D9 trocou. */
 const D8 = [
@@ -117,6 +120,13 @@ const DA_FOTO = [
   'Não foi possível guardar a foto agora, e nada foi salvo. Tente de novo em alguns minutos.',
 ]
 
+/* A do D9 da painel-de-eventos, no que é das duas seções: o menu, o aviso e o da foto da notícia. */
+const DOS_EVENTOS = [
+  'Eventos',
+  'Não foi possível conferir a sua conta agora, e nada foi salvo. O que você escreveu continua aqui: tente de novo em alguns minutos.',
+  'Não usar esta foto',
+]
+
 const textosDe = (valor: unknown): string[] => {
   if (typeof valor === 'string') return [valor]
   if (typeof valor !== 'object' || valor === null) return []
@@ -129,13 +139,13 @@ it('os dos arquivos de conteúdo são os do D8 e os dos dois D9, sem nenhum a ma
     [TEXTOS_DA_MOLDURA, TEXTOS_DA_LISTA, TEXTOS_DO_FORMULARIO, AVISOS_DA_LISTA],
     [ROTULO_DA_SITUACAO, EXPLICACAO_DA_SITUACAO, ROTULO_DA_CATEGORIA, ROTULO_DA_ACAO],
     [TEXTOS_DA_BUSCA, TEXTOS_DA_CONFIRMACAO, EFEITO_DO_PASSO, PASSO_QUE_NAO_VALE],
-    [AVISOS_DO_FORMULARIO, ERROS_DOS_CAMPOS],
+    [AVISOS_DO_FORMULARIO, AVISO_SEM_CONTA, ERROS_DOS_CAMPOS],
     [TEXTOS_DA_FOTO, ERROS_DA_FOTO],
     [estadosDaLista.indisponivel, estadosDaLista.acoes.tentarDeNovo],
     [estadosDaLista.acoes.verTodas, filtro.todas, abreEmNovaAba],
     [TEXTOS_DA_ENTRADA.sair, TEXTOS_DA_ENTRADA.voltar, TEXTOS_DA_ENTRADA.entrouComo],
   ])
-  expect([...new Set(daqui)].sort()).toEqual([...D8, ...D9, ...DA_FOTO].sort())
+  expect([...new Set(daqui)].sort()).toEqual([...D8, ...D9, ...DA_FOTO, ...DOS_EVENTOS].sort())
 })
 
 it('a contagem e o limite de cada campo dizem o número', () => {
@@ -154,9 +164,14 @@ it('a contagem e o limite de cada campo dizem o número', () => {
   expect(ERROS_DOS_CAMPOS.tamanho(200)).toBe('Use até 200 caracteres.')
 })
 
-it('nenhuma tela das notícias escreve frase solta no HTML', () => {
+it('nenhuma tela do painel escreve frase solta no HTML', () => {
   /* As pastas inteiras, e não uma lista: componente novo entra sozinho. */
-  const telas = ['src/app/(painel)/**/*.tsx', 'src/features/noticias/componentes/*.tsx']
+  const telas = [
+    'src/app/(painel)/**/*.tsx',
+    'src/componentes/padroes/*.tsx',
+    'src/features/noticias/componentes/*.tsx',
+    'src/features/eventos/componentes/*.tsx',
+  ]
     .flatMap((onde) => globSync(onde))
     .filter((arquivo) => !arquivo.endsWith('.test.tsx'))
   expect(telas.length).toBeGreaterThan(25)
@@ -165,4 +180,25 @@ it('nenhuma tela das notícias escreve frase solta no HTML', () => {
     /* Texto solto entre duas marcas do HTML. */
     expect(semComentario.match(/>\s*[A-ZÀ-Ú][a-zà-ú]+[^<>{}=;]*<\//g) ?? [], arquivo).toEqual([])
   }
+})
+
+/* Os da moldura valem para todas as seções (change painel-de-eventos, D2). O nome de uma seção é também o título da
+   lista dela, e por isso fica de fora. */
+it('nenhuma feature escreve de volta um texto da moldura', () => {
+  const secoes: readonly string[] = [TEXTOS_DA_MOLDURA.noticias, TEXTOS_DA_MOLDURA.eventos]
+  const textos = Object.values(TEXTOS_DA_MOLDURA).filter((texto) => !secoes.includes(texto))
+  expect(textos).toHaveLength(5)
+  const arquivos = globSync('src/features/**/*.{ts,tsx}').filter((a) => !/\.test\.tsx?$/.test(a))
+  expect(arquivos.length).toBeGreaterThan(100)
+  const achados = arquivos.flatMap((arquivo) => {
+    const codigo = readFileSync(arquivo, 'utf8')
+    const escritos = textos.filter((texto) =>
+      [`'${texto}'`, `"${texto}"`, `\`${texto}\``, `>${texto}<`].some((forma) =>
+        codigo.includes(forma)
+      )
+    )
+    const nome = codigo.includes('TEXTOS_DA_MOLDURA') ? ['TEXTOS_DA_MOLDURA'] : []
+    return [...escritos, ...nome].map((oQue) => `${arquivo.replaceAll('\\', '/')}: ${oQue}`)
+  })
+  expect(achados).toEqual([])
 })

@@ -1,12 +1,12 @@
 /*
  * O QUE É
- * Campo de entrada de texto, de uma ou de várias linhas, e de data, com rótulo,
+ * Campo de entrada de texto, de uma ou de várias linhas, de data e de hora, com rótulo,
  * ajuda, erro e estado desabilitado. É o componente com mais superfície de
  * acessibilidade do conjunto.
  *
  * QUANDO USAR
- * Qualquer entrada de texto — nome, e-mail, senha, mensagem — e uma data de
- * calendário, sem hora.
+ * Qualquer entrada de texto — nome, e-mail, senha, mensagem —, um dia do
+ * calendário ou uma hora do dia.
  *
  * QUANDO NÃO USAR
  * Escolha numa lista: é a Selecao. Opção única e caixa de marcação entram quando
@@ -16,7 +16,7 @@
  * Não existe prop `temErro`. A presença de `erro` **é** o estado de erro —
  * duas props separadas permitiriam `temErro` sem mensagem, que é um campo
  * marcado como inválido sem dizer o motivo.
- * A data entra e sai como "2026-12-31". Como ela aparece é do navegador, no
+ * A data entra e sai como "2026-12-31", e a hora, como "19:00". Como elas aparecem é do navegador, no
  * idioma do aparelho.
  *
  * FIDELIDADE
@@ -49,7 +49,13 @@ type PropsComuns = TextosDoCampo & {
 }
 
 /** O tipo de cada campo de uma linha para o navegador, que escolhe por ele o teclado do celular. */
-const TIPO_NO_NAVEGADOR = { texto: 'text', email: 'email', link: 'url', data: 'date' } as const
+const TIPO_NO_NAVEGADOR = {
+  texto: 'text',
+  email: 'email',
+  link: 'url',
+  data: 'date',
+  hora: 'time',
+} as const
 
 /** `textarea` desenha várias linhas. `senha` traz o botão de mostrar, e exige os textos dele. */
 type PropsDoCampo = PropsComuns &
@@ -68,7 +74,7 @@ export function Campo(props: PropsDoCampo) {
   const classesDoControle = [
     estilos.controle,
     tipo === 'textarea' ? estilos.textarea : '',
-    tipo === 'data' ? estilos.data : '',
+    tipo === 'data' || tipo === 'hora' ? estilos.data : '',
     erro ? estilos.comErro : '',
   ]
     .filter(Boolean)

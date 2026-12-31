@@ -8,9 +8,10 @@
  * publicar-noticias, D10) não existem lá.
  *
  * FORA DE PROPÓSITO: `corpo`, porque o site não tem página de notícia que o mostre (change
- * painel-de-noticias, Q3), e, só nas notícias, `publicado`: quem a publica ou tira do ar é
+ * painel-de-noticias, Q3), e `publicado`: quem publica ou tira do ar uma notícia é
  * `mudarSituacaoDaNoticia`, em `ciclo-de-vida.ts`, que confere a situação de partida (change
- * imagem-das-noticias, D10). O endereço de imagem antigo, `imagem_url`, ninguém mais grava: a 0023 o tirou.
+ * imagem-das-noticias, D10), e o evento nasce rascunho e ainda não se publica por aqui (change
+ * painel-de-eventos, D3). O endereço de imagem antigo, `imagem_url`, ninguém mais grava: a 0023 o tirou.
  *
  * `foto_arquivo` ESTÁ AQUI E NUNCA SE LÊ DO PEDIDO: quem o sorteia é o servidor. O contrato só confere a
  * forma. Que a foto e a descrição andem juntas é conferido pelo banco, porque a alteração traz só o que
@@ -82,8 +83,6 @@ function instante(valor: unknown): boolean {
 /** Um dia de calendário que existe, sem hora: "2027-08-22". */
 const dia = (valor: unknown) => typeof valor === 'string' && instante(`${valor}T00:00:00.000Z`)
 
-const logico = (valor: unknown) => typeof valor === 'boolean'
-
 /** O `integer` do banco, de 32 bits. */
 const inteiro = (valor: unknown) => Number.isInteger(valor) && valor === (valor as number) >> 0
 
@@ -92,10 +91,11 @@ const umDe =
   (valor: unknown) =>
     (valores as readonly unknown[]).includes(valor)
 
-/** Só espaços é o mesmo que sem descrição: o leitor de tela não teria o que dizer. */
-const TAMANHO_DA_DESCRICAO = 200
-const cabeNaDescricao = texto(1, TAMANHO_DA_DESCRICAO)
-const descricao = (valor: unknown) => cabeNaDescricao(valor) && (valor as string).trim() !== ''
+/** O mesmo que `ate`, e só espaços também não vale: quem lê, ou ouve, não teria o que saber. */
+const comAlgoEscrito = (maximo: number) => {
+  const cabe = texto(1, maximo)
+  return { maximo, confere: (valor: unknown) => cabe(valor) && (valor as string).trim() !== '' }
+}
 
 const TITULO: Campo = { ...OBRIGATORIO, ...ate(200) }
 const ORDEM: Campo = { ...COM_PADRAO, confere: inteiro }
@@ -111,18 +111,20 @@ export const CONTRATOS: Readonly<Record<string, Readonly<Record<string, Campo>>>
     /* Setor ou veículo, nunca nome de pessoa: o texto não diz qual é, e quem confere é gente. */
     fonte: { ...OPCIONAL, ...ate(120) },
     foto_arquivo: { ...OPCIONAL, confere: ehIdentificador },
-    foto_descricao: { ...OPCIONAL, maximo: TAMANHO_DA_DESCRICAO, confere: descricao },
+    foto_descricao: { ...OPCIONAL, ...comAlgoEscrito(200) },
     ordem: ORDEM,
   },
   eventos: {
     titulo: TITULO,
     descricao: { ...OPCIONAL, ...ate(2_000) },
-    /* Sai de `dataDoEventoParaGravar`, em `features/eventos/regras.ts`. */
+    /* Os dois saem de `quandoParaGravar`, em `features/eventos/regras.ts`, que também confere a ordem deles. */
     data_evento: { ...OBRIGATORIO, confere: instante },
+    data_fim: { ...OPCIONAL, confere: instante },
+    tipo: { ...OPCIONAL, ...comAlgoEscrito(60) },
     local: { ...OPCIONAL, ...ate(200) },
+    observacao: { ...OPCIONAL, ...comAlgoEscrito(120) },
     inscricao_url: ENDERECO,
     ordem: ORDEM,
-    publicado: { ...COM_PADRAO, confere: logico },
   },
 }
 

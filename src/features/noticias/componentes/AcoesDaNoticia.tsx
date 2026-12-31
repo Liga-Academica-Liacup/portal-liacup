@@ -5,6 +5,8 @@
  * Publicar, tirar do ar e arquivar levam à confirmação. Restaurar acontece daqui: nada aparece no site, e
  * arquivar de novo desfaz.
  */
+import { AcaoDaLinha } from '@/componentes/padroes/AcaoDaLinha'
+import { AcoesDaLinha } from '@/componentes/padroes/AcoesDaLinha'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import {
   enderecoDaConfirmacao,
@@ -13,8 +15,6 @@ import {
 } from '@/lib/utils/painel-publicado'
 import { ROTULO_DA_ACAO, TEXTOS_DA_LISTA } from '../conteudo'
 import type { NoticiaDaLista, SituacaoDaNoticia } from '../tipos'
-import { AcaoDaNoticia } from './AcaoDaNoticia'
-import estilos from './AcoesDaNoticia.module.css'
 import { FormularioDaAcao } from './FormularioDaAcao'
 
 const PASSOS: Readonly<Record<SituacaoDaNoticia, readonly PassoComConfirmacao[]>> = {
@@ -32,15 +32,15 @@ export function AcoesDaNoticia({ noticia, lado }: PropsDasAcoes) {
   const { id, titulo, situacao } = noticia
   const arquivada = situacao === 'arquivada'
   return (
-    <div className={estilos.acoes}>
-      <AcaoDaNoticia
+    <AcoesDaLinha>
+      <AcaoDaLinha
         icone={arquivada ? 'olho' : 'lapis'}
         rotulo={arquivada ? TEXTOS_DA_LISTA.abrir : TEXTOS_DA_LISTA.editar}
         titulo={titulo}
         endereco={enderecoDaNoticia(lado, id)}
       />
       {PASSOS[situacao].map((passo) => (
-        <AcaoDaNoticia
+        <AcaoDaLinha
           key={passo}
           icone={passo}
           rotulo={ROTULO_DA_ACAO[passo]}
@@ -49,6 +49,6 @@ export function AcoesDaNoticia({ noticia, lado }: PropsDasAcoes) {
         />
       ))}
       {arquivada ? <FormularioDaAcao acao="restaurar" noticia={noticia} forma="icone" /> : null}
-    </div>
+    </AcoesDaLinha>
   )
 }

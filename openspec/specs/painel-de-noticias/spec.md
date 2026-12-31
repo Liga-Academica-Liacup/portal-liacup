@@ -16,8 +16,8 @@ funcionar sem JavaScript.
 
 #### Scenario: O menu
 
-- **WHEN** uma pessoa com sessão abre o início ou uma tela das notícias
-- **THEN** o menu mostra "Início" e "Notícias", e nenhum outro destino
+- **WHEN** uma pessoa com sessão abre o início, uma tela das notícias ou uma dos eventos
+- **THEN** o menu mostra "Início", "Notícias" e "Eventos", e nenhum outro destino
 - **AND** o item da tela aberta está marcado, também para o leitor de tela
 
 #### Scenario: O menu no celular
@@ -167,6 +167,7 @@ SHALL dizer que ela está no site. A arquivada SHALL abrir só para leitura, e n
 - **WHEN** a pessoa abre uma notícia arquivada
 - **THEN** lê o conteúdo e que ela está arquivada, e a tela não oferece "Salvar"
 - **AND** o título da aba do navegador é o mesmo da tela, e não o da edição
+- **AND** a situação fica em cima e a foto embaixo, na tela e no teclado
 
 #### Scenario: Salvar uma arquivada sem passar pela tela
 
@@ -389,9 +390,10 @@ mostradas, sem diferenciar acento nem maiúscula. O que a pessoa digita SHALL se
 
 ### Requirement: O formulário põe, troca e tira a foto, sempre com descrição
 
-O formulário novo e o da edição SHALL deixar escolher uma foto, trocá-la e tirá-la, com teclado, leitor de tela e toque, com e sem JavaScript. Com foto, a
-descrição SHALL ser obrigatória, até 200 caracteres; sem foto, NÃO SHALL ser aceita. A escolha SHALL ter um controle só, com o nome do arquivo escolhido à vista. A tela SHALL ensinar a escrever a descrição e NÃO SHALL
-pedir dado de quem aparece na foto.
+O formulário novo e o da edição SHALL deixar escolher, trocar e tirar uma foto, com teclado, leitor de tela e toque, com e sem JavaScript.
+Com foto, a descrição SHALL ser obrigatória, até 200 caracteres; sem foto, NÃO SHALL ser aceita. A escolha SHALL ter um controle só e, com
+JavaScript, SHALL poder ser desfeita sem mexer na foto guardada. A tela SHALL ensinar a escrever a descrição e NÃO SHALL pedir dado de quem
+aparece na foto.
 
 #### Scenario: Pôr uma foto
 
@@ -414,8 +416,13 @@ pedir dado de quem aparece na foto.
 - **WHEN** a pessoa abre o formulário em 1280 por 720, com ou sem foto, ou depois de uma recusa nos campos de cima
 - **THEN** vê o botão "Salvar" inteiro, sem rolar
 - **AND** os campos ficam à esquerda e, à direita, o cartão de "Salvar" em cima e o da imagem logo embaixo
-- **AND** no teclado e no celular, a ordem é a mesma que se vê: os campos, "Salvar" e a imagem
 - **AND** se só a foto ou a descrição dela é recusada, a tela desce até ela, e "Salvar", que está acima, sai da vista
+
+#### Scenario: No celular, a imagem vem antes de "Salvar"
+
+- **WHEN** a pessoa abre o formulário numa tela de uma coluna só, com 1024 px ou menos
+- **THEN** a ordem é a dos campos, da imagem e de "Salvar", na tela, no teclado e no leitor de tela, com e sem JavaScript
+- **AND** com duas colunas, o teclado segue essa mesma ordem, e "Salvar" continua no alto da direita
 
 #### Scenario: O motivo da recusa à vista
 
@@ -434,9 +441,15 @@ pedir dado de quem aparece na foto.
 - **WHEN** a pessoa muda a descrição de uma foto que já está na notícia, sem escolher outra
 - **THEN** a descrição nova é guardada, e a foto continua a mesma
 
+#### Scenario: Desistir do arquivo escolhido
+
+- **WHEN** a pessoa escolhe um arquivo com JavaScript, aceito ou recusado, e usa "Não usar esta foto"
+- **THEN** o arquivo, a prévia e o erro dele somem, volta a foto guardada, se houver, e o foco vai ao botão de escolher
+- **AND** a descrição digitada continua no campo, e salvar não envia aquele arquivo nem tira a foto guardada
+
 #### Scenario: Antes de tirar
 
-- **WHEN** a pessoa chega a "Tirar a foto"
+- **WHEN** a pessoa chega a "Tirar a foto", que só aparece quando a notícia tem uma foto guardada
 - **THEN** lê que, ao salvar, a foto é apagada e não dá para recuperar
 
 #### Scenario: Uma foto recusada

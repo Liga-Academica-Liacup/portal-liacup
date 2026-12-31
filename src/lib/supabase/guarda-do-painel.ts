@@ -34,18 +34,28 @@ export async function exigirPainelNoAr(): Promise<void> {
  *   - `entradaComAviso`, só em "Sair": as sessões dos outros aparelhos continuam abertas;
  *   - `naoEncontrada`, só na porta da foto: 404, SEM apagar o cookie (imagem-das-noticias, D2). Quem pede a
  *     foto é a página já aberta: sem isto, uma falha curta encerraria a sessão de quem está escrevendo, que
- *     só saberia ao salvar. Outro arquivo que o use reprova em acoes-e-rotas-com-guarda.test.mjs.
+ *     só saberia ao salvar. Outro arquivo que o use reprova em acoes-e-rotas-com-guarda.test.mjs;
+ *   - `semConta`, só nas ações de salvar nomeadas no mesmo teste: devolve `null`, SEM apagar o cookie, para a
+ *     pessoa não perder o que escreveu (painel-de-eventos, D7). NÃO INTERROMPE: a instrução seguinte da ação
+ *     tem de devolver o formulário. Sem sessão, sem papel ou pelo endereço errado, interrompe como nas outras.
  *
  * É o nome do destino, e não o endereço: este depende do lado, e calculá-lo no argumento rodaria
  * código antes da guarda (enderecos-do-painel, D3).
  */
 export async function exigirPapelDaDiretoria(
-  semResposta: 'entrada' | 'entradaComAviso' | 'naoEncontrada' = 'entrada'
-): Promise<ContaDaDiretoria> {
+  semResposta: 'semConta'
+): Promise<ContaDaDiretoria | null>
+export async function exigirPapelDaDiretoria(
+  semResposta?: 'entrada' | 'entradaComAviso' | 'naoEncontrada'
+): Promise<ContaDaDiretoria>
+export async function exigirPapelDaDiretoria(
+  semResposta: 'entrada' | 'entradaComAviso' | 'naoEncontrada' | 'semConta' = 'entrada'
+): Promise<ContaDaDiretoria | null> {
   await exigirPainelNoAr()
   const quem = await perguntarQuemPede()
   if (quem.situacao === 'pode') return quem.conta
   const destino = quem.situacao === 'indisponivel' ? semResposta : 'entrada'
+  if (destino === 'semConta') return null
   if (destino === 'naoEncontrada') notFound()
   await apagarCookieDaSessao()
   redirect(enderecosDoPainel(await ladoDestePedido())[destino])

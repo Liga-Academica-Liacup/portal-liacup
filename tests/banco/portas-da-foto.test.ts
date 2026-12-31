@@ -88,12 +88,13 @@ afterAll(async () => {
 
 /*
  * Os dois relógios só andam por aqui: a porta do site guarda a foto aberta por 60 segundos (memoria-da-foto.ts), e a
- * resposta diz o que resta deles.
+ * resposta diz o que resta deles. Começam em milissegundo inteiro: com fração, 59 segundos às vezes davam um tico a
+ * mais na conta, e o segundo que resta virava 0 (change painel-de-eventos, Q12).
  */
 let passou = 0
 beforeEach(() => {
   passou = 0
-  const [data, relogio] = [Date.now(), performance.now()]
+  const [data, relogio] = [Date.now(), Math.round(performance.now())]
   vi.spyOn(Date, 'now').mockImplementation(() => data + passou)
   vi.spyOn(performance, 'now').mockImplementation(() => relogio + passou)
 })

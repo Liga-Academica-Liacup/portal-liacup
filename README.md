@@ -1196,7 +1196,7 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   registrada, não se lança (`docs/SEGURANCA.md`, seção 6). E o líder técnico registra a evidência de que produção e
   prévia têm guardados separados (a trava da seção 3 do mesmo documento), para produção não mostrar os exemplos.
   **E mais uma, da foto das notícias:** a conversa com o Gabriel sobre os dois limites. A medida na prévia já foi feita, em
-  30/12/2026, e está na seção 3 do `docs/SEGURANCA.md`. A condição está na linha da `aceite-da-r3` do `docs/PLANO-DE-DESENVOLVIMENTO.md`. Sem ela, não se lança.
+  30/12/2026, e está na seção 3 do `docs/SEGURANCA.md`; as leituras no Supabase foram deduzidas, e não contadas. A condição está na linha da `aceite-da-r3` do `docs/PLANO-DE-DESENVOLVIMENTO.md`. Sem ela, não se lança.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.
@@ -1227,10 +1227,10 @@ no código, em `src/lib/utils/lado-do-pedido.ts`, e não numa variável.
 | Na sua máquina | `http://localhost:3000` | `http://painel.localhost:3000`, com o `npm run dev` aberto |
 
 - **As telas**, em `painel.liacup.com.br` e na sua máquina: `/` (o início do painel), `/noticias` (a lista, a notícia nova e a
-  edição), `/entrar`, `/recuperar-senha` e `/nova-senha` (change `enderecos-do-painel`, decisão do Gabriel de 28/12/2026). Ali, `/noticias` é
-  a lista da diretoria; em `liacup.com.br`, continua a página do site. Com o painel no ar, um endereço ali que comece por `/painel` não
+  edição), `/eventos` (a lista, o evento novo e a edição), `/entrar`, `/recuperar-senha` e `/nova-senha` (change `enderecos-do-painel`, decisão do
+  Gabriel de 28/12/2026). Ali, `/noticias` e `/eventos` são as listas da diretoria; em `liacup.com.br`, continuam as páginas do site. Com o painel no ar, um endereço ali que comece por `/painel` não
   existe: dá "página não encontrada".
-- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/noticias`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
+- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/noticias`, `/painel/eventos`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
   junto do site. Por isso ela não prova os endereços curtos: na Vercel, a primeira prova deles é com o domínio e o painel ligado, na
   `aceite-da-r3`. Na máquina e no CI, os testes os conferem.
 - **Limite da prévia:** ali, uma ação do painel enviada a outra tela, até a uma página do site, acontece, porque os dois têm o mesmo endereço. Só com
@@ -1390,6 +1390,25 @@ Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cr
   iguais, arquive um deles.
 - **Depois de 12 horas sem usar o painel**, salvar leva à tela de entrada, e o que estava escrito se perde. Texto longo, escreva antes
   noutro lugar.
+
+### Eventos pelo painel
+
+Em _Eventos_, a diretoria vê todos, do mais distante no futuro ao mais antigo. Cria com _Novo evento_ e altera pelo lápis. O evento novo
+**fica como rascunho**, e quem visita o site não o vê. **Publicar, tirar do ar e arquivar ainda não existem nesta tela:** entram na change
+`publicar-eventos`.
+
+- **"Próximos" e "Anteriores"** saem da data, sozinhos. Ninguém escolhe, e o evento muda de lado quando o dia dele passa.
+- **Data e horas:** só a data é obrigatória. Sem hora, o site mostra só o dia. A hora de fim é no mesmo dia do início.
+- **Evento de mais de um dia,** como uma jornada: crie um evento para cada dia.
+- **"O fim gravado é…" ou "Há um fim gravado…":** alguém gravou o fim por fora do painel. Informe a hora de fim, ou marque _Apagar o fim gravado_, e
+  salve.
+- **Link de inscrição:** o endereço completo, começando com `https://`. O site o mostra enquanto o evento não passa.
+- **Nome de quem vai falar,** só com a autorização da pessoa. Nunca telefone nem dado de paciente (`docs/DADOS-PESSOAIS.md`, 1.7).
+- **Num evento que já está no site,** salvar vale para lá também, mas pode demorar a aparecer.
+- Os avisos de quando não salvou são os das notícias, acima.
+
+**"Não foi possível conferir a sua conta agora",** nas notícias e nos eventos: nada foi salvo, e o texto continua na tela. Espere alguns minutos e salve de
+novo, sem fechar a página.
 
 ### Quem esqueceu a senha do painel
 

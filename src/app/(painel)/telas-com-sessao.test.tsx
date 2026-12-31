@@ -1,19 +1,24 @@
 /*
  * AS TELAS DO PAINEL COM SESSÃO (changes painel-de-noticias, D2, D6 e D7, e publicar-noticias, D3 e D7): o
- * início e as das notícias, com a guarda e o banco trocados por falsos.
+ * início, as das notícias e, no que é de toda tela, as dos eventos, com a guarda e o banco trocados por falsos. O que é
+ * só dos eventos está em telas-dos-eventos.test.tsx.
  */
 import { globSync, readFileSync } from 'node:fs'
 import { render, screen, within } from '@testing-library/react'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { lerEventoDoPainel, listarEventosDoPainel } from '@/features/eventos/dados-do-painel'
 import { lerNoticiaDoPainel, listarNoticiasDoPainel } from '@/features/noticias/dados'
-import { hojeEmBrasilia } from '@/features/noticias/regras'
+import { hojeEmBrasilia } from '@/lib/utils/hoje-em-brasilia'
 import type { NoticiaPublica, SituacaoDaNoticia } from '@/features/noticias/tipos'
 import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import { PASSOS_COM_CONFIRMACAO, type PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import LayoutDoPainel from './layout'
+import PaginaDoEvento from './painel/eventos/[id]/page'
+import PaginaDoEventoNovo from './painel/eventos/novo/page'
+import PaginaDosEventos from './painel/eventos/page'
 import * as deArquivar from './painel/noticias/[id]/arquivar/page'
 import PaginaDaEdicao, { generateMetadata as daEdicao } from './painel/noticias/[id]/page'
 import * as dePublicar from './painel/noticias/[id]/publicar/page'
@@ -27,6 +32,11 @@ vi.mock('@/lib/supabase/guarda-do-painel', () => ({
   exigirPapelDaDiretoria: vi.fn(),
 }))
 vi.mock('@/features/entrada/acoes', () => ({ entrar: vi.fn(), sair: vi.fn() }))
+vi.mock('@/features/eventos/acoes', () => ({ criarEvento: vi.fn(), salvarEvento: vi.fn() }))
+vi.mock('@/features/eventos/dados-do-painel', () => ({
+  listarEventosDoPainel: vi.fn(),
+  lerEventoDoPainel: vi.fn(),
+}))
 vi.mock('@/features/noticias/acoes', () => ({ criarNoticia: vi.fn(), salvarNoticia: vi.fn() }))
 vi.mock('@/features/noticias/acoes-da-situacao', () => ({
   publicarNoticia: vi.fn(),
@@ -91,7 +101,7 @@ const CONFIRMACOES: Readonly<Record<PassoComConfirmacao, typeof dePublicar>> = {
 const confirmacao = (passo: PassoComConfirmacao) => CONFIRMACOES[passo].default(daNoticia)
 const daConfirmacao = (passo: PassoComConfirmacao) =>
   CONFIRMACOES[passo].generateMetadata(daNoticia)
-const TELAS: [string, () => Promise<ReactNode>, 'Início' | 'Notícias'][] = [
+const TELAS: [string, () => Promise<ReactNode>, 'Início' | 'Notícias' | 'Eventos'][] = [
   ['o início', () => PaginaDoPainel({ searchParams: Promise.resolve({}) }), 'Início'],
   ['a lista', () => lista(), 'Notícias'],
   ['a notícia nova', () => PaginaDaNoticiaNova(), 'Notícias'],
@@ -101,6 +111,9 @@ const TELAS: [string, () => Promise<ReactNode>, 'Início' | 'Notícias'][] = [
     () => confirmacao(passo),
     'Notícias',
   ]),
+  ['a lista dos eventos', () => PaginaDosEventos({ searchParams: Promise.resolve({}) }), 'Eventos'],
+  ['o evento novo', () => PaginaDoEventoNovo(), 'Eventos'],
+  ['a edição de um evento', () => PaginaDoEvento(daNoticia), 'Eventos'],
 ]
 const abrir = async (pagina: ReactNode) => render(await LayoutDoPainel({ children: pagina }))
 
@@ -113,6 +126,10 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ situacao: 'disponivel', itens: [], total: 0 })
   vi.mocked(lerNoticiaDoPainel).mockReset()
+  vi.mocked(listarEventosDoPainel)
+    .mockReset()
+    .mockResolvedValue({ situacao: 'disponivel', itens: [], total: 0 })
+  vi.mocked(lerEventoDoPainel).mockReset().mockResolvedValue({ situacao: 'indisponivel' })
   noBanco('rascunho')
 })
 
@@ -122,6 +139,8 @@ describe.each(TELAS)('%s', (_, tela, atual) => {
     await expect(tela()).rejects.toBe(RECUSA)
     expect(listarNoticiasDoPainel).not.toHaveBeenCalled()
     expect(lerNoticiaDoPainel).not.toHaveBeenCalled()
+    expect(listarEventosDoPainel).not.toHaveBeenCalled()
+    expect(lerEventoDoPainel).not.toHaveBeenCalled()
   })
 
   it('tem um <main> e um <h1>, e no menu a conta, "Voltar ao site" e "Sair"', async () => {
@@ -149,8 +168,8 @@ describe.each(TELAS)('%s', (_, tela, atual) => {
   })
 
   it.each([
-    ['painel', ['Início: /', 'Notícias: /noticias']],
-    ['junto', ['Início: /painel', 'Notícias: /painel/noticias']],
+    ['painel', ['Início: /', 'Notícias: /noticias', 'Eventos: /eventos']],
+    ['junto', ['Início: /painel', 'Notícias: /painel/noticias', 'Eventos: /painel/eventos']],
   ] as const)('com o lado %s, o menu tem só as telas que existem', async (qual, esperados) => {
     lado = qual
     await abrir(await tela())

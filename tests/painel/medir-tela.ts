@@ -137,11 +137,13 @@ export class Medicao {
         await alvo.focus()
         this.#soma.linksSemTecla += 1
       } else await this.page.keyboard.press('Tab')
-      /* O campo de data tem uma parada para o dia, o mês, o ano e o calendário. */
+      /* O campo de data tem uma parada para o dia, o mês, o ano e o calendário; o de hora, para a hora, os minutos,
+         a metade do dia e o relógio. */
       const anterior = alvos[i - 1]
       for (let parada = 0; anterior && parada < 4; parada += 1) {
         const naData = await anterior.evaluate(
-          (elemento) => elemento.matches('[type="date"]') && elemento === document.activeElement
+          (elemento) =>
+            elemento.matches('[type="date"], [type="time"]') && elemento === document.activeElement
         )
         if (!naData) break
         await this.page.keyboard.press('Tab')

@@ -389,6 +389,70 @@ describe('as guardas', () => {
     })
   })
 
+  /* Change painel-de-eventos, D7: salvar com o serviço fora não encerra a sessão de quem está escrevendo. */
+  describe('com o destino de salvar', () => {
+    const aoSalvar = () => guarda(() => exigirPapelDaDiretoria('semConta'))
+
+    it.each(Object.entries(FALHAS))(
+      'o serviço %s: devolve sem conta, sem tocar no cookie, e de volta a mesma sessão vale',
+      async (_caso, falha) => {
+        comSessaoDe('ana')
+        const antes = [...navegador.cookies]
+        servico.quebrar(falha)
+        expect(await aoSalvar()).toBeNull()
+        expect(navegador.gravados.size).toBe(0)
+        expect([...navegador.cookies]).toEqual(antes)
+        servico.consertar()
+        expect(await aoSalvar()).toMatchObject({ id: 'id-ana' })
+      }
+    )
+
+    it('o serviço que não responde: sem conta em 5 segundos, sem tocar no cookie', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      comSessaoDe('ana')
+      servico.quebrar(() => new Promise(() => {}))
+      const resultado = aoSalvar()
+      await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
+      expect(await resultado).toBeNull()
+      expect(navegador.gravados.size).toBe(0)
+    })
+
+    it('o token vencido que não se renovou: sem conta, sem pedido e sem tocar no cookie', async () => {
+      comSessaoDe('ana', -10)
+      expect(await aoSalvar()).toBeNull()
+      expect(servico.pedidos).toEqual([])
+      expect(navegador.gravados.size).toBe(0)
+    })
+
+    it.each([
+      ['sem sessão', () => {}, 0],
+      ['sem sessão, com o serviço fora', () => servico.quebrar(FALHAS['fora do ar']), 0],
+      ['conta sem papel', () => comSessaoDe('sem'), 1],
+      ['conta banida', () => comSessaoDe('ban'), 1],
+      ['conta apagada', () => comSessaoDe('apa'), 1],
+      ['sessão inventada', () => navegador.cookies.set('__Host-liacup-painel', 'qualquer'), 1],
+    ])('%s: interrompe como nas outras, e o cookie sai', async (_caso, preparar, apagados) => {
+      preparar()
+      expect(await aoSalvar()).toBe('/entrar')
+      expect(navegador.gravados.size).toBe(apagados)
+      expect(navegador.cookies.size).toBe(0)
+      recusasDaGuarda += 1
+    })
+
+    it('pelo endereço do site ou com o painel desligado, com o serviço fora: 404, sem pedido', async () => {
+      comSessaoDe('ana')
+      servico.quebrar(FALHAS['fora do ar'])
+      host = 'liacup.com.br'
+      expect(await aoSalvar()).toBe('404')
+      host = 'painel.liacup.com.br'
+      vi.stubEnv('PAINEL_PUBLICADO', undefined)
+      expect(await aoSalvar()).toBe('404')
+      expect(servico.pedidos).toEqual([])
+      expect(navegador.gravados.size).toBe(0)
+      recusasDaGuarda += 2
+    })
+  })
+
   it('numa página, recusa do mesmo jeito, sem conseguir apagar o cookie', async () => {
     comSessaoDe('sem')
     numaPagina = true

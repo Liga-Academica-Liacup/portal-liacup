@@ -17,6 +17,11 @@ import {
   ERROS_DOS_CAMPOS,
   TEXTOS_DA_FOTO,
 } from '../src/features/noticias/conteudo'
+import {
+  AVISOS_DO_FORMULARIO as AVISOS_DO_FORMULARIO_DO_EVENTO,
+  ERROS_DOS_CAMPOS as ERROS_DO_EVENTO,
+} from '../src/features/eventos/conteudo'
+import { AVISO_SEM_CONTA } from '../src/lib/utils/aviso-sem-conta'
 import type { OpcoesDoEnvio, Resposta } from './pedido-fora-do-navegador'
 
 export type Acao = { readonly id: string; readonly nome: string; readonly arquivo: string }
@@ -56,8 +61,8 @@ export function acaoDoBuild(raiz: string, nome: string): Acao {
 }
 
 /**
- * Dois endereços que o `matcher` do src/proxy.ts isenta, por terminarem numa extensão de imagem: ali
- * não há interruptor. O segundo é a edição como se pede no endereço do painel. Hoje a ação nem começa
+ * Três endereços que o `matcher` do src/proxy.ts isenta, por terminarem numa extensão de imagem: ali
+ * não há interruptor. Os dois últimos são a edição como se pede no endereço do painel. Hoje a ação nem começa
  * neles: quem responde é a página não encontrada, que não usa ação nenhuma, e o Next diz "ação não
  * encontrada" (409 ou 404) antes da guarda (28/12/2026, no Next 16.5.3). Se um dia ela usar uma, ou o Next
  * mudar, o que sobra é a guarda.
@@ -65,7 +70,7 @@ export function acaoDoBuild(raiz: string, nome: string): Acao {
  * ABAIXO DE `/painel` NÃO HÁ ISENÇÃO (painel-de-noticias, Q12 (a), 29/12/2026): `/painel/noticias/x.png`
  * está com os outros endereços do painel, em `DO_PAINEL_COMO_IMAGEM` (tests/dois-enderecos.ts).
  */
-export const ENDERECOS_SEM_INTERRUPTOR = ['/x.png', '/noticias/x.png'] as const
+export const ENDERECOS_SEM_INTERRUPTOR = ['/x.png', '/noticias/x.png', '/eventos/x.png'] as const
 
 /**
  * O que faz as seis ações das notícias agirem (change painel-de-noticias, 4.1): os seis campos, certos, e
@@ -85,6 +90,39 @@ export const CAMPOS_DAS_NOTICIAS = {
   versao: '2026-12-29T12:00:00.123456+00:00',
 }
 
+/**
+ * O mesmo, para as duas dos eventos (change painel-de-eventos, D3): os nove campos e os dois escondidos. ELAS RECUSAM UM
+ * CAMPO QUE NÃO SEJA DA TELA DELAS: com o e-mail, a senha ou o resumo junto, parariam aí.
+ */
+export const DOS_EVENTOS: readonly string[] = ['criarEvento', 'salvarEvento']
+export const CAMPOS_DOS_EVENTOS = {
+  titulo: '[EXEMPLO] Evento mandado direto',
+  data: '2031-08-22',
+  tipo: 'Roda de conversa',
+  descricao: '[EXEMPLO] Uma descrição.',
+  local: 'Sala de aula',
+  inicio: '19:00',
+  fim: '21:00',
+  observacao: 'Aberto ao público',
+  inscricao_url: '',
+  id: ID_INVENTADO,
+  versao: '2026-12-29T12:00:00.123456+00:00',
+}
+
+/**
+ * O que faz UMA ação agir, para quem chama todas com o mesmo pedido: às dos eventos, só o que é delas, com o título do
+ * pedido; às outras, o pedido inteiro.
+ */
+export function camposDaAcao(
+  nome: string,
+  doPedido: Record<string, string>,
+  doEvento: { id: string; versao: string } = CAMPOS_DOS_EVENTOS
+): Record<string, string> {
+  if (!DOS_EVENTOS.includes(nome)) return { ...CAMPOS_DAS_NOTICIAS, ...doPedido }
+  const { id, versao } = doEvento
+  return { ...CAMPOS_DOS_EVENTOS, id, versao, titulo: doPedido.titulo ?? CAMPOS_DOS_EVENTOS.titulo }
+}
+
 /** Uma sessão com a forma certa e um token que ninguém emitiu: com ela, a guarda pergunta por quem pede. */
 export const SESSAO_INVENTADA = `base64-${Buffer.from(
   JSON.stringify({
@@ -102,6 +140,7 @@ export const FRASES_DAS_ACOES: readonly string[] = [
   ...Object.values(MENSAGENS_DA_ENTRADA),
   ...Object.values(MENSAGENS_DA_RECUPERACAO),
   ...Object.values(AVISOS_DO_FORMULARIO),
+  AVISO_SEM_CONTA,
   ...Object.values(AVISOS_DA_LISTA),
   ERROS_DOS_CAMPOS.obrigatorio,
   ERROS_DOS_CAMPOS.categoria,
@@ -109,6 +148,11 @@ export const FRASES_DAS_ACOES: readonly string[] = [
   ERROS_DOS_CAMPOS.endereco,
   ...Object.values(ERROS_DA_FOTO),
   TEXTOS_DA_FOTO.naoGuardada,
+  /* As dos eventos que não são iguais às das notícias (change painel-de-eventos, D9). */
+  ...Object.values(AVISOS_DO_FORMULARIO_DO_EVENTO),
+  ERROS_DO_EVENTO.hora,
+  ERROS_DO_EVENTO.fimAntes,
+  ERROS_DO_EVENTO.fimSemInicio,
 ]
 
 /** As duas formas em que o navegador chama uma ação: com JavaScript e pelo formulário puro. */

@@ -13,6 +13,7 @@ import {
   CAMPOS_DAS_NOTICIAS,
   chamarAcao,
   DA_SITUACAO,
+  DOS_EVENTOS,
   type Acao,
   type FormaDeChamar,
 } from '../acoes-do-painel'
@@ -58,10 +59,17 @@ export function oQueFaz(nome: string): OQueFaz {
   return faz
 }
 
-/** As que gravam conteúdo são as do build que não são da entrada: ação nova cai aqui sozinha. */
-const DA_ENTRADA = ['entrar', 'sair', 'pedirLink', 'trocarSenha']
+/**
+ * As que gravam notícias são as do build que não são da entrada nem dos eventos: ação nova cai aqui sozinha. As duas dos
+ * eventos estão em pedidos-dos-eventos.painel.ts, com os campos delas.
+ */
+const DE_OUTROS = ['entrar', 'sair', 'pedirLink', 'trocarSenha', ...DOS_EVENTOS]
 export const QUE_GRAVAM = acoesDoBuild(PASTA_DO_SITE).filter(
-  ({ nome }) => !DA_ENTRADA.includes(nome)
+  ({ nome }) => !DE_OUTROS.includes(nome)
+)
+/** As dos eventos que estão no build (change painel-de-eventos, D3). */
+export const QUE_GRAVAM_EVENTOS = acoesDoBuild(PASTA_DO_SITE).filter(({ nome }) =>
+  DOS_EVENTOS.includes(nome)
 )
 /** As que põem uma notícia publicada no banco, antes ou depois: só rodam no banco local. */
 const poePublicada = ({ nome }: Acao) => {
@@ -101,7 +109,10 @@ export async function oQueAconteceu(resposta: Resposta) {
     return `foi para ${daqui ? '' : origin}${pathname}${search}`
   }
   const corpo = await resposta.text()
-  const [, erros, aviso] = /"erros":(\{[^}]*\}),"aviso":(null|"[^"]*")/.exec(corpo) ?? []
+  /* O estado dos eventos tem mais um campo entre os dois, o do fim gravado. */
+  const [, erros, aviso] =
+    /"erros":(\{[^}]*\}),(?:"fimGravado":(?:null|\{[^}]*\}),)?"aviso":(null|"[^"]*")/.exec(corpo) ??
+    []
   if (!erros) return `HTTP ${resposta.status()}`
   const comErro = Object.entries(JSON.parse(erros) as Record<string, string | null>)
     .filter(([, erro]) => erro !== null)

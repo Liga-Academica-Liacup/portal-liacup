@@ -56,9 +56,9 @@ registro do servidor, e o registro NÃO SHALL trazer e-mail, senha nem endereço
 ### Requirement: Toda página e toda ação do painel conferem quem pede
 
 Toda página e toda ação do painel, fora as de entrar, de pedir o link e de trocar a senha, SHALL conferir no servidor, a cada pedido, a
-sessão, o banimento, a exclusão e o papel, perguntando ao serviço de contas, e nunca confiando só no que o navegador traz. Pedido recusado
-SHALL parar ali e levar à tela de entrada. Toda página e toda ação do painel, sem exceção, SHALL conferir também se o pedido chegou pelo
-endereço do painel, e, se não chegou, SHALL parar antes de qualquer consulta.
+sessão, o banimento, a exclusão e o papel, perguntando ao serviço de contas. Pedido recusado SHALL parar ali e levar à tela de entrada; ao
+salvar com esse serviço sem resposta, vale a regra própria. Todas, sem exceção, SHALL conferir antes de qualquer consulta se o pedido chegou
+pelo endereço do painel, e parar se não chegou.
 
 #### Scenario: Alguém abre o painel sem ter entrado
 
@@ -129,7 +129,7 @@ sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro 
 
 #### Scenario: Sair de qualquer tela
 
-- **WHEN** a pessoa escolhe sair no início, na lista de notícias, no formulário novo, na edição ou na confirmação, com e sem JavaScript
+- **WHEN** a pessoa escolhe sair no início, na lista, no formulário novo ou na edição, das notícias ou dos eventos, ou na confirmação de uma notícia, com e sem JavaScript
 - **THEN** o resultado é o mesmo em todas
 
 #### Scenario: Sair enviado a uma tela que não o oferece
@@ -143,9 +143,14 @@ sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro 
 - **WHEN** alguém com sessão manda direto, no endereço do painel, o pedido de publicar, tirar do ar, arquivar ou restaurar a uma tela que não o oferece
 - **THEN** a ação não acontece, e a notícia fica como estava
 
+#### Scenario: Uma ação dos eventos enviada a uma tela que não a oferece
+
+- **WHEN** alguém com sessão manda direto, no endereço do painel, o pedido de criar ou de salvar um evento a uma tela que não o oferece, como a lista de notícias
+- **THEN** a ação não acontece, e nenhum evento é criado nem alterado
+
 #### Scenario: Uma ação enviada a outra tela, na prévia
 
-- **WHEN** na prévia, onde o site e o painel têm o mesmo endereço, o pedido de sair ou o de uma ação das notícias chega a uma tela que não o oferece
+- **WHEN** na prévia, onde o site e o painel têm o mesmo endereço, o pedido de sair ou o de uma ação das notícias ou dos eventos chega a uma tela que não o oferece
 - **THEN** a ação só acontece com a sessão certa e sem vir de outra origem, e só com a conta de quem enviou o pedido
 - **AND** a que grava conteúdo exige também que o pedido diga a origem, e "sair" não exige
 - **AND** sem sessão, ou vinda de outra origem, nada muda
@@ -432,3 +437,31 @@ da troca SHALL trocar o formulário pelo caminho para pedir outro link. Sem Java
 - **WHEN** a pessoa pede o link, com JavaScript, e o aparelho está sem internet
 - **THEN** vê que não foi possível pedir agora, com o foco no caminho para tentar de novo
 - **AND** encontra também "Voltar para a entrada", e mostrar esse caminho não encerra uma sessão aberta no aparelho
+
+### Requirement: Salvar com o serviço de contas sem resposta não grava nem encerra a sessão
+
+Se o serviço de contas não responde na hora de criar ou de salvar uma notícia ou um evento, o painel NÃO SHALL gravar nada. Com JavaScript, a tela SHALL continuar no
+formulário, com o que foi digitado e um aviso, e a sessão SHALL continuar como estava. Isso SHALL valer só para o serviço sem resposta, e só para essas ações: quem não tem
+sessão ou perdeu o acesso SHALL ser levado à tela de entrada.
+
+#### Scenario: Com JavaScript
+
+- **WHEN** a pessoa salva uma notícia ou um evento, novo ou em edição, com JavaScript, e o serviço de contas não responde
+- **THEN** nada é gravado, e o que ela digitou continua nos campos, com um aviso que diz isso
+- **AND** quando o serviço volta, salvar de novo grava, sem entrar outra vez
+
+#### Scenario: Uma foto escolhida
+
+- **WHEN** a pessoa salva uma notícia com uma foto escolhida, e o serviço de contas não responde
+- **THEN** a foto não é tratada nem guardada, e nenhuma foto da notícia muda
+
+#### Scenario: Sem JavaScript
+
+- **WHEN** a pessoa salva sem JavaScript, e o serviço de contas não responde
+- **THEN** nada é gravado, e ela é levada à tela de entrada, onde o que foi digitado se perde
+- **AND** a documentação de segurança diz esse limite
+
+#### Scenario: Sem sessão ou sem acesso
+
+- **WHEN** alguém sem sessão, ou com uma conta que perdeu o papel, manda salvar, e o serviço de contas responde
+- **THEN** nada é gravado, e a pessoa é levada à tela de entrada, como em qualquer outra ação

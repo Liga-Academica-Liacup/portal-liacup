@@ -1,0 +1,34 @@
+/* A caixa de uma lista do painel, ou do que ocupa o lugar dela. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. */
+
+/* Protótipo: 10 px em cima, 28 px dos lados e 22 px embaixo; aqui, nos degraus. */
+.caixa {
+  padding: var(--space-2) var(--space-6) calc(var(--space-1) + var(--space-4));
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+}
+
+/* O estado no lugar da lista traz só o próprio recuo de cima: o de baixo fica igual a ele. */
+.comEstado {
+  padding-bottom: var(--space-8);
+}
+
+/* O estado sem resultado não traz recuo nenhum: ganha aqui o dos outros. */
+.semResultado {
+  padding-top: calc(var(--space-2) + var(--space-4));
+}
+
+/* Protótipo: 14 px em volta, com os cartões dentro; aqui, 13,2 px, no degrau. */
+@media (max-width: 768px) {
+  .caixa {
+    padding: var(--space-3);
+  }
+
+  .comEstado {
+    padding-bottom: calc(var(--space-3) + var(--space-4));
+  }
+
+  .semResultado {
+    padding-top: calc(var(--space-3) + var(--space-4));
+  }
+}

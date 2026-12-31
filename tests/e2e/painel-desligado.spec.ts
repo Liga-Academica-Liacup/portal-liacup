@@ -8,7 +8,7 @@ import {
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import {
   acoesDoBuild,
-  CAMPOS_DAS_NOTICIAS,
+  camposDaAcao,
   chamarAcao,
   ENDERECOS_SEM_INTERRUPTOR,
   FORMAS_DE_CHAMAR,
@@ -16,6 +16,7 @@ import {
   SESSAO_INVENTADA,
 } from '../acoes-do-painel'
 import {
+  ABAIXO_DE_EVENTOS,
   ABAIXO_DE_NOTICIAS,
   CODIGO_INVENTADO as CODIGO,
   conferirComoImagem,
@@ -193,12 +194,14 @@ test('o cabeçalho que o Next escreve ao mostrar o 404 não diz que o endereço 
  */
 const ACOES_CONHECIDAS = [
   'arquivarNoticia',
+  'criarEvento',
   'criarNoticia',
   'entrar',
   'pedirLink',
   'publicarNoticia',
   'restaurarNoticia',
   'sair',
+  'salvarEvento',
   'salvarNoticia',
   'tirarNoticiaDoAr',
   'trocarSenha',
@@ -207,7 +210,7 @@ const ACOES_CONHECIDAS = [
 /*
  * O QUE FARIA CADA AÇÃO AGIR, para o "com efeito 0" provar algo (painel-de-noticias, 4.1):
  *   - os campos de todas, na forma certa: errados, a ação pararia neles, sem pedir nada;
- *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as seis das notícias parariam na guarda sem
+ *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as oito do conteúdo parariam na guarda sem
  *     perguntar ao serviço de contas, e a contagem de pedidos seria 0 com o painel aberto;
  *   - as telas que as conhecem, entre os endereços: em outra, o Next não acha a ação.
  */
@@ -215,7 +218,6 @@ const CAMPOS = {
   email: 'ninguem@example.com',
   senha: 'uma frase de teste',
   codigo: CODIGO,
-  ...CAMPOS_DAS_NOTICIAS,
 }
 const COM_SESSAO = { Cookie: `__Host-liacup-painel=${SESSAO_INVENTADA}` }
 const TELAS_COM_ACAO = [
@@ -224,10 +226,12 @@ const TELAS_COM_ACAO = [
   '/painel/recuperar-senha',
   `/painel/nova-senha?codigo=${CODIGO}`,
   ...ABAIXO_DE_NOTICIAS.map((endereco) => `/painel${endereco}`),
+  ...ABAIXO_DE_EVENTOS.map((endereco) => `/painel${endereco}`),
   '/entrar',
   '/recuperar-senha',
   `/nova-senha?codigo=${CODIGO}`,
   ...ABAIXO_DE_NOTICIAS,
+  ...ABAIXO_DE_EVENTOS,
   ...DO_PAINEL_COMO_IMAGEM,
 ]
 
@@ -246,7 +250,8 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
         for (const forma of FORMAS_DE_CHAMAR) {
           const onde = `${nome} · ${acao.nome} em ${endereco}, ${forma}`
           const url = origem + endereco
-          const resposta = await chamarAcao(request, url, acao, forma, CAMPOS, COM_SESSAO)
+          const campos = camposDaAcao(acao.nome, CAMPOS)
+          const resposta = await chamarAcao(request, url, acao, forma, campos, COM_SESSAO)
           const cabecalhos = resposta.headers()
           const corpo = await resposta.text()
           chamadas += 1
@@ -334,7 +339,14 @@ test('no endereço do painel, outro método recebe 404 sem corpo, e nenhuma aç�
             const headers = { host, Origin: `http://${host}`, ...COM_SESSAO }
             await conferir(
               `${nome} · ${acao.nome} em ${host}${endereco}, ${forma}`,
-              await chamarAcao(pedinte, origem + endereco, acao, forma, CAMPOS, headers)
+              await chamarAcao(
+                pedinte,
+                origem + endereco,
+                acao,
+                forma,
+                camposDaAcao(acao.nome, CAMPOS),
+                headers
+              )
             )
             chamadas += 1
           }
@@ -372,7 +384,8 @@ test('no endereço do painel, onde o interruptor não roda, nenhuma ação acont
             const onde = `${nome} · ${acao.nome} em ${host}${endereco}, ${forma}`
             const headers = { host, Origin: `http://${host}`, ...COM_SESSAO }
             const url = origem + endereco
-            const resposta = await chamarAcao(pedinte, url, acao, forma, CAMPOS, headers)
+            const campos = camposDaAcao(acao.nome, CAMPOS)
+            const resposta = await chamarAcao(pedinte, url, acao, forma, campos, headers)
             const corpo = await resposta.text()
             chamadas += 1
             status[resposta.status()] = (status[resposta.status()] ?? 0) + 1

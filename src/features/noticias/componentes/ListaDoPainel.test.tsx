@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs'
 import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { restaurarNoticia } from '../acoes-da-situacao'
-import type { FiltroDaLista, ListaDoPainel as Lista, NoticiaDaLista } from '../tipos'
+import estilosDaTabela from '@/componentes/padroes/TabelaDoPainel.module.css'
+import type { FiltroDaLista } from '@/lib/utils/busca-da-lista'
+import type { ListaDoPainel as Lista, NoticiaDaLista } from '../tipos'
 import { ListaDoPainel } from './ListaDoPainel'
-import estilosDaTabela from './TabelaDeNoticias.module.css'
 
 vi.mock('../acoes-da-situacao', () => ({
   publicarNoticia: vi.fn(),
@@ -94,10 +95,7 @@ describe('a lista cheia', () => {
 
   it('"Com link" nunca quebra de linha; "Sem link", mais comprido, pode quebrar', () => {
     mostrar(cheia([noticia(1, { temLink: true }), noticia(2, { temLink: false })]))
-    const css = readFileSync(
-      'src/features/noticias/componentes/TabelaDeNoticias.module.css',
-      'utf8'
-    )
+    const css = readFileSync('src/componentes/padroes/TabelaDoPainel.module.css', 'utf8')
     const semQuebra = [...css.matchAll(/([^{}]+)\{[^{}]*white-space: nowrap;/g)]
       .flatMap(([, seletor = '']) => [...seletor.matchAll(/\.([\w-]+)/g)])
       .map(([, nome = '']) => estilosDaTabela[nome])
@@ -174,7 +172,7 @@ describe('as ações de cada notícia', () => {
     const ler = (arquivo: string) =>
       readFileSync(`src/${arquivo}.module.css`, 'utf8').replace(/\s+/g, ' ')
     const dica = ler('componentes/ui/Dica')
-    const grupo = ler('features/noticias/componentes/AcoesDaNoticia')
+    const grupo = ler('componentes/padroes/AcoesDaLinha')
     const vao = 'var(--focus-ring-offset) + var(--focus-ring-width) + var(--space-1)'
     expect(dica).toMatch(/\.dica \{[^}]*top: 100%;[^}]*\}/)
     expect(dica).toContain(`padding-top: calc(${vao});`)

@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { Component, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarNoticia, salvarNoticia } from '../acoes'
+import { AVISO_SEM_CONTA } from '@/lib/utils/aviso-sem-conta'
 import { AVISOS_DO_FORMULARIO } from '../conteudo'
 import { OPCOES_DE_CATEGORIA } from '../opcoes-de-categoria'
 import { estadoDaEdicao, estadoDaNoticiaNova } from '../regras'
@@ -198,6 +199,23 @@ describe('quando não salva', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(AVISOS_DO_FORMULARIO[aviso])
     expect(screen.getByRole('alert').querySelector('a')).toBeNull()
   })
+
+  /* Change painel-de-eventos, D7. */
+  it.each([
+    ['ao criar', criarNoticia, abrirNova],
+    ['ao editar', salvarNoticia, abrirEdicao],
+  ] as const)(
+    'o serviço de contas sem resposta, %s: a frase, sem link, e o digitado fica',
+    async (_, acao, abrir) => {
+      responder(acao, 'sem-conta')
+      abrir()
+      digitar(DIGITADO)
+      await salvar()
+      expect(valores()).toEqual(DIGITADO)
+      expect(screen.getByRole('alert')).toHaveTextContent(AVISO_SEM_CONTA)
+      expect(screen.getByRole('alert').querySelector('a')).toBeNull()
+    }
+  )
 
   it.each([
     ['ao criar, manda olhar a lista', criarNoticia, abrirNova, 'sem-confirmacao'],

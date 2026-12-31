@@ -1,4 +1,5 @@
 /** Tipos do dominio. Uma feature nunca importa os tipos de outra. */
+import type { SituacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
 
 /**
  * Os dois codigos de categoria que o banco aceita (migracao 0017, change pagina-noticias,
@@ -31,7 +32,7 @@ export type NoticiaPublica = {
 /* ---------- O PAINEL (change painel-de-noticias) ---------------------------------------- */
 
 /** Onde a noticia esta. So `publicada` aparece no site. */
-export type SituacaoDaNoticia = 'rascunho' | 'publicada' | 'arquivada'
+export type SituacaoDaNoticia = SituacaoDoConteudo
 
 /** Uma linha da lista do painel. */
 export type NoticiaDaLista = {
@@ -44,14 +45,6 @@ export type NoticiaDaLista = {
   readonly situacao: SituacaoDaNoticia
   /** A marca da versao mostrada, para o campo escondido `versao` de "Restaurar". */
   readonly versao: string
-}
-
-/** O que a pessoa procura na lista, ja conferido por `filtroDaLista` (change publicar-noticias, D7). */
-export type FiltroDaLista = {
-  /** O texto procurado no titulo, para continuar no campo. Vazio e "sem busca". */
-  readonly busca: string
-  /** `null` e "Todas". */
-  readonly situacao: SituacaoDaNoticia | null
 }
 
 /**
@@ -182,6 +175,8 @@ export type ConteudoDaNoticia = {
  * - `conflito`: a noticia mudou depois de aberta, e este envio nao foi gravado. Pode ter sido a propria
  *   pessoa, numa tentativa que ficou sem resposta. A tela oferece a versao salva. So em `salvarNoticia`.
  * - `sem-origem`: o pedido nao diz de onde veio. Nada foi gravado.
+ * - `sem-conta`: o servico de contas nao respondeu, e a sessao continua. Nada foi lido nem gravado. A frase e a
+ *   das duas secoes, `AVISO_SEM_CONTA` (lib/utils/aviso-sem-conta.ts).
  * - `indisponivel`: ao editar, o banco nao confirmou, ou a foto guardada nao pode ser lida antes de gravar. A
  *   mudanca PODE ter sido gravada, e a tela oferece a versao salva (change publicar-noticias, D6). So em
  *   `salvarNoticia`.
@@ -189,7 +184,13 @@ export type ConteudoDaNoticia = {
  * - `recusada`: o banco negou, a sessao acabou no meio, ou o pedido nao veio desta tela. Nada foi gravado.
  */
 export type AvisoDoFormulario =
-  'invalida' | 'conflito' | 'sem-origem' | 'indisponivel' | 'sem-confirmacao' | 'recusada'
+  | 'invalida'
+  | 'conflito'
+  | 'sem-origem'
+  | 'sem-conta'
+  | 'indisponivel'
+  | 'sem-confirmacao'
+  | 'recusada'
 
 /**
  * O campo que leva o formulario a confirmacao de publicar, em vez da lista (change publicar-noticias,

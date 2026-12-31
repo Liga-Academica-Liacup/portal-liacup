@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { NAO_PUBLICADO, NO_AR, registroDe, SEM_SAL } from '../../playwright.painel.config'
 import { MENSAGENS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { acoesDoBuild, CAMPOS_DAS_NOTICIAS, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import { acoesDoBuild, camposDaAcao, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
 import { DO_PAINEL_COMO_IMAGEM } from '../dois-enderecos'
 import {
   abrirEntrada,
@@ -10,6 +10,8 @@ import {
   ENTRADA,
   enviar,
   esperarAVez,
+  EVENTO_NOVO,
+  EVENTOS,
   expect,
   NA_PREVIA,
   NOTICIA_NOVA,
@@ -64,6 +66,8 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
     TROCA,
     NOTICIAS,
     NOTICIA_NOVA,
+    EVENTOS,
+    EVENTO_NOVO,
     `${ENTRADA}.rsc`,
   ]
   /* `/` fica para o fim: no endereço do site, ele é a página em construção. */
@@ -87,7 +91,7 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
 
   const acoes = acoesDoBuild(PASTA_DO_SITE)
   const codigo = await cenario.novoCodigo(conta)
-  const campos = { ...CAMPOS_DAS_NOTICIAS, email: conta.email, senha: conta.senha, codigo }
+  const daEntrada = { email: conta.email, senha: conta.senha, codigo }
   let chamadas = 0
   for (const acao of acoes)
     for (const endereco of [
@@ -98,9 +102,12 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
       NOTICIA_NOVA,
       NA_PREVIA.entrada,
       NA_PREVIA.nova,
+      EVENTO_NOVO,
+      NA_PREVIA.eventoNovo,
       ...DO_PAINEL_COMO_IMAGEM,
     ].flatMap((e) => [origemDoSite + e, origem + e]))
       for (const forma of FORMAS_DE_CHAMAR) {
+        const campos = camposDaAcao(acao.nome, daEntrada)
         const resposta = await chamarAcao(pedinte, endereco, acao, forma, campos)
         const onde = `${acao.nome} em ${endereco}, ${forma}`
         /* Só se há, e nunca o valor: ele seria uma sessão. */
@@ -119,7 +126,7 @@ test('com o site não publicado, o painel ligado não abre nada, nem por ação 
   const entrar = acoes.find(({ nome }) => nome === 'entrar')
   if (!entrar) throw new Error('a ação de entrar não está no build')
   await esperarAVez()
-  await chamarAcao(pedinte, NO_AR.origem + ENTRADA, entrar, 'com JavaScript', campos)
+  await chamarAcao(pedinte, NO_AR.origem + ENTRADA, entrar, 'com JavaScript', daEntrada)
   expect(await cenario.ultimaEntrada(conta), 'a testemunha não entra').not.toBeNull()
   console.log(`site não publicado: ações ${acoes.length} · chamadas ${chamadas} · 0 com efeito`)
 })

@@ -151,12 +151,15 @@ export type Database = {
           autor_id: string | null
           criado_em: string
           data_evento: string
+          data_fim: string | null
           descricao: string | null
           id: string
           inscricao_url: string | null
           local: string | null
+          observacao: string | null
           ordem: number
           publicado: boolean
+          tipo: string | null
           titulo: string
         }
         ComputedFields: never
@@ -166,12 +169,15 @@ export type Database = {
           autor_id?: string | null
           criado_em?: string
           data_evento: string
+          data_fim?: string | null
           descricao?: string | null
           id?: string
           inscricao_url?: string | null
           local?: string | null
+          observacao?: string | null
           ordem?: number
           publicado?: boolean
+          tipo?: string | null
           titulo: string
         }
         Update: {
@@ -180,12 +186,15 @@ export type Database = {
           autor_id?: string | null
           criado_em?: string
           data_evento?: string
+          data_fim?: string | null
           descricao?: string | null
           id?: string
           inscricao_url?: string | null
           local?: string | null
+          observacao?: string | null
           ordem?: number
           publicado?: boolean
+          tipo?: string | null
           titulo?: string
         }
         Relationships: []

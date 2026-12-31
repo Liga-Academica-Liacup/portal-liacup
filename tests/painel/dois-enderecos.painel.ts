@@ -2,6 +2,7 @@ import { NAO_PUBLICADO, NO_AR, PREVIA, R2_LIGADA } from '../../playwright.painel
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
 import {
+  ABAIXO_DE_EVENTOS,
   ABAIXO_DE_NOTICIAS,
   CABECALHOS_DO_PAINEL,
   CODIGO_INVENTADO,
@@ -9,7 +10,7 @@ import {
   DA_MOLDURA,
   DO_PAINEL_COMO_IMAGEM,
   ENDERECOS_CURTOS,
-  ENDERECOS_DO_PAINEL,
+  DO_PAINEL_POR_GRUPO,
   ENDERECOS_SO_DO_SITE,
   FORMAS_DE_ABRIR,
   gemeo,
@@ -21,7 +22,7 @@ import {
 } from '../dois-enderecos'
 import {
   acoesDoBuild,
-  CAMPOS_DAS_NOTICIAS,
+  camposDaAcao,
   chamarAcao,
   FORMAS_DE_CHAMAR,
   ID_INVENTADO,
@@ -39,6 +40,8 @@ import {
   ENTRADA,
   entrar,
   esperarAVez,
+  EVENTO_NOVO,
+  EVENTOS,
   expect,
   NA_PREVIA,
   NOME_DO_COOKIE,
@@ -107,6 +110,14 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   [`${NOTICIAS}/${ID_INVENTADO}/restaurar`, '404'],
   [`${NOTICIAS}/${ID_INVENTADO}/publicar/abaixo`, '404'],
   ['/noticias/nova/abaixo', '404'],
+  /* As telas dos eventos (painel-de-eventos, D2 e D10), que respondem do mesmo jeito. Elas não têm confirmação. */
+  [EVENTOS, '307 /entrar'],
+  [`${EVENTOS}?aba=anteriores`, '307 /entrar'],
+  ...ABAIXO_DE_EVENTOS.map((endereco): [string, string] => [endereco, '307 /entrar']),
+  ['/eventos/malformado', '307 /entrar'],
+  [`${EVENTOS}/${ID_INVENTADO}/publicar`, '404'],
+  [`${EVENTOS}/${ID_INVENTADO}/arquivar`, '404'],
+  ['/eventos/novo/abaixo', '404'],
   /* O Next só acha a página pelo nome escrito por extenso. */
   ['/%65ntrar', '404'],
   /* Com o prefixo, não existem (enderecos-do-painel, D2). */
@@ -122,9 +133,12 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   ['/painel/entrar/abaixo', '404'],
   ['/painel/noticias', '404'],
   ['/painel/noticias/nova', '404'],
+  ['/painel/eventos', '404'],
+  ['/painel/eventos/novo', '404'],
+  [`/painel/eventos/${ID_INVENTADO}`, '404'],
   ...DO_PAINEL_COMO_IMAGEM.map((endereco): [string, string] => [endereco, '404']),
-  /* `/noticias` está nos dois lados, e a resposta daqui é a de cima. */
-  ...ENDERECOS_SO_DO_SITE.filter((endereco) => endereco !== NOTICIAS).map(
+  /* `/noticias` e `/eventos` estão nos dois lados, e a resposta daqui é a de cima. */
+  ...ENDERECOS_SO_DO_SITE.filter((endereco) => ![NOTICIAS, EVENTOS].includes(endereco)).map(
     (endereco): [string, string] => [endereco, '404']
   ),
 ]
@@ -141,10 +155,14 @@ test.describe(() => {
   /*
    * Um caso por forma de abrir, e outro para as páginas do site (change imagem-das-noticias, Q17 (b)): juntos, ficavam
    * perto do limite de tempo. Os quatro casos grandes vão um depois do outro, e não ao mesmo tempo: todos pedem ao
-   * mesmo servidor, e cada um esperaria pelos outros.
+   * mesmo servidor, e cada um esperaria pelos outros. Os endereços dos eventos são outro caso, para estes dois não
+   * crescerem (change painel-de-eventos, 4.1).
    */
-  for (const forma of FORMAS_DE_ABRIR)
-    test(`no endereço do site, com o painel no ar, ele responde como o que não existe, ${forma.nome}`, async ({
+  const porGrupo = Object.entries(DO_PAINEL_POR_GRUPO).flatMap(([grupo, enderecos]) =>
+    FORMAS_DE_ABRIR.map((forma) => ({ grupo, enderecos, forma }))
+  )
+  for (const { grupo, enderecos, forma } of porGrupo)
+    test(`no endereço do site, com o painel no ar, ele responde como o que não existe, ${forma.nome}, ${grupo}`, async ({
       pedinte,
     }) => {
       const falhas: string[] = []
@@ -169,14 +187,14 @@ test.describe(() => {
         if (ENDERECOS_CURTOS.includes(endereco) && doPainel.daReescrita !== 'nenhum')
           falhas.push(`${onde}: ${doPainel.daReescrita}, num endereço curto`)
       }
-      for (const endereco of ENDERECOS_DO_PAINEL)
+      for (const endereco of enderecos)
         await Promise.all(jeitos.map((jeito) => comparar(jeito, endereco)))
       console.log(
         `painel no ar, lado site: servidores 1 · nomes ${jeitos.length} · endereços ` +
-          `${ENDERECOS_DO_PAINEL.length} · forma ${forma.nome} · respostas comparadas ${comparadas} · falhas ${falhas.length}`
+          `${enderecos.length} (${grupo}) · forma ${forma.nome} · respostas comparadas ${comparadas} · falhas ${falhas.length}`
       )
       semFalhas(falhas)
-      expect(comparadas).toBe(9 * ENDERECOS_DO_PAINEL.length)
+      expect(comparadas).toBe(9 * enderecos.length)
     })
 
   /* Com as páginas da R2 desligadas e ligadas: `/noticias` do site só existe no segundo. Um caso por servidor (Q17 (b)). */
@@ -332,7 +350,8 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   const falhas: string[] = []
   const contagem = { comEla: 0, semEla: 0, acoes: 0, comBarra: 0 }
   const enderecos = ['/', '/sobre', '/robots.txt', '/endereco-que-nao-existe']
-  enderecos.push(ENTRADA, PEDIDO, TROCA, NOTICIAS, NOTICIA_NOVA, ...Object.values(NA_PREVIA))
+  enderecos.push(ENTRADA, PEDIDO, TROCA, NOTICIAS, NOTICIA_NOVA, EVENTOS, EVENTO_NOVO)
+  enderecos.push(...Object.values(NA_PREVIA))
   const lados = [
     { lado: 'site', origem: NO_AR.origemDoSite, hosts: NOMES.site(String(NO_AR.porta)) },
     { lado: 'painel', origem: NO_AR.origem, hosts: NOMES.painel(String(NO_AR.porta)) },
@@ -381,12 +400,13 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   /* As ações, no endereço do site: com campos certos, se uma começasse, contaria a tentativa. */
   const conta = await cenario.novaConta('editor')
   const codigo = await cenario.novoCodigo(conta)
-  const campos = { ...CAMPOS_DAS_NOTICIAS, email: conta.email, senha: conta.senha, codigo }
+  const daEntrada = { email: conta.email, senha: conta.senha, codigo }
   for (const acao of acoesDoBuild(PASTA_DO_SITE))
-    for (const endereco of ['/', ENTRADA, NA_PREVIA.entrada, NOTICIA_NOVA])
+    for (const endereco of ['/', ENTRADA, NA_PREVIA.entrada, NOTICIA_NOVA, EVENTO_NOVO])
       for (const forma of FORMAS_DE_CHAMAR) {
         const onde = `${acao.nome} em ${endereco}, ${forma}, com a marca`
         const url = NO_AR.origemDoSite + endereco
+        const campos = camposDaAcao(acao.nome, daEntrada)
         const resposta = await chamarAcao(pedinte, url, acao, forma, campos, {
           [MARCA_DO_PAINEL]: '1',
         })
@@ -450,6 +470,14 @@ test('na prévia, o site e o painel respondem no mesmo endereço, e só o painel
     ['/painel/noticias/x.png', '307 /painel/entrar'],
     ['/painel/noticias/x.woff2', '307 /painel/entrar'],
     ...ABAIXO_DE_NOTICIAS.flatMap((endereco): [string, string][] => [
+      [`/painel${endereco}`, '307 /painel/entrar'],
+      [endereco, '404'],
+    ]),
+    /* Os eventos (painel-de-eventos, D2): os da prévia são do painel, e `/eventos` é a página do site. */
+    ['/eventos', '404'],
+    ['/painel/eventos', '307 /painel/entrar'],
+    ['/painel/eventos/x.png', '307 /painel/entrar'],
+    ...ABAIXO_DE_EVENTOS.flatMap((endereco): [string, string][] => [
       [`/painel${endereco}`, '307 /painel/entrar'],
       [endereco, '404'],
     ]),

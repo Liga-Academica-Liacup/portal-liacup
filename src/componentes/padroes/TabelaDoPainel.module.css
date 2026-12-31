@@ -1,0 +1,145 @@
+/* A tabela das listas do painel, em tabela e em cartões. Nenhum valor escrito à mão: tudo vem de
+   src/estilos/tokens.css. O corte é o do protótipo, 768 px.
+
+   Sobre --color-surface #ebddc5 (RP-09): título --color-text #201e1d, 12,40:1; o resto e os nomes das
+   colunas --color-neutral-700 #645c50, 4,92:1; o destaque --color-accent-700 #683f74, 6,15:1. Nos cartões,
+   sobre --color-bg #f5ead8: 13,95:1, 5,53:1 e 6,91:1. Os ícones estão no AcoesDaLinha.module.css. */
+
+.tabela {
+  width: 100%;
+  font-size: var(--font-size-texto-do-painel);
+  text-align: start;
+  color: var(--color-neutral-700);
+  border-collapse: collapse;
+}
+
+.tabela th,
+.tabela td {
+  padding: var(--space-2);
+  text-align: start;
+  vertical-align: middle;
+}
+
+/* A linha é mais alta que o texto, porque os ícones têm a linha da dica embaixo. O texto fica no alto, com a
+   primeira linha na altura do meio dos ícones. */
+.tabela .linha td {
+  padding-top: calc(
+    var(--space-1) +
+      (var(--alvo-de-toque) - var(--font-size-texto-do-painel) * var(--line-height-body)) / 2
+  );
+  vertical-align: top;
+}
+
+.cabeca th {
+  font-size: var(--font-size-legenda);
+  font-weight: var(--font-weight-da-tabela);
+  letter-spacing: var(--letter-spacing-h6);
+  text-transform: uppercase;
+}
+
+.cabeca tr {
+  border-bottom: var(--largura-borda) solid var(--color-divider);
+}
+
+.linha {
+  border-bottom: var(--largura-borda) solid var(--color-linha-da-tabela);
+}
+
+@media (hover: hover) {
+  .linha:hover {
+    background: var(--color-fundo-da-linha-da-tabela);
+  }
+}
+
+/* Um terço da tabela, para um título comprido não virar uma coluna de palavras. */
+.tabela .titulo {
+  width: 34%;
+  font-weight: var(--font-weight-da-tabela);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.tabela .destaque {
+  color: var(--color-accent-700);
+}
+
+/* Texto curto numa linha só, mesmo quando nada na lista alarga a coluna. */
+.numaLinha {
+  white-space: nowrap;
+}
+
+/* O `width` deixa a coluna só com a largura dos ícones. */
+.tabela .linha .acao {
+  width: 0;
+  padding-block: var(--space-1) 0;
+}
+
+/* ── Cartões ─────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .tabela,
+  .tabela tbody {
+    display: block;
+  }
+
+  /* Os nomes das colunas continuam para o leitor de tela, na técnica C7. */
+  .cabeca {
+    position: absolute;
+    width: var(--tamanho-so-para-leitor-de-tela);
+    height: var(--tamanho-so-para-leitor-de-tela);
+    margin: calc(var(--tamanho-so-para-leitor-de-tela) * -1);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Protótipo: raio de 22 px, 16 px por 18 px, e 12 px entre os cartões; aqui, os degraus. */
+  /* Embaixo, o recuo é menor: ali já está a linha reservada para a dica dos ícones. */
+  .linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    background: var(--color-bg);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .linha + .linha {
+    margin-top: var(--space-3);
+  }
+
+  .tabela .linha td {
+    flex: 1 0 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: var(--space-1) 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tabela .linha .titulo {
+    padding: 0 0 var(--space-1);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-cartao-titulo);
+    font-weight: var(--font-heading-weight);
+    line-height: var(--line-height-controle);
+    color: var(--color-accent-800);
+  }
+
+  .linha td[data-rotulo]:empty {
+    display: none;
+  }
+
+  .linha td[data-rotulo]::before {
+    margin-right: var(--space-1);
+    font-size: var(--font-size-rotulo);
+    text-transform: uppercase;
+    color: var(--color-neutral-700);
+    content: attr(data-rotulo) ':';
+  }
+
+  /* As ações, na última linha do cartão. */
+  .tabela .linha .acao {
+    width: auto;
+    padding-top: var(--space-1);
+  }
+}

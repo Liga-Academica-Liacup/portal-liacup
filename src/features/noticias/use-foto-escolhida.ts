@@ -1,10 +1,13 @@
 /*
- * A FOTO QUE A PESSOA ACABOU DE ESCOLHER, no formulário (change imagem-das-noticias, D7): a prévia, a recusa e a
- * caixa "Tirar a foto". Só existe com JavaScript.
+ * A FOTO QUE A PESSOA ACABOU DE ESCOLHER, no formulário (changes imagem-das-noticias, D7, e painel-de-eventos, D8): a
+ * prévia, a recusa, "Não usar esta foto" e a caixa "Tirar a foto". Só existe com JavaScript.
  *
  * O arquivo fica no campo, com o nome dele, também quando o navegador não o abre ou o servidor o recusa. O que
  * a tela mostra é uma coisa só: escolher uma foto desmarca "Tirar a foto", e marcar a caixa solta a foto
- * escolhida. Assim, quem desiste de uma foto, ou escolheu uma que não abre, tem como salvar sem ela.
+ * escolhida.
+ *
+ * DESISTIR DA ESCOLHA NÃO É TIRAR A FOTO GUARDADA: `aoDesistir` só esvazia o campo, e a guardada fica. Assim, quem
+ * mudou de ideia, ou escolheu uma que não abre, tem como salvar.
  */
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import { prepararFoto, type FotoPreparada } from './copia-da-foto'
@@ -27,14 +30,11 @@ export function useFotoEscolhida(copia: LugarDaCopia, resposta: EstadoDaFoto) {
   const [escolha, setEscolha] = useState<Escolha>(NENHUMA)
   /** A resposta que já não vale, porque a pessoa mexeu na foto depois dela. */
   const [antiga, setAntiga] = useState<EstadoDaFoto | null>(null)
-  /** Depois da primeira escolha, a caixa "Tirar a foto" fica: ela não some com o foco dentro. */
-  const [jaEscolheu, setJaEscolheu] = useState(false)
 
   async function aoEscolher(escolhido: File | null) {
     setAntiga(resposta)
     if (!escolhido) return soltar()
     if (tirar.current) tirar.current.checked = false
-    setJaEscolheu(true)
     const preparo = prepararFoto(escolhido)
     copia.current = preparo
     setEscolha({ situacao: 'preparando' })
@@ -48,11 +48,20 @@ export function useFotoEscolhida(copia: LugarDaCopia, resposta: EstadoDaFoto) {
     setEscolha(NENHUMA)
   }
 
-  function aoTirar(marcada: boolean) {
-    if (!marcada) return
+  function esvaziar() {
     setAntiga(resposta)
     if (arquivo.current) arquivo.current.value = ''
     soltar()
+  }
+
+  function aoTirar(marcada: boolean) {
+    if (marcada) esvaziar()
+  }
+
+  function aoDesistir() {
+    esvaziar()
+    /* O botão usado some: sem isto, quem usa o teclado recomeçaria do alto da página. */
+    arquivo.current?.focus()
   }
 
   /* Escolhida antes de o JavaScript chegar, ou devolvida pelo navegador ao voltar à página. */
@@ -68,9 +77,9 @@ export function useFotoEscolhida(copia: LugarDaCopia, resposta: EstadoDaFoto) {
     tirar,
     aoEscolher,
     aoTirar,
+    aoDesistir,
     /** Há um arquivo no campo, aberto ou não. */
     escolhida,
-    jaEscolheu,
     /** O desenho da prévia. */
     desenho: 'desenho' in escolha ? escolha.desenho : null,
     /** O motivo, se o navegador a recusou. */

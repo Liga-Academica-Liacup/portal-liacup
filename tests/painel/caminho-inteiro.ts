@@ -98,6 +98,6 @@ export async function percorrer(
     `o e-mail ${NA_HOSPEDAGEM ? 'NÃO lido: só no banco local' : 'lido da captura'}`
   )
   expect(contagem.telas).toBe(12)
-  /* Os 15 das telas de antes da sessão, e os 3 do menu em cada uma das duas vezes no início. */
-  expect(contagem.links).toBe(21)
+  /* Os 15 das telas de antes da sessão, e os 4 do menu em cada uma das duas vezes no início. */
+  expect(contagem.links).toBe(23)
 }

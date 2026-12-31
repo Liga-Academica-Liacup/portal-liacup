@@ -52,7 +52,38 @@ export const AVISOS_DA_LISTA_DE_NOTICIAS = [
 
 export type AvisoDaListaDeNoticias = (typeof AVISOS_DA_LISTA_DE_NOTICIAS)[number]
 
-const comAviso = (endereco: string, aviso: AvisoDaListaDeNoticias) => `${endereco}?aviso=${aviso}`
+/**
+ * As seções do painel que guardam conteúdo (change painel-de-eventos, D2). Seção nova é uma linha aqui, com a pasta
+ * dela, o fim do endereço do formulário vazio e os avisos da lista. Todas têm os dois avisos de depois de salvar.
+ */
+const SECOES = {
+  noticias: { pasta: 'noticias', novo: 'nova', avisos: AVISOS_DA_LISTA_DE_NOTICIAS },
+  /* Publicar e arquivar eventos ficam na `publicar-eventos`: por ora, só os dois de depois de salvar. */
+  eventos: { pasta: 'eventos', novo: 'novo', avisos: ['rascunho-salvo', 'alteracoes-salvas'] },
+} as const
+
+export type SecaoDoPainel = keyof typeof SECOES
+export type AvisoDaSecao<Secao extends SecaoDoPainel> = (typeof SECOES)[Secao]['avisos'][number]
+
+const comAviso = (endereco: string, aviso: AvisoDaSecao<SecaoDoPainel>) =>
+  `${endereco}?aviso=${aviso}`
+
+const daSecao = (prefixo: string, secao: SecaoDoPainel) => {
+  const { pasta, novo } = SECOES[secao]
+  const lista = `${prefixo}/${pasta}`
+  return {
+    /** A lista inteira, com os rascunhos, sem busca nem filtro. */
+    lista,
+    /** Guardou um conteúdo novo. */
+    comRascunhoSalvo: comAviso(lista, 'rascunho-salvo'),
+    /** Guardou a mudança de um que já existia. */
+    comAlteracoesSalvas: comAviso(lista, 'alteracoes-salvas'),
+    /** O formulário vazio. */
+    novo: `${lista}/${novo}`,
+  }
+}
+
+export type EnderecosDaSecao = Readonly<ReturnType<typeof daSecao>>
 
 const comecandoPor = (prefixo: string) => ({
   /** O início do painel. */
@@ -68,19 +99,22 @@ const comecandoPor = (prefixo: string) => ({
   /** A tela da senha nova, aberta pelo link do e-mail com `?codigo=`. */
   troca: `${prefixo}/nova-senha`,
   /** A lista das notícias, com os rascunhos. Na prévia, `/noticias` continua a ser a página pública. */
-  noticias: `${prefixo}/noticias`,
+  noticias: daSecao(prefixo, 'noticias').lista,
   /** Guardou uma notícia nova. */
-  noticiasComRascunhoSalvo: comAviso(`${prefixo}/noticias`, 'rascunho-salvo'),
+  noticiasComRascunhoSalvo: daSecao(prefixo, 'noticias').comRascunhoSalvo,
   /** Guardou a mudança de uma notícia que já existia. */
-  noticiasComAlteracoesSalvas: comAviso(`${prefixo}/noticias`, 'alteracoes-salvas'),
+  noticiasComAlteracoesSalvas: daSecao(prefixo, 'noticias').comAlteracoesSalvas,
   /** O formulário vazio. */
-  noticiaNova: `${prefixo}/noticias/nova`,
+  noticiaNova: daSecao(prefixo, 'noticias').novo,
 })
 
 export type EnderecosDoPainel = Readonly<ReturnType<typeof comecandoPor>>
 
-const NO_ENDERECO_DO_PAINEL: EnderecosDoPainel = comecandoPor('')
-const NA_PREVIA: EnderecosDoPainel = comecandoPor('/painel')
+/** O que vem antes de todo endereço do painel: nada, ou `/painel` na prévia. */
+const prefixoDo = (lado: Lado) => (lado === 'junto' ? CAMINHO_DO_PAINEL : '')
+
+const NO_ENDERECO_DO_PAINEL: EnderecosDoPainel = comecandoPor(prefixoDo('painel'))
+const NA_PREVIA: EnderecosDoPainel = comecandoPor(prefixoDo('junto'))
 
 /**
  * Os endereços das telas para quem chegou por este lado. Os destinos são fixos: o pedido escolhe o
@@ -90,22 +124,45 @@ export function enderecosDoPainel(lado: Lado): EnderecosDoPainel {
   return lado === 'junto' ? NA_PREVIA : NO_ENDERECO_DO_PAINEL
 }
 
+/** Os endereços de uma seção, para quem serve a mais de uma. */
+export function enderecosDaSecao(lado: Lado, secao: SecaoDoPainel): EnderecosDaSecao {
+  return daSecao(prefixoDo(lado), secao)
+}
+
 /**
- * O endereço da edição de uma notícia. O identificador é conferido, porque ele pode ter vindo do
+ * O endereço da edição de um conteúdo. O identificador é conferido, porque ele pode ter vindo do
  * endereço ou de um formulário: o que não tem a forma do que o banco cria leva à lista, e nunca entra
  * no endereço (AS-05).
  *
  * É uma função à parte, e não mais um campo de `enderecosDoPainel`, para aquele objeto continuar só
  * com textos: assim uma página pode passá-lo inteiro a um componente do navegador.
  */
+export function enderecoDaEdicao(lado: Lado, secao: SecaoDoPainel, id: string): string {
+  const { lista } = enderecosDaSecao(lado, secao)
+  return ehIdentificador(id) ? `${lista}/${id}` : lista
+}
+
+/** O endereço da edição de uma notícia. */
 export function enderecoDaNoticia(lado: Lado, id: string): string {
-  const { noticias } = enderecosDoPainel(lado)
-  return ehIdentificador(id) ? `${noticias}/${id}` : noticias
+  return enderecoDaEdicao(lado, 'noticias', id)
 }
 
 /** A lista inteira, sem busca nem filtro, com o aviso. Quem escolhe o aviso é a ação, e não o pedido. */
-export function enderecoDaListaComAviso(lado: Lado, aviso: AvisoDaListaDeNoticias): string {
-  return comAviso(enderecosDoPainel(lado).noticias, aviso)
+export function enderecoDaListaComAviso<Secao extends SecaoDoPainel>(
+  lado: Lado,
+  secao: Secao,
+  aviso: AvisoDaSecao<Secao>
+): string {
+  return comAviso(enderecosDaSecao(lado, secao).lista, aviso)
+}
+
+/** O aviso que o endereço da lista pede (`?aviso=`), se for um dos da seção; senão, nenhum. */
+export function avisoDoEndereco<Secao extends SecaoDoPainel>(
+  secao: Secao,
+  valor: unknown
+): AvisoDaSecao<Secao> | null {
+  const avisos: readonly AvisoDaSecao<Secao>[] = SECOES[secao].avisos
+  return avisos.find((aviso) => aviso === valor) ?? null
 }
 
 /**

@@ -1,12 +1,5 @@
 /* O cartão "Imagem" do formulário. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. As
-   medidas e as cores do cartão são do FormularioDaNoticia.module.css. */
-
-/* A letra dos títulos. */
-.titulo {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  letter-spacing: var(--letter-spacing-titulo);
-}
+   medidas e as cores do cartão são do CartaoLateral. */
 
 /* Com os cartões um embaixo do outro, a coluna é larga, e o lugar da foto fica na proporção de 16 por 10 que o cartão
    tem no celular: na largura toda, ele cortaria a foto, e a borboleta, muito mais do que o site corta. */

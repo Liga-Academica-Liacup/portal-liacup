@@ -11,6 +11,9 @@ As páginas do painel moram em `painel/`. O endereço que a pessoa vê depende d
 | `.../[id]/publicar/`      | `.../<código>/publicar`    | o mesmo, com `/painel`      | a confirmação de publicar                             |
 | `.../[id]/tirar-do-ar/`   | `.../<código>/tirar-do-ar` | o mesmo, com `/painel`      | a de tirar do ar                                      |
 | `.../[id]/arquivar/`      | `.../<código>/arquivar`    | o mesmo, com `/painel`      | a de arquivar; restaurar não pede confirmação         |
+| `painel/eventos/`         | `/eventos`                 | `/painel/eventos`           | a lista dos eventos, também os que não estão no site  |
+| `painel/eventos/novo/`    | `/eventos/novo`            | `/painel/eventos/novo`      | o evento novo, que nasce rascunho                     |
+| `painel/eventos/[id]/`    | `/eventos/<código>`        | `/painel/eventos/<código>`  | a edição; o arquivado abre só para ler                |
 | `painel/entrar/`          | `/entrar`                  | `/painel/entrar`            | a tela de entrada                                     |
 | `painel/recuperar-senha/` | `/recuperar-senha`         | `/painel/recuperar-senha`   | o pedido do link de troca                             |
 | `painel/nova-senha/`      | `/nova-senha`              | `/painel/nova-senha`        | a troca, aberta por esse link                         |
@@ -37,10 +40,14 @@ começam por `await exigirPainelNoAr()`.
   primeiro, na página e no título da aba. Passo novo é pasta nova, e entra em `PASSOS_COM_CONFIRMACAO`
   (`src/lib/utils/painel-publicado.ts`): um teste compara as duas listas.
 - **Toda ação que grava conteúdo** chama `pedidoTrazAOrigem()` (`src/lib/utils/origem-do-pedido.ts`) logo
-  depois da guarda, e só então confere os campos e escreve. Os exemplos são `features/noticias/acoes.ts` e
-  `acoes-da-situacao.ts`. Quando o que muda pode estar no site, o `dados.ts` da feature chama
+  depois da guarda, e só então confere os campos e escreve. Os exemplos são `acoes.ts`, em
+  `features/noticias` e em `features/eventos`, e `acoes-da-situacao.ts`. Quando o que muda pode estar no site, o `dados.ts` da feature chama
   também `expirarRespostas` (`src/lib/supabase/resposta-guardada.ts`), ou `renovarRespostasPorTras` se o
   banco não confirmou.
+- **Criar e salvar** chamam a guarda com `'semConta'`: sem resposta do serviço de contas, ela devolve `null`, e a instrução
+  seguinte devolve o formulário com o texto. Só as quatro ações de `tests/acoes-sem-conta.mjs` podem, e nenhuma página.
+- **As peças das telas** estão em `src/componentes/padroes/`, e os textos iguais entre as seções, em
+  `src/lib/utils/textos-do-painel.ts`. Seção nova entra em `SECOES` (`src/lib/utils/painel-publicado.ts`).
 - Página do painel não entra em `paginas-publicas.json`: não tem lugar no menu, no rodapé nem no mapa
   do site.
 - `<Link>` para a tela de entrada leva `prefetch={false}`: abrir aquela tela apaga a sessão, e o Next

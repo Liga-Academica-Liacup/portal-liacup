@@ -2,16 +2,17 @@
  * O APOIO DOS TESTES DAS NOTÍCIAS NO PAINEL (change painel-de-noticias, 4.1 e 4.2). Não é teste.
  */
 import type { Locator, Page } from '@playwright/test'
+import { TEXTOS_DA_MOLDURA } from '../../src/app/(painel)/textos-da-moldura'
 import {
   AVISOS_DO_FORMULARIO,
   ROTULO_DA_ACAO,
   TEXTOS_DA_BUSCA,
   TEXTOS_DA_LISTA,
-  TEXTOS_DA_MOLDURA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
 import type { AvisoDoFormulario } from '../../src/features/noticias/tipos'
 import type { AcaoSobreANoticia } from '../../src/lib/supabase/ciclo-de-vida'
+import { AVISO_SEM_CONTA } from '../../src/lib/utils/aviso-sem-conta'
 import { expect, esperarOJavaScript, telasEm } from './apoio'
 
 /** Na ordem da tela, que é a do teclado e a do leitor de tela. */
@@ -93,7 +94,9 @@ export async function lerCampos(page: Page): Promise<Valores> {
 
 /** Espera o aviso no formulário, e nenhum outro. */
 export async function esperarAviso(page: Page, qual: AvisoDoFormulario) {
-  await expect(avisoCom(page, AVISOS_DO_FORMULARIO[qual])).toBeVisible()
+  await expect(
+    avisoCom(page, qual === 'sem-conta' ? AVISO_SEM_CONTA : AVISOS_DO_FORMULARIO[qual])
+  ).toBeVisible()
   await expect(botaoDeSalvar(page)).toHaveText(TEXTOS_DO_FORMULARIO.salvar)
 }
 
@@ -124,5 +127,5 @@ export async function conferirQueNaoHaAviso(page: Page) {
 
 /** O menu, que no computador está à vista e no celular se abre. */
 export const menuDoPainel = (page: Page) => page.locator('#menu-do-painel')
-export const itemDoMenu = (page: Page, item: 'inicio' | 'noticias') =>
+export const itemDoMenu = (page: Page, item: 'inicio' | 'noticias' | 'eventos') =>
   menuDoPainel(page).getByRole('link', { name: TEXTOS_DA_MOLDURA[item], exact: true })

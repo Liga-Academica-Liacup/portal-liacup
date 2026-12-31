@@ -15,6 +15,7 @@ só o tipo do resultado e as constantes da leitura.
 | `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos, e como se expira. É o único que usa o cache do Next   |
 | `ciclo-de-vida.ts`       | Criar, alterar, arquivar e restaurar, a edição concorrente, e a situação de uma notícia           |
 | `banco-da-sessao.ts`     | O cliente do painel, com a sessão de quem pede, abaixo                                            |
+| `conteudo-do-painel.ts`  | Ler e abrir para gravar com a sessão da pessoa, igual em todas as seções do painel                |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                               |
 | `guarda-do-painel.ts`    | As duas guardas do painel, abaixo                                                                 |
 | `sessao.ts`              | A sessão do painel: perguntar quem pede, criar e encerrar                                         |
@@ -51,8 +52,10 @@ nada do painel responde), e nunca ficam dentro de um `try`: quem recusa é um er
   é ele também, ao abrir a tela de entrada. Por isso, dentro do painel, um `<Link>` para a entrada
   precisa de `prefetch={false}`.
 - **Falha do serviço de contas não é recusa.** O `src/proxy.ts` só apaga a sessão que o serviço recusou. A guarda
-  a encerra também quando ele não responde, menos na porta da foto (`'naoEncontrada'`): ali a resposta é 404, e
-  a sessão fica, porque a página que pediu a foto já está aberta e pode ter um texto por salvar.
+  a encerra também quando ele não responde, menos em dois lugares, em que a sessão fica, porque há um texto por
+  salvar: na porta da foto (`'naoEncontrada'`), onde a resposta é 404; e nas ações de salvar (`'semConta'`), onde ela
+  devolve `null` em vez de interromper, e a instrução seguinte da ação devolve o formulário com o aviso. Um teste
+  diz quais ações podem usá-lo.
 - **Na recuperação da senha, quem grava o cookie é só a ação da troca**, depois de a senha mudar. O
   `src/proxy.ts` não toca na sessão nas duas telas dela.
 - **O código do link é segredo**, como a senha: nunca vai ao registro nem volta para a tela.
@@ -73,8 +76,9 @@ resposta, para a visita seguinte já ter os dados.
 
 `criar` e `alterarComVersao` só gravam os campos do contrato, hoje de notícias e de eventos. Campo fora dele,
 valor fora do tipo ou do tamanho, alteração vazia e, ao criar, campo obrigatório que falta recusam tudo, sem
-pedido ao banco. `criar` devolve o código que o banco deu, e sem `publicado` a linha nasce rascunho. Nas
-notícias, os dois recusam `publicado`: só `mudarSituacaoDaNoticia` o grava.
+pedido ao banco. `criar` devolve o código que o banco deu, e a linha nasce rascunho. Os dois recusam
+`publicado`: nas notícias, só `mudarSituacaoDaNoticia` o grava; nos eventos, por ora, nada. O item
+arquivado não se altera: `alterarComVersao` devolve `conflito`.
 
 O endereço de um link precisa de domínio com ponto, e sem usuário nem senha antes dele: `https://a`, `https://...`
 e `https://conhecido@outro.example` são recusados ao gravar e somem na leitura, embora o banco os aceite.
@@ -98,7 +102,8 @@ A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
   de tentar de novo.
 
 Campo novo entra no contrato, na concessão por coluna (migração) e no tamanho do banco. Um teste compara
-os três. A data de um evento sai de `dataDoEventoParaGravar`, em `features/eventos/regras.ts`.
+os três. O início e o fim de um evento saem de `quandoParaGravar` e, ao editar, de `quandoParaSalvar`, em
+`features/eventos/regras.ts`.
 
 ## As três regras do pedido
 

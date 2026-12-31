@@ -43,6 +43,7 @@ export const DO_PAINEL_COMO_IMAGEM = [
   '/painel/x.png',
   '/painel/noticias/x.png',
   '/painel/noticias/x.woff2',
+  '/painel/eventos/x.png',
 ]
 
 /** Como as telas se chamavam em todo lado, e ainda se chamam na prévia. */
@@ -103,6 +104,19 @@ const COM_O_PREFIXO = [
   ...DO_PAINEL_COMO_IMAGEM,
 ]
 
+/** As telas dos eventos (change painel-de-eventos, D2), com o prefixo: %65 é "e". */
+const EVENTOS_COM_O_PREFIXO = [
+  '/painel/eventos',
+  '/painel/eventos/',
+  '/painel/eventos.rsc',
+  '/painel/%65ventos',
+  '/painel/eventos/novo',
+  '/painel/eventos/novo.rsc',
+  `/painel/eventos/${ID_INVENTADO}`,
+  `/painel/eventos/${ID_INVENTADO}.rsc`,
+  '/painel/eventos/malformado',
+]
+
 /**
  * Como as telas se chamam em painel.liacup.com.br (change enderecos-do-painel, D1), nas mesmas formas.
  * No endereço do site, não são de ninguém: a resposta é a de qualquer outro que não existe.
@@ -142,8 +156,16 @@ export const ABAIXO_DE_NOTICIAS = [
   `/noticias/${ID_INVENTADO}/arquivar`,
 ]
 
+/** O que o painel tem abaixo de `/eventos`, que no site também é uma página pública (change painel-de-eventos, D2). */
+export const ABAIXO_DE_EVENTOS = ['/eventos/novo', `/eventos/${ID_INVENTADO}`]
+
+/** O que se pede dos dois lados, em dois grupos, para nenhum caso de teste ficar comprido demais. */
+export const DO_PAINEL_POR_GRUPO = {
+  'a entrada e as notícias': [...COM_O_PREFIXO, ...ENDERECOS_CURTOS, ...ABAIXO_DE_NOTICIAS],
+  'os eventos': [...EVENTOS_COM_O_PREFIXO, ...ABAIXO_DE_EVENTOS],
+}
 /** Tudo o que se pede dos dois lados: nenhum responde no endereço do site. */
-export const ENDERECOS_DO_PAINEL = [...COM_O_PREFIXO, ...ENDERECOS_CURTOS, ...ABAIXO_DE_NOTICIAS]
+export const ENDERECOS_DO_PAINEL = Object.values(DO_PAINEL_POR_GRUPO).flat()
 
 /**
  * A marca que o interruptor põe no pedido, por dentro (change enderecos-do-painel, D1). Escrita aqui, e
@@ -153,8 +175,8 @@ export const MARCA_DO_PAINEL = 'x-pedido-do-painel'
 
 /**
  * O que é só do site: no endereço do painel, com ele no ar, nada disto responde. As da R2 também estão
- * aqui, ligadas ou não. `/noticias` é a exceção: existe nos dois lados, e a tabela do lado do painel, em
- * tests/painel/dois-enderecos.painel.ts, a troca.
+ * aqui, ligadas ou não. `/noticias` e `/eventos` são as exceções: existem nos dois lados, e a tabela do lado do painel,
+ * em tests/painel/dois-enderecos.painel.ts, as troca.
  */
 export const ENDERECOS_SO_DO_SITE = [
   ...TODAS_AS_PAGINAS.map(({ endereco }) => endereco).filter((endereco) => endereco !== '/'),
@@ -174,6 +196,7 @@ const PARES = [
   ['ntrar', 'ntrax'],
   ['-senha', '-senhx'],
   ['nova', 'novx'],
+  ['novo', 'noxo'],
   ['3b4a5f60', '3b4a5f6x'],
 ] as const
 /** Fora de `/painel`, o que termina como imagem escapa do interruptor: o par perde também o ponto. */
@@ -262,7 +285,7 @@ export async function conferirComoImagem(
       if (JSON.stringify(igualada) !== JSON.stringify(semEla))
         falhas.push(`${onde}: ${comEla.status}, e sem a extensão, ${semEla.status}, ou outro texto`)
       const tudo = `${comEla.destino} ${comEla.daReescrita} ${comEla.texto.replace(O_PEDIDO_REPETIDO, '')}`
-      const achado = /.{0,50}(painel|Editar Not).{0,50}/i.exec(tudo)
+      const achado = /.{0,50}(painel|Editar Not|Editar Eve).{0,50}/i.exec(tudo)
       if (achado) falhas.push(`${onde}: cita o painel, em ${achado[0]}`)
     }
   return { falhas, comparadas }

@@ -50,7 +50,7 @@ estava com a página aberta, os buscadores e quem copiou continuam com o que tê
 dali também, corrija o texto.
 
 **A busca da lista de notícias** leva o texto digitado em endereço. O Gabriel aceitou isso até a `aceite-da-r3`, e a tela não avisa
-(30/12/2026, `SEGURANCA.md` §6). Se alguém buscar um nome, ele pode ficar em três lugares:
+(30/12/2026, `SEGURANCA.md` §6). **A dos eventos funciona igual,** e a pergunta sobre ela ainda vai a ele. Se alguém buscar um nome, ele pode ficar em três lugares:
 
 | Onde | Quem lê | Por quanto tempo |
 | --- | --- | --- |
@@ -95,9 +95,9 @@ O painel ainda não está no ar, e em produção nada disto é guardado.
 
 ### 1.5 Quem criou cada conteúdo
 
-Cada notícia criada no painel fica ligada à **conta de quem a criou**, por um código, sem nome e sem e-mail. É o próprio
-banco que grava, e quem escreve não consegue mudar. Vale para todas as coleções de conteúdo, desde a migração `0018`; a
-primeira tela que cria conteúdo é a das notícias (change `painel-de-noticias`).
+Cada notícia e cada evento criados no painel ficam ligados à **conta de quem os criou**, por um código, sem nome e sem e-mail. É o próprio
+banco que grava, e quem escreve não consegue mudar. Vale para todas as coleções de conteúdo, desde a migração `0018`; as
+telas que criam conteúdo hoje são a das notícias (change `painel-de-noticias`) e a dos eventos (change `painel-de-eventos`).
 
 Serve para uma coisa só: saber, dentro da diretoria, que conta criou um conteúdo, se for preciso. Quem visita o site não
 recebe esse código, e nenhuma tela o mostra, nem a do painel. Quando a conta é **apagada de vez**, a ligação se apaga
@@ -127,6 +127,20 @@ guardou.
 
 O painel ainda não está no ar, e em produção não há foto nenhuma.
 
+### 1.7 O nome de quem fala num evento
+
+O evento tem cinco textos livres: título, tipo, descrição, local e observação. **A descrição pode ter o nome de quem vai falar**, e esse nome é dado
+pessoal, que vai ao site quando o evento é publicado. O portal não tem como saber se há um nome ali.
+
+**A regra abaixo é proposta, sem revisão jurídica:** a liga pede a autorização da pessoa antes de escrever o nome dela. Telefone, e-mail pessoal e dado de
+paciente nunca entram. A tela avisa do telefone e do dado de paciente, no campo da descrição.
+
+**Se a pessoa pedir para sair:** abra o evento no painel, tire o nome e salve. No evento que já está no site, a mudança pode demorar a aparecer. Por
+enquanto o painel não tem o botão de tirar um evento do ar: ele vem na change `publicar-eventos`, antes de o painel ir ao ar. O evento que já aconteceu
+continua no site, em "Anteriores", com o nome, até alguém o tirar. O portal não alcança quem já copiou nem os buscadores.
+
+O painel ainda não está no ar, e por ele nenhum nome entrou em produção.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -143,6 +157,9 @@ O painel ainda não está no ar, e em produção não há foto nenhuma.
 | **Finalidade da foto de uma notícia** | Mostrar o que a notícia conta. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
 | **Base legal da foto** | Autorização de quem aparece nela. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
 | **Prazo da foto** | Enquanto a notícia existir, ou até alguém pedir para sair. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
+| **Finalidade do nome de quem fala num evento** | Dizer ao público quem conduz a atividade. **Proposta, sem revisão jurídica**, à espera do Gabriel |
+| **Base legal do nome de quem fala** | Autorização da pessoa, pedida pela liga antes de escrever o nome. **Proposta, sem revisão jurídica**, à espera do Gabriel |
+| **Prazo do nome de quem fala** | Enquanto o evento existir, também em "Anteriores", ou até a pessoa pedir para sair. **Proposta, sem revisão jurídica**, à espera do Gabriel |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
 | **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |

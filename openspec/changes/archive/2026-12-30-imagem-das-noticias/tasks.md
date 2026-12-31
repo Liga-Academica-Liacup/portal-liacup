@@ -186,7 +186,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
       - **Ajuste do gestor (Portão 1, 7):** a Q11 vai ao Gabriel para ele levar à liga, e não como decisão dele sozinho.
 - [x] 7.2 **Depois da leitura e antes do PR, líder técnico:** `npm run test:painel` e `npm run test:banco` no projeto de teste, com código 0 e o número de
       contas e de arquivos igual antes e depois. Vermelho para o PR.
-- [x] 7.3 **No PR, líder técnico:** feita no `c63ba27`, em 30/12/2026, com as medidas no fim do `relatorio.md`. A memória da foto pesada na Vercel ficou **não medida**.
+- [x] 7.3 **No PR, líder técnico:** feita no `c63ba27`, em 30/12/2026, com as medidas no fim do `relatorio.md`. A memória da foto pesada na Vercel e os bytes de cada consulta ao Supabase ficaram **não medidos**.
       - Medir também, na prévia: quantas vezes o Supabase é lido com variações do pedido da foto (`?`, `Accept`, `Accept-Encoding`, `Authorization`) e com códigos inventados, com os bytes e o tempo de cada consulta (Q22), a memória de uma foto pesada (Q19), o tempo de uma que passe pelos quatro degraus e o de algumas juntas (guardião, B1 da Emenda 1).
       - o CI verde na primeira tentativa, com as portas novas do banco de teste, e a duração do job "Banco e painel", agora com 1,43 GB a mais para baixar;
       - no log, os dois casos só do banco local: "o rascunho e a arquivada não aparecem em /noticias nem na inicial do site, e a publicada, sim" e "a edição de
@@ -198,7 +198,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
       - **a fonte do Google mudou:** se o retrato da R1 ficar vermelho, ninguém atualiza a imagem esperada nem afrouxa a comparação. Prova-se a causa, com o
         mesmo commit da `main` num build sem cache, e leva-se ao gestor.
 - [x] 7.4 **Antes do merge, gestor:** a autorização de quem aparece nas fotos, no documento de insumos da liga. **Encerrada:** o Gabriel avisou a liga e deu o assunto por resolvido, 30/12/2026 21:44; não segura mais o merge.
-- [ ] 7.5 **Depois do Portão 2 do grupo e antes do merge, Gabriel:** a `0023` em produção, com as sessões de agente fechadas, no Git Bash. Se um resultado for
+- [x] 7.5 **Depois do Portão 2 do grupo e antes do merge, Gabriel:** a `0023` em produção, com as sessões de agente fechadas, no Git Bash. Se um resultado for
       diferente do escrito, parar, sem rodar de novo, e, nesta ordem: limpar a janela com o comando abaixo, apagar o token do dia no painel do Supabase, se já foi criado, e avisar o gestor.
 
       ```bash
@@ -244,7 +244,14 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
          ```
 
       7. No Supabase, apagar o token do dia, e avisar o gestor. O merge só vem depois dessa confirmação.
-- [ ] 7.6 **Líder técnico:** as saídas do Gabriel registradas; o `headRefOid` igual ao sha aprovado e a base `main`; o merge preso a esse sha; o PR lido de novo; e
+
+      **Feita em 30/12/2026.** As saídas do Gabriel, conferidas pelo gestor: só a `0023` aplicada, "=== EXECUTADO — migrar, PRODUCAO ==="; acesso 478, 0 e 0;
+      tipos com 759 linhas; na contagem, só `baldes` mudou, de 0 para 1, com 34 de 34 medidas. Os códigos de saída não foram impressos. O token do dia foi apagado,
+      confirmado por ele às 23:14 ("apaguei sim").
+- [x] 7.6 **Líder técnico:** as saídas do Gabriel registradas; o `headRefOid` igual ao sha aprovado e a base `main`; o merge preso a esse sha; o PR lido de novo; e
       o CI da `main` em todos os jobs, com o "Tipos do banco" já com a migração. Se o merge não vier em seguida à 7.5, vai ao gestor.
+
+      **Feita em 30/12/2026.** `headRefOid` `5c6b1aa2fd2b9a59f447799964e2f0dd61a74f18`, o aprovado, com a base `main`; merge às 23:14, no commit
+      `b6c97347ef5cb712d09a5daac65ea716f80ab517`; o PR lido de novo, igual; e o CI da `main` (execução 52884755329) com os 11 jobs verdes, "Tipos do banco" entre eles.
 
 A pasta `out/medida`, o Gabriel apaga quando quiser: não segura nada.

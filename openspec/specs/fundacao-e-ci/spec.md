@@ -650,8 +650,9 @@ trocar de página. A busca SHALL alcançar a página feita a cada pedido, que n�
 ### Requirement: Ação de servidor ou rota sem a guarda reprova
 
 Toda ação de servidor, toda rota do site e toda página do painel SHALL passar pela guarda única, que confere a sessão e o papel, antes de
-fazer qualquer outra coisa. Uma verificação automática SHALL reprovar a que não passa. Exceção SHALL ser nomeada, com o motivo, e a do painel
-SHALL começar pela conferência de que ele está no ar.
+tudo. Uma verificação automática SHALL reprovar a que não passa. Exceção SHALL ser nomeada, com o motivo, e a do painel SHALL começar pela
+conferência de que ele está no ar. Só as ações de salvar nomeadas ali SHALL usar a saída em que a guarda não interrompe, para o serviço de
+contas sem resposta, devolvendo a tela logo em seguida.
 
 #### Scenario: Uma ação nova sem a guarda
 
@@ -683,6 +684,16 @@ SHALL começar pela conferência de que ele está no ar.
 - **WHEN** a verificação encontra a rota pública da foto de uma notícia, que só lê, e lê como visitante
 - **THEN** ela passa, e a saída a mostra como exceção, com o motivo
 - **AND** a rota da foto do painel passa pela guarda, e qualquer outro método na rota pública reprova
+
+#### Scenario: A saída que não interrompe, fora do lugar
+
+- **WHEN** uma página, uma rota ou uma ação que não é das quatro de salvar usa a saída que não interrompe
+- **THEN** a verificação fica vermelha e nomeia o arquivo
+
+#### Scenario: Uma ação de salvar que segue sem conta
+
+- **WHEN** uma das quatro ações de salvar usa essa saída e não devolve a tela logo depois da guarda
+- **THEN** a verificação fica vermelha e nomeia a ação
 
 #### Scenario: Nada fora da regra
 

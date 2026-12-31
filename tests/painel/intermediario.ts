@@ -17,8 +17,21 @@ const DA_CONEXAO = ['host', 'connection', 'content-length', 'transfer-encoding',
 const semOsDaConexao = (cabecalhos: Iterable<[string, string]>) =>
   Object.fromEntries([...cabecalhos].filter(([nome]) => !DA_CONEXAO.includes(nome)))
 
-/** O pedido da lista do painel: é o único que vem com o teto de 100. */
-const DA_LISTA = /^GET \/rest\/v1\/noticias\?.*limit=100\b/
+/** O pedido da lista de cada seção do painel: é o único que vem com o teto de 100. */
+const DA_LISTA = {
+  noticias: /^GET \/rest\/v1\/noticias\?.*limit=100\b/,
+  eventos: /^GET \/rest\/v1\/eventos\?.*limit=100\b/,
+}
+type Secao = keyof typeof DA_LISTA
+
+export type EventoInventado = {
+  id: string
+  titulo: string
+  data_evento: string
+  local: string | null
+  publicado: boolean
+  arquivado: boolean
+}
 
 export type LinhaInventada = {
   id: string
@@ -37,7 +50,7 @@ export async function abrirIntermediario() {
   let proibido: RegExp | null = null
   let mudo: RegExp | null = null
   let recusado: { quais: RegExp; status: number } | null = null
-  let lista: { linhas: readonly LinhaInventada[]; total: number } | null = null
+  let lista: { linhas: readonly unknown[]; total: number; secao: Secao } | null = null
   let barrados = 0
   let recebidos = 0
   const servidor = createServer(async (pedido, resposta) => {
@@ -55,7 +68,7 @@ export async function abrirIntermediario() {
         .end(JSON.stringify({ code: recusado.status, msg: 'recusado pelo teste' }))
       return
     }
-    if (lista && DA_LISTA.test(qual)) {
+    if (lista && DA_LISTA[lista.secao].test(qual)) {
       const { linhas, total } = lista
       const quais = linhas.length > 0 ? `0-${linhas.length - 1}` : '*'
       resposta
@@ -108,7 +121,11 @@ export async function abrirIntermediario() {
     },
     /** Responde estas linhas a quem pede a lista do painel. `null` volta a perguntar ao banco. */
     inventarLista: (linhas: readonly LinhaInventada[] | null, total = linhas?.length ?? 0) => {
-      lista = linhas && { linhas, total }
+      lista = linhas && { linhas, total, secao: 'noticias' }
+    },
+    /** O mesmo, na lista dos eventos (change painel-de-eventos, 4.2). */
+    inventarEventos: (linhas: readonly EventoInventado[] | null, total = linhas?.length ?? 0) => {
+      lista = linhas && { linhas, total, secao: 'eventos' }
     },
     /** Quantos caíram, ficaram sem resposta ou foram recusados desde a última ordem. */
     barrados: () => barrados,

@@ -10,6 +10,7 @@ import { contorno } from '../e2e/r2-ligada'
 import { entrar, esperarOJavaScript, expect, NOTICIA_NOVA, NOTICIAS, test } from './apoio'
 import {
   arquivosDe,
+  botaoDeNaoUsar,
   caixaDeTirar,
   campoDaDescricao,
   campoDaFoto,
@@ -35,6 +36,7 @@ import {
 import { quemSeVe } from './medir-tela'
 import { boa, DESCRICAO, RECUSAS } from './recusas-da-foto'
 import { conferirMotivoAVista } from './motivo-a-vista'
+import { conferirNaoUsar } from './nao-usar-esta-foto'
 import { conferirSalvarAVista, conferirUmControleSo } from './salvar-e-o-controle-da-foto'
 import { salvarSemAFuncaoNova } from './sem-a-funcao-nova'
 
@@ -246,7 +248,8 @@ for (const javaScriptEnabled of [true, false]) {
   })
 }
 
-test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto depois dele no teclado e no celular', ({
+/* A ordem mudou por decisão do Gabriel (31/12/2026 03:01): era a foto depois de "Salvar". */
+test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no teclado e no celular', ({
   page,
   cenario,
 }) => conferirSalvarAVista(page, cenario))
@@ -263,6 +266,11 @@ test('num navegador sem `Promise.withResolvers`: a prévia aparece, e a foto e o
   page,
   cenario,
 }) => salvarSemAFuncaoNova(page, cenario))
+
+test('"Não usar esta foto": esvazia o campo, apaga o erro, devolve o foco, não envia o arquivo e não mexe na foto guardada', ({
+  page,
+  cenario,
+}) => conferirNaoUsar(page, cenario))
 
 test('uma foto pesada de celular, com JavaScript: vai reduzida, e a notícia é salva', async ({
   page,
@@ -309,37 +317,56 @@ test('só pelo teclado: escolher a foto, descrever, tirar e salvar, com o foco v
     paradas.push(nome)
   }
 
+  /* Dos campos à foto, e dela a "Salvar": mudou por decisão do Gabriel (31/12/2026 03:01). A foto vinha por último. */
   await keyboard.press('Tab')
-  await parar(botaoDeSalvar(page), '"Salvar"')
-  /* "Revisar e publicar" e "Cancelar" ficam entre "Salvar" e a foto. */
-  for (let i = 0; i < 3; i += 1) await keyboard.press('Tab')
   await parar(campoDaFoto(page), 'o campo da foto')
   const [aberta] = await Promise.all([page.waitForEvent('filechooser'), keyboard.press('Enter')])
   await aberta.setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: await boa() })
   await expect(previaDaFoto(page)).toBeVisible()
   await expect(campoDaFoto(page), 'o foco saiu do campo ao escolher').toBeFocused()
+
+  /* "Não usar esta foto" fica entre o campo e a descrição, e some ao ser usado: o foco volta ao campo. Numa notícia sem
+     foto guardada, não há a caixa de tirar (change painel-de-eventos, D8 e D10). */
+  await keyboard.press('Tab')
+  await parar(botaoDeNaoUsar(page), '"Não usar esta foto"')
+  await expect(caixaDeTirar(page)).toHaveCount(0)
+  await keyboard.press('Enter')
+  await expect(previaDaFoto(page)).toHaveCount(0)
+  await expect(botaoDeNaoUsar(page)).toHaveCount(0)
+  await expect(campoDaFoto(page), 'o foco se perdeu com o botão').toBeFocused()
+  const escolherDeNovo = async () => {
+    const [deNovo] = await Promise.all([page.waitForEvent('filechooser'), keyboard.press('Space')])
+    await deNovo.setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: await boa() })
+    await expect(previaDaFoto(page)).toBeVisible()
+  }
+  await escolherDeNovo()
+  await keyboard.press('Tab')
   await keyboard.press('Tab')
   await parar(campoDaDescricao(page), 'a descrição')
   await keyboard.type(DESCRICAO)
   await keyboard.press('Tab')
-  await parar(caixaDeTirar(page), 'a caixa de tirar')
+  await parar(botaoDeSalvar(page), '"Salvar"')
+  await keyboard.press('Enter')
+  await esperarALista(page)
+  const [salva] = await cenario.noticias()
+  expect(salva).toMatchObject({ foto_descricao: DESCRICAO })
 
-  /* Marcar solta a foto escolhida, e a caixa não some com o foco dentro. */
+  /* Com a foto guardada, a caixa vem depois da descrição. Marcar solta a foto escolhida, e a caixa não some com o foco
+     dentro. */
+  await page.goto(`${NOTICIAS}/${salva?.id}`)
+  await esperarOJavaScript(page.locator('main form'))
+  await campoDaFoto(page).focus()
+  await escolherDeNovo()
+  for (let i = 0; i < 3; i += 1) await keyboard.press('Tab')
+  await parar(caixaDeTirar(page), 'a caixa de tirar')
   await keyboard.press('Space')
   await expect(previaDaFoto(page)).toHaveCount(0)
   await expect(caixaDeTirar(page)).toBeFocused()
   await keyboard.press('Shift+Tab')
   await keyboard.press('Shift+Tab')
   await expect(campoDaFoto(page)).toBeFocused()
-  const [deNovo] = await Promise.all([page.waitForEvent('filechooser'), keyboard.press('Space')])
-  await deNovo.setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: await boa() })
-  await expect(previaDaFoto(page)).toBeVisible()
+  await escolherDeNovo()
   await expect(caixaDeTirar(page), 'a foto nova não desmarcou a caixa').not.toBeChecked()
-  for (let i = 0; i < 3; i += 1) await keyboard.press('Shift+Tab')
-  await expect(botaoDeSalvar(page)).toBeFocused()
-  await keyboard.press('Enter')
-  await esperarALista(page)
-  expect((await cenario.noticias())[0]).toMatchObject({ foto_descricao: DESCRICAO })
   console.log(`a foto pelo teclado: paradas ${paradas.length} · sem foco visível 0`)
-  expect(paradas).toHaveLength(4)
+  expect(paradas).toHaveLength(5)
 })

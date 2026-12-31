@@ -2,13 +2,16 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import {
   caminhoDeDentro,
   ehAEntradaDoPainel,
+  avisoDoEndereco,
   AVISOS_DA_LISTA_DE_NOTICIAS,
   ehAPortaDaFoto,
   ehDaRecuperacao,
   enderecoDaConfirmacao,
+  enderecoDaEdicao,
   enderecoDaListaComAviso,
   enderecoDaNoticia,
   enderecoDoPainel,
+  enderecosDaSecao,
   enderecosDoPainel,
   painelNoAr,
   painelPublicado,
@@ -159,9 +162,34 @@ describe('o interruptor do painel', () => {
     expect(AVISOS_DA_LISTA_DE_NOTICIAS).toHaveLength(9)
     for (const aviso of AVISOS_DA_LISTA_DE_NOTICIAS) {
       expect(aviso).toMatch(/^[a-z-]+$/)
-      expect(enderecoDaListaComAviso('painel', aviso)).toBe(`/noticias?aviso=${aviso}`)
-      expect(enderecoDaListaComAviso('junto', aviso)).toBe(`/painel/noticias?aviso=${aviso}`)
+      expect(enderecoDaListaComAviso('painel', 'noticias', aviso)).toBe(`/noticias?aviso=${aviso}`)
+      expect(enderecoDaListaComAviso('junto', 'noticias', aviso)).toBe(
+        `/painel/noticias?aviso=${aviso}`
+      )
     }
+  })
+
+  /* Change painel-de-eventos, D2 e D3. */
+  it('os eventos: a lista, o novo, a edição e só os dois avisos de depois de salvar', () => {
+    const id = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+    for (const [lado, lista] of [
+      ['painel', '/eventos'],
+      ['junto', '/painel/eventos'],
+    ] as const) {
+      expect(enderecosDaSecao(lado, 'eventos')).toEqual({
+        lista,
+        comRascunhoSalvo: `${lista}?aviso=rascunho-salvo`,
+        comAlteracoesSalvas: `${lista}?aviso=alteracoes-salvas`,
+        novo: `${lista}/novo`,
+      })
+      expect(enderecoDaEdicao(lado, 'eventos', id)).toBe(`${lista}/${id}`)
+      expect(enderecoDaEdicao(lado, 'eventos', '../entrar')).toBe(lista)
+    }
+    const pedidos = [...AVISOS_DA_LISTA_DE_NOTICIAS, 'outro', '', undefined]
+    expect(pedidos.filter((aviso) => avisoDoEndereco('eventos', aviso))).toEqual([
+      'rascunho-salvo',
+      'alteracoes-salvas',
+    ])
   })
 
   it('o caminho de dentro de cada endereço curto é o da prévia, e nenhum sai do painel', () => {

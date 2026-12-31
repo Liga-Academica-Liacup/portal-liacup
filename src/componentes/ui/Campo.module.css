@@ -94,7 +94,7 @@
   font-weight: 700;
 }
 
-/* No Safari, o campo de data tem largura e altura próprias, e o texto no meio. */
+/* Data e hora. No Safari, o campo tem largura e altura próprias, e o texto no meio. */
 .data {
   min-width: 0;
   appearance: none;

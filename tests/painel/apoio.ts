@@ -30,7 +30,7 @@ import {
   SERVIDORES,
 } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { TEXTOS_DA_MOLDURA } from '../../src/features/noticias/conteudo'
+import { TEXTOS_DA_MOLDURA } from '../../src/app/(painel)/textos-da-moldura'
 import { enderecoDeQuemVisita } from '../../src/lib/utils/endereco-de-quem-visita'
 import { resumirOrigem } from '../../src/lib/utils/resumo-de-origem'
 import { abrirPedinte, comOsCookiesDe, type Pedinte } from '../pedido-fora-do-navegador'
@@ -48,7 +48,9 @@ export const PEDIDO = '/recuperar-senha'
 export const TROCA = '/nova-senha'
 export const NOTICIAS = '/noticias'
 export const NOTICIA_NOVA = '/noticias/nova'
-/** As mesmas seis telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
+export const EVENTOS = '/eventos'
+export const EVENTO_NOVO = '/eventos/novo'
+/** As mesmas oito telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
 export const NA_PREVIA = {
   inicio: '/painel',
   entrada: '/painel/entrar',
@@ -56,6 +58,8 @@ export const NA_PREVIA = {
   troca: '/painel/nova-senha',
   noticias: '/painel/noticias',
   nova: '/painel/noticias/nova',
+  eventos: '/painel/eventos',
+  eventoNovo: '/painel/eventos/novo',
 } as const
 export type Telas = { [tela in keyof typeof NA_PREVIA]: string }
 const NO_PAINEL: Telas = {
@@ -65,6 +69,8 @@ const NO_PAINEL: Telas = {
   troca: TROCA,
   noticias: NOTICIAS,
   nova: NOTICIA_NOVA,
+  eventos: EVENTOS,
+  eventoNovo: EVENTO_NOVO,
 }
 const PREVIAS = [PREVIA.origem, PREVIA_COM_R2.origem]
 /** Os endereços das telas num servidor de teste. Sem origem, é o do painel no ar. */
@@ -97,6 +103,31 @@ export type NoticiaNoBanco = {
   readonly alterado_em: string
 }
 
+/** Um evento como está no banco, lido pela testemunha (change painel-de-eventos, 4.1). */
+export type EventoNoBanco = {
+  readonly id: string
+  readonly titulo: string
+  readonly tipo: string | null
+  readonly descricao: string | null
+  readonly data_evento: string
+  readonly data_fim: string | null
+  readonly local: string | null
+  readonly observacao: string | null
+  readonly inscricao_url: string | null
+  readonly publicado: boolean
+  readonly arquivado: boolean
+  readonly autor_id: string | null
+  readonly alterado_em: string
+}
+
+/**
+ * Os mesmos itens, inteiros, numa ordem que não depende do relógio do banco. Para comparar uma lista com mais de um: a
+ * leitura vem por `criado_em`, e no banco local o segundo já nasceu com a hora de antes do primeiro (Q17 da change
+ * painel-de-eventos; a causa não se sabe). Um item só, ou duas leituras da mesma lista, não precisa.
+ */
+export const porId = <Item extends { readonly id: string }>(lista: readonly Item[]): Item[] =>
+  lista.toSorted((a, b) => (a.id < b.id ? -1 : 1))
+
 const semSessao = { auth: { persistSession: false, autoRefreshToken: false } }
 /** Só prepara, limpa e serve de testemunha: nunca é quem pede ao site. */
 export const servico = createClient(
@@ -112,7 +143,7 @@ export const PASTA_DO_SITE = join(PASTA, 'site')
 export const LISTA_DE_CONTAS = join(PASTA, 'contas.txt')
 /** Uma linha por teste: quantas contas ele criou, e quantos links de troca pediu para elas. */
 export const PEDIDOS_DE_LINK = join(PASTA, `pedidos-${process.env.SUITE_DO_PAINEL_EXECUCAO}.txt`)
-/** Está no título de toda notícia da suíte: a última conferência procura por ela. */
+/** Está no título de toda notícia e de todo evento da suíte: a última conferência procura por ela. */
 export const MARCA_DAS_NOTICIAS = `suite-${process.env.SUITE_DO_PAINEL_EXECUCAO}`
 const novoEmail = () =>
   `suite-do-painel.${process.env.SUITE_DO_PAINEL_EXECUCAO}.${randomBytes(6).toString('hex')}@example.com`
@@ -271,6 +302,39 @@ export class Cenario {
     await deuCerto(servico.from('noticias').update(campos).eq('id', id), 'mudar a notícia')
   }
 
+  /** Um evento posto direto no banco, da autoria da conta: um rascunho, às 19h00 de Brasília, sem fim. */
+  async novoEvento(conta: Conta, campos: Partial<EventoNoBanco> = {}): Promise<EventoNoBanco> {
+    const { data } = await deuCerto(
+      servico
+        .from('eventos')
+        .insert({
+          titulo: this.tituloNovo('Evento'),
+          data_evento: '2031-08-22T22:00:00Z',
+          local: 'O lugar de antes',
+          autor_id: conta.id,
+          ...campos,
+        })
+        .select()
+        .single(),
+      'pôr o evento'
+    )
+    return data as EventoNoBanco
+  }
+
+  /** Muda o evento por fora da tela, como outra pessoa faria. */
+  async mudarEvento({ id }: EventoNoBanco, campos: Partial<EventoNoBanco>) {
+    await deuCerto(servico.from('eventos').update(campos).eq('id', id), 'mudar o evento')
+  }
+
+  /** Os eventos deste teste no banco, do mais antigo ao mais novo. */
+  async eventos(): Promise<EventoNoBanco[]> {
+    const { data } = await deuCerto(
+      servico.from('eventos').select().or(this.#asDesteTeste()).order('criado_em'),
+      'ler os eventos'
+    )
+    return (data ?? []) as EventoNoBanco[]
+  }
+
   /** As notícias deste teste no banco: as das contas dele e as que têm a marca, da mais antiga à nova. */
   async noticias(): Promise<NoticiaNoBanco[]> {
     const { data } = await deuCerto(
@@ -375,12 +439,19 @@ export class Cenario {
     const resumos = this.#contas.map(
       ({ email }) => this.resumos(email, this.endereco, 'recuperar').doEmail
     )
-    const { data } = await deuCerto(
-      servico.from('controle_de_origem').select('id').in('resumo_do_endereco', resumos),
-      'ler os pedidos de link'
-    )
-    if (!data) throw new Error('a conferência dos pedidos de link não leu a contagem')
-    const pedidos = data.filter(({ id }) => !this.#plantadas.has(id)).length
+    /* De 100 em 100: os resumos vão no endereço do pedido, e um teste com quase 200 contas passava do limite dele. */
+    let pedidos = 0
+    for (let i = 0; i < resumos.length; i += 100) {
+      const { data } = await deuCerto(
+        servico
+          .from('controle_de_origem')
+          .select('id')
+          .in('resumo_do_endereco', resumos.slice(i, i + 100)),
+        'ler os pedidos de link'
+      )
+      if (!data) throw new Error('a conferência dos pedidos de link não leu a contagem')
+      pedidos += data.filter(({ id }) => !this.#plantadas.has(id)).length
+    }
     appendFileSync(PEDIDOS_DE_LINK, `${this.#contas.length} ${pedidos}\n`)
     return pedidos
   }
@@ -407,6 +478,10 @@ export class Cenario {
     await deuCerto(
       servico.from('noticias').delete().or(this.#asDesteTeste()),
       'apagar as notícias do teste'
+    )
+    await deuCerto(
+      servico.from('eventos').delete().or(this.#asDesteTeste()),
+      'apagar os eventos do teste'
     )
     if (this.#fotos.size > 0)
       await deuCerto(
@@ -438,7 +513,7 @@ export class Cenario {
       ...[...this.#emails].map((valor) => ['um e-mail', valor] as const),
       ...this.#segredos.map((valor) => ['uma senha ou um código', valor] as const),
       ...[...this.#enderecos].map((valor) => ['um endereço', valor.replace('::1', '')] as const),
-      ['o texto de uma notícia', this.#marca] as const,
+      ['o texto de uma notícia ou de um evento', this.#marca] as const,
     ]
     for (const { nome } of SERVIDORES) {
       const escrito = readFileSync(registroDe(nome), 'utf8').toLowerCase()
@@ -447,6 +522,40 @@ export class Cenario {
           throw new Error(`o servidor ${nome} escreveu ${oQue} deste teste no registro`)
     }
   }
+}
+
+/*
+ * OS EVENTOS QUE O SITE LÊ DURANTE A SUÍTE INTEIRA (change painel-de-eventos, 4.1). O site guarda a lista dos eventos por
+ * cinco minutos, para todos os servidores, e nenhuma ação do painel a manda largar ainda: um teste que pusesse os dele
+ * leria a lista guardada por outro, e o "não aparece" ficaria verde sem provar nada. Por isso eles entram antes do
+ * primeiro teste de cada processo, e OS QUE NÃO PODEM APARECER ENTRAM PRIMEIRO: a lista que tem o publicado foi lida
+ * com os outros dois já no banco. Só no banco local: o projeto de teste também serve às prévias.
+ *
+ * O `id` É FIXO, e quem chega depois não escreve de novo (`ignoreDuplicates`): são vários processos na mesma execução, com o
+ * mesmo título. Linha de uma execução interrompida não chega aqui: antes de subir o banco, `conferir`, em
+ * scripts/banco-local/funcoes.mjs, roda `stop --no-backup`, que apaga o que sobrou, e sem isso a suíte não começa.
+ */
+const amanha = () => new Date(Date.now() + 24 * 60 * 60_000).toISOString().slice(0, 10)
+const doSite = (fim: string, nome: string, marcas: { publicado: boolean; arquivado: boolean }) => ({
+  id: `5e0e0000-0000-4000-8000-00000000000${fim}`,
+  titulo: `[EXEMPLO] ${nome} ${MARCA_DAS_NOTICIAS}`,
+  data_evento: `${amanha()}T22:00:00Z`,
+  ...marcas,
+})
+export const NO_SITE_DOS_EVENTOS = {
+  rascunho: doSite('1', 'Rascunho de evento', { publicado: false, arquivado: false }),
+  arquivado: doSite('2', 'Evento arquivado', { publicado: true, arquivado: true }),
+  publicado: doSite('3', 'Evento publicado', { publicado: true, arquivado: false }),
+}
+let eventosDoSite: Promise<void> | undefined
+async function porOsEventosDoSite() {
+  if (NA_HOSPEDAGEM) return
+  const { rascunho, arquivado, publicado } = NO_SITE_DOS_EVENTOS
+  for (const linhas of [[rascunho, arquivado], [publicado]])
+    await deuCerto(
+      servico.from('eventos').upsert(linhas, { ignoreDuplicates: true }),
+      'pôr os eventos do site'
+    )
 }
 
 export type DoTeste = {
@@ -464,6 +573,7 @@ export type DoTeste = {
 
 export const test = base.extend<DoTeste>({
   cenario: async ({}, usar) => {
+    await (eventosDoSite ??= porOsEventosDoSite())
     const cenario = new Cenario()
     try {
       await usar(cenario)

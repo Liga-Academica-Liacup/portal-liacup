@@ -1,14 +1,23 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
 import type { AcaoSobreANoticia } from '@/lib/supabase/ciclo-de-vida'
 import type { AvisoDaListaDeNoticias, PassoComConfirmacao } from '@/lib/utils/painel-publicado'
+import {
+  ACOES_COMUNS_DA_LISTA,
+  AVISOS_COMUNS_DO_FORMULARIO,
+  AVISOS_DE_SALVO,
+  CONTAGEM_COMUM_DA_LISTA,
+  ERROS_COMUNS_DOS_CAMPOS,
+  ROTULO_DE_SITUACAO,
+  TEXTOS_COMUNS_DA_BUSCA,
+  TEXTOS_COMUNS_DO_FORMULARIO,
+} from '@/lib/utils/textos-do-painel'
 import type { RecusaDaFoto } from '@/lib/utils/tratar-foto'
 import type { AvisoDoFormulario, SituacaoDaNoticia } from './tipos'
 
 /*
  * Os textos da página de Notícias, do bloco das notícias na inicial e das telas de notícias do painel.
  *
- * GUARDA TAMBÉM OS DA MOLDURA DO PAINEL (TEXTOS_DA_MOLDURA), que aparecem em toda tela com sessão, e não só
- * nas de notícias: a change painel-de-noticias pôs num arquivo só tudo o que espera aprovação.
+ * Os da moldura do painel, que aparecem em toda tela com sessão, estão em src/app/(painel)/textos-da-moldura.ts.
  *
  * PROVISÓRIOS, À ESPERA DA LIGA (Q4 (a) do Portão 1 da change pagina-noticias, aprovada
  * pelo gestor em 21/12/2026). O `docs/conteudo-institucional.md` ainda não tem a seção de
@@ -77,34 +86,33 @@ export const CONTEUDO_DAS_NOTICIAS = {
   abreEmNovaAba: '(abre em nova aba)',
 } as const
 
-/*
- * AS FRASES DO FORMULÁRIO DO PAINEL quando algo não é salvo (change painel-de-noticias, D8). São de uma
- * ferramenta interna, e todas PROVISÓRIAS. "Campo obrigatório." e "Confira os campos destacados antes de
- * salvar." vêm do protótipo.
- */
-export const ERROS_DOS_CAMPOS = {
-  obrigatorio: 'Campo obrigatório.',
-  /** O número vem do contrato de escrita, que é comparado com o do banco. */
-  tamanho: (maximo: number) => `Use até ${maximo.toLocaleString('pt-BR')} caracteres.`,
-  endereco: 'Informe um endereço completo, começando com https://.',
-  categoria: 'Escolha uma categoria.',
-  data: 'Informe uma data que existe.',
+/** O banco não respondeu, nas telas de notícias do painel: as frases do site. */
+export const FORA_DO_AR = {
+  ...CONTEUDO_DAS_NOTICIAS.estadosDaLista.indisponivel,
+  tentarDeNovo: CONTEUDO_DAS_NOTICIAS.estadosDaLista.acoes.tentarDeNovo,
 } as const
 
-const NAO_SALVOU = 'Não foi possível salvar agora. Tente de novo em alguns minutos.'
+/*
+ * AS FRASES DO FORMULÁRIO DO PAINEL quando algo não é salvo (change painel-de-noticias, D8). São de uma
+ * ferramenta interna, e todas PROVISÓRIAS. As iguais às dos eventos estão em lib/utils/textos-do-painel.ts.
+ */
+export const ERROS_DOS_CAMPOS = {
+  ...ERROS_COMUNS_DOS_CAMPOS,
+  categoria: 'Escolha uma categoria.',
+} as const
 
-/** Uma frase para cada aviso. Duas são iguais: nada foi gravado, e a causa não ajuda quem está escrevendo. */
-export const AVISOS_DO_FORMULARIO: Readonly<Record<AvisoDoFormulario, string>> = {
-  invalida: 'Confira os campos destacados antes de salvar.',
+/**
+ * Uma frase para cada aviso. A de `sem-conta` serve também aos eventos e está em lib/utils/aviso-sem-conta.ts.
+ */
+export const AVISOS_DO_FORMULARIO: Readonly<
+  Record<Exclude<AvisoDoFormulario, 'sem-conta'>, string>
+> = {
+  ...AVISOS_COMUNS_DO_FORMULARIO,
   /* As duas da Q5 (a) da publicar-noticias. A tela não sabe quem mudou, e não diz que foi outra pessoa. */
   conflito:
     'Esta notícia mudou depois que você a abriu, e este envio não foi gravado. Se você já tinha tentado salvar, a mudança pode ser a sua.',
   'sem-confirmacao':
     'Não recebemos a confirmação. Olhe a lista antes de tentar de novo: a notícia pode ter sido salva.',
-  indisponivel:
-    'Não recebemos a confirmação. A mudança pode ter sido salva: abra a versão salva antes de tentar de novo.',
-  recusada: NAO_SALVOU,
-  'sem-origem': NAO_SALVOU,
 }
 
 /*
@@ -114,41 +122,24 @@ export const AVISOS_DO_FORMULARIO: Readonly<Record<AvisoDoFormulario, string>> =
  * restaurar e buscar são da publicar-noticias, D9. O src/app/(painel)/textos-do-painel.test.ts compara
  * todos com as duas tabelas.
  */
-export const TEXTOS_DA_MOLDURA = {
-  /* Protótipo: o alto do menu. */
-  marca: 'LIACUP',
-  lugar: 'Painel',
-  inicio: 'Início',
-  noticias: 'Notícias',
-  abrirMenu: 'Abrir menu',
-  fecharMenu: 'Fechar menu',
-} as const
-
 export const TEXTOS_DA_LISTA = {
   /* Protótipo. */
   titulo: 'Notícias',
   nova: 'Nova notícia',
-  /** O protótipo só escreve o plural. */
-  quantas: (total: number) =>
-    `${total.toLocaleString('pt-BR')} ${total === 1 ? 'item' : 'itens'} nesta seção`,
+  ...CONTAGEM_COMUM_DA_LISTA,
   colunas: {
     titulo: 'Título',
     categoria: 'Categoria',
     fonte: 'Fonte',
     link: 'Link',
-    situacao: 'Situação',
+    situacao: ROTULO_DE_SITUACAO,
   },
   comLink: 'Com link',
   semLink: 'Sem link · card não clicável',
-  editar: 'Editar',
+  ...ACOES_COMUNS_DA_LISTA,
   /* Novos. */
-  abrir: 'Abrir',
   vazia: 'Nenhuma notícia ainda.',
   soAsMaisNovas: 'Mostrando as 100 mais novas.',
-  /** No lugar de `quantas`, com busca ou filtro. */
-  encontradas: (total: number) =>
-    `${total.toLocaleString('pt-BR')} ${total === 1 ? 'item encontrado' : 'itens encontrados'}`,
-  escrevaMais: 'Escreva mais do título para achar as outras.',
 } as const
 
 /** O nome de cada ação, na dica, no nome falado do ícone e no botão da confirmação. Novos. */
@@ -161,11 +152,7 @@ export const ROTULO_DA_ACAO: Readonly<Record<AcaoSobreANoticia, string>> = {
 
 /** A busca e o filtro da lista. "Situação", "Todas" e "Ver todas as notícias" já existiam, acima. */
 export const TEXTOS_DA_BUSCA = {
-  /* Protótipo. */
-  exemplo: 'Buscar…',
-  /* Novos. */
-  rotulo: 'Buscar pelo título',
-  buscar: 'Buscar',
+  ...TEXTOS_COMUNS_DA_BUSCA,
   semResultado: {
     titulo: 'Nenhuma notícia encontrada.',
     texto: 'Mude o texto ou a situação, ou veja todas.',
@@ -214,8 +201,7 @@ export const ROTULO_DA_SITUACAO: Readonly<Record<SituacaoDaNoticia, string>> = {
 
 /** O aviso de depois de salvar ou de mudar a situação. O endereço só traz o nome dele. */
 export const AVISOS_DA_LISTA: Readonly<Record<AvisoDaListaDeNoticias, string>> = {
-  'rascunho-salvo': 'Rascunho salvo.',
-  'alteracoes-salvas': 'Alterações salvas.',
+  ...AVISOS_DE_SALVO,
   /* Change publicar-noticias, D9. Novos. */
   publicada: 'Notícia publicada. Confira no site, recarregando a página.',
   'fora-do-ar':
@@ -233,9 +219,7 @@ export const TEXTOS_DO_FORMULARIO = {
   /* Protótipo. */
   tituloDaNova: 'Novo item · Notícias',
   tituloDaEdicao: 'Editar Notícias',
-  subtitulo: 'Um formulário por seção: os campos carregam o item selecionado.',
-  criando: 'Criando um novo item',
-  editando: 'Editando um item existente',
+  ...TEXTOS_COMUNS_DO_FORMULARIO,
   campos: {
     titulo: 'Título',
     categoria: 'Categoria',
@@ -245,21 +229,14 @@ export const TEXTOS_DO_FORMULARIO = {
     link_externo: 'Link de redirecionamento (URL)',
   },
   ajudaDoLink: 'Se preenchido, o card leva direto para este endereço.',
-  exemploDoLink: 'https://…',
-  salvar: 'Salvar',
-  cancelar: 'Cancelar',
   /* Novos. */
   ajudaDaFonte: 'Setor ou veículo, como Comunicação da UnB. Nunca o nome de uma pessoa.',
-  salvando: 'Salvando',
-  abrirVersaoSalva: 'Abrir a versão salva',
   revisar: 'Revisar e publicar',
   explicacaoDeRevisar:
     '“Revisar e publicar” salva o rascunho e mostra como ele fica no site, antes de ir ao ar.',
   /* Propostos com os prints, à espera do aval do Gabriel. */
   semCategoria: 'Escolha',
-  opcional: '(opcional)',
   tituloDaArquivada: 'Notícia arquivada',
-  voltarALista: 'Voltar à lista',
 } as const
 
 /** O que o cartão ao lado dos campos diz de cada situação. Novos. */
@@ -290,6 +267,8 @@ export const TEXTOS_DA_FOTO = {
   tirar: 'Tirar a foto',
   ajudaDeTirar: 'Ao salvar, ela é apagada e não dá para recuperar.',
   previa: 'Prévia da foto escolhida',
+  /** Change painel-de-eventos, D9. Desiste do arquivo escolhido, e não mexe na foto guardada. */
+  naoUsar: 'Não usar esta foto',
   /** Só depois de uma recusa sem JavaScript. */
   escolherDeNovo: 'Escolha a foto de novo: o navegador não a guardou.',
   naoGuardada:

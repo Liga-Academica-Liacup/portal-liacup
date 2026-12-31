@@ -8,11 +8,10 @@
  */
 import type { AcaoSobreANoticia, FalhaDeEscrita } from '@/lib/supabase/ciclo-de-vida'
 import { conferirCriacao, tamanhoMaximo } from '@/lib/supabase/contrato-de-escrita'
+import type { FiltroDaLista } from '@/lib/utils/busca-da-lista'
+import { contarALista } from '@/lib/utils/contagem-da-lista'
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
-import {
-  AVISOS_DA_LISTA_DE_NOTICIAS,
-  type AvisoDaListaDeNoticias,
-} from '@/lib/utils/painel-publicado'
+import { avisoDoEndereco, type AvisoDaListaDeNoticias } from '@/lib/utils/painel-publicado'
 import { ERROS_DOS_CAMPOS, TEXTOS_DA_LISTA } from './conteudo'
 import { FOTO_VAZIA } from './regras-da-foto'
 import {
@@ -22,10 +21,8 @@ import {
   type CategoriaDaNoticia,
   type ConteudoDaNoticia,
   type EstadoDoFormulario,
-  type FiltroDaLista,
   type ListaDoPainel,
   type NoticiaParaEditar,
-  type SituacaoDaNoticia,
   type ValoresDoFormulario,
 } from './tipos'
 
@@ -87,15 +84,6 @@ export function linhaDaDataEFonte(data: string, fonte: string | null): string {
 
 /* ---------- O PAINEL (change painel-de-noticias, D3) ------------------------------------ */
 
-/** A arquivada não aparece no site, mesmo que continue marcada como publicada. */
-export function situacaoDaNoticia(linha: {
-  publicado: boolean
-  arquivado: boolean
-}): SituacaoDaNoticia {
-  if (linha.arquivado) return 'arquivada'
-  return linha.publicado ? 'publicada' : 'rascunho'
-}
-
 const AVISO_DE_FEITO: Readonly<Record<AcaoSobreANoticia, AvisoDaListaDeNoticias>> = {
   publicar: 'publicada',
   'tirar-do-ar': 'fora-do-ar',
@@ -118,95 +106,17 @@ export function avisoDaMudanca(
 
 /** O aviso da lista que o endereço pede (`?aviso=`), se for um dos nossos; senão, nenhum. */
 export function avisoDaLista(valor: unknown): AvisoDaListaDeNoticias | null {
-  return AVISOS_DA_LISTA_DE_NOTICIAS.find((aviso) => aviso === valor) ?? null
+  return avisoDoEndereco('noticias', valor)
 }
 
-/**
- * A linha embaixo do título: quantas existem e, se não vieram todas, que há mais. Com busca ou filtro, ela
- * diz quantas foram encontradas e, se não couberam, manda escrever mais do título.
- */
+/** A linha embaixo do título da lista, com as frases das notícias. */
 export function contagemDaLista(lista: ListaDoPainel, filtro?: FiltroDaLista): string | undefined {
-  if (lista.situacao === 'indisponivel') return undefined
-  const filtrando = filtro !== undefined && estaFiltrando(filtro)
   const { quantas, encontradas, soAsMaisNovas, escrevaMais } = TEXTOS_DA_LISTA
-  const total = filtrando ? encontradas(lista.total) : quantas(lista.total)
-  if (lista.total <= lista.itens.length) return total
-  return `${total} · ${soAsMaisNovas}${filtrando ? ` ${escrevaMais}` : ''}`
-}
-
-/* ---------- A BUSCA E O FILTRO DA LISTA (change publicar-noticias, D7) -------------------- */
-
-/** Quantos caracteres da busca valem. Cada vogal cresce muito no endereço do pedido ao banco. */
-export const TAMANHO_DA_BUSCA = 60
-
-const SITUACOES: readonly SituacaoDaNoticia[] = ['rascunho', 'publicada', 'arquivada']
-
-/**
- * O que o endereço da lista pede (`?busca=` e `?situacao=`). Situação desconhecida é "Todas". O que vier
- * repetido é ignorado, e também a busca com o caractere nulo, que o banco não aceita.
- *
- * O texto sai com cada letra junta do acento dela (`normalize`): alguns aparelhos os colam separados.
- */
-export function filtroDaLista(pedido: {
-  readonly busca?: unknown
-  readonly situacao?: unknown
-}): FiltroDaLista {
-  const digitado = typeof pedido.busca === 'string' ? pedido.busca : ''
-  const limpo = digitado.includes('\0') ? '' : digitado.normalize('NFC').trim()
-  return {
-    /* Por caractere inteiro: cortar um emoji no meio deixaria um texto que não se grava nem se acha. */
-    busca: [...limpo].slice(0, TAMANHO_DA_BUSCA).join('').trim(),
-    situacao: SITUACOES.find((situacao) => situacao === pedido.situacao) ?? null,
-  }
-}
-
-/** Diz se há busca ou filtro: "nenhuma encontrada" é diferente de "nenhuma notícia ainda". */
-export function estaFiltrando({ busca, situacao }: FiltroDaLista): boolean {
-  return busca !== '' || situacao !== null
-}
-
-/* As letras que têm acento em português, com as formas de cada uma. */
-const FORMAS = ['aáàâã', 'eéê', 'ií', 'oóôõ', 'uúü', 'cç'].map(
-  (formas) => formas + formas.toUpperCase()
-)
-
-/** As marcas de acento que um título colado pode trazer separadas, logo depois da letra. */
-const MARCA_SEPARADA = '[\u0300-\u036f]?'
-
-/**
- * O texto da busca como padrão para o operador `imatch` do banco, que procura em qualquer parte do título
- * sem diferenciar maiúscula.
- *
- * Cada letra que tem acento vira o conjunto das formas dela, e "noticia" acha "Notícia". Todo sinal leva
- * uma barra invertida na frente, e deixa de ser comando: `.*` só acha quem tem `.*`. Letra e número nunca
- * levam, porque `\d` teria sentido próprio.
- */
-export function padraoDaBusca(busca: string): string {
-  return [...busca]
-    .map((letra) => {
-      const formas = FORMAS.find((conjunto) => conjunto.includes(letra))
-      if (formas) return `[${formas}]${MARCA_SEPARADA}`
-      return /[!-/:-@[-`{-~]/.test(letra) ? `\\${letra}` : letra
-    })
-    .join('')
-}
-
-const calendarioDeBrasilia = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-/**
- * O dia de hoje em Brasília, "2026-12-31", para preencher a data da notícia nova. Chame no servidor. O
- * dia do servidor é o de UTC, que às 21h00 de Brasília já é o seguinte.
- */
-export function hojeEmBrasilia(agora: Date = new Date()): string {
-  const partes = new Map(
-    calendarioDeBrasilia.formatToParts(agora).map(({ type, value }) => [type, value])
+  return contarALista(
+    { quantas, encontradas, quaisVieram: soAsMaisNovas, escrevaMais },
+    lista,
+    filtro
   )
-  return `${partes.get('year')}-${partes.get('month')}-${partes.get('day')}`
 }
 
 const paraCadaCampo = <T>(valor: (campo: CampoDoFormulario) => T) =>
@@ -276,12 +186,4 @@ function erroDoCampo(campo: CampoDoFormulario, valor: string): string {
   if (campo === 'data_noticia') return ERROS_DOS_CAMPOS.data
   if (campo === 'link_externo' && enderecoSeguro(valor) === null) return ERROS_DOS_CAMPOS.endereco
   return ERROS_DOS_CAMPOS.tamanho(tamanhoMaximo('noticias', campo) ?? 0)
-}
-
-/* Como o banco escreve a data da última alteração: "2026-12-29T12:00:00.123456+00:00". */
-const FORMA_DA_VERSAO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/
-
-/** Diz se o valor tem a forma da marca de versão que a tela recebeu. */
-export function ehVersao(valor: unknown): valor is string {
-  return typeof valor === 'string' && FORMA_DA_VERSAO.test(valor)
 }

@@ -68,6 +68,8 @@ it('os textos da foto são os do D9, sem nenhum a mais nem a menos', () => {
     'Conte o que se vê, para quem não vê a foto: as pessoas, o lugar e o que acontece. Não escreva nomes. Exemplo: Estudantes conversam em roda numa sala de aula.',
     ...['Tirar a foto', 'Ao salvar, ela é apagada e não dá para recuperar.'],
     'Prévia da foto escolhida',
+    /* Do D9 da painel-de-eventos. */
+    'Não usar esta foto',
     'Este arquivo não é uma foto JPG, PNG ou WebP.',
     'Não conseguimos abrir esta foto. Escolha outra.',
     'Esta foto é grande demais. Escolha uma menor.',

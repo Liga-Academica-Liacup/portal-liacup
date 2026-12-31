@@ -8,7 +8,15 @@
  * horário.
  */
 
-import type { EventoPublico, LadoDaAgenda } from './tipos'
+import type {
+  ConferenciaDoQuando,
+  ErroDoQuando,
+  EventoPublico,
+  FimForaDoFormulario,
+  LadoDaAgenda,
+  QuandoDigitado,
+  QuandoGravado,
+} from './tipos'
 
 const FUSO_DE_BRASILIA = 'America/Sao_Paulo'
 
@@ -217,4 +225,98 @@ export function dataDoEventoParaGravar(dia: string, hora: string | null): string
 /** "Auditório · 19h00", ou só a parte que o evento tem. Nenhuma das duas: nulo. */
 export function linhaDoLocalEDaHora(local: string | null, hora: string | null): string | null {
   return [local, hora].filter(Boolean).join(' · ') || null
+}
+
+/* ---------- O PAINEL (change painel-de-eventos, D4 e D5) --------------------------------- */
+
+/** De que lado da agenda o evento está agora, pela mesma fronteira do site. */
+export function ladoDoEvento(dataEvento: string, agora: Date): LadoDaAgenda {
+  const fronteira = inicioDoDiaEmBrasilia(agora).getTime()
+  return instanteDoEvento(dataEvento) >= fronteira ? 'proximos' : 'anteriores'
+}
+
+/** "19h00" como o campo de hora a escreve, "19:00". Sem hora, o campo é vazio. */
+const paraOCampo = (hora: string | null | undefined) => hora?.replace('h', ':') ?? ''
+
+/**
+ * O fim gravado que o formulário não sabe mostrar, ou nulo se não há fim ou se ele cabe nos campos: no mesmo dia, com
+ * hora de início. Um fim às 00h00 já é do dia seguinte.
+ */
+export function fimForaDoFormulario({
+  data_evento,
+  data_fim,
+}: QuandoGravado): FimForaDoFormulario | null {
+  if (data_fim === null) return null
+  const inicio = quandoDoEvento(data_evento)
+  const fim = quandoDoEvento(data_fim)
+  if (inicio?.hora && fim?.dataIso === inicio.dataIso) return null
+  return {
+    motivo: inicio?.hora ? 'outro-dia' : 'sem-inicio',
+    gravado: fim && { dia: fim.porExtenso, hora: fim.hora ?? '00h00' },
+  }
+}
+
+/**
+ * O dia e as horas gravados, nos campos do formulário. O evento sem hora tem o início vazio, e não 00:00. O fim que não
+ * cabe também vem vazio, e quem o diz é `fimForaDoFormulario`.
+ */
+export function quandoParaOFormulario(gravado: QuandoGravado): QuandoDigitado {
+  const inicio = quandoDoEvento(gravado.data_evento)
+  const cabe = gravado.data_fim !== null && fimForaDoFormulario(gravado) === null
+  return {
+    data: inicio?.dataIso ?? '',
+    inicio: paraOCampo(inicio?.hora),
+    fim: cabe ? paraOCampo(quandoDoEvento(gravado.data_fim ?? '')?.hora) : '',
+  }
+}
+
+const SEM_HORA = ['', '00:00']
+const ehHora = (texto: string) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(texto)
+/* Ao meio-dia, para o dia em que o relógio pula a meia-noite também existir. */
+const ehDia = (texto: string) => dataDoEventoParaGravar(texto, '12:00') !== null
+
+/**
+ * O dia e as horas digitados viram os instantes a gravar, ou o erro de cada campo (D4). O início vazio e o 00:00 são "sem
+ * hora informada". O fim é opcional, no mesmo dia e depois do início.
+ *
+ * No dia em que a meia-noite não existe, por causa do horário de verão, o evento sem hora é recusado no campo do início:
+ * informar uma hora resolve.
+ */
+export function quandoParaGravar({ data, inicio, fim }: QuandoDigitado): ConferenciaDoQuando {
+  const erros: Partial<Record<keyof QuandoDigitado, ErroDoQuando>> = {}
+  if (data === '') erros.data = 'obrigatorio'
+  else if (!ehDia(data)) erros.data = 'nao-existe'
+
+  if (inicio !== '' && !ehHora(inicio)) erros.inicio = 'nao-existe'
+  if (fim !== '' && !ehHora(fim)) erros.fim = 'nao-existe'
+  else if (fim !== '' && SEM_HORA.includes(inicio)) erros.inicio = 'fim-sem-inicio'
+  if (Object.keys(erros).length > 0) return { aceito: false, erros }
+
+  const data_evento = dataDoEventoParaGravar(data, inicio || null)
+  const data_fim = fim === '' ? null : dataDoEventoParaGravar(data, fim)
+  if (data_evento === null) erros.inicio = 'nao-existe'
+  if (fim !== '' && data_fim === null) erros.fim = 'nao-existe'
+  /* As duas na forma única do `toISOString`: a ordem do texto é a do tempo. */
+  if (data_evento && data_fim && data_fim <= data_evento) erros.fim = 'fim-antes'
+  if (data_evento === null || Object.keys(erros).length > 0) return { aceito: false, erros }
+  return { aceito: true, quando: { data_evento, data_fim } }
+}
+
+/**
+ * O mesmo, ao salvar um evento que já existe. `gravado` é o que o banco tem na versão aberta, lido pelo servidor por
+ * `lerQuandoDaVersao`, e nunca o que o formulário diz.
+ *
+ * Se o fim gravado não cabe no formulário, o fim em branco não o apaga calado: só a caixa "Apagar o fim gravado"
+ * (`apagarOFim`) apaga. Uma hora de fim digitada o substitui, com ou sem a caixa. No evento comum, o fim em branco
+ * apaga, e a caixa não muda nada.
+ */
+export function quandoParaSalvar(
+  digitado: QuandoDigitado,
+  apagarOFim: boolean,
+  gravado: QuandoGravado
+): ConferenciaDoQuando {
+  const conferencia = quandoParaGravar(digitado)
+  if (digitado.fim !== '' || apagarOFim || fimForaDoFormulario(gravado) === null) return conferencia
+  const outros = conferencia.aceito ? {} : conferencia.erros
+  return { aceito: false, erros: { ...outros, fim: 'fim-gravado' } }
 }

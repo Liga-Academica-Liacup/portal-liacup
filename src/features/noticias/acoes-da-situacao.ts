@@ -23,8 +23,9 @@ import { ehIdentificador } from '@/lib/utils/identificador'
 import { ladoDestePedido } from '@/lib/utils/lado-do-pedido'
 import { pedidoTrazAOrigem } from '@/lib/utils/origem-do-pedido'
 import { enderecoDaListaComAviso, type AvisoDaListaDeNoticias } from '@/lib/utils/painel-publicado'
+import { ehVersao } from '@/lib/utils/versao-do-conteudo'
 import { mudarSituacao } from './dados'
-import { avisoDaMudanca, ehVersao } from './regras'
+import { avisoDaMudanca } from './regras'
 
 /** Confere o pedido, faz a mudança e diz o aviso. Chame só depois da guarda. */
 async function fazer(
@@ -41,7 +42,7 @@ async function fazer(
 
 /** Leva à lista, no lado por onde a pessoa chegou. */
 async function irParaALista(aviso: AvisoDaListaDeNoticias): Promise<never> {
-  redirect(enderecoDaListaComAviso(await ladoDestePedido(), aviso))
+  redirect(enderecoDaListaComAviso(await ladoDestePedido(), 'noticias', aviso))
 }
 
 /** De rascunho para publicada: ela passa a aparecer no site. */

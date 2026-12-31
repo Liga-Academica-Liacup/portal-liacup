@@ -16,7 +16,7 @@ import {
   TEXTOS_DA_LISTA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import { hojeEmBrasilia } from '../../src/features/noticias/regras'
+import { hojeEmBrasilia } from '../../src/lib/utils/hoje-em-brasilia'
 import { abrirMenu, cookiesDaSessao, entrar, expect, type Cenario } from './apoio'
 import {
   avisoCom,

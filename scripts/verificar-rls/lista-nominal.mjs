@@ -42,7 +42,18 @@ export const COLUNAS_DO_PUBLICO = {
     'foto_arquivo',
     'foto_descricao',
   ],
-  eventos: [...DE_TODAS, 'titulo', 'descricao', 'data_evento', 'local', 'inscricao_url'],
+  eventos: [
+    ...DE_TODAS,
+    'titulo',
+    'descricao',
+    'data_evento',
+    'local',
+    'inscricao_url',
+    // painel-de-eventos, 0024.
+    'tipo',
+    'data_fim',
+    'observacao',
+  ],
   conteudos_educativos: [...DE_TODAS, 'titulo', 'descricao', 'formato', 'link'],
   projetos: [...DE_TODAS, 'titulo', 'descricao', 'eixo'],
   materiais: [...DE_TODAS, 'titulo', 'descricao', 'arquivo_url', 'tipo'],
@@ -60,7 +71,7 @@ export const COLECOES = Object.keys(COLUNAS_DO_PUBLICO)
  * lê, menos as que o banco preenche (seguranca-do-painel, D3, 0018). `autor_id`, a quarta
  * coluna do banco, já não está na lista do público.
  *
- * `noticias.imagem_url` ficou sem uso: a 0023 tirou a escrita dela, e a painel-de-eventos a apaga.
+ * `noticias.imagem_url` ficou sem uso: a 0023 tirou a escrita dela, e a publicar-eventos a apaga.
  */
 const DO_BANCO = ['id', 'criado_em', 'alterado_em']
 export const SEM_ESCRITA_DA_DIRETORIA = { noticias: ['imagem_url'] }

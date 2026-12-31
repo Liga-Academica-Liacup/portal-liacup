@@ -12,6 +12,7 @@ import {
   abrirMenu,
   entrar,
   esperarOJavaScript,
+  EVENTO_NOVO,
   expect,
   NOTICIA_NOVA,
   NOTICIAS,
@@ -221,8 +222,8 @@ test('o menu aberto, nas janelas em que ele se abre, e o contraste do item atual
   const sair = page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair })
   const doMenu = '#menu-do-painel'
   let abertos = 0
-  /* Nas três telas com o menu (change publicar-noticias, 4.2), que é o mesmo: o foco, só na primeira. */
-  const telas = [NOTICIA_NOVA, NOTICIAS, `${NOTICIAS}/${id}/publicar`]
+  /* Em quatro telas com o menu (changes publicar-noticias, 4.2, e painel-de-eventos), que é o mesmo: o foco, só na primeira. */
+  const telas = [NOTICIA_NOVA, NOTICIAS, `${NOTICIAS}/${id}/publicar`, EVENTO_NOVO]
   for (const tela of telas) {
     await page.goto(tela)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -244,14 +245,17 @@ test('o menu aberto, nas janelas em que ele se abre, e o contraste do item atual
   expect(medicao.falhas, medicao.falhas.join('\n')).toEqual([])
   expect(abertos, 'janelas em que o menu se abre').toBe(telas.length * (JANELAS.length - 1))
 
-  /* O item atual e o outro, no computador, onde o menu está à vista, e no celular. */
+  /* O item atual e os outros, no computador, onde o menu está à vista, e no celular. */
+  await page.goto(NOTICIAS)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   let lidas = 0
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await abrirMenu(page)
     await expect(itemDoMenu(page, 'noticias')).toHaveAttribute('aria-current', 'page')
     await expect(itemDoMenu(page, 'inicio')).not.toHaveAttribute('aria-current')
-    for (const item of ['noticias', 'inicio'] as const) {
+    await expect(itemDoMenu(page, 'eventos')).not.toHaveAttribute('aria-current')
+    for (const item of ['noticias', 'inicio', 'eventos'] as const) {
       const { cor, superficie, contraste } = await cores(itemDoMenu(page, item))
       const qual = item === 'noticias' ? 'item atual do menu' : 'outro item do menu'
       console.log(`${qual}, ${width} px: ${cor} sobre ${superficie} · ${contraste.toFixed(2)}:1`)
@@ -269,5 +273,5 @@ test('o menu aberto, nas janelas em que ele se abre, e o contraste do item atual
     )
     await page.keyboard.press('Escape')
   }
-  expect(lidas).toBe(4)
+  expect(lidas).toBe(6)
 })

@@ -1,5 +1,6 @@
 import { NO_AR, PREVIA_COM_R2, R2_LIGADA } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
+import { TEXTOS_DA_MOLDURA } from '../../src/app/(painel)/textos-da-moldura'
 import {
   AVISOS_DA_LISTA,
   AVISOS_DO_FORMULARIO,
@@ -8,7 +9,6 @@ import {
   EXPLICACAO_DA_SITUACAO,
   ROTULO_DA_SITUACAO,
   TEXTOS_DA_LISTA,
-  TEXTOS_DA_MOLDURA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
 import { ID_INVENTADO } from '../acoes-do-painel'
@@ -19,8 +19,10 @@ import {
   entrar,
   ENTRADA,
   esperarOJavaScript,
+  EVENTOS,
   expect,
   NA_PREVIA,
+  NO_SITE_DOS_EVENTOS,
   NOTICIA_NOVA,
   NOTICIAS,
   PAINEL,
@@ -261,6 +263,9 @@ soNoBancoLocal(
       .join('; ')
     expect(cookie, 'a terceira visita não levaria sessão nenhuma').not.toBe('')
     let lidas = 0
+    let comAgenda = 0
+    /* A inicial espera pouco pelo banco. Com a página dos eventos já lida, a agenda dela vem da resposta guardada. */
+    expect((await pedinte.get(R2_LIGADA.origemDoSite + EVENTOS)).status()).toBe(200)
     for (const origem of [R2_LIGADA.origemDoSite, PREVIA_COM_R2.origem])
       for (const endereco of ['/', NOTICIAS, `${NOTICIAS}?categoria=liga`])
         /* A segunda visita é a resposta guardada. A terceira leva a sessão da diretoria. */
@@ -274,10 +279,20 @@ soNoBancoLocal(
             testemunha: publicada.titulo,
             naoAparecem: escondidas.map(({ titulo }) => titulo),
           })
+          /* A agenda da inicial, aqui para a inicial se abrir num teste só (change painel-de-eventos, 4.1). */
+          if (endereco === '/') {
+            const { publicado, rascunho, arquivado } = NO_SITE_DOS_EVENTOS
+            conferirOsTitulos(html, `a agenda, ${onde}`, {
+              testemunha: publicado.titulo,
+              naoAparecem: [rascunho.titulo, arquivado.titulo],
+            })
+            comAgenda += 1
+          }
           lidas += 1
         }
     console.log(`páginas do site lidas: ${lidas} · com a publicada ${lidas} · com rascunho 0`)
     expect(lidas).toBe(18)
+    expect(comAgenda, 'iniciais com a agenda').toBe(6)
 
     /* No endereço do painel, o mesmo caminho é a lista, e ela mostra as três. */
     await entrar(page, conta, R2_LIGADA.origem)
@@ -396,19 +411,19 @@ test('só pelo teclado: da lista à notícia nova, os seis campos, salvar com En
   )
     await keyboard.press('Tab')
   await expect(campo(page, 'link_externo')).toBeFocused()
-  await keyboard.press('Tab')
-  await expect(botaoDeSalvar(page)).toBeFocused()
-  /* "Salvar" vem primeiro (change publicar-noticias, D4). */
-  await keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: TEXTOS_DO_FORMULARIO.revisar })).toBeFocused()
-  await keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.cancelar })).toBeFocused()
-  /* O cartão "Imagem" vem por último, como se vê (Emenda 2 da imagem-das-noticias). */
+  /* O cartão "Imagem" vem antes do de salvar. Mudou por decisão do Gabriel (31/12/2026 03:01): vinha por último. */
   await keyboard.press('Tab')
   await expect(campoDaFoto(page)).toBeFocused()
   await keyboard.press('Tab')
   await expect(campoDaDescricao(page)).toBeFocused()
-  for (let i = 0; i < 4; i += 1) await keyboard.press('Shift+Tab')
+  await keyboard.press('Tab')
+  await expect(botaoDeSalvar(page)).toBeFocused()
+  /* No cartão dele, "Salvar" vem primeiro (change publicar-noticias, D4). */
+  await keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: TEXTOS_DO_FORMULARIO.revisar })).toBeFocused()
+  await keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.cancelar })).toBeFocused()
+  for (let i = 0; i < 2; i += 1) await keyboard.press('Shift+Tab')
   await expect(botaoDeSalvar(page)).toBeFocused()
   await keyboard.press('Enter')
   await esperarALista(page)

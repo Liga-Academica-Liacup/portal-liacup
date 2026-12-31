@@ -33,7 +33,7 @@ const TABELAS = Object.keys(CONTRATOS)
 /* Soma todas as migrações e desconta o que uma delas retirou (change imagem-das-noticias, D10). */
 const CONCEDIDAS = concessoesPorColuna(SQL, 'authenticated')
 /** Quantos campos de texto com tamanho cada coleção tem no banco. */
-const LIMITES: Record<string, number> = { noticias: 4, eventos: 3 }
+const LIMITES: Record<string, number> = { noticias: 4, eventos: 5 }
 /** Tudo o que as migrações dizem de uma tabela: o `create table` e cada `alter table`. */
 const ditoDe = (tabela: string) =>
   [
@@ -64,8 +64,9 @@ describe.each(TABELAS)('%s', (tabela) => {
 
   it('os campos são os que a diretoria pode gravar, menos os que esperam o painel', () => {
     const concedidas = CONCEDIDAS[tabela]?.update.colunas ?? []
-    /* `publicado`, nas notícias, só muda por `mudarSituacaoDaNoticia` (imagem-das-noticias, D10). */
-    const fora = tabela === 'noticias' ? ['arquivado', 'corpo', 'publicado'] : ['arquivado']
+    /* A situação nunca muda por aqui (imagem-das-noticias, D10; nos eventos, painel-de-eventos, D3). */
+    const situacao = ['arquivado', 'publicado']
+    const fora = tabela === 'noticias' ? [...situacao, 'corpo'].sort() : situacao
     expect(concedidas.filter((nome) => !Object.hasOwn(contrato, nome)).sort()).toEqual(fora)
     expect(Object.keys(contrato).filter((nome) => !concedidas.includes(nome))).toEqual([])
   })
@@ -158,6 +159,15 @@ describe('a foto de uma notícia', () => {
     expect(aceita('eventos', 'foto_arquivo', NOME)).toBe(false)
     expect(aceita('eventos', 'foto_descricao', 'Uma roda')).toBe(false)
   })
+})
+
+/* Change painel-de-eventos, D1 e D3: como no banco, só espaços não é um valor. */
+it.each(['tipo', 'observacao'])('eventos.%s não pode ser só de espaços', (campo) => {
+  const valores = ['Roda de conversa', ' a ', ' ', '\t\n', '\u00a0', '']
+  expect(valores.filter((valor) => aceita('eventos', campo, valor))).toEqual([
+    'Roda de conversa',
+    ' a ',
+  ])
 })
 
 /* Change painel-de-noticias, D3: a pessoa corrige tudo de uma vez, e não um campo a cada envio. */

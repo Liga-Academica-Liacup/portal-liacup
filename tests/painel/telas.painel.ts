@@ -4,7 +4,7 @@ import {
   MENSAGENS_DA_RECUPERACAO,
   TEXTOS_DA_ENTRADA,
 } from '../../src/features/entrada/conteudo'
-import { TEXTOS_DA_MOLDURA } from '../../src/features/noticias/conteudo'
+import { TEXTOS_DA_MOLDURA } from '../../src/app/(painel)/textos-da-moldura'
 import { AVISO_DOS_OUTROS_APARELHOS } from '../../src/lib/utils/painel-publicado'
 import {
   abrirEntrada,
@@ -185,8 +185,9 @@ test('só pelo teclado: entrar, mostrar a senha, errar, corrigir e sair', async 
   await expect(page).toHaveURL(PAINEL)
 
   await expect(page.getByRole('button', { name: sair })).toBeVisible()
-  /* O menu, na ordem: os dois destinos, a volta ao site e "Sair". */
-  for (const name of [TEXTOS_DA_MOLDURA.inicio, TEXTOS_DA_MOLDURA.noticias, voltar]) {
+  /* O menu, na ordem: os três destinos, a volta ao site e "Sair". */
+  const { inicio, noticias, eventos } = TEXTOS_DA_MOLDURA
+  for (const name of [inicio, noticias, eventos, voltar]) {
     await keyboard.press('Tab')
     await expect(page.getByRole('link', { name })).toBeFocused()
   }

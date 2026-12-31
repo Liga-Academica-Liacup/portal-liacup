@@ -1,29 +1,60 @@
 /*
- * O que a tela de Notícias do painel mostra embaixo do título (changes painel-de-noticias, D7, e
- * publicar-noticias, D7): o aviso de depois de uma ação, a busca e a lista, ou o que ocupa o lugar dela.
- * "Carregando" não existe aqui: a página só responde depois da guarda e do banco, e quem espera vê o sinal no
- * link em que tocou.
- *
- *   vazia         não há nenhuma no banco, nem o que buscar. "Nova notícia" está no alto da tela
- *   sem resultado nenhuma bate com a busca e o filtro. Oferece ver todas
- *   indisponível  o banco não respondeu. Nunca diz que não há notícias
+ * A lista das notícias no painel (changes painel-de-noticias, D7, e publicar-noticias, D7): o aviso de depois de
+ * uma ação, a busca e a tabela. Os estados e o desenho são da ListaComBusca; aqui ficam as colunas e os textos.
  */
-import Link from 'next/link'
-import { AvisarUmaVez } from '@/componentes/padroes/AvisarUmaVez'
-import { EstadoDaLista } from '@/componentes/padroes/EstadoDaLista'
-import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
+import { AvisoDaLista } from '@/componentes/padroes/AvisoDaLista'
+import { EtiquetaDaSituacao } from '@/componentes/padroes/EtiquetaDaSituacao'
+import { ListaComBusca } from '@/componentes/padroes/ListaComBusca'
+import type { ColunasDoPainel } from '@/componentes/padroes/TabelaDoPainel'
+import type { FiltroDaLista } from '@/lib/utils/busca-da-lista'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import { enderecosDoPainel, type AvisoDaListaDeNoticias } from '@/lib/utils/painel-publicado'
-import { CONTEUDO_DAS_NOTICIAS, TEXTOS_DA_BUSCA, TEXTOS_DA_LISTA } from '../conteudo'
-import { enderecoDaBusca } from '../endereco-da-busca'
-import { estaFiltrando } from '../regras'
-import type { FiltroDaLista, ListaDoPainel as Lista } from '../tipos'
+import {
+  AVISOS_DA_LISTA,
+  CONTEUDO_DAS_NOTICIAS,
+  FORA_DO_AR,
+  ROTULO_DA_SITUACAO,
+  TEXTOS_DA_BUSCA,
+  TEXTOS_DA_LISTA,
+} from '../conteudo'
+import { ROTULO_DA_CATEGORIA } from '../regras'
+import type { ListaDoPainel as Lista, NoticiaDaLista } from '../tipos'
+import { AcoesDaNoticia } from './AcoesDaNoticia'
 import { AvisoDaFalha } from './AvisoDaFalha'
-import { AvisoDaLista } from './AvisoDaLista'
-import { BuscaDeNoticias } from './BuscaDeNoticias'
-import estilos from './ListaDoPainel.module.css'
-import { NoticiaForaDoAr } from './NoticiaForaDoAr'
-import { TabelaDeNoticias } from './TabelaDeNoticias'
+
+const { colunas, comLink, semLink, vazia } = TEXTOS_DA_LISTA
+const { rotulo, exemplo, buscar, semResultado } = TEXTOS_DA_BUSCA
+const { estadosDaLista, filtro: doFiltro } = CONTEUDO_DAS_NOTICIAS
+
+const TEXTOS = {
+  busca: { rotulo, exemplo, buscar, situacao: colunas.situacao, todas: doFiltro.todas },
+  situacoes: ROTULO_DA_SITUACAO,
+  vazia,
+  semResultado: { ...semResultado, verTodos: estadosDaLista.acoes.verTodas },
+  foraDoAr: FORA_DO_AR,
+}
+
+const COLUNAS: ColunasDoPainel<NoticiaDaLista> = [
+  { nome: colunas.titulo, valor: ({ titulo }) => titulo },
+  {
+    nome: colunas.categoria,
+    valor: ({ categoria }) => (categoria ? ROTULO_DA_CATEGORIA[categoria] : null),
+  },
+  { nome: colunas.fonte, valor: ({ fonte }) => fonte },
+  {
+    nome: colunas.link,
+    valor: ({ temLink }) => (temLink ? comLink : semLink),
+    /* "Com link" não quebra, mesmo quando nenhuma notícia da lista alarga a coluna com o "Sem link". */
+    aparencia: ({ temLink }) => (temLink ? 'numa-linha' : 'destaque'),
+  },
+  {
+    nome: colunas.situacao,
+    valor: ({ situacao }) => (
+      <EtiquetaDaSituacao situacao={situacao} rotulos={ROTULO_DA_SITUACAO} />
+    ),
+    aparencia: () => 'numa-linha',
+  },
+]
 
 type PropsDaLista = {
   lista: Lista
@@ -35,53 +66,22 @@ type PropsDaLista = {
 }
 
 export function ListaDoPainel({ lista, filtro, lado, aviso }: PropsDaLista) {
-  const endereco = enderecosDoPainel(lado).noticias
-  const vazia = lista.situacao === 'disponivel' && lista.total === 0 && !estaFiltrando(filtro)
   return (
     <AvisoDaFalha
       outroAviso={
         aviso ? (
-          /* A `key` é porque restaurar volta a esta mesma tela, que não se monta de novo: sem ela, duas
-             seguidas teriam um aviso só, e o leitor de tela não ouviria o segundo. */
-          <AvisarUmaVez key={aviso.chave} chave={aviso.chave}>
-            <AvisoDaLista nome={aviso.nome} />
-          </AvisarUmaVez>
+          <AvisoDaLista chave={aviso.chave}>{AVISOS_DA_LISTA[aviso.nome]}</AvisoDaLista>
         ) : null
       }
     >
-      {vazia ? null : <BuscaDeNoticias filtro={filtro} endereco={endereco} />}
-      <Conteudo lista={lista} filtro={filtro} lado={lado} />
+      <ListaComBusca
+        lista={lista}
+        filtro={filtro}
+        endereco={enderecosDoPainel(lado).noticias}
+        textos={TEXTOS}
+        colunas={COLUNAS}
+        acoes={(noticia) => <AcoesDaNoticia noticia={noticia} lado={lado} />}
+      />
     </AvisoDaFalha>
-  )
-}
-
-function Conteudo({ lista, filtro, lado }: Omit<PropsDaLista, 'aviso'>) {
-  const endereco = enderecosDoPainel(lado).noticias
-  if (lista.situacao === 'indisponivel')
-    return <NoticiaForaDoAr endereco={enderecoDaBusca(endereco, filtro)} />
-  if (lista.itens.length > 0)
-    return (
-      <div className={estilos.caixa}>
-        <TabelaDeNoticias itens={lista.itens} lado={lado} />
-      </div>
-    )
-  const filtrando = estaFiltrando(filtro)
-  const classes = [estilos.caixa, estilos.comEstado, filtrando && estilos.semResultado]
-  return (
-    <div className={classes.filter(Boolean).join(' ')}>
-      {filtrando ? (
-        <EstadoDaLista
-          variante="sem-resultado"
-          {...TEXTOS_DA_BUSCA.semResultado}
-          acoes={
-            <Link href={endereco} prefetch={false} className={aparenciaDeBotao('secundario')}>
-              {CONTEUDO_DAS_NOTICIAS.estadosDaLista.acoes.verTodas}
-            </Link>
-          }
-        />
-      ) : (
-        <EstadoDaLista variante="vazio" titulo={TEXTOS_DA_LISTA.vazia} />
-      )}
-    </div>
   )
 }

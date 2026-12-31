@@ -10,9 +10,11 @@ import {
   montarPainelFalso,
   SEGREDOS,
 } from '../../../tests/banco-da-sessao-falso'
+import { filtroDaLista } from '@/lib/utils/busca-da-lista'
+import { TETO_DA_LISTA_DO_PAINEL } from '@/lib/utils/contagem-da-lista'
 import { TEXTOS_DA_LISTA } from './conteudo'
-import { listarNoticiasDoPainel, lerNoticiaDoPainel, TETO_DA_LISTA_DO_PAINEL } from './dados'
-import { estadoDaEdicao, filtroDaLista } from './regras'
+import { listarNoticiasDoPainel, lerNoticiaDoPainel } from './dados'
+import { estadoDaEdicao } from './regras'
 import { FOTO_VAZIA } from './regras-da-foto'
 
 const guardada = vi.hoisted(() => ({ usos: 0 }))

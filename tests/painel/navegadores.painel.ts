@@ -50,12 +50,15 @@ import {
   linkDaEdicao,
 } from './apoio-das-noticias'
 import { percorrerAsNoticias } from './caminho-das-noticias'
+import { percorrerOsEventos } from './caminho-dos-eventos'
 import { percorrer } from './caminho-inteiro'
 import { Medicao } from './medir-tela'
+import { conferirNaoUsar } from './nao-usar-esta-foto'
 import { boa, DESCRICAO } from './recusas-da-foto'
 import { conferirMotivoAVista } from './motivo-a-vista'
 import { conferirSalvarAVista, conferirUmControleSo } from './salvar-e-o-controle-da-foto'
 import { salvarSemAFuncaoNova } from './sem-a-funcao-nova'
+import { conferirSalvarDoEvento, TELAS_DOS_EVENTOS } from './telas-dos-eventos'
 
 /*
  * O MOTOR DO IPHONE, de onde vem a maioria das visitas: o caminho inteiro e as medidas.
@@ -181,7 +184,8 @@ test('o formulário sem foto, com a guardada, com a escolhida e com uma recusa: 
   expect(medicao.estados).toHaveLength(4)
 })
 
-test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto depois dele no teclado e no celular', ({
+/* A ordem mudou por decisão do Gabriel (31/12/2026 03:01): era a foto depois de "Salvar". */
+test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no teclado e no celular', ({
   page,
   cenario,
 }) => conferirSalvarAVista(page, cenario))
@@ -193,6 +197,21 @@ test('com um campo recusado, ele e o motivo ficam à vista, no computador e no c
   test.slow()
   return conferirMotivoAVista(page, cenario)
 })
+
+test('"Não usar esta foto": esvazia o campo, apaga o erro, devolve o foco e não mexe na foto guardada', ({
+  page,
+  cenario,
+}) => conferirNaoUsar(page, cenario))
+
+/* Os eventos, nas nove janelas também neste motor (change painel-de-eventos, 4.2). */
+for (const [nome, medir] of Object.entries(TELAS_DOS_EVENTOS))
+  test(`os eventos, medidos nas nove janelas: ${nome}`, ({ page, cenario }) => {
+    test.slow()
+    return medir(page, cenario)
+  })
+
+test('os eventos: "Salvar" inteiro na primeira tela, em 1280 por 720', ({ page, cenario }) =>
+  conferirSalvarDoEvento(page, cenario))
 
 test('num iPhone sem `Promise.withResolvers`: a prévia aparece, e a foto e o texto são salvos', ({
   page,
@@ -234,5 +253,17 @@ for (const javaScriptEnabled of [true, false])
         test.slow()
         await levarPorFora(page, origem)
         await percorrerAsNoticias(page, cenario, origem, javaScriptEnabled)
+      })
+    for (const [nome, { origem }] of [
+      ['no endereço do painel', R2_LIGADA],
+      ['na prévia', PREVIA_COM_R2],
+    ] as const)
+      test(`os eventos ${nome}: criar, ver na lista, buscar, filtrar, abrir o arquivado, editar e sair`, async ({
+        page,
+        cenario,
+      }) => {
+        test.slow()
+        await levarPorFora(page, origem)
+        await percorrerOsEventos(page, cenario, origem, javaScriptEnabled)
       })
   })

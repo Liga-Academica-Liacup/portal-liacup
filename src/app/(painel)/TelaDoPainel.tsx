@@ -14,17 +14,17 @@ import { MenuDoPainel } from '@/componentes/layout/MenuDoPainel'
 import { MolduraDoPainel } from '@/componentes/layout/MolduraDoPainel'
 import { FormularioDeSair } from '@/features/entrada/componentes/FormularioDeSair'
 import { TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
-import { TEXTOS_DA_MOLDURA } from '@/features/noticias/conteudo'
 import { enderecoDaVoltaAoSite, type Lado } from '@/lib/utils/lado-do-pedido'
-import { enderecosDoPainel } from '@/lib/utils/painel-publicado'
+import { enderecosDaSecao, enderecosDoPainel } from '@/lib/utils/painel-publicado'
+import { TEXTOS_DA_MOLDURA } from './textos-da-moldura'
 
-const DESTINOS = ['inicio', 'noticias'] as const
+const DESTINOS = ['inicio', 'noticias', 'eventos'] as const
 
 type PropsDaTela = {
   /** O e-mail que a guarda devolveu. */
   conta: string
   lado: Lado
-  /** O item do menu desta tela. A notícia nova e a edição são de `noticias`. */
+  /** O item do menu desta tela. O formulário novo e a edição são da seção. */
   atual: (typeof DESTINOS)[number]
   titulo: string
   subtitulo?: ReactNode
@@ -34,7 +34,11 @@ type PropsDaTela = {
 
 export function TelaDoPainel(props: PropsDaTela) {
   const { conta, lado, atual, titulo, subtitulo = null, acoes = null, children } = props
-  const enderecos = enderecosDoPainel(lado)
+  const enderecos = {
+    inicio: enderecosDoPainel(lado).inicio,
+    noticias: enderecosDaSecao(lado, 'noticias').lista,
+    eventos: enderecosDaSecao(lado, 'eventos').lista,
+  }
   return (
     <MolduraDoPainel
       menu={

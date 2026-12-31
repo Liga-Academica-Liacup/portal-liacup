@@ -121,10 +121,12 @@ describe('o que o contrato aceita', () => {
         titulo: 'T',
         descricao: null,
         data_evento: '2027-08-22T22:00:00.000Z',
+        data_fim: '2027-08-23T00:00:00.000Z',
+        tipo: 'Roda de conversa',
         local: 'Auditório',
+        observacao: 'Aberto ao público',
         inscricao_url: null,
         ordem: 0,
-        publicado: false,
       },
     ],
   ])('%s: todos os campos, num pedido só e sem mudar valor', async (colecao, conteudo) => {
@@ -141,6 +143,8 @@ describe('o que o contrato aceita', () => {
     ['eventos', 'titulo', 200],
     ['eventos', 'descricao', 2_000],
     ['eventos', 'local', 200],
+    ['eventos', 'tipo', 60],
+    ['eventos', 'observacao', 120],
   ])('%s.%s: %i caracteres, também em emoji; um a mais não', async (colecao, campo, limite) => {
     for (const letra of ['x', '\u{1F98B}']) {
       expect((await alterar(colecao, { [campo]: letra.repeat(limite) })).ok).toBe(true)
@@ -195,6 +199,19 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     }
   )
 
+  /* Change painel-de-eventos, D3: nenhuma tela publica um evento ainda. */
+  it.each(['publicado', 'arquivado', 'autor_id'])(
+    'eventos: %s, com e sem outro campo',
+    async (campo) => {
+      for (const valor of [true, false]) {
+        await recusaSemPedido('eventos', { titulo: 'T', [campo]: valor }, campo)
+        registro.mockClear()
+        await recusaSemPedido('eventos', { [campo]: valor }, campo)
+        registro.mockClear()
+      }
+    }
+  )
+
   it('a chave __proto__, como o JSON.parse a cria', async () => {
     await recusaSemPedido('noticias', JSON.parse('{"titulo":"T","__proto__":{}}'), '__proto__')
   })
@@ -242,6 +259,14 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     ['eventos', 'data_evento', '2027-02-30T03:00:00.000Z'],
     ['eventos', 'data_evento', 'infinity'],
     ['eventos', 'data_evento', null],
+    ['eventos', 'data_fim', ''],
+    ['eventos', 'data_fim', '21:00'],
+    ['eventos', 'data_fim', '2027-08-22T21:00:00'],
+    ['eventos', 'data_fim', 'infinity'],
+    ['eventos', 'tipo', ''],
+    ['eventos', 'tipo', ' \t'],
+    ['eventos', 'observacao', ''],
+    ['eventos', 'observacao', ' \n'],
   ])('%s.%s = %j', async (colecao, campo, valor) => {
     await recusaSemPedido(colecao, { [campo]: valor }, campo)
   })
@@ -312,10 +337,11 @@ describe('mudar a situação da notícia', () => {
     expect(linhasDoRegistro()).toEqual(['[noticias] escrita nao feita: conflito'])
   })
 
-  it('salvar uma notícia pede que ela não esteja arquivada; um evento, não', async () => {
+  it('salvar uma notícia ou um evento pede que não esteja arquivado, no comando que grava', async () => {
     await alterar('noticias', { titulo: 'T' })
     await alterar('eventos', { titulo: 'T' })
-    expect(rede.condicoes).toEqual([{ ...ACHAR, arquivado: 'eq.false' }, ACHAR])
+    const deFora = { ...ACHAR, arquivado: 'eq.false' }
+    expect(rede.condicoes).toEqual([deFora, deFora])
   })
 })
 
@@ -390,6 +416,7 @@ describe('o motivo da falha', () => {
 /* Change painel-de-noticias, D3; spec escrita-de-conteudo, "Criar passa pela mesma conferência". */
 describe('criar', () => {
   const NOTICIA = { titulo: TEXTO, categoria: 'liga', resumo: 'R', data_noticia: '2031-06-10' }
+  const EVENTO = { titulo: TEXTO, data_evento: '2031-06-10T22:00:00.000Z' }
 
   it('num pedido só, com os campos do contrato, e devolve o identificador do banco', async () => {
     responder([{ id: ID }], 201)
@@ -408,6 +435,10 @@ describe('criar', () => {
     ['a situação de arquivada', 'noticias', { ...NOTICIA, arquivado: false }, ['arquivado']],
     ['a marca de publicada', 'noticias', { ...NOTICIA, publicado: true }, ['publicado']],
     ['a marca de não publicada', 'noticias', { ...NOTICIA, publicado: false }, ['publicado']],
+    ['o evento já publicado', 'eventos', { ...EVENTO, publicado: true }, ['publicado']],
+    ['a marca de não publicado', 'eventos', { ...EVENTO, publicado: false }, ['publicado']],
+    ['o evento já arquivado', 'eventos', { ...EVENTO, arquivado: true }, ['arquivado']],
+    ['o evento sem data', 'eventos', { titulo: 'T' }, ['data_evento']],
     ['dois errados', 'noticias', { ...NOTICIA, titulo: '', fonte: '' }, ['titulo', 'fonte']],
     ['coleção sem contrato', 'projetos', { titulo: 'T' }, []],
     ['coleção que não existe', TEXTO, { titulo: 'T' }, []],

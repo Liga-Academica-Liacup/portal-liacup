@@ -2082,5 +2082,20 @@ da recusa, os bytes das consultas no PLANO, a frase da §3 sobre `x.png` e a lim
 >
 > 5. **Autorizo a quarta passagem, uma de cada revisor,** só no que mudou desde a terceira. Correção obrigatória, ou afirmação falsa no texto: pare e traga a mim. Nota baixa de redação não reabre o ciclo: liste na entrega, e ela vai para o próximo grupo.
 
-As notas baixas da segunda passagem foram corrigidas neste mesmo commit: as três referências da §5, a obrigação 4 e a linha da change no PLANO, a §2 do `DADOS-PESSOAIS.md`, e a trava de anexo, escrita no PLANO.
+### As notas baixas da segunda passagem (30/12/2026)
+
+Foram corrigidas no `5c6b1aa`: as três referências da §5, a obrigação 4 e a linha da change no PLANO, a §2 do `DADOS-PESSOAIS.md`, e a trava de anexo, escrita no PLANO.
 Na 7.5, o número de fatos está por extenso: 478.
+
+### Quarta passagem, no `5c6b1aa` (30/12/2026)
+
+Registrada depois do merge, pela `painel-de-eventos`; até aqui só estava na entrega das 22:39.
+
+- **`guardiao-appsec`: APROVADO.** Bloqueante 0, alta 0, média 0, baixa 0, informativa 4. Riscos aceitos: nenhum.
+- **`revisor`: APROVADO COM RESSALVA.** 4 baixas de redação, nada obrigatório. Corrigidas pela `painel-de-eventos`.
+- Os dois: nenhuma afirmação falsa.
+
+### P23 do `5c6b1aa` (30/12/2026)
+
+Na prévia dele, as nove respostas são idênticas às do `c63ba27`, linha a linha. CI da execução 52878126685 verde na primeira tentativa: painel 251 + 32 = 283; site 984,
+com 28 pulados; unidade 5.570; banco 836.

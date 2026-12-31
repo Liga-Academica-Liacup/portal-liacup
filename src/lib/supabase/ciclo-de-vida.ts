@@ -26,7 +26,7 @@ import { esperarNoMaximo } from './pedido-ao-banco'
 /**
  * Por que a escrita nao aconteceu.
  *
- * - `conflito`: nenhuma linha com aquela versao e, nas noticias, naquela situacao. LIMITE: a politica esconde a linha sem
+ * - `conflito`: nenhuma linha com aquela versao e naquela situacao. LIMITE: a politica esconde a linha sem
  *   dar erro, e por isso a conta sem papel tambem recebe `conflito`. Quem separa os dois e
  *   a guarda da sessao e do papel, que roda antes.
  * - `recusada`: o banco negou a permissao, ou a sessao nao vale mais.
@@ -100,8 +100,8 @@ function falhaDoBanco(
  * acontecem no mesmo comando, e por isso nao ha janela entre "conferi" e
  * "gravei", que e onde a checagem em duas etapas falha.
  *
- * A noticia arquivada nao se altera: a condicao `arquivado = false` vai no mesmo comando, e a recusa e
- * `conflito`. A dos eventos se decide na change painel-de-eventos.
+ * O item arquivado nao se altera: a condicao `arquivado = false` vai no mesmo comando, e a recusa e
+ * `conflito` (nos eventos, desde a change painel-de-eventos, D3).
  */
 export async function alterarComVersao<T extends Record<string, unknown>>(
   cliente: Cliente,
@@ -115,16 +115,17 @@ export async function alterarComVersao<T extends Record<string, unknown>>(
     const [campo = null] = conferencia.recusados
     return falhar(colecao, { ok: false, motivo: 'invalida', campo })
   }
-  const partida = colecao === 'noticias' ? { arquivado: false } : {}
-  return gravar(cliente, colecao, id, versaoQueAbriu, conferencia.campos, conteudo, partida)
+  return gravar(cliente, colecao, id, versaoQueAbriu, conferencia.campos, conteudo, {
+    arquivado: false,
+  })
 }
 
 /**
  * Cria um registro e devolve o identificador que o banco deu. Faltando um campo obrigatorio, ou com
  * um campo fora do contrato, a criacao inteira e recusada, sem pedido ao banco.
  *
- * O identificador, a autoria e as datas sao do banco, e a situacao tambem: sem `publicado` no
- * conteudo, nasce rascunho. A noticia nasce sempre rascunho, porque o contrato dela recusa esse campo.
+ * O identificador, a autoria e as datas sao do banco, e a situacao tambem: o item nasce sempre rascunho,
+ * porque nenhum contrato aceita `publicado`.
  */
 export async function criar(
   cliente: Cliente,

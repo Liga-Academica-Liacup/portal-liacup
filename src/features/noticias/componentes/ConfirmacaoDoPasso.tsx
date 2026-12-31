@@ -10,12 +10,14 @@
  * Fora da situação de partida, só a situação de agora e a volta à lista.
  */
 import Link from 'next/link'
+import { EtiquetaDaSituacao } from '@/componentes/padroes/EtiquetaDaSituacao'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import type { PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import {
   EFEITO_DO_PASSO,
   PASSO_QUE_NAO_VALE,
+  ROTULO_DA_SITUACAO,
   TEXTOS_DA_CONFIRMACAO,
   TEXTOS_DO_FORMULARIO,
 } from '../conteudo'
@@ -24,7 +26,6 @@ import type { LeituraDaNoticia } from '../tipos'
 import { AvisoDaFalha } from './AvisoDaFalha'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
 import estilos from './ConfirmacaoDoPasso.module.css'
-import { EtiquetaDaSituacao } from './EtiquetaDaSituacao'
 import { FormularioDaAcao } from './FormularioDaAcao'
 
 type PropsDaConfirmacao = {
@@ -51,7 +52,8 @@ export function ConfirmacaoDoPasso(props: PropsDaConfirmacao) {
     return (
       <div className={estilos.quadro}>
         <p className={estilos.frase}>
-          {PASSO_QUE_NAO_VALE} <EtiquetaDaSituacao situacao={situacao} />
+          {PASSO_QUE_NAO_VALE}{' '}
+          <EtiquetaDaSituacao situacao={situacao} rotulos={ROTULO_DA_SITUACAO} />
         </p>
         <div className={estilos.botoes}>{volta}</div>
       </div>

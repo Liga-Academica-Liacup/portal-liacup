@@ -5,7 +5,9 @@
  * pessoa pode chamar estas ações, por qualquer endereço do painel, sem passar pela tela. Por isso a ordem é
  * sempre a mesma:
  *
- *   1. a guarda, que interrompe quem não pode, e fica fora de `try`;
+ *   1. a guarda, que interrompe quem não pode, e fica fora de `try`. Com o serviço de contas sem resposta, ela
+ *      devolve `null`, e a instrução seguinte devolve o formulário, sem ler, abrir nem gravar nada
+ *      (painel-de-eventos, D7; tests/barreiras/acoes-e-rotas-com-guarda.test.mjs cobra as duas);
  *   2. a origem do pedido: sem ela, nada se grava, e a foto nem é aberta;
  *   3. a conferência dos campos e da foto, juntas, para a tela mostrar todos os erros de uma vez;
  *   4. só então, o armazenamento e o banco, com a sessão da pessoa.
@@ -24,8 +26,9 @@ import { ladoDestePedido } from '@/lib/utils/lado-do-pedido'
 import { pedidoTrazAOrigem } from '@/lib/utils/origem-do-pedido'
 import { enderecoDaConfirmacao, enderecosDoPainel } from '@/lib/utils/painel-publicado'
 import { tratarFoto } from '@/lib/utils/tratar-foto'
+import { ehVersao } from '@/lib/utils/versao-do-conteudo'
 import { criarComFoto, fotoDaVersao, salvarComFoto } from './dados-da-foto'
-import { conferirFormulario, ehVersao, estadoDaNoticiaNova, valoresDigitados } from './regras'
+import { conferirFormulario, estadoDaNoticiaNova, valoresDigitados } from './regras'
 import { conferirFoto, dependeDaGuardada, estadoDoPedido, pedidoDaFoto } from './regras-da-foto'
 import {
   DESTINO_DO_FORMULARIO,
@@ -55,6 +58,12 @@ function naoSalvou(
     ...resto,
     ...(pedido ? { foto: { ...estadoDoPedido(pedido), ...foto } } : {}),
   }
+}
+
+/** A versão que veio no pedido, se tem a forma certa, para voltar ao campo escondido. */
+function versaoDoPedido(formulario: FormData): { versao: string } {
+  const versao = formulario.get('versao')
+  return { versao: ehVersao(versao) ? versao : '' }
 }
 
 type Conferencia =
@@ -138,7 +147,8 @@ export async function criarNoticia(
   _anterior: EstadoDoFormulario,
   formulario: FormData
 ): Promise<EstadoDoFormulario> {
-  await exigirPapelDaDiretoria()
+  const conta = await exigirPapelDaDiretoria('semConta')
+  if (!conta) return naoSalvou(formulario, 'sem-conta')
   if (!(await pedidoTrazAOrigem())) return naoSalvou(formulario, 'sem-origem')
 
   const conferencia = await conferir(formulario, {}, async () => NENHUMA_GUARDADA)
@@ -165,12 +175,13 @@ export async function salvarNoticia(
   _anterior: EstadoDoFormulario,
   formulario: FormData
 ): Promise<EstadoDoFormulario> {
-  await exigirPapelDaDiretoria()
+  const conta = await exigirPapelDaDiretoria('semConta')
+  if (!conta) return naoSalvou(formulario, 'sem-conta', versaoDoPedido(formulario))
   const id = formulario.get('id')
   const versao = formulario.get('versao')
   /* Malformados, o pedido não veio da nossa tela, e o banco nem é consultado. */
   const daTela = ehIdentificador(id) && ehVersao(versao)
-  const devolver = { versao: ehVersao(versao) ? versao : '' }
+  const devolver = versaoDoPedido(formulario)
   if (!(await pedidoTrazAOrigem())) return naoSalvou(formulario, 'sem-origem', devolver)
   if (!daTela) return naoSalvou(formulario, 'recusada', devolver)
 

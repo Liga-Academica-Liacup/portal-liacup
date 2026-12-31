@@ -186,6 +186,39 @@ describe.each(ACOES)('$nome', (qual) => {
     nadaFoiAoBanco()
   })
 
+  /* Change painel-de-eventos, D7. */
+  it('o serviço de contas sem resposta: o que foi digitado volta, a sessão fica, e depois grava', async () => {
+    const antes = [...aparelho.cookies]
+    painel.servico.quebrar(async () => new Response('x', { status: 503 }))
+    const devolvido = { valores: CERTA, versao, erros: SEM_ERRO, aviso: 'sem-conta' }
+    expect(await enviar(qual)).toEqual(devolvido)
+    /* Também sem origem: quem responde é a guarda. */
+    delete aparelho.cabecalhos.origin
+    expect(await enviar(qual)).toEqual(devolvido)
+    expect(painel.servico.pedidos).toEqual(['user', 'user'])
+    nadaFoiAoBanco()
+    expect(doCache.pedidos).toEqual([])
+    expect([...aparelho.cookies]).toEqual(antes)
+    expect(aparelho.gravacoes).toBe(0)
+    painel.servico.consertar()
+    aparelho.cabecalhos.origin = 'https://painel.liacup.com.br'
+    expect(await enviar(qual)).toBe(`/noticias?aviso=${aviso}`)
+    expect(painel.pedidos).toHaveLength(1)
+  })
+
+  it('o serviço de contas sem resposta, pelo endereço do site ou sem sessão: como antes', async () => {
+    painel.servico.quebrar(async () => new Response('x', { status: 503 }))
+    aparelho.cabecalhos = { host: 'liacup.com.br', origin: 'https://liacup.com.br' }
+    expect(await enviar(qual)).toBe('404')
+    aparelho.cabecalhos = {
+      host: 'painel.liacup.com.br',
+      origin: 'https://painel.liacup.com.br',
+    }
+    aparelho.cookies.clear()
+    expect(await enviar(qual)).toBe('/entrar')
+    nadaFoiAoBanco()
+  })
+
   it('sem origem: nada é gravado, e o que foi digitado volta', async () => {
     delete aparelho.cabecalhos.origin
     expect(await enviar(qual)).toEqual({
@@ -272,6 +305,15 @@ describe.each(ACOES)('$nome', (qual) => {
 })
 
 describe('só ao salvar', () => {
+  it('o serviço de contas sem resposta, com a versão malformada: ela não volta à tela', async () => {
+    painel.servico.quebrar(async () => new Response('x', { status: 503 }))
+    expect(await enviar(SALVAR, { versao: 'now' })).toMatchObject({
+      aviso: 'sem-conta',
+      versao: '',
+    })
+    nadaFoiAoBanco()
+  })
+
   it('acha a linha pelo identificador e pela versão que a pessoa abriu', async () => {
     await enviar(SALVAR)
     const { busca } = painel.pedidos[0]!

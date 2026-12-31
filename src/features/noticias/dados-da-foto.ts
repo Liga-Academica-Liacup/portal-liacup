@@ -20,10 +20,11 @@
 import { after } from 'next/server'
 import { abrirBancoDaSessao } from '@/lib/supabase/banco-da-sessao'
 import type { ResultadoDaCriacao, ResultadoDeEscrita } from '@/lib/supabase/ciclo-de-vida'
+import { lerComASessao } from '@/lib/supabase/conteudo-do-painel'
 import { esperarNoMaximo } from '@/lib/supabase/pedido-ao-banco'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import { ehIdentificador } from '@/lib/utils/identificador'
-import { guardarAlteracoes, guardarNoticiaNova, lerComASessao } from './dados'
+import { guardarAlteracoes, guardarNoticiaNova } from './dados'
 import { abrirComMemoria, type LeituraComPrazo } from './memoria-da-foto'
 import type { ConteudoDaNoticia, LeituraDaFoto, MudancaDaFoto } from './tipos'
 
@@ -116,7 +117,7 @@ async function apagarFoto(arquivo: string): Promise<void> {
 type FotoNoBanco = { readonly arquivo: string | null }
 
 const lerFoto = (id: string, versao?: string) =>
-  lerComASessao((banco, sinal) => {
+  lerComASessao('noticias', (banco, sinal) => {
     const daNoticia = banco.from('noticias').select('foto_arquivo').eq('id', id)
     const pedida = versao === undefined ? daNoticia : daNoticia.eq('alterado_em', versao)
     return pedida.limit(1).abortSignal(sinal)
@@ -255,7 +256,7 @@ async function acharFotosSemDono(criadasAntesDe: number): Promise<string[] | nul
 }
 
 async function fotosEmUso(nomes: readonly string[]): Promise<Set<string | null> | null> {
-  const resposta = await lerComASessao((banco, sinal) =>
+  const resposta = await lerComASessao('noticias', (banco, sinal) =>
     banco.from('noticias').select('foto_arquivo').in('foto_arquivo', nomes).abortSignal(sinal)
   )
   return resposta?.data ? new Set(resposta.data.map(({ foto_arquivo }) => foto_arquivo)) : null
