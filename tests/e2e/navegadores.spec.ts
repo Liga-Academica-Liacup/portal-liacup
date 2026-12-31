@@ -614,6 +614,6 @@ test('no motor do iPhone, a foto da notícia chega ou falha, e nada muda de luga
   expect(semReserva.mudaram.length, 'a régua não vê o salto').toBeGreaterThan(0)
 })
 
-test('no motor do iPhone, a notícia sem foto: uma faixa lisa ao lado da foto, sem vão antes da data, e nenhuma em coluna única', ({
+test('no motor do iPhone, a notícia sem foto: uma ilustração ao lado da foto, sem vão antes da data, e nenhuma em coluna única', ({
   page,
 }) => conferirAFaixa(page, ORIGEM_R2_LIGADA))

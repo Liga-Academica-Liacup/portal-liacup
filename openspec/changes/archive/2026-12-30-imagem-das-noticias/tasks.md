@@ -182,7 +182,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
       - o aval 7.1 da `publicar-noticias`: os textos, os quatro ícones e as telas, com a resposta literal nos mesmos lugares;
       - a decisão sobre o texto da busca no endereço, por escrito e com prazo. Aceito, linha na §6; recusado, a busca muda antes do PR;
       - **desta change:** a Q9, a Q10, a Q11, os textos do D9 e as telas, com os prints.
-      - **Respondido pelo Gabriel em 30/12/2026 16:16**, literal no `relatorio.md`. Faltam só as telas refeitas na Emenda 1, e a Q11, que é da liga.
+      - **Respondido pelo Gabriel em 30/12/2026 16:16**, literal no `relatorio.md`. As telas refeitas nas Emendas 1 e 2, ele aprovou às 21:13 e às 21:44. Sobre a Q11, ele avisou a liga e deu o assunto por resolvido, às 21:44.
       - **Ajuste do gestor (Portão 1, 7):** a Q11 vai ao Gabriel para ele levar à liga, e não como decisão dele sozinho.
 - [x] 7.2 **Depois da leitura e antes do PR, líder técnico:** `npm run test:painel` e `npm run test:banco` no projeto de teste, com código 0 e o número de
       contas e de arquivos igual antes e depois. Vermelho para o PR.
@@ -197,7 +197,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
         `/_next/image`. No fim, a notícia fora do ar e a foto tirada;
       - **a fonte do Google mudou:** se o retrato da R1 ficar vermelho, ninguém atualiza a imagem esperada nem afrouxa a comparação. Prova-se a causa, com o
         mesmo commit da `main` num build sem cache, e leva-se ao gestor.
-- [ ] 7.4 **Antes do merge, gestor:** a autorização de quem aparece nas fotos, no documento de insumos da liga.
+- [x] 7.4 **Antes do merge, gestor:** a autorização de quem aparece nas fotos, no documento de insumos da liga. **Encerrada:** o Gabriel avisou a liga e deu o assunto por resolvido, 30/12/2026 21:44; não segura mais o merge.
 - [ ] 7.5 **Depois do Portão 2 do grupo e antes do merge, Gabriel:** a `0023` em produção, com as sessões de agente fechadas, no Git Bash. Se um resultado for
       diferente do escrito, parar e avisar, sem rodar de novo.
 

@@ -181,7 +181,7 @@ test('o formulário sem foto, com a guardada, com a escolhida e com uma recusa: 
   expect(medicao.estados).toHaveLength(4)
 })
 
-test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no teclado e no celular', ({
+test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto depois dele no teclado e no celular', ({
   page,
   cenario,
 }) => conferirSalvarAVista(page, cenario))

@@ -5,3 +5,4 @@
 #          chave SUPABASE_SERVICE_ROLE_KEY .env  # decisão
 arquivo .claude/settings.local.json e2fa3cba0e8f63113191147a218142cece58a259e39eae0497e76719a296f33c  # Q6 (a) da proposta da autonomia-dos-agentes, aprovada pelo gestor no Portão 1, 16/12/2026: só permissions.additionalDirectories com a ponte, copiado pelo Gabriel com o aceite escrito de 16/12/2026; conteúdo igual ao registrado na publicar-noticias
 chave SUPABASE_SERVICE_ROLE_KEY .env  # risco aceito pelo Gabriel, 23/12/2026 21:15: "eu aceito essa vulnerabilidade"; vale até a primeira entrega em produção para a liga, quando o gestor pergunta de novo; literal no relatorio.md da seguranca-do-painel, "a chave de produção fica"
+arquivo CLAUDE.md 8b082fa799f26ee88414bcee2f0ec2bd2003f7394c7c9107ef5b48e31b1c5adb  # escrito pelo líder técnico a pedido do Gabriel, 30/12/2026 21:13: "6: sim, escrevam a regra das branches no CLAUDE.md."; só a regra 6; literal no relatorio.md

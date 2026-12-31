@@ -59,6 +59,7 @@ export function ResultadoDasNoticias({ resultado, categoria }: PropsDoResultado)
               noticia={noticia}
               enderecoDaFoto={noticia.foto && enderecoDaFoto('site', noticia.foto.arquivo)}
               carregarFoto={posicao === 0 ? 'ja' : 'ao-chegar-perto'}
+              posicao={posicao}
             />
           ))}
         </ListaDasNoticias>

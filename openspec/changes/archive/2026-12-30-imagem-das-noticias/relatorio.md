@@ -1766,3 +1766,231 @@ Vale do quarto grupo em diante. A regra está no `PADROES-DE-CODIGO.md` §8; est
 | `npm run verificar` e `npm audit` | 0 e 0 | |
 
 Não medido: um iPhone de verdade, com o teclado aberto.
+
+## A segunda resposta do Gabriel, literal (30/12/2026 21:13, na thread do gestor)
+
+> 1. Mudar: a notícia sem foto não fica com fundo liso. Usem uma ilustração no mesmo estilo das imagens de exemplo (degradê, sol e morros), nas cores da liga, desenhada em código, com duas ou três variações alternando entre as notícias.
+> 2. Mudar: o formulário ficou desequilibrado. Voltem ao desenho do protótipo: campos na coluna da esquerda; na direita, o cartão do "Salvar" em cima e o da Imagem logo embaixo.
+> 3, 4 e 5: aprovo.
+> 6: sim, escrevam a regra das branches no CLAUDE.md.
+>
+> Não rodem a suíte de novo na máquina por causa dessas mudanças. Ajustem só os testes que conferem a cor da faixa e a posição do "Salvar", e deixem o CI do PR conferir o resto.
+
+**Aprovados:** o controle único da foto (3), "Mostrar mais" (4) e a busca sem o aviso (5). **Autorizada:** a regra das branches no `CLAUDE.md` (6).
+
+## Emenda 2: gestor, literal (30/12/2026 21:18). Vale como o Portão 1 dela
+
+> Este texto vale como o Portão 1 da emenda. É um commit novo sobre o `5441f27`.
+>
+> **A ilustração**
+>
+> 1. Degradê, sol e morros, no estilo das imagens de exemplo dos prints, em SVG no código. Nenhum arquivo de imagem, nenhum pedido a mais e nenhuma dependência.
+> 2. **Só cores da liga que já são tokens**, lilases, verdes e beges. Nenhum token existente muda. Se o degradê precisar de um token novo, ele nasce dos que já existem.
+> 3. **Três variações**, com as cores e a posição do sol e dos morros diferentes. Quem escolhe é a posição da notícia na lista, para duas vizinhas na mesma linha nunca ficarem iguais. Nada sorteado: o servidor e o navegador têm de dar o mesmo desenho. Na confirmação, que mostra um cartão só, vale a primeira.
+> 4. Decorativa: escondida do leitor de tela, sem texto e sem borboleta. Tons calmos, para o título continuar mandando.
+> 5. Onde aparece, continua como está: em `/noticias`, na inicial e na confirmação, só onde os cartões ficam lado a lado. No celular, em coluna única, segue sem ela. Ele não pediu para mudar isso, e eu lhe digo.
+> 6. Se usar `id` no SVG para o degradê, que não se repitam na página.
+>
+> **O formulário**
+>
+> 1. O desenho do protótipo: campos à esquerda; à direita, "Salvar" em cima e "Imagem" logo embaixo.
+> 2. **A ordem no código é a mesma que se vê:** campos, "Salvar", "Imagem". Trocar só pelo CSS faria o Tab pular para baixo e voltar.
+> 3. Por isso, no celular e em 1024, em coluna única, "Salvar" também vem antes de "Imagem", como no protótipo. Isto substitui o que eu tinha escolhido na Emenda 1.
+> 4. O conserto da Q28 continua valendo: com recusa só na foto, o campo e o erro ficam à vista. Escreva na spec o que acontece com "Salvar" nesse caso, pelo que se vê de verdade.
+>
+> **Os testes: a palavra dele muda o que eu tinha pedido**
+>
+> - **Não rode a suíte do painel, o Playwright do site nem a de unidade inteiros na máquina.** Isto substitui o "antes do commit" das 20:50 para esta emenda.
+> - Ajuste os testes que conferem a cor da faixa e a posição do "Salvar", e rode só esses arquivos, para não gastar uma rodada do CI à toa. Um teste que caia porque a ordem dos cartões mudou se ajusta à ordem nova. Nenhuma medida se afrouxa.
+> - As três conferências de antes do commit (ambiente, segredo e link da Vercel) e o `npm run verificar` continuam: não são a suíte.
+> - **O CI do PR confere o resto.** Vermelho, você traz a mim, como sempre.
+>
+> **Passagens autorizadas:** `dev-frontend`; `guardiao-visual`, só nas telas que mudam; e uma do `revisor` e uma do `guardiao-appsec`, só no diff desta emenda. Se um deles pedir correção, pare e traga a mim. Se a passagem do commit `5441f27` ainda não aconteceu, junte as duas numa só.
+
+### O que mudou
+
+- **A ilustração:** `IlustracaoDaNoticia`, um SVG com um sol e dois morros, o degradê no CSS e nenhum `id`. Três variações, só com tokens que já existem. Em cada linha de três, as três são diferentes, e a linha seguinte começa por outra.
+- **O formulário:** os campos e, numa coluna, "Salvar" e "Imagem", nessa ordem no HTML. Nenhuma regra de CSS troca a ordem.
+- **Com só a foto recusada,** a tela desce até ela e "Salvar" sai da vista, nos dois motores. Está assim na spec.
+- **A notícia arquivada** segue com a foto em cima e a situação embaixo: ninguém pediu para mudar.
+- Quem escreveu foi o líder técnico, e não o `dev-frontend`.
+
+### Os testes ajustados, rodados na máquina, só eles
+
+| O quê | Código | Contador |
+| --- | --- | --- |
+| `npx vitest run src/features/noticias/componentes` | 0 | 182 |
+| a notícia sem foto, em quatro projetos do site, dois deles no motor do Safari | 0 | 4 |
+| "Salvar" na primeira tela, nos dois motores | 0 | 2 |
+| o motivo à vista, nos dois motores | passaram | 24 recusas de 24 |
+| só pelo teclado, e o menu, no Chromium | passaram | 5 |
+
+A primeira execução dos do painel terminou com código 1: 9 passaram e 1 falhou, por um defeito do teste. O Safari, de fábrica, pula os links no Tab, e "Cancelar" é um link. Só naquele motor, ele não conta na ordem. O caso passou na segunda, com código 0. A cor da terceira variação foi suavizada depois do teste da ilustração, com tokens das mesmas famílias.
+
+**Os prints de antes e depois** estão em `prints/emenda-2/`.
+
+### O CI do `5441f27` (execução 52868438727): vermelho por tempo
+
+"Banco e painel": 279 passaram, 0 falharam, 4 não rodaram, no teto de 10 min. **A Q27 ficou confirmada:** o caso do campo de data passou no motor do Safari para Linux, com os outros 15.
+
+A causa exata da Q27 continua não provada: o que o CI provou é que, com o conserto, o caso passa.
+
+### guardiao-visual da Emenda 2 (30/12/2026): APROVADO, sem correção de código
+
+Viu os oito prints e o código. Pontos para o Gabriel e para o registro, já no `REFERENCIA-VISUAL.md`:
+
+1. Em 1280, a coluna da direita passa a dos campos em cerca de 295, 395 e 490 px, conforme a foto e os erros.
+2. A confirmação mostra sempre a primeira variação da ilustração, que pode não ser a do site.
+3. Com duas colunas, a mesma variação pode cair uma embaixo da outra. Na mesma linha, nunca.
+
+Não viu: os prints do site em 390, as duas colunas em 1024 e a tela da arquivada.
+
+## Q29: a pergunta, literal (30/12/2026 21:31)
+
+> **Q29. A suíte do painel não cabe em 10 minutos no CI.** Execução 52868438727, "Banco e painel": 279 passaram, 0 falharam, 4 não rodaram, "Timed out waiting 600s". Os tempos somados dos casos que rodaram: 1.381 s no Chromium e 146 s no motor do Safari, com 4 processos ao mesmo tempo, e 193 s nos que rodam sozinhos, em fila. Dá perto de 9,6 min no melhor caso, sem contar a subida dos servidores. Não foi azar: outra execução pode passar raspando ou estourar de novo. Na máquina local, com 8 processos, leva 6,7 min.
+>
+> - (a) Dividir em dois jobs ao mesmo tempo, como já é o ponta a ponta: num, o Chromium e o motor do Safari; no outro, os que rodam sozinhos. Mesmos 283 casos, mesmo teto de 10 min em cada um, mesmos 4 processos. O "Verificacoes" passa a esperar os dois, e um teste de barreira fica vermelho se um projeto da suíte não estiver em nenhum dos dois, ou estiver nos dois · custo: mexe em `ci.yml`, `scripts/testar-painel.mjs`, `playwright.painel.config.ts` se preciso, e nas regras de `partes-do-ci`; mais um job por execução, com banco e compilação próprios. Estimo perto de 7 min e de 4 min no Playwright. O conjunto de regras da `main` não muda, porque ela só olha o "Verificacoes"
+> - (b) Subir o teto para 15 min · custo: afrouxa um limite, e o job segue o mais lento
+> - (c) Rodar de novo sem mudar nada · custo: pode passar hoje e voltar vermelho no próximo PR
+> - Recomendo (a), porque é a única que resolve sem cortar caso nem afrouxar limite.
+
+### A resposta do gestor, literal (30/12/2026 21:40)
+
+> **Q29: recomendo a (a), e ela espera uma palavra do Gabriel**
+>
+> A divisão em dois jobs é a saída certa: não corta caso, não sobe o teto e não mexe na regra da `main`. A (b) afrouxa um limite, e a (c) deixa o vermelho para o próximo PR.
+>
+> Só que o `CLAUDE.md` põe "qualquer verificação do CI" no que não muda sem decisão escrita dele, e a divisão anterior, a de 24/12, teve o "autorizo" dele. Então peço a autorização junto com os prints.
+>
+> **Enquanto ele não responde, adiante tudo que não vai ao GitHub:**
+>
+> 1. Escreva a divisão na árvore, sem commit. Condições:
+>    - os mesmos 283 casos: a soma dos dois jobs é conferida contra a suíte inteira, como já se faz no ponta a ponta;
+>    - o mesmo teto de 10 min e os mesmos 4 processos em cada job;
+>    - cada projeto da suíte em exatamente um dos dois, com o teste de barreira que você propôs;
+>    - as políticas no banco local rodam uma vez só, num dos jobs;
+>    - o "Verificacoes" espera os dois, e job pulado ou cancelado continua contando como vermelho;
+>    - nenhum segredo e nenhum ambiente nos jobs do PR.
+> 2. `npm run test:painel` e `npm run test:painel:local`, na máquina, continuam rodando a suíte inteira num comando só. Quem usa o README não muda nada.
+> 3. Como os que rodam sozinhos dependem hoje dos outros dois projetos (`dependencies`), prove que o job deles não puxa os outros junto, com a contagem de casos. Basta listar os casos, sem rodar a suíte.
+> 4. A passagem do `revisor` e a do `guardiao-appsec` cobrem a Emenda 2 e a divisão, de uma vez. Pode rodar já. Se um deles pedir correção, pare e traga a mim.
+>
+> **Com o "autorizo" dele, registrado por mim aqui ou escrito na sua thread:** as três conferências, um commit só, envio e CI. Se ele disser não, a divisão sai da árvore e voltamos à Q29.
+>
+> **O resto**
+>
+> - **A Q27 confirmada no CI:** ótimo. Registre como provada pelo CI, e a causa exata, como não provada.
+> - **A tela da notícia arquivada:** fica como está. Anote no PLANO, na `painel-de-eventos`, para quando a moldura for dividida entre as duas seções.
+> - **"Salvar" fora da vista com recusa só na foto:** aceito.
+
+### A divisão, escrita na árvore e sem commit
+
+- **As partes:** `juntos` (`painel-chromium` e `painel-webkit-390`), no job "Banco e painel", com as políticas; e `em-serie` (`painel-sozinho`), no job novo "Painel, em serie". A lista está em `scripts/testar-painel/partes.mjs`.
+- **Na máquina nada muda:** sem parte, os dois comandos rodam a suíte inteira, num comando só.
+- **A soma:** cada job entrega a contagem da parte e a lista da suíte inteira, só com nome de projeto e número. O "Verificacoes" exige as duas listas iguais, a soma igual à lista e nenhum pulado. A lista sai nos jobs porque só se faz com o site compilado.
+- **A mais, e fora da soma:** a conferência do fim, que procura notícia, foto e pedido de link deixados pelos testes, está nos que rodam sozinhos. Com bancos separados, ela deixaria de ver o que a outra parte escreve. Por isso roda também no fim de `juntos`.
+- **Um defeito meu, corrigido antes da revisão:** o Playwright esvazia a pasta de resultados a cada rodada, e a rodada a mais esconderia o que a principal tivesse gravado. Os restos agora se juntam depois de cada rodada.
+- **`tests/barreiras/partes-do-painel.test.mjs`**, novo, estraga o `ci.yml` em memória, e cada caso dá vermelho. No `partes-do-ci.test.mjs`, um caso passou a dizer de qual job tira a contagem, porque o do painel agora tem a mesma linha. O que ele cobra é o mesmo.
+
+### A prova da divisão, na máquina
+
+| O quê | Código | Contador |
+| --- | --- | --- |
+| a lista da suíte inteira, com o site compilado | 0 | 283: 235 no Chromium, 16 no motor do Safari e 32 sozinhos |
+| a parte `em-serie`, rodada de verdade no banco local | 0 | "Running 32 tests using 1 worker", 32 passaram em 3,1 min, e nenhum caso das outras |
+| a soma, com 251 e 32 postos à mão | 0 | 283 de 283 |
+| a soma, com um caso a menos | 1 | "a soma das partes é 282, e a suíte inteira tem 283" |
+| `npx vitest run tests/barreiras` | 0 | 3.275 |
+| `npm run verificar` | 0 | |
+
+A parte `em-serie` rodou, embora bastasse listar: prova o caminho inteiro sem gastar uma execução do CI. **Não rodada na máquina:** a parte `juntos`, com a conferência do fim a mais. Quem a prova é o CI.
+
+### revisor, Emenda 2 e divisão (30/12/2026), primeira passagem: APROVADO COM RESSALVA, nenhuma correção obrigatória
+
+- **A1, processo:** o commit da divisão depende da palavra do Gabriel, que ainda não está registrada.
+- **A2, média:** `banco-local.test.mjs` proíbe anexo só no job "Banco e painel"; os 32 casos do job novo ficaram sem essa trava. Hoje nada é anexado.
+- **A3, baixa:** o `SEGURANCA.md` ainda diz "seis jobs" no começo do trecho.
+- **A4, baixa:** a legenda do print 08 diz "como o cartão sai no site", e a variação pode ser outra.
+- **Não verificou:** a parte `juntos`, que não rodou, e o comportamento no GitHub.
+
+### guardiao-appsec, Emenda 2 e divisão (30/12/2026), primeira passagem, checklist inteiro: BLOQUEADO
+
+Bloqueante 0, alta 1, média 0, baixa 0, informativa 2. Nenhuma falha no código nem no CI.
+
+- **A1, AS-01, alta, confirmado:** os 8 prints de `prints/emenda-2/` não têm linha na §7 do `SEGURANCA.md`, e as contas não os incluem. Correção: a linha, com a origem, o método, a conta fictícia, as fotos geradas e o estado real do aval; 71 da change e 453 no total.
+- **A2, AS-01, informativa:** o inventário de leituras do ambiente, na §5, não tem a de `contar-casos.mjs` e cita linhas deslocadas.
+- **A3, AS-09, informativa:** a divisão espera a autorização do Gabriel.
+- **Fora do checklist:** `salvar-e-o-controle-da-foto.ts:279` ainda espera o Tab ir do link à foto. O líder técnico leu e confirma: ficaria vermelho no CI.
+- **Pedidos de comando:** P1, P2 e P3 com código 1 e saída vazia; P4 com contagem 1. Os quatro passam.
+
+Nada foi corrigido: levado ao gestor como Q30, porque ele mandou parar se um dos dois pedisse correção. Status, índice, `HEAD`, referências, remoto, PR e conjunto de regras iguais antes e depois das duas passagens.
+
+## A terceira resposta do Gabriel, literal (30/12/2026 21:44, no chat do projeto)
+
+Os itens da lista eram: 1, a ilustração da notícia sem foto; 2, o formulário; 3, dividir os testes do painel no CI em dois grupos (Q29); 4, a resposta da liga sobre a autorização das fotos (Q11).
+
+> Aprovo os itens 1, 2 e 3. O item 4 pode sair: eu já avisei a liga, está resolvido e não segura a ida à main.
+>
+> Sobre os testes: dividam em dois grupos, sem cortar nenhum, e mantenham um passo final chamado Verificacoes que só passa quando os dois grupos passarem. Assim a proteção da main continua valendo sem mexer no GitHub.
+
+## Q30, decidida pelo gestor: (a) (30/12/2026 21:48)
+
+> 1. **Q30: (a).** Corrija os quatro pontos e rode uma passagem nova de cada revisor, só no que mudou desde a anterior. Vi o diff da divisão do CI, e ela cumpre as condições que pus.
+>    - Ponto 1: a linha dos 8 prints já nasce com o aval do Gabriel, literal, e não como pendente.
+>    - Ponto 2: o teste segue a ordem nova (link, "Salvar", foto), nos dois motores, sem perder medida.
+>    - Ponto 3: a trava de anexo cobra os dois jobs, com a prova de que fica vermelha se um deles anexar algo.
+>    - O BLOQUEADO só sai com o veredito novo do guardião. Eu não o dispenso. Aprovados os dois: as três conferências, um commit só, envio e CI. Se um deles pedir outra correção, pare e traga a mim.
+>    - A confirmação que mostra sempre a primeira ilustração: aceita. Eu digo ao Gabriel.
+
+Sobre a Q11 e a tarefa 7.4, encerradas: o Gabriel avisou a liga e deu o assunto por resolvido.
+
+### O que mudou
+
+1. **§7 do `SEGURANCA.md`:** a linha dos 8 prints, com o aval literal; 71 da change e 453 no total. A da Emenda 1 deixou de dizer "à espera".
+2. **O teste do controle único da foto:** depois do link, o Tab cai em "Salvar", e dali, em até três toques, na foto. O anel e o contraste se medem como antes.
+3. **A trava de anexo:** a conferência das partes cobra os dois jobs, e o teste põe um anexo em cada um e vê o vermelho.
+4. **Os números do `SEGURANCA.md`:** sete jobs, e o inventário das leituras do ambiente.
+5. O `REFERENCIA-VISUAL.md`, o `DADOS-PESSOAIS.md` e a 7.4, com as respostas do Gabriel.
+
+**O método dos prints da Emenda 2:** um teste temporário da suíte do painel, no banco local, no Chromium, no servidor que imita a prévia com a R2 ligada. Ele cria a conta e as notícias, com fotos geradas por programa, fotografa `/noticias`, a inicial, o formulário e a confirmação, e tudo se apaga no fim. O `sharp` monta as folhas, com o "como estava" recortado de `prints/emenda-1/`.
+
+### Os testes das correções
+
+| O quê | Código | Contador |
+| --- | --- | --- |
+| o controle único da foto, nos dois motores, com e sem JavaScript | 0 | 4 passaram; anel com 6,15:1 |
+| `npx vitest run tests/barreiras` | 0 | 3.276 |
+| binários do repositório, contados no disco | | 453, 71 deles desta change |
+
+### A pergunta da Q30, literal (30/12/2026 21:45)
+
+> **Q30. Corrijo os quatro pontos abaixo e rodo uma segunda passagem de cada revisor?**
+>
+> 1. **O que bloqueia (alto, meu esquecimento):** os 8 prints de `prints/emenda-2/` não têm linha na §7 do `SEGURANCA.md`. Entra a linha, com a origem, o método, a conta fictícia e o aval do Gabriel ainda pendente, e as contas passam a 71 da change e 453 no total.
+> 2. **Um teste que ficaria vermelho no CI (meu esquecimento):** `salvar-e-o-controle-da-foto.ts:279` aperta Tab depois do link e espera a foto. Agora vem "Salvar" antes. Usado no Chromium e no motor do Safari. Ajusto à ordem nova, sem tirar medida, e rodo só esse caso, nos dois motores.
+> 3. **Médio, do `revisor`, não obrigatório:** o teste que proíbe anexo olha só o job "Banco e painel". Os 32 casos do job novo ficaram sem essa trava. Hoje nada é anexado. O teste passa a cobrar os dois jobs.
+> 4. **Baixos:** o `SEGURANCA.md` ainda diz "seis jobs" no começo do trecho, e o inventário de leituras do ambiente tem linhas deslocadas e falta uma nova.
+>
+> - (a) Corrigir os quatro e rodar uma passagem nova de cada um · custo: perto de 15 min, com as revisões
+> - (b) Corrigir só o 1 e o 2, com a mesma passagem nova · custo: quase o mesmo tempo, e o job novo segue sem a trava de anexo
+> - Recomendo (a), porque a passagem nova é obrigatória de qualquer jeito, e a trava do item 3 protege um repositório público.
+>
+> Seria a segunda passagem de cada um sobre este conteúdo, e não a terceira.
+
+### revisor, segunda passagem (30/12/2026), invocação nova, só o que mudou: APROVADO COM RESSALVA, nenhuma correção obrigatória
+
+Quatro notas baixas:
+
+1. No inventário da §5 do `SEGURANCA.md` há referências vencidas de antes desta emenda: `iniciar-site.mjs:15` (hoje `:18`) e o `next start` dele (hoje `:27`, com `env:` na `:29`), e `playwright.painel.config.ts:113`.
+2. A tabela da §2 do `DADOS-PESSOAIS.md` ainda diz "sem confirmação da liga", e a §1.6 já não diz.
+3. No PLANO, a obrigação 4 do grupo não diz que a autorização das fotos foi encerrada, e a linha da change para na Emenda 1.
+4. A pergunta da Q30 faltava neste relatório. Está acima.
+
+### guardiao-appsec, segunda passagem (30/12/2026), invocação nova, checklist inteiro: APROVADO
+
+Bloqueante 0, alta 0, média 0, baixa 0, informativa 2. **O bloqueio saiu.**
+
+- **I1, AS-16:** a mesma diferença entre a §2 e a §1.6 do `DADOS-PESSOAIS.md`.
+- **I2, AS-09:** a trava de anexo procura `upload-artifact`, só nos jobs de alteração proposta. Se um job da `main` rodar a suíte do painel, a trava precisa cobri-lo na mesma change.
+
+As notas 1 a 3 e a I1 não foram corrigidas aqui: mexer nelas pediria a terceira passagem dos dois. Vão ao gestor na entrega do grupo, para a primeira change do grupo seguinte.

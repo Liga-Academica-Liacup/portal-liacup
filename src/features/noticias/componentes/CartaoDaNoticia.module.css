@@ -47,20 +47,13 @@
   --margem-da-descricao: calc(var(--space-2) + var(--space-3));
 }
 
-/* Sem foto (Emenda 1): a mesma faixa, lisa. --color-accent-300 #dcc5e8 mede 1,19:1 contra o cartão
-   --color-surface e 5,17:1 contra o anel de foco --color-accent-700. Ela não diz nada, e por isso não precisa dos
-   3:1 do cartão. */
-.semFoto {
-  background: var(--color-accent-300);
-}
-
 @media (max-width: 768px) {
   .foto {
     height: auto;
     aspect-ratio: var(--proporcao-da-foto-da-noticia-celular);
   }
 
-  /* Uma coluna: não há cartão ao lado, e a faixa só alongaria a página. */
+  /* Uma coluna: não há cartão ao lado, e a ilustração só alongaria a página. */
   .semFoto {
     display: none;
   }

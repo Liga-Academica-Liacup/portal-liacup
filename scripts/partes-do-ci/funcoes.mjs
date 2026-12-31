@@ -94,7 +94,12 @@ export function conferirFluxo(texto) {
   for (const id of final.needs)
     if (!outros.some((job) => job.id === id))
       problemas.push(`o ${NOME_DO_FINAL} espera ${id}, que não é job de alteração proposta`)
-  for (const trecho of ['toJSON(needs)', 'partes-do-ci.mjs jobs', 'partes-do-ci.mjs somar'])
+  for (const trecho of [
+    'toJSON(needs)',
+    'partes-do-ci.mjs jobs',
+    'partes-do-ci.mjs somar',
+    'partes-do-ci.mjs painel',
+  ])
     if (!contem(final, trecho)) problemas.push(`o ${NOME_DO_FINAL} não tem \`${trecho}\``)
 
   for (const job of dePr) {
@@ -177,6 +182,68 @@ export function conferirProjetos(texto, projetos) {
   return problemas
 }
 
+/* ---------- a suíte do painel, em duas partes (Q29 (a) da imagem-das-noticias) ---------- */
+
+const RODA_O_PAINEL = /test:painel/
+/* A forma inteira, como no COMANDO: sem parte, a suíte inteira voltaria a rodar num job só. */
+const COMANDO_DO_PAINEL = /^ {8}run: npm run test:painel:local -- --parte=([\w-]+)$/
+
+const jobsDoPainel = (jobs) =>
+  jobs.filter((job) => job.linhas.some((linha) => RODA_O_PAINEL.test(linha)))
+/** Os jobs que levam uma parte da suíte do painel. */
+export const partesDoPainel = (jobs) => jobsDoPainel(jobs).map(({ id }) => id)
+
+/**
+ * Cada projeto do playwright.painel.config.ts em exatamente uma parte, e cada parte em exatamente um job,
+ * que entrega a contagem dela e a da suíte inteira. E as políticas, no banco local, em um job só.
+ */
+export function conferirPainel(texto, projetos, partes) {
+  const problemas = []
+  const jobs = jobsDePr(lerFluxo(texto).jobs)
+  const conhecidos = projetos.map(({ name }) => name)
+  const divididos = Object.values(partes).flat()
+  for (const nome of conhecidos) {
+    const vezes = divididos.filter((um) => um === nome).length
+    if (vezes !== 1)
+      problemas.push(`o projeto ${nome} está em ${vezes} partes do painel, e não em 1`)
+  }
+  for (const nome of divididos)
+    if (!conhecidos.includes(nome)) problemas.push(`o projeto ${nome} não existe`)
+
+  const onde = {}
+  for (const job of jobsDoPainel(jobs)) {
+    /* O repositório é público: o que a suíte digita não sai da máquina. */
+    if (contem(job, 'upload-artifact'))
+      problemas.push(`o job ${job.id} do painel leva algo a anexo`)
+    for (const linha of job.linhas.filter((uma) => RODA_O_PAINEL.test(uma))) {
+      const parte = COMANDO_DO_PAINEL.exec(linha)?.[1]
+      if (parte === undefined)
+        problemas.push(`comando que não sei ler no job ${job.id}: ${linha.trim()}`)
+      else if (!Object.hasOwn(partes, parte)) problemas.push(`a parte ${parte} não existe`)
+      else {
+        ;(onde[parte] ??= []).push(job.id)
+        const numeros = [`painel-${parte}.json`, `painel-${parte}-suite.json`]
+        const conta = `partes-do-ci.mjs contar-painel ${numeros.map((n) => `out/partes-do-ci/${n}`).join(' ')}`
+        const saidas = ['contagem', 'suite'].map((s) => `${s}: \${{ steps.contar.outputs.${s} }}`)
+        if (![conta, ...saidas].every((trecho) => contem(job, trecho)))
+          problemas.push(`o job ${job.id} roda uma parte do painel e não diz quantos casos rodou`)
+      }
+    }
+  }
+  for (const parte of Object.keys(partes))
+    if (onde[parte]?.length !== 1)
+      problemas.push(
+        `a parte ${parte} do painel está em ${onde[parte]?.length ?? 0} jobs, e não em 1`
+      )
+
+  const politicas = jobs.flatMap((job) =>
+    job.linhas.filter((linha) => linha.includes('run: npm run test:banco:local'))
+  )
+  if (politicas.length !== 1)
+    problemas.push(`as políticas no banco local rodam ${politicas.length} vezes, e não 1`)
+  return problemas
+}
+
 /* ---------- as contagens ---------- */
 
 /** Percorre os casos de um relatório `json` do Playwright. */
@@ -221,6 +288,12 @@ const ehContagem = (valor) =>
     )
   )
 
+const ehLista = (valor) =>
+  valor !== null &&
+  typeof valor === 'object' &&
+  Object.keys(valor).length > 0 &&
+  Object.values(valor).every((casos) => Number.isInteger(casos) && casos > 0)
+
 function lerContagem(texto) {
   try {
     const valor = JSON.parse(texto)
@@ -239,8 +312,14 @@ export function conferirResultados(needs, esperados) {
 }
 
 /** A soma das partes contra a suíte inteira. `lista` é a de contarLista. */
-export function somar({ needs, partes, lista, pulados = PULADOS_DA_SUITE }) {
-  const problemas = partes.length === 0 ? ['nenhuma parte de ponta a ponta no ci.yml'] : []
+export function somar({
+  needs,
+  partes,
+  lista,
+  pulados = PULADOS_DA_SUITE,
+  suite = 'de ponta a ponta',
+}) {
+  const problemas = partes.length === 0 ? [`nenhuma parte ${suite} no ci.yml`] : []
   const linhas = []
   const porProjeto = {}
   const total = { passaram: 0, pulados: 0, semSucesso: 0 }
@@ -279,5 +358,34 @@ export function somar({ needs, partes, lista, pulados = PULADOS_DA_SUITE }) {
     `soma: ${soma} casos (${total.passaram} passaram, ${total.pulados} pulados) · ` +
       `suíte inteira: ${naSuite} · partes: ${partes.length} · projetos: ${Object.keys(lista).length}`
   )
+  return { problemas, linhas }
+}
+
+/**
+ * O mesmo, para a suíte do painel. A lista dela só sai com o site compilado, que o Verificacoes não tem:
+ * cada parte lista a suíte inteira e a entrega, e as duas listas têm de ser iguais. Nenhum caso se pula.
+ */
+export function somarPainel({ needs, partes }) {
+  const listas = partes.map((parte) => {
+    try {
+      const lista = JSON.parse(needs?.[parte]?.outputs?.suite)
+      return ehLista(lista) ? lista : null
+    } catch {
+      return null
+    }
+  })
+  const { problemas, linhas } = somar({
+    needs,
+    partes,
+    lista: listas.find(Boolean) ?? {},
+    pulados: 0,
+    suite: 'do painel',
+  })
+  const emOrdem = (lista) => JSON.stringify(Object.entries(lista ?? {}).sort())
+  partes.forEach((parte, i) => {
+    if (!listas[i]) problemas.push(`a parte ${parte} não listou a suíte inteira`)
+  })
+  if (new Set(listas.filter(Boolean).map(emOrdem)).size > 1)
+    problemas.push('as partes do painel não listaram a mesma suíte')
   return { problemas, linhas }
 }

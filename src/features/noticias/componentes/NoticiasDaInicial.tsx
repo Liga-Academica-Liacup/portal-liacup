@@ -53,13 +53,14 @@ export function NoticiasDaInicial({ resultado }: PropsDasNoticias) {
         ) : (
           /* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit tira o papel da lista sem marcador */
           <ul role="list" className={estilos.grade}>
-            {noticias.map((noticia) => (
+            {noticias.map((noticia, posicao) => (
               <li key={noticia.id} className={estilos.item}>
                 {/* 'site' escrito, e não o lado do pedido: ver o endereco-da-foto.ts. */}
                 <CartaoDaNoticia
                   noticia={noticia}
                   nivelDoTitulo={3}
                   enderecoDaFoto={noticia.foto && enderecoDaFoto('site', noticia.foto.arquivo)}
+                  posicao={posicao}
                 />
               </li>
             ))}

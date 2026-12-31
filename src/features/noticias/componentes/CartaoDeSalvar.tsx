@@ -2,8 +2,8 @@
  * O cartão ao lado dos campos (changes painel-de-noticias, D7, e publicar-noticias, D4 e D6): o que a tela
  * faz, o que acontece com a notícia ao salvar, o aviso de quando não salvou, os botões e "Cancelar".
  *
- * NO COMPUTADOR, ele fica no alto da direita, à vista ao abrir. No HTML, vem depois da foto, e a ordem do
- * teclado e a do celular são a mesma: campos, foto, salvar (Emenda 1 da imagem-das-noticias).
+ * NO COMPUTADOR, ele fica no alto da direita, à vista ao abrir, com a foto embaixo, como no protótipo. A ordem
+ * que se vê é a do teclado e a do celular: campos, salvar, foto (Emenda 2 da imagem-das-noticias).
  *
  * "SALVAR" É O PRIMEIRO BOTÃO do formulário, e por isso é o que a tecla Enter usa: ninguém chega à
  * publicação sem escolher. "Revisar e publicar" só existe na notícia nova e no rascunho, e não publica: salva
@@ -48,7 +48,7 @@ export function CartaoDeSalvar(props: PropsDoCartao) {
   const situacao = noticia ? noticia.situacao : 'rascunho'
 
   return (
-    <div className={`${estilos.lateral} ${estilos.salvar}`}>
+    <div className={estilos.lateral}>
       <h2 className={estilos.tituloDoCartao}>{noticia ? editando : criando}</h2>
       {situacao ? <p className={estilos.explicacao}>{EXPLICACAO_DA_SITUACAO[situacao]}</p> : null}
       {situacao === 'rascunho' ? (

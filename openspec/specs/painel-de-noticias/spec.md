@@ -290,7 +290,7 @@ SHALL apagar a notícia nem mudar o conteúdo dela, e a foto faz parte do conte�
 ### Requirement: O que muda o site ou esconde a notícia pede confirmação
 
 Publicar, tirar do ar e arquivar SHALL passar por uma tela de confirmação, com o título da notícia, o efeito em uma frase, o cartão como o visitante o vê,
-"Cancelar" e o botão da ação. Sem foto, o cartão SHALL trazer a mesma faixa lisa da lista do site. A ação SHALL valer só para a versão que essa tela mostrou. Restaurar NÃO SHALL pedir confirmação. Tudo SHALL funcionar sem
+"Cancelar" e o botão da ação. Sem foto, o cartão SHALL trazer uma das ilustrações da lista do site. A ação SHALL valer só para a versão que essa tela mostrou. Restaurar NÃO SHALL pedir confirmação. Tudo SHALL funcionar sem
 JavaScript.
 
 #### Scenario: Ler o que vai ao ar
@@ -413,8 +413,9 @@ pedir dado de quem aparece na foto.
 
 - **WHEN** a pessoa abre o formulário em 1280 por 720, com ou sem foto, ou depois de uma recusa nos campos de cima
 - **THEN** vê o botão "Salvar" inteiro, sem rolar
-- **AND** no teclado e no celular, a foto vem antes de "Salvar"
-- **AND** se só a foto ou a descrição dela é recusada, a tela vai até ela, e "Salvar" pode sair da vista
+- **AND** os campos ficam à esquerda e, à direita, o cartão de "Salvar" em cima e o da imagem logo embaixo
+- **AND** no teclado e no celular, a ordem é a mesma que se vê: os campos, "Salvar" e a imagem
+- **AND** se só a foto ou a descrição dela é recusada, a tela desce até ela, e "Salvar", que está acima, sai da vista
 
 #### Scenario: O motivo da recusa à vista
 

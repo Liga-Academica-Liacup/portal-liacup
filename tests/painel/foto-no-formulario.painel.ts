@@ -246,7 +246,7 @@ for (const javaScriptEnabled of [true, false]) {
   })
 }
 
-test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no teclado e no celular', ({
+test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto depois dele no teclado e no celular', ({
   page,
   cenario,
 }) => conferirSalvarAVista(page, cenario))
@@ -310,6 +310,9 @@ test('só pelo teclado: escolher a foto, descrever, tirar e salvar, com o foco v
   }
 
   await keyboard.press('Tab')
+  await parar(botaoDeSalvar(page), '"Salvar"')
+  /* "Revisar e publicar" e "Cancelar" ficam entre "Salvar" e a foto. */
+  for (let i = 0; i < 3; i += 1) await keyboard.press('Tab')
   await parar(campoDaFoto(page), 'o campo da foto')
   const [aberta] = await Promise.all([page.waitForEvent('filechooser'), keyboard.press('Enter')])
   await aberta.setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: await boa() })
@@ -332,10 +335,8 @@ test('só pelo teclado: escolher a foto, descrever, tirar e salvar, com o foco v
   await deNovo.setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: await boa() })
   await expect(previaDaFoto(page)).toBeVisible()
   await expect(caixaDeTirar(page), 'a foto nova não desmarcou a caixa').not.toBeChecked()
-  await keyboard.press('Tab')
-  await keyboard.press('Tab')
-  await keyboard.press('Tab')
-  await parar(botaoDeSalvar(page), '"Salvar"')
+  for (let i = 0; i < 3; i += 1) await keyboard.press('Shift+Tab')
+  await expect(botaoDeSalvar(page)).toBeFocused()
   await keyboard.press('Enter')
   await esperarALista(page)
   expect((await cenario.noticias())[0]).toMatchObject({ foto_descricao: DESCRICAO })

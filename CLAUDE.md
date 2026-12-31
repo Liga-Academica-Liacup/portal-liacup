@@ -191,8 +191,9 @@ Nenhuma destas é preferência. Cada uma custou pelo menos um episódio de traba
    não incorporado.
 5. **Conferir o resultado, não a aparência:** `git status --porcelain` vazio e `git rev-parse HEAD`
    igual ao `git ls-remote origin <branch>`.
-6. **Um grupo de até três changes, uma branch curta**, incorporada em poucos dias. Nada de branch de
-   semanas.
+6. **Um grupo de até três changes, uma branch curta**, a partir da `main`, incorporada em poucos dias. Nada de
+   branch de semanas. **O nome diz o conteúdo**, com o prefixo `feat/`, `fix/`, `chore/` ou `docs/`, como
+   `feat/r3-noticias-no-painel`; nunca `claude/project-thread-xxxx` (Gabriel, 30/12/2026; ADR-0005).
 7. **Mensagem de commit em arquivo**, com `git commit -F mensagens-do-envio/<nome>`, escrita sem
    nenhum valor de chave e gravada antes da busca de segredo, que lê essa pasta (ignorada pelo
    `.gitignore`); o corpo do PR vai na mesma pasta. Comando entregue ao Gabriel vem em sintaxe de

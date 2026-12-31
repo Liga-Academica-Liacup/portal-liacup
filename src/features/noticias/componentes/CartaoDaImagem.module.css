@@ -8,11 +8,13 @@
   letter-spacing: var(--letter-spacing-titulo);
 }
 
-/* Na coluna larga, o lugar da foto fica na proporção de 16 por 10 que o cartão tem no celular: na largura toda, ele
-   cortaria a foto, e a borboleta, muito mais do que o site corta. */
-.lugar {
-  width: calc(var(--altura-da-previa-da-foto) * var(--proporcao-da-foto-da-noticia-celular));
-  max-width: 100%;
+/* Com os cartões um embaixo do outro, a coluna é larga, e o lugar da foto fica na proporção de 16 por 10 que o cartão
+   tem no celular: na largura toda, ele cortaria a foto, e a borboleta, muito mais do que o site corta. */
+@media (max-width: 1024px) {
+  .lugar {
+    width: calc(var(--altura-da-previa-da-foto) * var(--proporcao-da-foto-da-noticia-celular));
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 768px) {

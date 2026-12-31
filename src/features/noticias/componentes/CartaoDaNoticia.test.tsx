@@ -5,6 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { NoticiaPublica } from '../tipos'
 import { CartaoDaNoticia } from './CartaoDaNoticia'
+import { variacaoDaIlustracao } from './IlustracaoDaNoticia'
 
 const noticia = (extra: Partial<NoticiaPublica> = {}): NoticiaPublica => ({
   id: 'a',
@@ -125,7 +126,7 @@ describe('CartaoDaNoticia: com foto', () => {
     ['sem foto', { foto: null }, '/noticias/foto/a'],
     ['sem o endereço dela', { foto: FOTO }, null],
   ])(
-    '%s, uma faixa lisa no lugar dela, sem desenho nem texto, e fora do leitor de tela',
+    '%s, uma ilustração no lugar dela, sem texto, e fora do leitor de tela',
     (_, extra, endereco) => {
       const { container: antes } = render(<CartaoDaNoticia noticia={noticia()} />)
       const { container } = render(
@@ -137,19 +138,44 @@ describe('CartaoDaNoticia: com foto', () => {
       expect(cartao.children).toHaveLength(5)
       const faixa = cartao.firstElementChild!
       expect(faixa).toHaveAttribute('aria-hidden', 'true')
-      expect(faixa).toBeEmptyDOMElement()
+      expect(faixa.textContent).toBe('')
+      expect(faixa.children).toHaveLength(1)
+      const formas = [...faixa.firstElementChild!.children]
+      expect(formas.map(({ tagName }) => tagName)).toEqual(['circle', 'path', 'path'])
+      expect(faixa.firstElementChild).toHaveAttribute('focusable', 'false')
+      expect(faixa.querySelector('[id]'), 'um id se repetiria na página').toBeNull()
       expect(faixa.className).toMatch(/foto.*semFoto/)
     }
   )
 
-  it('a faixa lisa tem o tamanho da foto, com uma cor da liga, e só onde os cartões ficam lado a lado', () => {
-    expect(regra('.semFoto')).toMatch(
-      /^\.semFoto \{\s*background: var\(--color-accent-300\);\s*\}$/
-    )
+  it('a ilustração só tem cores da liga, e só aparece onde os cartões ficam lado a lado', () => {
     expect(regra('.semFoto', blocoDaMidia('(max-width:'))).toMatch(/display:\s*none/)
-    expect(CSS.indexOf('.semFoto {'), 'depois da .foto, para a cor dela valer').toBeGreaterThan(
-      CSS.indexOf('.foto {')
+    expect(CSS.slice(0, CSS.indexOf('@media'))).not.toMatch(/\.semFoto \{/)
+    const css = readFileSync(
+      'src/features/noticias/componentes/IlustracaoDaNoticia.module.css',
+      'utf8'
     )
+    for (const classe of ['.lilas', '.salvia', '.areia']) {
+      const cores = regra(classe, css).match(/--[\w-]+: .+;/g) ?? []
+      expect(cores, classe).toHaveLength(5)
+      for (const cor of cores)
+        expect(cor).toMatch(/: var\(--color-(accent|accent-2|neutral)-\d00\);$/)
+    }
+    expect(css).toMatch(/linear-gradient\(160deg, var\(--ceu-de-cima\), var\(--ceu-de-baixo\)\)/)
+  })
+
+  it('três ilustrações se alternam: nunca a mesma em duas notícias seguidas, nem na de cima, em três colunas', () => {
+    const doze = Array.from({ length: 12 }, (_, posicao) => variacaoDaIlustracao(posicao))
+    expect(new Set(doze).size).toBe(3)
+    doze.forEach((variacao, i) => {
+      if (i >= 1) expect(variacao).not.toBe(doze[i - 1])
+      if (i >= 3) expect(variacao).not.toBe(doze[i - 3])
+    })
+    const desenhos = [0, 1, 2].map((posicao) => {
+      const { container } = render(<CartaoDaNoticia noticia={noticia()} posicao={posicao} />)
+      return container.querySelector('article > div > svg')!.outerHTML
+    })
+    expect(new Set(desenhos).size).toBe(3)
   })
 })
 

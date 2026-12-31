@@ -332,7 +332,7 @@ test('/noticias: um título de nível 1, o link do título abre em nova aba, e o
   expect(focoVisivel).toBe(OPCOES_DO_FILTRO.length)
 })
 
-test('a notícia sem foto: uma faixa lisa do tamanho da foto do lado, sem vão antes da data, e nenhuma em coluna única', ({
+test('a notícia sem foto: uma ilustração do tamanho da foto do lado, sem vão antes da data, e nenhuma em coluna única', ({
   page,
 }) => conferirAFaixa(page, ORIGEM_R2_LIGADA))
 

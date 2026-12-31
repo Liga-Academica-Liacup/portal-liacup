@@ -354,11 +354,14 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     com resumos feitos com sal secreto. Passadas 24 horas, eles saem na tentativa seguinte de qualquer pessoa ou na purga ([`DADOS-PESSOAIS.md`](DADOS-PESSOAIS.md) §1.4). Sem o sal ou sem o banco,
     ninguém entra. A função `contar_tentativa` é aberta à chave pública, como exceção com nome do verificador (Q4 (a)), e, desde a
     `recuperar-a-senha`, só atende o site (abaixo);
-  - **o CI em partes paralelas** (Q7 (a), autorizada pelo Gabriel em 24/12/2026): em alteração proposta rodam seis jobs ao mesmo tempo,
-    `Conferencias` (com a barreira 3 pelo valor de prova), `Banco e painel`, três do teste de ponta a ponta e `Desempenho`, e um sétimo,
+  - **o CI em partes paralelas** (Q7 (a), autorizada pelo Gabriel em 24/12/2026): em alteração proposta rodam sete jobs ao mesmo tempo,
+    `Conferencias` (com a barreira 3 pelo valor de prova), `Banco e painel`, `Painel, em serie`, três do teste de ponta a ponta e `Desempenho`, e um oitavo,
     `Verificacoes`, que continua o único exigido na `main`. Ele roda sempre e fica vermelho se outro job falhou, foi pulado ou cancelado, se
     há job fora da conta dele, ou se a soma dos testes das partes não é a suíte inteira. Nenhum desses jobs cita segredo nem
     ambiente, e um teste cobra isso de todos (AS-09). A suíte do painel roda ali com contas de um banco criado na hora, e não anexa nada.
+    **Desde a `imagem-das-noticias` (Q29 (a), autorizada pelo Gabriel em 30/12/2026 21:44), a suíte do painel roda em dois jobs,** `Banco e painel` e `Painel, em serie`:
+    inteira, ela passou do teto de 10 minutos, que não mudou. Cada um cria o próprio banco e entrega
+    só números por projeto, que o `Verificacoes` soma contra a suíte inteira, e nos dois se confere no fim que nada dos testes ficou no banco. Um teste cobra que nenhum dos dois leve nada a anexo.
     Os três jobs da `main`, com os segredos, não mudaram. O comportamento no GitHub só se vê no PR do grupo.
 
   Desde a `recuperar-a-senha` (26/12/2026), também fora do ar:
@@ -1030,8 +1033,9 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     leituras de antes desta change, que faltavam aqui: `tests/e2e/regra-a-r1-identica.spec.ts:227`, o motivo de regravar o
     retrato da R1 (`REGRAVAR_RETRATO_R1`), e `tests/e2e/banco-falso/subir.mjs:23`, que só pergunta se a `R2_PUBLICADA` é `true`;
     desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores) e, desde a `painel-em-subdominio`, `src/lib/utils/lado-do-pedido.ts:33` (`VERCEL_ENV`, que a Vercel escreve, e que só diz se é uma prévia); no CI,
-    `scripts/conferir-partes-do-ci.mjs:34` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:45` e `:46` (`GITHUB_OUTPUT`, o arquivo
-    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`
+    `scripts/conferir-partes-do-ci.mjs:39` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:48` e `:49` (`GITHUB_OUTPUT`, o arquivo
+    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`,
+    `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI)
     e `tests/painel/iniciar-site.mjs:15`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
     `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
@@ -1094,7 +1098,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     - ambiente repassado inteiro, sem imprimi-lo: `scripts/construir-com-banco-falso.mjs:23`, o `next build` do job `Desempenho`, com
       `env:` na `:26` (o endereço e a chave de mentira do banco falso, o valor de prova e os três interruptores por cima); e
       `tests/barreiras/suite-do-painel.test.mjs:354`, com `env:` na `:360`;
-    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:73`, `:123` (com `env:` na `:128`), `:196` e `:201`, e
+    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:76`, `:141` (com `env:` na `:146`), `:214` e `:219`, e
       `scripts/testar-painel/construir.mjs:41`; e o Docker chamado de dentro dela e da suíte do banco
       (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
       `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
@@ -1686,7 +1690,8 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/{lado-a-lado-*,melhorias-propostas,depois/*}.png` | 31 | As telas de notícias do painel, 23 em `depois/`, 7 folhas lado a lado com o protótipo e a das cinco melhorias, em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. Cada uma foi aberta e conferida sem credencial, código nem dado real. **Aprovadas pelo Gabriel em 30/12/2026 16:16:** "Aprovo as telas da lista, da notícia nova, de publicar e de arquivar." |
 | `openspec/changes/archive/2026-12-30-publicar-noticias/prints/{lado-a-lado-*,icones-de-perto,prototipo-excluir-sem-aviso-390,depois/*}.png` | 34 | As telas de publicar, tirar do ar, arquivar, buscar e salvar, 28 em `depois/`; 4 folhas lado a lado com o protótipo; a dos quatro ícones; e a janela de excluir do protótipo sem o aviso que cobria os botões. Em 390 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. **Aprovadas pelo Gabriel em 30/12/2026 16:16:** "Aprovo as telas da lista, da notícia nova, de publicar e de arquivar." |
 | `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/{lado-a-lado-*,depois/*}.png` | 47 | As telas da foto no site e no painel, e a lista com os globos: 25 em `depois/` e 22 folhas lado a lado com o protótipo, em 390 e 1280 px, tiradas pelo `dev-frontend` e pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com banco falso ou criado na máquina e a conta fictícia `diretoria@example.com`. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** No protótipo, o lugar da foto é vazio, e a foto gerada foi posta ali só para comparar. Os textos, a lista e os globos, **aprovados pelo Gabriel em 30/12/2026 16:16**, literal no `relatorio.md` da change; o que ele mandou mudar está na linha de baixo |
-| `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-1/*.png` | 16 | As telas refeitas a pedido do Gabriel, "como estava" e "como ficou", em 390, 1024 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com banco falso e o e-mail da conta fictícia escondido. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real. À espera do Gabriel** |
+| `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-1/*.png` | 16 | As telas refeitas a pedido do Gabriel, "como estava" e "como ficou", em 390, 1024 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com banco falso e o e-mail da conta fictícia escondido. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** Vistas pelo Gabriel, que em 30/12/2026 21:13 aprovou os itens 3, 4 e 5 e mandou mudar a faixa sem foto e o lugar dos cartões: as telas refeitas estão na linha de baixo |
+| `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-2/*.png` | 8 | A ilustração da notícia sem foto e o formulário com "Salvar" e "Imagem" à direita, "como estava" e "como ficou", em 390, 1024 e 1280 px. Tiradas pelo líder técnico, com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia da suíte (`@example.com`); o "como estava" é recorte dos prints da linha de cima. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** **Aprovadas pelo Gabriel em 30/12/2026 21:44:** "Aprovo os itens 1, 2 e 3.", em que o 1 é a ilustração e o 2, o formulário |
 | `openspec/changes/archive/2026-12-29-enderecos-do-painel/prints/{antes/,depois/,lado-a-lado-}recuperar-sem-internet-{390,1280}.png` | 6 | "Recuperar a senha" sem internet, antes (`d12860f`) e depois, em 390 × 844 e 1280 × 800, e as duas folhas lado a lado, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina. Nenhuma mostra credencial, código, e-mail nem dado real. **Aprovados pelo Gabriel em 29/12/2026 01:26**, resposta literal: "APROVO", à pergunta do gestor, trazida por ele na ponte, com `lado-a-lado-recuperar-sem-internet-390` e `lado-a-lado-recuperar-sem-internet-1280`: "Você aprova o botão "Voltar para a entrada" na tela "Recuperar a senha" sem internet?" |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -1696,8 +1701,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel`, os 40 da `painel-de-noticias`, os 34 da `publicar-noticias` e os 63 da `imagem-das-noticias`.
-Total: 445 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel`, os 40 da `painel-de-noticias`, os 34 da `publicar-noticias` e os 71 da `imagem-das-noticias`.
+Total: 453 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

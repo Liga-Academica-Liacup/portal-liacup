@@ -88,7 +88,7 @@ nome acessível dizendo que abre em nova aba. Sem link, o título SHALL ser text
 ### Requirement: O cartão reserva o lugar da foto
 
 A foto, quando há, SHALL ficar numa faixa no alto, com descrição e espaço reservado. Sem foto, onde os cartões ficam lado a lado, SHALL haver no
-lugar dela uma faixa de cor lisa, do mesmo tamanho; em coluna única, NÃO SHALL haver área de imagem.
+lugar dela uma ilustração nas cores da liga, do mesmo tamanho, com três variações que se alternam entre as notícias; em coluna única, NÃO SHALL haver área de imagem.
 
 #### Scenario: Uma notícia com foto
 
@@ -104,9 +104,10 @@ lugar dela uma faixa de cor lisa, do mesmo tamanho; em coluna única, NÃO SHALL
 #### Scenario: Com foto e sem foto na mesma linha
 
 - **WHEN** a lista tem uma notícia com foto ao lado de uma sem foto
-- **THEN** a sem foto mostra uma faixa de cor lisa, sem desenho nem texto, que o leitor de tela não anuncia
+- **THEN** a sem foto mostra uma ilustração, com céu em degradê, sol e morros, sem texto, que o leitor de tela não anuncia
+- **AND** duas notícias seguidas sem foto não mostram a mesma variação
 - **AND** não sobra espaço vazio antes da data por causa da foto do lado, e nada rola para o lado
-- **AND** no celular, em coluna única, a sem foto não mostra faixa
+- **AND** no celular, em coluna única, a sem foto não mostra ilustração
 
 #### Scenario: O peso no celular
 

@@ -1,0 +1,44 @@
+/* A ilustração da notícia sem foto. Só cores da liga, de src/estilos/tokens.css. É enfeite: não precisa dos 3:1, e
+   nenhum texto fica por cima dela. */
+.ilustracao {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(160deg, var(--ceu-de-cima), var(--ceu-de-baixo));
+}
+
+.sol {
+  fill: var(--cor-do-sol);
+}
+
+.morroDeTras {
+  fill: var(--cor-do-morro-de-tras);
+}
+
+.morroDaFrente {
+  fill: var(--cor-do-morro-da-frente);
+}
+
+.lilas {
+  --ceu-de-cima: var(--color-accent-300);
+  --ceu-de-baixo: var(--color-accent-2-200);
+  --cor-do-sol: var(--color-accent-500);
+  --cor-do-morro-de-tras: var(--color-accent-2-400);
+  --cor-do-morro-da-frente: var(--color-accent-2-600);
+}
+
+.salvia {
+  --ceu-de-cima: var(--color-accent-2-400);
+  --ceu-de-baixo: var(--color-accent-200);
+  --cor-do-sol: var(--color-accent-100);
+  --cor-do-morro-de-tras: var(--color-accent-400);
+  --cor-do-morro-da-frente: var(--color-accent-600);
+}
+
+.areia {
+  --ceu-de-cima: var(--color-neutral-200);
+  --ceu-de-baixo: var(--color-accent-300);
+  --cor-do-sol: var(--color-accent-2-400);
+  --cor-do-morro-de-tras: var(--color-neutral-400);
+  --cor-do-morro-da-frente: var(--color-neutral-600);
+}

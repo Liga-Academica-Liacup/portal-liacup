@@ -91,7 +91,7 @@ afterEach(() => {
 })
 
 describe('o cartão "Imagem"', () => {
-  it('é um grupo com nome, com o arquivo e a descrição, antes de "Salvar"', () => {
+  it('é um grupo com nome, com o arquivo e a descrição, depois de "Salvar"', () => {
     render(formularioNovo())
     const grupo = screen.getByRole('group', { name: 'Imagem' })
     expect(screen.getByLabelText('Escolher foto')).toBe(campoDaFoto())
@@ -101,24 +101,25 @@ describe('o cartão "Imagem"', () => {
     expect(descricao()).toHaveAccessibleDescription(TEXTOS_DA_FOTO.ajudaDaDescricao)
     const salvarNaTela = screen.getByRole('button', { name: 'Salvar' })
     expect(
-      grupo.compareDocumentPosition(salvarNaTela) & Node.DOCUMENT_POSITION_FOLLOWING
+      salvarNaTela.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     expect(tirar(), 'não há foto para tirar').toBeNull()
   })
 
-  it('fica depois dos campos, e "Salvar" depois dele, no alto da direita só pela aparência', () => {
+  it('a ordem do HTML é a que se vê: os campos e, numa coluna, "Salvar" e a foto', () => {
     render(formularioNovo())
     const grupo = screen.getByRole('group', { name: 'Imagem' })
     const link = screen.getByLabelText(/^Link de redirecionamento/)
-    expect(link.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    const salvarNaTela = screen.getByRole('button', { name: 'Salvar' })
-    expect(salvarNaTela.parentElement!.previousElementSibling).toBe(grupo)
+    const cartaoDeSalvar = screen.getByRole('button', { name: 'Salvar' }).parentElement!
+    expect(cartaoDeSalvar.nextElementSibling).toBe(grupo)
+    const coluna = grupo.parentElement!
+    expect([...coluna.children]).toEqual([cartaoDeSalvar, grupo])
+    expect(coluna.previousElementSibling).toContainElement(link)
     const css = readFileSync(
       'src/features/noticias/componentes/FormularioDaNoticia.module.css',
       'utf8'
     )
-    expect(css).toMatch(/\.salvar \{\s*grid-column: 2;\s*grid-row: 1 \/ span 2;/)
-    expect(css.split('@media (max-width: 1024px)')[1]).toMatch(/\.salvar \{\s*grid-area: auto;/)
+    expect(css, 'nada troca a ordem pela aparência').not.toMatch(/grid-(area|row)|\border:/)
   })
 
   it('na edição, mostra a foto guardada, com a descrição dela e "Tirar a foto"', () => {

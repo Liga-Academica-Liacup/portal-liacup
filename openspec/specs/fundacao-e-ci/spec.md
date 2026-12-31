@@ -39,12 +39,12 @@ sem nenhuma etapa que avise e deixe passar.
 
 #### Scenario: Nenhum teste fica de fora da divisão
 
-- **WHEN** um grupo de testes de ponta a ponta não está em nenhum dos jobs, ou está em dois
+- **WHEN** um grupo de testes de ponta a ponta, ou da suíte do painel, não está em nenhum dos jobs, ou está em dois
 - **THEN** a suíte de testes fica vermelha e nomeia o grupo
 
 #### Scenario: A soma das partes não dá a suíte inteira
 
-- **WHEN** a soma dos casos que passaram e dos pulados nas partes é diferente da suíte inteira, ou uma parte não diz quantos rodou
+- **WHEN** a soma dos casos que passaram e dos pulados nas partes, de ponta a ponta ou do painel, é diferente da suíte inteira, ou uma parte não diz quantos rodou
 - **THEN** o `Verificacoes` fica vermelho e diz as duas quantidades
 
 #### Scenario: As conferências com segredo numa alteração proposta

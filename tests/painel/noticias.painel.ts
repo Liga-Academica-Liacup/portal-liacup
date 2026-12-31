@@ -396,11 +396,6 @@ test('só pelo teclado: da lista à notícia nova, os seis campos, salvar com En
   )
     await keyboard.press('Tab')
   await expect(campo(page, 'link_externo')).toBeFocused()
-  /* O cartão "Imagem", na coluna dos campos, vem antes de "Salvar" no teclado (change imagem-das-noticias, D16). */
-  await keyboard.press('Tab')
-  await expect(campoDaFoto(page)).toBeFocused()
-  await keyboard.press('Tab')
-  await expect(campoDaDescricao(page)).toBeFocused()
   await keyboard.press('Tab')
   await expect(botaoDeSalvar(page)).toBeFocused()
   /* "Salvar" vem primeiro (change publicar-noticias, D4). */
@@ -408,8 +403,12 @@ test('só pelo teclado: da lista à notícia nova, os seis campos, salvar com En
   await expect(page.getByRole('button', { name: TEXTOS_DO_FORMULARIO.revisar })).toBeFocused()
   await keyboard.press('Tab')
   await expect(page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.cancelar })).toBeFocused()
-  await keyboard.press('Shift+Tab')
-  await keyboard.press('Shift+Tab')
+  /* O cartão "Imagem" vem por último, como se vê (Emenda 2 da imagem-das-noticias). */
+  await keyboard.press('Tab')
+  await expect(campoDaFoto(page)).toBeFocused()
+  await keyboard.press('Tab')
+  await expect(campoDaDescricao(page)).toBeFocused()
+  for (let i = 0; i < 4; i += 1) await keyboard.press('Shift+Tab')
   await expect(botaoDeSalvar(page)).toBeFocused()
   await keyboard.press('Enter')
   await esperarALista(page)

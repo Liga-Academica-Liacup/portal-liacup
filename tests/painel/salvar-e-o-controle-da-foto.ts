@@ -8,8 +8,9 @@ import {
   ERROS_DA_FOTO,
   ERROS_DOS_CAMPOS,
   TEXTOS_DA_FOTO,
+  TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import { CAMPOS_DA_FOTO } from '../../src/features/noticias/tipos'
+import { CAMPOS_DA_FOTO, DESTINO_DO_FORMULARIO } from '../../src/features/noticias/tipos'
 import { lisa, SVG } from '../banco/fotos-geradas'
 import { ALVO_MINIMO } from '../e2e/apoio'
 import {
@@ -65,10 +66,33 @@ const lerSalvar = (page: Page) =>
     }
   })
 
+/** Como no protótipo: os campos à esquerda; à direita, "Salvar" em cima e a foto logo embaixo, com o mesmo vão. */
+async function conferirAsColunas(page: Page) {
+  const cartoes = await page.locator('main form').evaluate((formulario) => {
+    const [campos, coluna] = [...formulario.children].filter(({ tagName }) => tagName !== 'INPUT')
+    return [campos, ...(coluna?.children ?? [])].flatMap((cartao) => {
+      if (!cartao) return []
+      const { left, right, top, bottom } = cartao.getBoundingClientRect()
+      return [{ left, right, top, bottom }]
+    })
+  })
+  const [campos, salvar, foto] = cartoes
+  if (!campos || !foto || !salvar || cartoes.length !== 3) throw new Error('não são três cartões')
+  const perto = (a: number, b: number, oQue: string) =>
+    expect(Math.abs(a - b), oQue).toBeLessThanOrEqual(0.5)
+  perto(salvar.top, campos.top, '"Salvar" no alto, com os campos')
+  perto(foto.left, salvar.left, 'a foto na coluna de "Salvar"')
+  perto(foto.right, salvar.right, 'a foto da largura de "Salvar"')
+  const vao = salvar.left - campos.right
+  expect(vao, '"Salvar" à direita dos campos').toBeGreaterThan(0)
+  perto(foto.top - salvar.bottom, vao, 'a foto logo embaixo de "Salvar"')
+  return `campos à esquerda; "Salvar" e, ${vao.toFixed(1)} px embaixo, a foto`
+}
+
 /**
  * Em 1280 por 720, "Salvar" inteiro ao abrir e com a recusa em todos os campos ou só no último. Com a recusa só da foto,
  * o foco vai a ela e a tela rola; e em 1024 os cartões ficam um embaixo do outro: ali o número só vai para o registro. E a
- * ordem do teclado e a do celular.
+ * ordem do teclado e a do celular, a mesma que se vê.
  */
 export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   const conta = await cenario.novaConta('editor')
@@ -106,6 +130,7 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
 
   await abrirNova()
   await ler('sem foto')
+  registros.push(await conferirAsColunas(page))
   await page.setViewportSize({ width: 1024, height: 720 })
   await ler('sem foto, em 1024', false)
   await page.setViewportSize({ width: 1280, height: 720 })
@@ -121,11 +146,13 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
       naPorta(noticia.foto_arquivo ?? '')
     )
     await ler(nome)
+    registros.push(await conferirAsColunas(page))
   }
-  /* A ordem do teclado, na edição com foto: os campos, a foto e "Salvar". */
+  const { arquivo, descricao, tirar } = CAMPOS_DA_FOTO
+  /* A ordem do teclado, na edição com foto: os campos, "Salvar" e os outros do cartão, e a foto. */
   await campo(page, 'titulo').focus()
   const paradas = ['titulo']
-  for (let i = 0; i < 20 && paradas.at(-1) !== 'Salvar'; i += 1) {
+  for (let i = 0; i < 20 && paradas.at(-1) !== tirar; i += 1) {
     await page.keyboard.press('Tab')
     const parada = await page.evaluate(
       () =>
@@ -134,8 +161,14 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
     /* O campo de data tem uma parada para o dia, o mês, o ano e o calendário. */
     if (parada !== paradas.at(-1)) paradas.push(parada)
   }
-  const { arquivo, descricao, tirar } = CAMPOS_DA_FOTO
-  expect(paradas).toEqual([...CAMPOS, arquivo, descricao, tirar, 'Salvar'])
+  const { salvar, cancelar } = TEXTOS_DO_FORMULARIO
+  /* A última aberta: no projeto de teste, o rascunho, que tem o botão de revisar. */
+  const doCartao = publicada ? [salvar, cancelar] : [salvar, DESTINO_DO_FORMULARIO.campo, cancelar]
+  /* O Safari, de fábrica, pula os links no Tab, e "Cancelar" é um link: ali, ele não conta. */
+  const semLinks = page.context().browser()?.browserType().name() === 'webkit'
+  const doTeclado = (lista: readonly string[]) =>
+    lista.filter((parada) => !(semLinks && parada === cancelar))
+  expect(doTeclado(paradas)).toEqual(doTeclado([...CAMPOS, ...doCartao, arquivo, descricao, tirar]))
 
   await abrirNova()
   await botaoDeSalvar(page).click()
@@ -170,13 +203,13 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   await ler('só a descrição recusada', false)
   await erroAVista(ERROS_DA_FOTO.semDescricao)
 
-  /* No celular, um embaixo do outro: a foto antes de "Salvar". */
+  /* No celular, um embaixo do outro: "Salvar" antes da foto, como no protótipo. */
   await page.setViewportSize({ width: 390, height: 844 })
   const [daFoto, doSalvar] = await Promise.all([
     (await quemSeVe(campoDaFoto(page))).boundingBox(),
     botaoDeSalvar(page).boundingBox(),
   ])
-  expect(daFoto?.y ?? Infinity, 'a foto antes de "Salvar"').toBeLessThan(doSalvar?.y ?? 0)
+  expect(doSalvar?.y ?? Infinity, '"Salvar" antes da foto').toBeLessThan(daFoto?.y ?? 0)
   console.log(
     `"Salvar" em 1280 × 720:\n  ${registros.join('\n  ')}\n  teclado: ${paradas.join(', ')}`
   )
@@ -245,7 +278,11 @@ export async function conferirUmControleSo(page: Page, cenario: Cenario, comJava
   expect((await contorno(visto)).desenhado, 'anel sem foco').toBe(false)
   await campo(page, 'link_externo').focus()
   await page.keyboard.press('Tab')
-  await expect(daFoto).toBeFocused()
+  await expect(botaoDeSalvar(page), 'depois do link, "Salvar"').toBeFocused()
+  /* Os outros dois controles do cartão "Salvar" ficam entre ele e a foto. O WebKit pula o que é link. */
+  const comFoco = () => daFoto.evaluate((um) => um.matches(':focus'))
+  for (let i = 0; i < 3 && !(await comFoco()); i += 1) await page.keyboard.press('Tab')
+  await expect(daFoto, 'depois do cartão "Salvar", a foto').toBeFocused()
   const anel = await contorno(visto)
   expect(anel.desenhado, 'o anel no que se vê').toBe(true)
   expect(anel.contraste).toBeGreaterThanOrEqual(3)

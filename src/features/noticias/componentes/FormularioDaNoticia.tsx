@@ -127,13 +127,15 @@ export function FormularioDaNoticia(props: PropsDoFormulario) {
         </>
       ) : null}
       <CamposDaNoticia estado={estado} categorias={categorias} />
-      <CartaoDaImagem foto={foto} guardada={guardada} copia={copia} />
-      <CartaoDeSalvar
-        aviso={estado.aviso}
-        fotoNaoGuardada={foto.naoGuardada}
-        salvando={salvando}
-        noticia={noticia}
-      />
+      <div className={estilos.coluna}>
+        <CartaoDeSalvar
+          aviso={estado.aviso}
+          fotoNaoGuardada={foto.naoGuardada}
+          salvando={salvando}
+          noticia={noticia}
+        />
+        <CartaoDaImagem foto={foto} guardada={guardada} copia={copia} />
+      </div>
     </form>
   )
 }

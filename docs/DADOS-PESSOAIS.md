@@ -114,7 +114,7 @@ escrever nomes. O arquivo original não é guardado.
 
 Só a foto de notícia publicada abre para quem visita. A de rascunho e a de notícia arquivada continuam guardadas, e só a diretoria as abre.
 
-**A regra abaixo é proposta, sem revisão jurídica e sem confirmação da liga** (Q11 da `imagem-das-noticias`, à espera da liga): só se publica foto com a
+**A regra abaixo é proposta, sem revisão jurídica** (Q11 da `imagem-das-noticias`; o Gabriel avisou a liga e deu o assunto por resolvido, 30/12/2026 21:44): só se publica foto com a
 autorização de quem aparece nela, e ela fica guardada enquanto a notícia existir. O portal **não tem como saber se a
 autorização existe**, e a tela não fala dela (decisão do Gabriel, 30/12/2026 12:54): quem lembra é o README. Quem guarda a autorização, e onde, ainda é decisão da liga.
 
@@ -122,7 +122,7 @@ autorização existe**, e a tela não fala dela (decisão do Gabriel, 30/12/2026
 ir ao site. O arquivo é apagado de vez, e em cerca de 2 minutos deixa de abrir no site. **Se o Supabase falhar bem na hora
 de apagar,** a foto sai do site do mesmo jeito, mas o arquivo sobra, fechado, e só a diretoria o abre. A tela não avisa: sai a linha "foto nao apagada" no registro do
 servidor. Ele se apaga sozinho quando alguém salvar outra foto, 24 horas depois ou mais. Por isso há uma conferência, uma vez por mês e no mesmo dia
-em que alguém pedir para sair de uma foto, com o passo a passo no README ("Conferir se sobrou foto apagada"). O prazo é proposta, como o resto (Q11), à espera da liga. O portal não alcança a cópia que alguém salvou nem a que um buscador
+em que alguém pedir para sair de uma foto, com o passo a passo no README ("Conferir se sobrou foto apagada"). O prazo é proposta, como o resto (Q11). O portal não alcança a cópia que alguém salvou nem a que um buscador
 guardou.
 
 O painel ainda não está no ar, e em produção não há foto nenhuma.

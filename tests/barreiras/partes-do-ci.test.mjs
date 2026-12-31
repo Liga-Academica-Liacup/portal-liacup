@@ -143,8 +143,12 @@ describe('o desenho (RP-12)', () => {
     ])
   })
   it('parte que não entrega a contagem: vermelho', () => {
+    /* Os jobs do painel têm a mesma saída: quem os confere é o partes-do-painel.test.mjs. */
+    const daParteA = '    name: Ponta a ponta, larguras A\n    runs-on: ubuntu-latest\n'
+    const resto = '    timeout-minutes: 30\n    outputs:\n'
+    const saida = '      contagem: ${{ steps.contar.outputs.contagem }}\n'
     expect(
-      conferirFluxo(trocar('      contagem: ${{ steps.contar.outputs.contagem }}\n', ''))
+      conferirFluxo(trocar(`${daParteA}${resto}${saida}`, `${daParteA}${resto}      x: y\n`))
     ).toEqual(['o job ponta-a-ponta-larguras-a roda ponta a ponta e não diz quantos casos rodou'])
   })
   it('job escrito de um jeito que a leitura não entende: vermelho', () => {

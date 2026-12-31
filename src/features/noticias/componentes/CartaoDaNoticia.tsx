@@ -2,9 +2,9 @@
  * O cartão de uma notícia (change pagina-noticias, D6): a etiqueta da categoria, o título
  * (de nível 2, ou 3 dentro de uma seção com título, como na inicial), o resumo e "data · fonte".
  *
- * COM FOTO, ela fica numa faixa no alto, sem margem (change imagem-das-noticias, D8). SEM FOTO, uma faixa lisa,
- * com uma cor da liga, toma o lugar dela onde os cartões ficam lado a lado, para não sobrar um vão antes da
- * data (Gabriel, 30/12/2026, Emenda 1). No celular, em coluna única, não há vão, e a faixa não aparece. O
+ * COM FOTO, ela fica numa faixa no alto, sem margem (change imagem-das-noticias, D8). SEM FOTO, uma ilustração
+ * nas cores da liga toma o lugar dela onde os cartões ficam lado a lado, para não sobrar um vão antes da
+ * data (Gabriel, 30/12/2026, Emendas 1 e 2). No celular, em coluna única, não há vão, e ela não aparece. O
  * endereço da foto vem pronto, porque depende de quem mostra: o site usa a porta pública, e a confirmação, a
  * do painel.
  *
@@ -26,20 +26,23 @@ import { linhaDaDataEFonte, ROTULO_DA_CATEGORIA } from '../regras'
 import type { NoticiaPublica } from '../tipos'
 import estilos from './CartaoDaNoticia.module.css'
 import { FotoDaNoticia } from './FotoDaNoticia'
+import { IlustracaoDaNoticia } from './IlustracaoDaNoticia'
 
 type PropsDoCartao = {
   noticia: NoticiaPublica
   /** 2 numa página com h1; 3 dentro de uma seção com h2, como na inicial. */
   nivelDoTitulo?: 2 | 3
-  /** De `enderecoDaFoto`, se a notícia tem foto. Sem ele, a faixa é lisa. */
+  /** De `enderecoDaFoto`, se a notícia tem foto. Sem ele, aparece a ilustração. */
   enderecoDaFoto?: string | null
   /** `ja` só para o cartão que aparece ao abrir a tela. */
   carregarFoto?: 'ja' | 'ao-chegar-perto'
+  /** Na lista, desde 0: alterna a ilustração de quem não tem foto. */
+  posicao?: number
 }
 
 export function CartaoDaNoticia(props: PropsDoCartao) {
   const { noticia, nivelDoTitulo = 2 } = props
-  const { enderecoDaFoto = null, carregarFoto = 'ao-chegar-perto' } = props
+  const { enderecoDaFoto = null, carregarFoto = 'ao-chegar-perto', posicao = 0 } = props
   const { titulo, resumo, foto, linkExterno, dataNoticia, categoria, fonte } = noticia
   const Titulo = nivelDoTitulo === 3 ? 'h3' : 'h2'
 
@@ -54,7 +57,9 @@ export function CartaoDaNoticia(props: PropsDoCartao) {
           />
         </div>
       ) : (
-        <div className={`${estilos.foto} ${estilos.semFoto}`} aria-hidden="true" />
+        <div className={`${estilos.foto} ${estilos.semFoto}`} aria-hidden="true">
+          <IlustracaoDaNoticia posicao={posicao} />
+        </div>
       )}
       {categoria ? (
         <span className={estilos.etiqueta}>
