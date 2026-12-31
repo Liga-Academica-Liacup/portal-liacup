@@ -396,7 +396,7 @@ test('só pelo teclado: da lista à notícia nova, os seis campos, salvar com En
   )
     await keyboard.press('Tab')
   await expect(campo(page, 'link_externo')).toBeFocused()
-  /* O cartão "Imagem", acima de "Salvar" (change imagem-das-noticias, D7 e Q13). */
+  /* O cartão "Imagem", na coluna dos campos, vem antes de "Salvar" no teclado (change imagem-das-noticias, D16). */
   await keyboard.press('Tab')
   await expect(campoDaFoto(page)).toBeFocused()
   await keyboard.press('Tab')

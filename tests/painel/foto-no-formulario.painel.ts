@@ -34,6 +34,7 @@ import {
 } from './apoio-das-noticias'
 import { quemSeVe } from './medir-tela'
 import { boa, DESCRICAO, RECUSAS } from './recusas-da-foto'
+import { conferirMotivoAVista } from './motivo-a-vista'
 import { conferirSalvarAVista, conferirUmControleSo } from './salvar-e-o-controle-da-foto'
 import { salvarSemAFuncaoNova } from './sem-a-funcao-nova'
 
@@ -249,6 +250,14 @@ test('"Salvar" inteiro na primeira tela, em 1280 por 720, e a foto antes dele no
   page,
   cenario,
 }) => conferirSalvarAVista(page, cenario))
+
+test('com um campo recusado, ele e o motivo ficam à vista, no computador e no celular', ({
+  page,
+  cenario,
+}) => {
+  test.slow()
+  return conferirMotivoAVista(page, cenario)
+})
 
 test('num navegador sem `Promise.withResolvers`: a prévia aparece, e a foto e o texto são salvos', ({
   page,

@@ -1,7 +1,7 @@
 # Segurança do Portal LIACUP
 
 **Versão 3.31 · 30 de dezembro de 2026** · change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
-o tamanho do pedido, a oitava exceção da guarda e os limites; na §7, os prints da change. A versão 3.30, do mesmo dia, veio da change `publicar-noticias`: na §3, as quatro ações que mudam a situação da notícia, o site logo depois
+o tamanho do pedido, a oitava exceção da guarda e os limites; na §6, o texto da busca no endereço, aceito pelo Gabriel até a `aceite-da-r3`; na §7, os prints da change. A versão 3.30, do mesmo dia, veio da change `publicar-noticias`: na §3, as quatro ações que mudam a situação da notícia, o site logo depois
 delas, a busca e os limites; na §7, os prints da change. A versão 3.29, do mesmo dia, veio da change `painel-de-noticias`: na §3, as primeiras ações que gravam conteúdo, a recusa do pedido sem
 origem, os limites da escrita pelo painel e o interruptor em tudo abaixo de `/painel`; na §7, os prints da change. A versão 3.28, de 29/12, veio do fechamento do segundo grupo, no PR 46: na §3, os limites dos endereços do painel escritos por
 inteiro; na §6, a LB-16 e a LB-27 fora dos riscos em aberto; na §7, a origem dos navegadores no CI. A versão 3.27, do mesmo dia, veio da change `enderecos-do-painel`: na §3, os endereços do painel sem `/painel`, a marca do pedido interno e os
@@ -470,7 +470,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     Medido no site compilado, em todas as páginas públicas: abaixo de 4 MB, 400; acima, ou com a origem de outro site, 500, que é do Next e conta como erro no servidor.
     Nada do painel responde, e nada se grava;
   - **uma foto tratada por vez, e no máximo 20 segundos,** com a espera na fila incluída (guardião, A2). Passou disso, a foto é recusada, nada se guarda e o texto fica na
-    tela. A pior foto aceita leva o processo a 702 MB. Oito na fila levam-no a até 817 MB, e até 17,5 s, perto dos 20: com a máquina ocupada, as últimas são recusadas; sem ela, duas passavam de 1,3 GB, e o servidor tem 2 GB. **A fila vale por
+    tela. A pior foto aceita leva o processo a 702 MB. Oito na fila levam-no a até 817 MB, e até 17,5 s, perto dos 20: com a máquina ocupada, as últimas são recusadas. Sem a fila, duas passavam de 1,3 GB, e o servidor tem 2 GB. **A fila vale por
     servidor:** se a Vercel abrir dois, tratam-se duas ao mesmo tempo. Também se a biblioteca não parar até 10 segundos depois da hora: a fila anda, e podem ser duas no mesmo servidor. **Uma
     conta da diretoria que insista com fotos pesadas pode deixar as outras sem salvar foto** enquanto durar; a notícia sem foto nova continua a salvar, e a tela quase sempre diz para tentar de novo. A foto que chega à vez
     com pouco tempo ainda pode receber a frase que culpa a foto. **A medida é da máquina de desenvolvimento, e não da Vercel;**

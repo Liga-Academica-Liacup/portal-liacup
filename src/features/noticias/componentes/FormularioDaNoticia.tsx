@@ -19,7 +19,7 @@
  * mesma `key`: é assim que o React entrega a resposta do envio sem JavaScript.
  *
  * QUEM CONFERE é a ação. `noValidate` desliga os balões do navegador. Depois de um erro, o foco vai ao
- * primeiro campo errado; o botão não é desabilitado no envio, o que derrubaria o foco: ele só avisa, e o
+ * primeiro campo errado, com o erro à vista (../levar-ao-erro.ts); o botão não é desabilitado no envio, o que derrubaria o foco: ele só avisa, e o
  * segundo envio é barrado aqui.
  *
  * A FOTO vai reduzida, no lugar do arquivo escolhido (change imagem-das-noticias, D7). Se a cópia ainda está
@@ -38,6 +38,7 @@ import {
 import type { OpcaoDaSelecao } from '@/componentes/ui/Selecao'
 import { criarNoticia, salvarNoticia } from '../acoes'
 import { porACopia, type FotoPreparada } from '../copia-da-foto'
+import { levarAoErro } from '../levar-ao-erro'
 import { FOTO_VAZIA } from '../regras-da-foto'
 import type { EstadoDoFormulario, SituacaoDaNoticia } from '../tipos'
 import { CamposDaNoticia } from './CamposDaNoticia'
@@ -77,7 +78,8 @@ export function FormularioDaNoticia(props: PropsDoFormulario) {
 
   useEffect(() => {
     if (estado.aviso !== 'invalida') return
-    formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    const recusado = formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (recusado) levarAoErro(recusado)
   }, [estado])
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {

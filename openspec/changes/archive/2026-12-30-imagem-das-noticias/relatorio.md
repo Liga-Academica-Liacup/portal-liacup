@@ -1711,7 +1711,7 @@ A resposta:
 
 Vale do quarto grupo em diante. A regra está no `PADROES-DE-CODIGO.md` §8; este grupo termina na branch que tem.
 
-## Conferência final da Emenda 1, líder técnico (30/12/2026, 19:31 a 20:05, no código que vai no commit)
+## Conferência final da Emenda 1, líder técnico (30/12/2026, 19:31 a 20:03, no código que vai no commit)
 
 | Comando | Código | Contador | Antes da emenda |
 | --- | --- | --- | --- |
@@ -1730,3 +1730,39 @@ Vale do quarto grupo em diante. A regra está no `PADROES-DE-CODIGO.md` §8; est
 - **`test:desempenho`, 1ª vez:** 1, "NÃO VERIFICADO", porque o build apontava para o projeto de teste, e o script recusa. Com o build do banco falso, 0.
 - **O desempenho no celular com 50 fotos** está na seção da medida, acima: o `test:desempenho` usa poucas notícias e o perfil de computador do repositório.
 - **Não rodados:** `banco:tipos:check`, até a 7.5; `test:painel` e `test:banco` na hospedagem, até a 7.2.
+
+## O PR do grupo (30/12/2026)
+
+**Emenda 1 aprovada pelo gestor no sha `9a93f1257d584a6024aa4a78d75e118e9c5ad7f4`** (Portão 2 local, 20:15, na ponte), e **Q26 (a):** "As notas pequenas entram no commit de registro do PR do grupo. Como uma delas mexe num teste e o sha final precisa de veredito, autorizo aqui **uma passagem do `revisor` e uma do `guardiao-appsec`, só sobre o diff desse commit**, mesmo sendo a terceira. Achado que peça correção volta a mim."
+
+**A 7.2, no projeto de teste:** `npm run test:painel`, código 0: 213 passaram, 68 pulados (só do banco local), 9,7 min; contas 0 antes e 0 depois, 307 criadas. `npm run test:banco`, código 0: 835 passaram, 1 pulado; contas 0 e 0, notícias 3 e 3, fotos 0 e 0.
+
+**O PR 47** abriu no sha aprovado. **O CI (execução 52861084030) ficou vermelho** em "Banco e painel": 248 passaram, 1 falhou, 32 não rodaram, 5,1 min no Playwright. Os outros jobs, verdes; o banco local subiu na primeira.
+
+### Q27 e Q28, propostas às 20:40 e decididas pelo gestor às 20:50, as duas (a)
+
+- **Q27, o campo de data sem contorno de foco no motor do Safari para Linux.** O CI: `"data_noticia" com foco não tem contorno`, nas quatro telas. Numa página isolada com os nossos estilos (WebKit 2336 para Linux), depois de um clique o campo em foco não casa com `:focus-visible`, e o `:focus { outline: none }` do `global.css` apaga o contorno. **A causa exata da falha do CI não está provada:** ali o foco vem do Tab, e com o Tab a página isolada mostra o contorno; o motor do CI é o 2413. O que confirma é o CI verde no mesmo caso. Conserto: `.data:focus` no `Campo.module.css`, com os tokens de sempre.
+- **Os outros controles, na mesma página:** texto, texto longo e a lista de escolha mantêm o contorno por Tab, por clique e pelo `focus()`. O campo de arquivo e a caixa o mantêm pelo Tab e o perdem só depois do mouse. A regra não foi ampliada.
+- **Q28, o motivo da recusa fora da janela.** O teste da nota N4, mais severo, achou no motor do Safari "Descreva a foto." de 826 a 845 px, numa janela de 720. Conserto: `levar-ao-erro.ts`. A tela só se move se o campo ou o erro não couber inteiro, e de uma vez.
+
+**O teste novo, "com um campo recusado, ele e o motivo ficam à vista",** nos dois motores, com o link, a foto e a descrição em 1280 × 720, 1280 × 600, 390 × 844 e 640 × 150. **Sem o conserto, vermelho nos dois:** no Chromium, o link também saía em 1280 × 720 (até 757 de 720 px). Com ele, 24 de 24 à vista.
+
+**Uma cobrança mudou no teste do "Salvar":** com só o link recusado em 1280 × 720, ele pedia a tela parada. Parada, ela escondia o motivo. Agora pede "Salvar" inteiro e o motivo inteiro.
+
+**As notas da Q26** estão no mesmo commit: a `aceite-da-r3` no PLANO, o cabeçalho e a §3 do `SEGURANCA.md`, a faixa na confirmação, na spec do painel, um comentário e o teste N4.
+
+### Os revisores deste commit (30/12/2026), uma passagem de cada, em invocação nova
+
+- **`revisor`: aprovado com ressalva, nenhum achado obrigatório.** A ressalva era o registro das suítes depois dos consertos, abaixo. A cobrança que mudou no teste do "Salvar", para ele, não é afrouxamento. Notas não aplicadas, para não mudar o que já foi revisto: a spec do painel, em "'Salvar' na primeira tela", ficaria mais clara com "sem a pessoa precisar rolar"; o cabeçalho de `salvar-e-o-controle-da-foto.ts` não cita o link; e "cabendo, nada se mexe" só é provado, fora do topo da página, pelo teste de unidade.
+- **`guardiao-appsec`: APROVADO.** Bloqueante 0, alta 0, média 0, baixa 0, informativa 1: a obrigação 1 do terceiro grupo, no PLANO, ainda descreve como pendente a decisão sobre o texto da busca, já dada e já na §6 do `SEGURANCA.md`. Não aplicada.
+
+### As suítes, depois dos consertos
+
+| Comando | Código | Contador |
+| --- | --- | --- |
+| `npx playwright test --trace off` | 0 | 984 passaram, 28 pulados |
+| `npm run test:painel:local` | 0 | 283 passaram, 0 sem rodar, 6,7 min; contas 0 e 0; 0 `ENOBUFS` |
+| `npm test -- --maxWorkers=6` | 0 | 5576 |
+| `npm run verificar` e `npm audit` | 0 e 0 | |
+
+Não medido: um iPhone de verdade, com o teclado aberto.

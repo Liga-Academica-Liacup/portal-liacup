@@ -169,7 +169,7 @@ mediu. O que pode mudar em teste existente está no design, D11. No máximo 2 ro
 - [x] E.2 Os cinco ajustes de tela, e a foto mais leve (Q24 (a))
 - [x] E.3 `qa-acessibilidade`, `guardiao-visual`, `revisor` e `guardiao-appsec`, no que mudou
 - [x] E.4 A conferência final inteira
-- [ ] E.5 O commit e o Portão 2 local no sha novo
+- [x] E.5 O commit e o Portão 2 local no sha novo
 
 ## 7. Fim do terceiro grupo
 
@@ -184,7 +184,7 @@ Copiado das "Obrigações do fim do terceiro grupo" do PLANO, mais o que é dest
       - **desta change:** a Q9, a Q10, a Q11, os textos do D9 e as telas, com os prints.
       - **Respondido pelo Gabriel em 30/12/2026 16:16**, literal no `relatorio.md`. Faltam só as telas refeitas na Emenda 1, e a Q11, que é da liga.
       - **Ajuste do gestor (Portão 1, 7):** a Q11 vai ao Gabriel para ele levar à liga, e não como decisão dele sozinho.
-- [ ] 7.2 **Depois da leitura e antes do PR, líder técnico:** `npm run test:painel` e `npm run test:banco` no projeto de teste, com código 0 e o número de
+- [x] 7.2 **Depois da leitura e antes do PR, líder técnico:** `npm run test:painel` e `npm run test:banco` no projeto de teste, com código 0 e o número de
       contas e de arquivos igual antes e depois. Vermelho para o PR.
 - [ ] 7.3 **No PR, líder técnico:**
       - Medir também, na prévia: quantas vezes o Supabase é lido com variações do pedido da foto (`?`, `Accept`, `Accept-Encoding`, `Authorization`) e com códigos inventados, com os bytes e o tempo de cada consulta (Q22), a memória de uma foto pesada (Q19), o tempo de uma que passe pelos quatro degraus e o de algumas juntas (guardião, B1 da Emenda 1).

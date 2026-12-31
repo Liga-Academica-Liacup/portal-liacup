@@ -4,7 +4,11 @@
  * navegadores.painel.ts, no motor do iPhone.
  */
 import type { Page } from '@playwright/test'
-import { TEXTOS_DA_FOTO } from '../../src/features/noticias/conteudo'
+import {
+  ERROS_DA_FOTO,
+  ERROS_DOS_CAMPOS,
+  TEXTOS_DA_FOTO,
+} from '../../src/features/noticias/conteudo'
 import { CAMPOS_DA_FOTO } from '../../src/features/noticias/tipos'
 import { lisa, SVG } from '../banco/fotos-geradas'
 import { ALVO_MINIMO } from '../e2e/apoio'
@@ -82,13 +86,19 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   await page.setViewportSize({ width: 1280, height: 720 })
   const registros: string[] = []
   const fora: string[] = []
-  const ler = async (estado: string, exigido = true) => {
+  /** `rola`: o erro não caberia na janela, e a tela vai até ele. "Salvar" continua inteiro. */
+  const ler = async (estado: string, exigido = true, rola = false) => {
     const { cima, baixo, rolagem, inteiro } = await lerSalvar(page)
     registros.push(
       `${estado}: ${cima} a ${baixo} px, rolagem ${rolagem}, ${inteiro ? 'inteiro' : 'NÃO inteiro'}`
     )
-    if (exigido && (!inteiro || rolagem !== 0)) fora.push(registros.at(-1) ?? estado)
+    if (exigido && (!inteiro || (!rola && rolagem !== 0))) fora.push(registros.at(-1) ?? estado)
   }
+  /** Com "Salvar" fora da vista, o motivo da recusa tem de estar inteiro na janela. */
+  const erroAVista = (erro: string) =>
+    expect(page.getByRole('main').getByRole('alert').filter({ hasText: erro })).toBeInViewport({
+      ratio: 1,
+    })
   const abrirNova = async () => {
     await page.goto(NOTICIA_NOVA)
     await esperarOJavaScript(page.locator('main form'))
@@ -138,7 +148,8 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   await botaoDeSalvar(page).click()
   await esperarAviso(page, 'invalida')
   await expect(campo(page, 'link_externo')).toBeFocused()
-  await ler('só o link recusado')
+  await ler('só o link recusado', true, true)
+  await erroAVista(ERROS_DOS_CAMPOS.endereco)
 
   await abrirNova()
   await preencher(page, seisCampos(cenario.tituloNovo('Recusada')))
@@ -148,6 +159,16 @@ export async function conferirSalvarAVista(page: Page, cenario: Cenario) {
   await esperarAviso(page, 'invalida')
   await expect(campoDaFoto(page)).toBeFocused()
   await ler('só a foto recusada', false)
+  await erroAVista(ERROS_DA_FOTO['nao-e-foto'])
+
+  await abrirNova()
+  await preencher(page, seisCampos(cenario.tituloNovo('Recusada')))
+  await escolher(page, await boa())
+  await botaoDeSalvar(page).click()
+  await esperarAviso(page, 'invalida')
+  await expect(campoDaDescricao(page)).toBeFocused()
+  await ler('só a descrição recusada', false)
+  await erroAVista(ERROS_DA_FOTO.semDescricao)
 
   /* No celular, um embaixo do outro: a foto antes de "Salvar". */
   await page.setViewportSize({ width: 390, height: 844 })
