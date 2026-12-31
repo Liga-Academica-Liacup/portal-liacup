@@ -320,24 +320,25 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
    GitHub não se lê de volta. Um ambiente por segredo é decisão do Gabriel (Q1 (c) da
    `completar-ci-do-novo-fluxo`, 23/11/2026): o job que recebe um não recebe o outro.
 
-> **O CI tem dez jobs, e só um é exigido: `Verificacoes`.** Em toda alteração proposta e em todo push para a
-> `main`, seis jobs rodam ao mesmo tempo, **sem nenhum segredo**, e o `Verificacoes` confere os seis no fim:
+> **O CI tem onze jobs, e só um é exigido: `Verificacoes`.** Em toda alteração proposta e em todo push para a
+> `main`, sete jobs rodam ao mesmo tempo, **sem nenhum segredo**, e o `Verificacoes` confere os sete no fim:
 >
 > | Job                         | O que confere                                                                      |
 > | --------------------------- | ---------------------------------------------------------------------------------- |
 > | `Conferencias`              | Specs do OpenSpec, tipos, análise, formatação, tokens, testes de unidade e o build |
-> | `Banco e painel`            | A suíte de banco e a do login, num [banco local](#o-banco-local)                   |
+> | `Banco e painel`            | A suíte de banco e a do painel, num [banco local](#o-banco-local)                  |
+> | `Painel, em serie`          | Os testes do painel que rodam um de cada vez, noutro banco local                   |
 > | `Ponta a ponta, larguras A` | O site em 360, 430, 768 e 1280 px                                                  |
 > | `Ponta a ponta, larguras B` | O site em 390, 480 e 1024 px                                                       |
 > | `Ponta a ponta, em serie`   | O motor do iPhone e os estados das páginas da R2                                   |
 > | `Desempenho`                | O Lighthouse e os prints das páginas, anexados por 7 dias                          |
 >
 > **O `Verificacoes` ficou vermelho?** Se outro job também está vermelho, abra esse outro: é ele que diz o que quebrou. Se só o
-> `Verificacoes` está vermelho, a conta não fechou: ele soma os testes das três partes de ponta a ponta e compara com a suíte
-> inteira, para nenhum teste sumir na divisão. A mensagem dele diz a parte ou o projeto que falta.
+> `Verificacoes` está vermelho, a conta não fechou: ele soma os testes das três partes de ponta a ponta, e os das duas
+> partes do painel, e compara com cada suíte inteira, para nenhum teste sumir na divisão. A mensagem dele diz a parte ou o projeto que falta.
 >
-> **Ao mexer na divisão:** job novo entra na lista `needs` do `Verificacoes`; projeto novo do Playwright entra em um job só; e o
-> número de testes pulados de propósito fica em `scripts/partes-do-ci/funcoes.mjs`, e muda junto com o teste que o muda.
+> **Ao mexer na divisão:** job novo entra na lista `needs` do `Verificacoes`; projeto novo do Playwright entra em um job só, e o do
+> painel, em uma parte de `scripts/testar-painel/partes.mjs`; e o número de testes pulados de propósito fica em `scripts/partes-do-ci/funcoes.mjs`, e muda junto com o teste que o muda.
 >
 > Os três restantes rodam **só no push para a `main`**, depois do merge:
 > `Build para a barreira da chave`, sem segredo, compila o site e anexa o resultado;
@@ -663,6 +664,13 @@ roda a suíte e o verificador, e apaga o banco no fim. Não usa nenhuma chave do
 Supabase. Precisa do Docker Desktop aberto, e na primeira vez baixa as imagens. O CI roda o mesmo comando em toda
 alteração proposta.
 
+### Se for preciso desfazer a foto das notícias
+
+A migração `0023` tem um caminho de volta escrito e ensaiado no banco local:
+`openspec/changes/archive/`, na pasta que termina em `imagem-das-noticias`, arquivo `voltar-a-0023.sql`. O começo dele diz a ordem: primeiro o código
+antigo volta ao ar, depois as fotos se apagam no painel do Supabase, e só então ele roda. **As fotos e as descrições se perdem.** Só se usa por decisão do
+gestor, e em produção quem o roda é o Gabriel.
+
 ### Quem pode escrever no banco
 
 Só conta com papel **administrador** ou **editor**. Conta sem papel não lê nem escreve nada,
@@ -675,7 +683,8 @@ escrito à pergunta do gestor sobre a chave de produção continuar no `.env` co
 
 **Quem sai da diretoria perde o papel.** Banir ou apagar a conta no painel do Supabase também fecha o banco na
 consulta seguinte, mesmo com a sessão aberta (migração `0018`), mas o papel sai do mesmo jeito: um banimento com prazo
-termina sozinho.
+termina sozinho. Depois disso, apague a conta de vez: só assim se desfaz a ligação dela com o que criou
+(`docs/DADOS-PESSOAIS.md`, 1.5).
 
 O banco preenche sozinho quem criou, quando e o identificador de cada linha, e recusa quem tentar gravá-los. **Coluna
 nova só é gravada pela diretoria depois de uma concessão na migração**, e o verificador confere a lista.
@@ -1018,7 +1027,7 @@ src/
     padroes/      Composicoes reutilizaveis
   features/       Uma pasta por dominio. Uma NUNCA importa da outra
     exemplo/      Modelo a copiar: dados.ts, regras.ts, tipos.ts, componentes/
-  lib/            Supabase, validacao, e-mail, funcoes puras
+  lib/            Supabase, e-mail, funcoes puras
   estilos/        tokens.css (unica fonte de cor e medida) e global.css
 tests/e2e/        Testes de ponta a ponta
 scripts/          Verificacoes proprias do projeto
@@ -1186,6 +1195,8 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   pergunta diz ao Gabriel que as páginas passam a ler o banco de produção com a chave ainda no `.env`, e, sem a resposta
   registrada, não se lança (`docs/SEGURANCA.md`, seção 6). E o líder técnico registra a evidência de que produção e
   prévia têm guardados separados (a trava da seção 3 do mesmo documento), para produção não mostrar os exemplos.
+  **E mais uma, da foto das notícias:** a conversa com o Gabriel sobre os dois limites. A medida na prévia já foi feita, em
+  30/12/2026, e está na seção 3 do `docs/SEGURANCA.md`. A condição está na linha da `aceite-da-r3` do `docs/PLANO-DE-DESENVOLVIMENTO.md`. Sem ela, não se lança.
 - **Lançar a R2:** em _Production_, conferir que `NEXT_PUBLIC_SUPABASE_URL` e
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.
@@ -1215,12 +1226,15 @@ no código, em `src/lib/utils/lado-do-pedido.ts`, e não numa variável.
 | Prévia         | o endereço da prévia    | o mesmo endereço, com `/painel` no fim                     |
 | Na sua máquina | `http://localhost:3000` | `http://painel.localhost:3000`, com o `npm run dev` aberto |
 
-- **As telas**, em `painel.liacup.com.br` e na sua máquina: `/` (o início do painel), `/entrar`, `/recuperar-senha` e `/nova-senha`
-  (change `enderecos-do-painel`, decisão do Gabriel de 28/12/2026). Com o painel no ar, um endereço ali que comece por `/painel` não
+- **As telas**, em `painel.liacup.com.br` e na sua máquina: `/` (o início do painel), `/noticias` (a lista, a notícia nova e a
+  edição), `/entrar`, `/recuperar-senha` e `/nova-senha` (change `enderecos-do-painel`, decisão do Gabriel de 28/12/2026). Ali, `/noticias` é
+  a lista da diretoria; em `liacup.com.br`, continua a página do site. Com o painel no ar, um endereço ali que comece por `/painel` não
   existe: dá "página não encontrada".
-- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
+- **Na prévia, que não tem subdomínio, o painel continua em `/painel`**, `/painel/noticias`, `/painel/entrar`, `/painel/recuperar-senha` e `/painel/nova-senha`,
   junto do site. Por isso ela não prova os endereços curtos: na Vercel, a primeira prova deles é com o domínio e o painel ligado, na
   `aceite-da-r3`. Na máquina e no CI, os testes os conferem.
+- **Limite da prévia:** ali, uma ação do painel enviada a outra tela, até a uma página do site, acontece, porque os dois têm o mesmo endereço. Só com
+  a sessão e a origem certas, e só na conta de quem a enviou. Em `painel.liacup.com.br`, nada acontece. Os testes conferem os dois casos.
 - **`/painel` ainda aparece por dentro**, com o painel no ar: a pasta do código chama-se assim, e o Next a escreve em cabeçalhos internos e
   nos dados da página. Não abre nada.
 - Na sua máquina, `http://localhost:3000/painel` responde "página não encontrada", de propósito. O Chrome, o Edge e o Firefox acham
@@ -1328,6 +1342,55 @@ npm run banco:prova -- registrar --projeto teste --rotulo previas
 valor na Vercel e peça uma nova implantação; entre no painel para conferir; e só então apague o registro antigo. A troca zera
 a contagem das tentativas, e nada mais.
 
+### Notícias pelo painel
+
+Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cria com _Nova notícia_ e altera pelo lápis. A notícia nova
+**fica como rascunho**, e quem visita o site não a vê até alguém publicar.
+
+- **Publicar:** no formulário, _Revisar e publicar_ salva e mostra a notícia como ela fica no site; ali, _Publicar_ a põe no ar. Na lista, é o
+  ícone do globo. Salvar, sozinho, nunca publica um rascunho.
+- **Tirar do ar:** a notícia sai do site e volta a ser rascunho. Na lista, é o ícone do globo riscado.
+- **Arquivar:** guarda a notícia que não se usa mais, e a tira do site, se ela estiver lá. _Restaurar_ a traz de volta, sempre como
+  rascunho. Nada se apaga.
+- **Achar uma notícia:** escreva parte do título, com ou sem acento, ou escolha a situação. Busque pelo assunto, e não pelo nome
+  de alguém: o que se busca fica no endereço da página.
+- **O site mostra só as 50 notícias mais novas,** 12 ao abrir e mais 12 a cada toque em _Mostrar mais_.
+- **Pôr ou trocar a foto:** no cartão _Imagem_ do formulário, escolha um JPG, PNG ou WebP, escreva a descrição e salve. A descrição é obrigatória: é
+  o que ouve quem não vê a foto. **Só use foto com a autorização de quem aparece nela**, e não escreva nomes na descrição.
+- **Tirar a foto:** marque _Tirar a foto_ e salve. Ela é apagada e não dá para recuperar. No site, some em cerca de 2 minutos.
+- **Se alguém pedir para sair de uma foto,** é por ali que se atende (`docs/DADOS-PESSOAIS.md`, 1.6). No mesmo dia, faça também a conferência abaixo.
+- **Conferir se sobrou foto apagada:** uma vez por mês, e no dia em que alguém pedir para sair de uma foto. Quem faz é quem cuida do Supabase:
+  1. abra o projeto do site em `supabase.com`, o que está no ar, e não o de teste, e toque em _SQL Editor_. Se ele mostrar um papel (_role_), deixe em
+     `postgres`, como vem: com outro, a lista pode sair vazia mesmo tendo sobrado foto;
+  2. cole a consulta abaixo e toque em _Run_. Pode rodar sem medo: ela só lê, e não apaga nem muda nada:
+
+     ```sql
+     select name, created_at, created_at < now() - interval '1 hour' as pode_apagar
+     from storage.objects o
+     where bucket_id = 'fotos-das-noticias'
+       and not exists (select 1 from public.noticias n where n.foto_arquivo::text = o.name)
+     order by created_at;
+     ```
+
+  3. se não vier nenhuma linha, não sobrou nenhuma;
+  4. se vier alguma, é foto que nenhuma notícia usa. Olhe a coluna `pode_apagar`. Onde ela diz _false_, a foto foi enviada há menos de uma hora, e alguém
+     pode estar salvando: espere completar a hora e rode a consulta de novo, sem dar o pedido por atendido. Se a foto é de quem pediu para sair, volte
+     **no mesmo dia** para terminar. Onde ela diz _true_, abra _Storage_, entre em `fotos-das-noticias` e ache o arquivo com aquele
+     nome. **Compare o código inteiro, letra por letra, antes de apagar:** ali nada impede apagar uma foto em uso, e não há como trazê-la de volta.
+     Apague **só** as que a consulta mostrou com _true_. Não mude nenhuma configuração do balde: ele fica privado;
+  5. rode a consulta de novo, para ver que as que você apagou sumiram.
+- **Cabem perto de 950 fotos,** na conta mais apertada. O portal ainda não avisa quando o espaço está acabando.
+
+- **Fonte é setor ou veículo**, como "Comunicação da UnB", e nunca o nome de uma pessoa. O portal não tem como conferir isso.
+- **Depois de publicar, tirar do ar ou corrigir uma publicada,** confira no site, recarregando a página. Se ainda aparecer a versão antiga,
+  recarregue de novo alguns segundos depois. Quem já estava com a página aberta só vê a mudança quando recarregar.
+- **"Esta notícia mudou depois que você a abriu":** este envio não foi gravado, e o que você escreveu continua na tela. _Abrir a versão salva_ a
+  mostra em outra aba. Pode ter sido outra pessoa, ou você mesma, numa tentativa anterior que ficou sem resposta.
+- **"Não recebemos a confirmação":** a mudança pode ter sido feita. Confira a lista antes de tentar de novo. Se ficarem dois rascunhos
+  iguais, arquive um deles.
+- **Depois de 12 horas sem usar o painel**, salvar leva à tela de entrada, e o que estava escrito se perde. Texto longo, escreva antes
+  noutro lugar.
+
 ### Quem esqueceu a senha do painel
 
 1. Na tela de entrada, toque em **"Esqueci minha senha"** e digite o e-mail da conta. A resposta é a mesma para qualquer
@@ -1356,9 +1419,9 @@ prepara os testes de política, só carrega do `.env` os três nomes do projeto 
 
 ## Dependencias
 
-O projeto tem **24 dependencias diretas** — 5 de execucao e 19 de desenvolvimento —, contadas no
-`package.json` em 27/12/2026. A ultima a entrar, `@supabase/ssr`, esta justificada na proposta da
-`entrar-no-painel`, e a anterior, `@fission-ai/openspec`, na da `completar-ci-do-novo-fluxo` (Q3 (a)); a origem de cada uma das outras nao foi
+O projeto tem **25 dependencias diretas** — 6 de execucao e 19 de desenvolvimento —, contadas no
+`package.json` em 30/12/2026. A ultima a entrar, `sharp`, que trata a foto das noticias no servidor, esta justificada no
+`design.md` (D3) da `imagem-das-noticias`; a anterior, `@supabase/ssr`, na proposta da `entrar-no-painel`; e a de antes dela, `@fission-ai/openspec`, na da `completar-ci-do-novo-fluxo` (Q3 (a)); a origem de cada uma das outras nao foi
 reconferida nessa change. As da fundacao estao justificadas em
 [`docs/historico/specs/001-fundacao-tecnica/plan.md`](docs/historico/specs/001-fundacao-tecnica/plan.md).
 

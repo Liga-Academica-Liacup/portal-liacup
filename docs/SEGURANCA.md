@@ -1,6 +1,9 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.28 · 29 de dezembro de 2026** · fechamento do segundo grupo, no PR 46: na §3, os limites dos endereços do painel escritos por
+**Versão 3.31 · 30 de dezembro de 2026** · change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
+o tamanho do pedido, a oitava exceção da guarda e os limites; na §6, o texto da busca no endereço, aceito pelo Gabriel até a `aceite-da-r3`; na §7, os prints da change. A versão 3.30, do mesmo dia, veio da change `publicar-noticias`: na §3, as quatro ações que mudam a situação da notícia, o site logo depois
+delas, a busca e os limites; na §7, os prints da change. A versão 3.29, do mesmo dia, veio da change `painel-de-noticias`: na §3, as primeiras ações que gravam conteúdo, a recusa do pedido sem
+origem, os limites da escrita pelo painel e o interruptor em tudo abaixo de `/painel`; na §7, os prints da change. A versão 3.28, de 29/12, veio do fechamento do segundo grupo, no PR 46: na §3, os limites dos endereços do painel escritos por
 inteiro; na §6, a LB-16 e a LB-27 fora dos riscos em aberto; na §7, a origem dos navegadores no CI. A versão 3.27, do mesmo dia, veio da change `enderecos-do-painel`: na §3, os endereços do painel sem `/painel`, a marca do pedido interno e os
 limites deles; na §7, a aprovação dos prints da `painel-em-subdominio` e os prints desta. A versão 3.26, de 28/12, veio da change `painel-em-subdominio`: na §3, o painel no endereço próprio, o cookie preso a ele, os
 cabeçalhos mais fechados e os limites dos dois endereços; na §4, no AS-17, a troca de versão do Next e o `next upgrade`; na §7, os prints da
@@ -343,18 +346,22 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **a guarda única**, `exigirPapelDaDiretoria`: a cada página e a cada ação, pergunta ao serviço de contas quem é, e lê o papel nessa mesma resposta.
     Conta banida, apagada ou sem papel perde o acesso no pedido seguinte. O teste da AS-11 cobra a guarda também de cada página do painel, e as
     exceções são **sete, com nome**: a rota da imagem, que é pública e não é do painel; e as páginas e as ações de entrar, de pedir o link e
-    de trocar a senha, que não têm como pedir sessão e começam pelo interruptor;
+    de trocar a senha, que não têm como pedir sessão e começam pelo interruptor. São **oito** desde a `imagem-das-noticias`, com a porta pública da foto, e só para
+    ler: outro método exportado nessa rota reprova o teste;
   - **a recusa** é uma frase só para senha errada, e-mail sem conta, conta banida e conta apagada (AS-12), e a mensagem do Supabase nunca vai à
     tela nem ao registro;
   - **o limite de tentativas**, no banco (migração `0019`): em 15 minutos, 5 com o mesmo e-mail e endereço, 20 por endereço e 30 por e-mail, só
     com resumos feitos com sal secreto. Passadas 24 horas, eles saem na tentativa seguinte de qualquer pessoa ou na purga ([`DADOS-PESSOAIS.md`](DADOS-PESSOAIS.md) §1.4). Sem o sal ou sem o banco,
     ninguém entra. A função `contar_tentativa` é aberta à chave pública, como exceção com nome do verificador (Q4 (a)), e, desde a
     `recuperar-a-senha`, só atende o site (abaixo);
-  - **o CI em partes paralelas** (Q7 (a), autorizada pelo Gabriel em 24/12/2026): em alteração proposta rodam seis jobs ao mesmo tempo,
-    `Conferencias` (com a barreira 3 pelo valor de prova), `Banco e painel`, três do teste de ponta a ponta e `Desempenho`, e um sétimo,
+  - **o CI em partes paralelas** (Q7 (a), autorizada pelo Gabriel em 24/12/2026): em alteração proposta rodam sete jobs ao mesmo tempo,
+    `Conferencias` (com a barreira 3 pelo valor de prova), `Banco e painel`, `Painel, em serie`, três do teste de ponta a ponta e `Desempenho`, e um oitavo,
     `Verificacoes`, que continua o único exigido na `main`. Ele roda sempre e fica vermelho se outro job falhou, foi pulado ou cancelado, se
     há job fora da conta dele, ou se a soma dos testes das partes não é a suíte inteira. Nenhum desses jobs cita segredo nem
     ambiente, e um teste cobra isso de todos (AS-09). A suíte do painel roda ali com contas de um banco criado na hora, e não anexa nada.
+    **Desde a `imagem-das-noticias` (Q29 (a), autorizada pelo Gabriel em 30/12/2026 21:44), a suíte do painel roda em dois jobs,** `Banco e painel` e `Painel, em serie`:
+    inteira, ela passou do teto de 10 minutos, que não mudou. Cada um cria o próprio banco e entrega
+    só números por projeto, que o `Verificacoes` soma contra a suíte inteira, e nos dois se confere no fim que nada dos testes ficou no banco. Um teste cobra que nenhum dos dois leve nada a anexo.
     Os três jobs da `main`, com os segredos, não mudaram. O comportamento no GitHub só se vê no PR do grupo.
 
   Desde a `recuperar-a-senha` (26/12/2026), também fora do ar:
@@ -367,8 +374,9 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     depois da resposta. São 3 pedidos por e-mail e 10 por endereço em 1 hora. O endereço do link vem da configuração do serviço de contas, e
     nunca do pedido. O tempo igual foi medido no banco local e no projeto de teste; na prévia da Vercel, em
     26/12/2026, sem conta (6 pedidos, mediana de 1351 ms) e com conta já no limite (3 pedidos, 1329 ms); um dos seis
-    levou 3944 ms, sem causa conhecida. O pedido com conta que manda o e-mail não foi medido ali: no projeto de teste, nenhum e-mail sai
-    para fora;
+    levou 3944 ms, sem causa conhecida. O pedido com conta que manda o e-mail não foi medido ali: no projeto de teste, a trava
+    da suíte não deixa sair nenhum pedido de link. Ela cobre só o pedido do link: o aviso de senha trocada, se estiver ligado no painel do Supabase, sai
+    do serviço de contas sem passar por ela;
   - **trocar a senha** (`/nova-senha`; na prévia, `/painel/nova-senha`): o link vale 1 hora e uma vez só, e abrir a página não o gasta. São 10 trocas por endereço em 1
     hora (Q4 (a)). A senha tem de 12 caracteres a 72 bytes, e isso se confere antes de gastar o link. Conta sem papel, banida ou apagada
     não troca. Trocada a senha, os outros aparelhos saem e este entra. O código do link não vai a tela, registro nosso nem outro site;
@@ -396,9 +404,12 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     `noindex, nofollow`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` e a política de conteúdo sem `data:`. Na
     resposta de uma ação, que é `POST`, o Next escreve o `Cache-Control` dele, com `no-store` e sem `private`;
   - **o que não passa pelo interruptor:** os arquivos do Next e os endereços terminados nas extensões de imagem e de fonte da lista do
-    `src/proxy.ts`. Um endereço desses que não existe, como `/painel/x.png`, responde 404 com os cabeçalhos comuns do site, também com o painel
-    desligado, e sem dado nenhum de conta. Uma ação chamada por ali nem começa: a página não
-    encontrada não conhece nenhuma. Se um dia conhecer, sobra a guarda, que recusa (medido nos dois casos).
+    `src/proxy.ts`, **fora os de `/painel` e abaixo**, que passam por ele desde a `painel-de-noticias` (Q12 (a), gestor, 29/12/2026): a edição é a
+    primeira tela com endereço variável, e `/painel/noticias/x.png` chegava a ela por fora. Um dos que não passam e não existe, como `/x.png`, responde
+    404 com os cabeçalhos comuns do site, também com o painel desligado. Uma ação chamada por ali nem começa: a página não encontrada não conhece nenhuma.
+    No endereço do painel é igual, sem os cabeçalhos dele: `/noticias/x.png` não chega à edição, porque só o interruptor põe `/painel` na frente. Medido com
+    o `next start`. Na Vercel, que compara os endereços com código próprio, conferiu-se na prévia do `c63ba27`, em 30/12/2026, só `/painel/noticias/x.png`: 307 para a entrada sem sessão e 404 com ela, com os cabeçalhos do painel.
+    `/x.png` e o endereço do painel, que a prévia não tem, não foram conferidos ali.
 
   Desde a `enderecos-do-painel` (29/12/2026), também fora do ar:
   - **os endereços sem `/painel`** em `painel.liacup.com.br`: o interruptor acha a página por dentro, acrescentando `/painel` a todo caminho, menos
@@ -409,6 +420,69 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **a marca `x-pedido-do-painel`:** depois de uma ação, o Next busca o destino por dentro, e no `next start` essa busca chega como pedido ao
     site. Sem a marca, quem entrasse veria a página inicial do site. Com ela, o lado do site responde 404 sem corpo. Ela só fecha: mandada de fora,
     dá esse 404 e não abre nada. O lado continua vindo só do `Host`, e ela não sai em resposta nenhuma.
+
+  Desde a `painel-de-noticias` (29/12/2026), também fora do ar, a diretoria lê todas as notícias, cria e edita:
+  - **a ordem de cada ação que grava** (AS-11): a guarda da diretoria, na primeira linha; a origem do pedido; a conferência dos campos; e só então o
+    banco, com a sessão da pessoa, e nunca com a chave secreta. Quem decide o que a conta lê e grava são as políticas do banco;
+  - **do pedido só saem os seis campos do formulário** (AS-03). A situação, a ordem, a autoria e o identificador nunca são gravados a partir dele: a
+    notícia nova nasce rascunho, e editar não muda a situação. O link só entra com `https`;
+  - **o pedido sem `Origin` é recusado** antes de gravar (Q5 (a), gestor, 29/12/2026). A origem diferente e a `null`, o Next já recusava. Quatro ações
+    ficam **sem** essa conferência, porque não gravam conteúdo: entrar, sair, pedir o link e trocar a senha;
+  - **o rascunho não passa pela resposta guardada do site:** a leitura do painel é outra, com `no-store`, e a política do banco nega o rascunho a
+    quem não é da diretoria;
+  - **a tela recebe um código fechado**, e nunca a mensagem do banco; o registro leva só a coleção e o motivo (AS-06).
+
+  Desde a `publicar-noticias` (30/12/2026), também fora do ar, a diretoria publica, tira do ar, arquiva e restaura uma notícia:
+  - **quatro ações, na mesma ordem das outras** (AS-11). Do pedido só saem o identificador e a versão que a pessoa viu (AS-03): a situação nova está
+    escrita no código, e um campo `publicado` ou `arquivado` no pedido não muda nada;
+  - **a situação de partida vai no mesmo comando que grava:** só se publica um rascunho, só se tira do ar uma publicada, só se restaura uma
+    arquivada, e só se salva o que não está arquivado. Fora disso, ou com a versão antiga, nada muda, e a resposta é `conflito`;
+  - **arquivar tira a marca de publicada, e restaurar volta sempre como rascunho:** nada volta ao site sem alguém publicar de novo. O `arquivar` e o
+    `restaurar` das outras coleções recusam `noticias`;
+  - **a confirmação** mostra o cartão como o site o mostra, e o botão só vale para a versão que ela mostrou. Restaurar não pede confirmação;
+  - **o destino depois da ação é fixo**, a lista, com o nome de um aviso de uma lista fechada (AS-05). O do formulário aceita um valor só, o da revisão,
+    e o identificador vem do banco ou já foi conferido;
+  - **o site logo depois:** gravação confirmada expira a resposta guardada das notícias na hora, e de novo 6 segundos depois, por causa da leitura que
+    já estava a caminho. A visita seguinte espera a versão nova. Medido na máquina: 50 de 50. Sem confirmação do banco, a guardada continua servindo
+    enquanto a nova é buscada por trás, e quem insiste com o banco fora não derruba a lista do site;
+  - **a busca** lê só a coluna do título, com a política da diretoria. O texto digitado é cortado em 60 caracteres, e todo sinal leva escape: nunca vira
+    comando, nem outro filtro. A situação é uma lista fechada;
+  - **o link `https://` sem domínio** é recusado ao gravar e descartado na leitura do site.
+
+  Desde a `imagem-das-noticias` (30/12/2026), também fora do ar, a diretoria põe, troca e tira a foto de uma notícia. É o primeiro arquivo que o portal recebe:
+  - **o balde `fotos-das-noticias`** (migração `0023`) é privado, com 1 MiB por arquivo e só `image/webp`. O nome é um uuid sorteado pelo servidor (AS-14). Quem visita
+    só abre a foto de uma notícia publicada e não arquivada; conta sem papel, nada; a diretoria abre, lista e envia, e só apaga a que nenhuma notícia usa, nem
+    rascunho, nem arquivada. Ninguém grava por cima nem assina endereço: sem a regra dizer a operação, um visitante assinava um de um ano, que
+    sobrevivia à retirada (medido). O verificador confere o balde e as regras, com 478 fatos;
+  - **o tratamento** (AS-14, AS-16): depois da guarda e da origem, confere o peso, os primeiros bytes contra as assinaturas de JPG, PNG e WebP, as dimensões, até 50
+    milhões de pontos, e o movimento. O nome e o tipo declarados não são lidos. Só então a `sharp`, em versão exata, abre a foto, a gira, reduz para até 800 px de largura e 1.200 de
+    altura, busca 90 KB baixando a qualidade até um piso, e grava uma nova em WebP, sem localização, aparelho nem data. Falhou, nada é guardado, e nunca o original;
+  - **do pedido saem três campos a mais:** o arquivo, a descrição, que é obrigatória com a foto, e "Tirar a foto". O identificador do arquivo vem só do servidor;
+  - **duas portas abrem a foto**, nenhuma com extensão no endereço. A do site, `/noticias/foto/<código>`, lê como visitante, sem sessão, atrás da segunda trava da
+    R2; rascunho, arquivada, tirada do ar e inventada dão o mesmo 404, também nos cabeçalhos. A do painel começa pela guarda, e a resposta dela nunca se guarda.
+    Nas duas: tipo fixo, `nosniff`, espera de até 5 segundos, e nenhum cabeçalho nem mensagem do Supabase;
+  - **só a foto pública se guarda, por 60 segundos:** na memória do servidor, na Vercel e no navegador. O 404 e a falha, nunca. As cópias dizem só o que resta dos 60 segundos da leitura. A memória
+    existe porque a cópia da Vercel não segura quem varia o pedido, pelo `?` ou pelos cabeçalhos: com ela, a mesma foto se lê do Supabase uma vez por minuto em cada servidor (guardião, A1). Cabem
+    60 fotos, até 60 MiB por servidor nas fotos guardadas, sem contar as que estão sendo lidas ou entregues, e um teste exige que o teto passe do limite da lista do site em 10 ou mais. Aumentar o tempo é decisão do gestor;
+  - **o redimensionador do Next, `/_next/image`,** só aceita a logo e o ícone do e-mail. Antes, qualquer visitante pedia por ele a foto, e ele a guardava por 4
+    horas, também depois de retirada (medido). Imagem nova em `<Image>` entra na lista do `next.config.ts` com o endereço inteiro, sem curinga;
+  - **o tamanho do pedido passou de 1 MB a 4 MB, em todas as ações.** O Next lê o corpo antes da primeira linha de qualquer uma. **E não só nas
+    ações:** todo envio de formulário com arquivo (`multipart/form-data`) a qualquer página, também as públicas, é lido inteiro antes de o Next ver se há ação ali, com ou
+    sem o cabeçalho de origem. Por isso, com o painel ligado ou não, **quem não tem conta pode fazer o servidor segurar até 4 MB por pedido**, onde antes era 1 MB. São três limites:
+    4 MB para o Next ler o formulário; 10 MB para a cópia que ele faz antes, para o interruptor, que já existia; e 4,5 MB, que é onde a Vercel corta. É custo e
+    disponibilidade, e não acesso: a guarda, ou a conferência de que o painel está no ar, vem antes de qualquer trabalho do portal com esse corpo (guardião, A1).
+    Medido no site compilado, em todas as páginas públicas: abaixo de 4 MB, 400; acima, ou com a origem de outro site, 500, que é do Next e conta como erro no servidor.
+    Nada do painel responde, e nada se grava;
+  - **uma foto tratada por vez, e no máximo 20 segundos,** com a espera na fila incluída (guardião, A2). Passou disso, a foto é recusada, nada se guarda e o texto fica na
+    tela. A pior foto aceita leva o processo a 702 MB. Oito na fila levam-no a até 817 MB, e até 17,5 s, perto dos 20: com a máquina ocupada, as últimas são recusadas. Sem a fila, duas passavam de 1,3 GB, e o servidor tem 2 GB. **A fila vale por
+    servidor:** se a Vercel abrir dois, tratam-se duas ao mesmo tempo. Também se a biblioteca não parar até 10 segundos depois da hora: a fila anda, e podem ser duas no mesmo servidor. **Uma
+    conta da diretoria que insista com fotos pesadas pode deixar as outras sem salvar foto** enquanto durar; a notícia sem foto nova continua a salvar, e a tela quase sempre diz para tentar de novo. A foto que chega à vez
+    com pouco tempo ainda pode receber a frase que culpa a foto. **Essas medidas são da máquina de desenvolvimento.**
+    **Na Vercel, na prévia do `c63ba27`, em 30/12/2026,** o tempo do envio inteiro, com a subida do arquivo, feito da máquina de desenvolvimento, sem JavaScript, com fotos de 50 milhões de pontos. **A que passa pelos quatro degraus:** 7,8 e 8,6 s sozinha, até 15,0 s com três juntas,
+    até 23,4 s com seis e até 23,7 s com oito. A mais pesada aceita, 9,0 e 9,4 s sozinha e até 14,2 s com três; com mais de três, não foi medida. Todas foram guardadas. **Deduz-se** que cada foto dos quatro degraus ocupa a fila por perto de 3,2 s, e que
+    seis no mesmo servidor chegam perto dos 20 s, sem folga. As oito terminaram quase junto com as seis, o que sugere mais de um servidor; quantos atenderam não foi lido. Acima disso, conte com recusas. **A memória na Vercel não foi medida:** de fora não se vê. O que se
+    sabe é o pico de 817 MB na máquina, dos 2 GB do servidor, e que nenhum envio derrubou a prévia. O Gabriel a lê no painel da Vercel antes de ligar o `PAINEL_PUBLICADO` (PLANO, `aceite-da-r3`);
+  - **a foto sem dono se apaga sozinha:** ao salvar outra, até 20 com mais de 24 horas que nenhuma notícia usa.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -417,8 +491,59 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   chave de produção continua no `.env` (§6), o que alcança qualquer conta que venha a existir em produção.
 - **Limite declarado da origem do pedido:** para o navegador, `www` e `painel` são o mesmo site, e o cookie `Lax` acompanha um formulário enviado
   de lá. Quem recusa é a conferência de `Origin` do Next, que barra a origem diferente e a `null`, mas só avisa quando o cabeçalho **falta**. Os
-  navegadores atuais o mandam em todo `POST`, e hoje o que se poderia forçar é "Sair". A `painel-de-noticias`, que traz as primeiras ações que
-  gravam, decide o que elas fazem sem `Origin`, com teste.
+  navegadores atuais o mandam em todo `POST`. Desde a `painel-de-noticias`, a ação que grava conteúdo recusa o pedido sem ele, com teste. "Sair"
+  não o exige: na prévia, um pedido sem origem, com a sessão certa, encerra as sessões da conta. É só isso que se poderia forçar por ali.
+- **Limites declarados da escrita pelo painel** (`painel-de-noticias`):
+  - com a sessão vencida, ou o serviço de contas sem resposta, salvar leva à entrada, e o que foi digitado se perde;
+  - se o tempo acaba ao criar, ou se a pessoa envia duas vezes sem JavaScript, podem ficar dois rascunhos. A mensagem manda olhar a lista.
+- **Limites declarados de publicar e tirar do ar** (`publicar-noticias`):
+  - a situação de partida, a versão e a confirmação valem para o que passa pelo portal. Para quem é da diretoria e fala direto com o banco, a trava é só o papel
+    (escrito na `imagem-das-noticias`, 30/12/2026);
+  - por até 6 segundos depois da mudança, uma visita ainda pode ver a versão antiga. Se a segunda expiração falhar, por 5 minutos ou mais;
+  - se o banco gravar mais de 6 segundos depois de o portal desistir de esperar, a versão antiga também pode ficar por 5 minutos ou mais;
+  - com o banco fora logo depois de uma mudança, o site diz que não conseguiu carregar, em vez de mostrar a versão antiga, por até 30 segundos depois
+    de o banco voltar. É de propósito: a versão antiga pode ser a que alguém acabou de tirar do ar;
+  - **a demora na Vercel, medida na prévia do `c63ba27`, em 30/12/2026:** em cada mudança, a inicial e `/noticias` já vieram certas na primeira visita, em 0,3 a 1,1 s. A prova não diz quantos servidores
+    atenderam, e por isso não cobre o caso de vários ao mesmo tempo;
+  - quem está com a página aberta, os buscadores e quem copiou continuam com o que têm;
+  - **o texto da busca viaja em endereço**, e por isso pode ficar em três lugares: no histórico do navegador, no registro da Vercel, que recebe o endereço
+    da página, e no do Supabase, que recebe o endereço do pedido ao banco. **Quem lê:** o histórico, quem usa aquele aparelho; os registros, quem entra
+    no painel de cada serviço. **Prazo,** pela documentação lida em 30/12/2026, no plano gratuito: 1 hora no registro da Vercel, com até 12 horas na
+    observação dela, e 1 dia no do Supabase; o histórico, até alguém o apagar. **Não conferido** nos painéis: o que cada registro guarda do endereço, e o
+    plano em uso. A tela deixou de avisar para não escrever nome de pessoa, por decisão do Gabriel (30/12/2026 16:16), que aceitou o risco (§6). O texto não sai para outro site: as páginas do painel mandam
+    `Referrer-Policy: same-origin`, medido no link externo do cartão e em "Voltar ao site". **O que sobra é um risco baixo de dado pessoal** (AS-16,
+    guardião, 30/12/2026): alguém buscar o nome de uma pessoa. **Aceito pelo Gabriel em 30/12/2026 16:16, até a `aceite-da-r3`** (§6);
+  - `conflito` não diz quem mudou, nem o que;
+  - o site mostra as 50 notícias mais novas: publicar uma mais antiga que elas não a faz aparecer;
+  - o banco aceita `https://` sem domínio: quem recusa são a gravação pelo portal e a leitura;
+  - se a segunda expiração falha dentro do que o portal controla, sai uma linha fixa no registro. Se quem falha é o Next, ao entregar o recado depois, não sai.
+- **Limites declarados da foto das notícias** (`imagem-das-noticias`):
+  - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, só com o tipo WebP declarado, ou apontar a notícia para um arquivo
+    que não existe. O balde continua exigindo o tipo e o tamanho;
+  - **a foto retirada ainda se vê** por até 60 segundos na Vercel e mais 60 no navegador, cerca de 2 minutos somados, por conta. **Medido na prévia do `c63ba27`, em 30/12/2026,**
+    com pedidos diretos, sem a cópia do navegador: a foto trocada parou de abrir em 30,6 s, e a tirada, em 53,7 s. No projeto de teste, direto no Supabase, ela parou de abrir em 92 ms. Página aberta, foto salva e buscadores ficam com o que têm, sem prazo;
+  - **a cota do Supabase ainda se gasta com insistência.** A memória da porta vale por servidor, e a Vercel pode abrir vários. Quem pedir muitas fotos certas, sem parar, gasta até perto de 150 MB
+    por dia, por foto de 105 KB e por servidor, de 5 GB no mês. É conta: uma leitura por minuto. Uma foto fora do comum, que pode ter até 1 MiB, gasta dez vezes isso. **Com mais de 60 fotos publicadas,** quem pedir também as antigas, pelo endereço certo, volta a ler do Supabase sempre: num rodízio de 60, uma leitura por foto; de 61, uma por pedido, medido; sem cota, o site inteiro fica sem banco. **Medido na prévia do `c63ba27`, em 30/12/2026:** o `?` e o `Authorization` passam pela cópia da Vercel e chegam ao servidor; `Accept` e `Accept-Encoding`, não. Em 12 pedidos seguidos da mesma foto, com essas quatro variações, e em 30 juntos, só com o `?` diferente, o prazo prometido nas respostas que vieram do servidor só diminuiu: **deduz-se daí** uma leitura só no Supabase, que não foi contada no registro dele. **Não é risco aceito:** a R2 está desligada, e não liga antes de levar o limite ao Gabriel;
+  - **um código de foto inventado, bem formado, consulta o Supabase a cada pedido, sem teto e sem conta,** porque o 404 não se guarda. **Medido na prévia do `c63ba27`, em 30/12/2026:**
+    20 códigos, 20 respostas 404 sem a cópia da Vercel, com 0 byte de corpo e mediana de 613 ms, contra 277 ms do código malformado, que não vai ao banco. **Deduz-se daí** uma consulta por código, de perto de 0,34 s;
+    nem as consultas nem os bytes entre o portal e o Supabase foram lidos no registro dele (guardião, G1). **Também não é risco aceito:** é limite aberto, e a R2 não liga antes da conversa com o Gabriel;
+  - o portal não sabe se há autorização de quem aparece, e a tela não fala dela, por decisão do Gabriel (30/12/2026 12:54). O README diz. A descrição é texto livre, e alguém pode escrever um nome apesar do aviso;
+  - sem JavaScript, o pedido acima de 4 MB dá página de erro, e o que foi escrito se perde. Acima de 4,5 MB, a página é a da Vercel;
+  - se o banco não confirma a gravação, a foto nova e a antiga ficam, porque a notícia pode estar usando uma delas. A que sobrar sai na limpeza, quando alguém
+    salvar outra foto; sem isso, fica;
+  - tirar a foto a apaga de vez, e não há volta. Se o pedido de apagar falha, a foto já saiu do site, porque a notícia não aponta mais para ela, e o arquivo sobra,
+    aberto só à diretoria, até a limpeza: a próxima foto salva 24 horas depois ou mais. A pessoa não é avisada; sai a linha "foto nao apagada" no registro. Por isso o README traz uma conferência por mês, e no dia de cada pedido para sair;
+  - a política de conteúdo da resposta da foto é a das páginas, e não uma fechada só para ela: o Next descarta a da rota quando o interruptor já pôs a dele;
+  - o espaço gratuito é de 1 GB, cerca de 950 fotos no teto de 1 MiB. O aviso de 70% fica para a change da galeria.
+- **O serviço de contas sem resposta, e o texto de quem escreve** (`imagem-das-noticias`, Q12 (a) do gestor, 30/12/2026):
+  - se ele falha só enquanto **a foto** carrega na edição, a porta da foto responde 404 vazio e não mexe no cookie: a sessão continua, e "Salvar" grava. A guarda
+    ainda interrompe o pedido, e nenhuma foto sai. Só essa rota usa esse destino, e a barreira da AS-11 reprova qualquer outra;
+  - na renovação da sessão, em todo o painel, só a recusa do serviço de contas apaga o cookie. O limite de pedidos (429) e a chave errada (401) não apagam a
+    sessão na renovação. No pedido da foto, ela fica. Numa página ou ação, a guarda leva à entrada, sem abrir nada, e o cookie some ali. Com o token ainda
+    válido, a porta da foto não estende as 12 horas: quem estende é a página. Se o token venceu e se renova bem no pedido da foto, o cookie novo sai com as
+    12 horas inteiras. Basta um pedido da foto com um cookie que ainda não venceu e a sessão valendo;
+  - se ele falha **na hora de salvar**, a guarda apaga o cookie e leva à entrada, e o que foi escrito se perde. Já era assim antes desta change, e vale para todo
+    formulário do painel. É perda de texto, e não acesso indevido: nada é gravado. O conserto está no `PLANO`, na `painel-de-eventos`.
 - **Limites declarados do login** (`entrar-no-painel`):
   - o tempo da recusa é igual enquanto o serviço de contas responde em menos de 1 segundo. Mais lento que isso, a diferença entre quem tem
     conta e quem não tem volta a aparecer. Antes da `recuperar-a-senha`, a mediana era de 119 ms com conta e 35,5 ms sem, no banco local;
@@ -497,7 +622,14 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **`/painel` ainda aparece por dentro**, só com o painel no ar: em `x-middleware-rewrite`, em `x-nextjs-rewritten-path` e nos dados da página, porque
     é o nome da pasta. Não abre nada. O primeiro repete também a busca do endereço, com o código do link (acima);
   - **uma ação enviada a uma tela que não a conhece não acontece** no endereço do painel: o Next a repassa ao caminho de dentro, que não existe
-    nesse endereço; se o repasse for ao lado do site, como no `next start`, quem o fecha é a marca (lido no código dele, não medido). Hoje cada tela conhece as suas. Quem usar a mesma ação em mais de uma tela escreve o teste (`painel-de-noticias`).
+    nesse endereço; se o repasse for ao lado do site, como no `next start`, quem o fecha é a marca. Medido na `painel-de-noticias` com "Sair", a primeira ação que serve a mais de uma tela: 8 chamadas, 0 com efeito.
+    **Limite da prévia, onde acontece com toda ação do painel** (Q11 (a), gestor, 29/12/2026): os dois lados têm o mesmo endereço, o repasse chega e a
+    ação roda inteira, com as conferências dela. As que exigem sessão só agem com a sessão e a origem certas, e só na conta do próprio pedido: "criar"
+    enviado a `/sobre` grava com as duas, e não grava sem uma delas; "salvar" não foi medido. Entrar, pedir o link e trocar a senha não exigem sessão, e
+    agem como na tela delas. "Sair" enviado com JavaScript a outra tela, até a uma pública, encerra a
+    sessão de quem o enviou (6 de 6), e só a dele. Quem criar outra ação escreve o mesmo teste. **As quatro da
+    `publicar-noticias`, medidas em 30/12/2026:** no endereço do painel, 40 chamadas a telas que não as conhecem, e 0 mudaram a notícia; na prévia, 24
+    recusadas sem a sessão ou a origem, e as 8 com as duas agiram.
 
 ### R4 · formulário público e e-mail
 
@@ -507,7 +639,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
 
 ### R5 · uploads
 
-- **Entra:** materiais, galeria, edição de seções.
+- **Entra:** materiais, galeria, edição de seções. O caminho da foto, do envio à porta que a abre, já existe desde a `imagem-das-noticias` (R3).
 - **Pode dar errado:** arquivo de tipo ou tamanho não conferido no servidor, nome vindo do
   visitante, armazenamento aberto (AS-14).
 
@@ -908,9 +1040,10 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     leituras de antes desta change, que faltavam aqui: `tests/e2e/regra-a-r1-identica.spec.ts:227`, o motivo de regravar o
     retrato da R1 (`REGRAVAR_RETRATO_R1`), e `tests/e2e/banco-falso/subir.mjs:23`, que só pergunta se a `R2_PUBLICADA` é `true`;
     desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores) e, desde a `painel-em-subdominio`, `src/lib/utils/lado-do-pedido.ts:33` (`VERCEL_ENV`, que a Vercel escreve, e que só diz se é uma prévia); no CI,
-    `scripts/conferir-partes-do-ci.mjs:34` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:45` e `:46` (`GITHUB_OUTPUT`, o arquivo
-    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`
-    e `tests/painel/iniciar-site.mjs:15`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
+    `scripts/conferir-partes-do-ci.mjs:39` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:48` e `:49` (`GITHUB_OUTPUT`, o arquivo
+    onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`,
+    `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI)
+    e `tests/painel/iniciar-site.mjs:18`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
     `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
     imprimi-lo; `scripts/validar-specs.mjs:82`, ao OpenSpec, com as três variáveis que desligam a
@@ -972,12 +1105,12 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     - ambiente repassado inteiro, sem imprimi-lo: `scripts/construir-com-banco-falso.mjs:23`, o `next build` do job `Desempenho`, com
       `env:` na `:26` (o endereço e a chave de mentira do banco falso, o valor de prova e os três interruptores por cima); e
       `tests/barreiras/suite-do-painel.test.mjs:354`, com `env:` na `:360`;
-    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:73`, `:123` (com `env:` na `:128`), `:196` e `:201`, e
+    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:76`, `:141` (com `env:` na `:146`), `:214` e `:219`, e
       `scripts/testar-painel/construir.mjs:41`; e o Docker chamado de dentro dela e da suíte do banco
       (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
       `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
       **teste**; o endereço de produção é recusado antes de qualquer pedido;
-    - sem `env:` explícito: `tests/painel/iniciar-site.mjs:20`, o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:113`
+    - o ambiente inteiro que recebeu, com `NODE_OPTIONS` a mais em dois servidores: `tests/painel/iniciar-site.mjs:27` (com `env:` na `:29`), o `next start` de cada servidor da suíte. O `playwright.painel.config.ts:129`
       lhe põe o valor de prova no lugar da chave de serviço e esvazia a do projeto de teste, e a cópia do site não tem `.env`.
 
   - **o que a `recuperar-a-senha` acrescentou** (26/12/2026): o ambiente do terminal entregue inteiro à função, em
@@ -1469,6 +1602,7 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 | Achado 3 da passagem 1 do guardião na `limpeza-do-ci-e-processo-2` · AS-17 · baixa | A pasta `.agents/`, com 6 skills que o Codex lê, é ignorada pelo Git e fica fora da lista do AS-17 e da conferência do ambiente: uma instrução plantada ali não aparece em nenhuma leitura. Saída prevista: versionada, apagada ou comparada | `lancamento-r1` | `lancamento-r1` | `openspec/changes/archive/2026-12-18-limpeza-do-ci-e-processo-2/relatorio.md`, "Aceites do Gabriel, 18/12/2026": "aceito a .agents/ fora da conferência até a lancamento-r1", linha redigida pelo gestor, resposta "aceito". Motivo escrito pelo Gabriel: "nao vou mais usar o codex nesse projeto. vou seguir com o claude code até o final" |
 | Achado 1 do guardião na `papeis-da-diretoria-no-banco` · AS-17 com AS-09 · baixa | O token dos agentes não administra o repositório, mas incorpora um PR que cumpra as regras: a da `main` pede o CI verde e 0 aprovações. Uma sessão aninhada do Claude Code pode mudar a `main` sem o Portão 2, e isso só aparece na leitura seguinte, ou incorporar um `ci.yml` que mande para fora os segredos dos ambientes. **Aceito pelo Gabriel em 26/12/2026 18:03**, sem conta dos agentes nem aprovação exigida na `main`. Pergunta do gestor, 18:03: "Você prefere (a) criar a conta dos agentes ou (b) seguir com o seu token e aceitar o risco?" (na (b): "Eu desfaço a exigência de aprovação na `main`, porque com ela o merge travaria [...] Fica registrado que você aceita o risco de o Claude Code juntar código sem o seu clique.") Resposta, literal: "mantem assim, nao quero que seja de outra forma. mantem como se eu tivesse fazer o codigo". **O que é do gestor, e não palavra do Gabriel:** rever a linha na entrega final, junto com a exclusão das chaves. **O que a pergunta não citou:** os segredos do CI. Quem os cobre é o aceite de 20/12/2026, que vale até a R3; depois dela, o risco de um PR expor esses segredos fica sem aceite que o nomeie, e o gestor leva isso ao Gabriel na primeira entrega em produção. Nenhum motivo novo foi dado. A condição de 20/12/2026 (gestor, Q11 (a)), de o risco voltar a bloquear se o banco de produção ganhar conta ou dado pessoal real, não foi citada na pergunta nem na resposta: continua valendo como está (gestor, 26/12/2026 18:58). Se um PR entrar assim sem o Portão 2, as chaves do Supabase e o PAT se trocam na hora | Na entrega final | a da entrega final | `openspec/changes/archive/2026-12-26-recuperar-a-senha/relatorio.md`, "Sem conta dos agentes", 26/12/2026. Antes, `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco/relatorio.md`, "Decisão sobre o resíduo do token", 20/12/2026: "aceito", resposta à frase proposta pelo líder técnico, com o motivo "porque o banco de produção ainda não tem dado pessoal real" |
 | Chave secreta de produção no `.env` · AS-01 com AS-10 · média | A chave secreta do projeto de produção fica no `.env` da máquina em que os agentes trabalham, por decisão do Gabriel: **"nao, eu acabei de criar chave nova cara. nao quero criar mais. vamos até o final com elas. no final a gnt exclui. eu aceito essa vulnerabilidade. E aí até pelo menos a primeira entrega em produçao ali para a liga, vamos manter essa chave. Nessa entrega vc me pergunta se quero manter ela ou nao até a proxima entrega, e isso até o final quando entregarmos tudo"** (Gabriel, 23/12/2026 21:15). **A regra:** vale pelo menos até a primeira entrega em produção para a liga; em cada entrega em produção, o gestor pergunta ao Gabriel se ela fica até a seguinte; na entrega final, a chave é excluída. Desde a `seguranca-do-painel`, os comandos de produção (quatro, com o `banco:prova` da `recuperar-a-senha`) só usam a chave do terminal e a conferência do ambiente mostra este aceite em toda passagem. Quem a lê grava e apaga dados em produção, e nenhuma regra do banco a barra: o risco alcança toda conta e todo dado pessoal que produção vier a ter, e cresce com eles. **A pergunta em cada entrega é a única trava escrita na regra nova.** **As duas condições que voltavam a bloquear, a de conta ou dado pessoal em produção e a da primeira página que lê o banco, estão suspensas, e não retiradas** (Q15 (a), gestor, 24/12/2026). A suspensão é leitura do gestor (Q13, 23/12/2026 23:40), e não palavra do Gabriel, cuja frase, literal acima, não as cita. Conta, dado pessoal ou página que lê o banco só entram em produção depois da resposta literal do Gabriel a uma pergunta do gestor que nomeie o fato, transcrita com a data; sem a resposta, volta a bloquear. Os momentos são cada lançamento, a primeira conta e o primeiro dado pessoal. **Na entrega final**, produção tem uma chave secreta só: antes de excluí-la, o job "Chave fora do pacote", a purga e a contagem precisam de outra, fora do alcance dos agentes, senão o job procura um valor morto e as outras duas não rodam. **O que segue é só o histórico, até essa data:** ela ficava ali porque a contagem do banco a usava. Dito sem solução pelo gestor no Portão 1 da `papeis-da-diretoria-no-banco-2`. Condição de então: se o banco de produção ganhasse conta ou dado pessoal real antes da `seguranca-do-painel`, o risco voltaria a bloquear. Ampliação do Gabriel, 20/12/2026 15:38: "a chave secreta de produção no .env também volta a bloquear antes de ir ao ar a primeira página que lê o banco de produção". O momento, esclarecido pelo Gabriel, 20/12/2026 23:52: "pode ser o momento 2", resposta à pergunta do gestor sobre "ir ao ar" valer como a página aparecer em produção, no lançamento da R2 (momento 2), ou como o merge na `main`. Por ela, o merge da `pagina-noticias` não esperou a chave sair do `.env`, e a chave sairia do alcance dos agentes antes do lançamento da R2 ou da `seguranca-do-painel`, o que viesse primeiro | A cada entrega em produção, a pergunta; na final, a exclusão | a da entrega final | `openspec/changes/archive/2026-12-23-seguranca-do-painel/relatorio.md`, "a chave de produção fica", 23/12/2026, literal. Antes, `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-2/relatorio.md`, aceite do Gabriel, 20/12/2026: "aceito", resposta à frase "Q2 (a), e aceito a chave secreta de produção no .env, ao alcance dos agentes, até a seguranca-do-painel, voltando a bloquear se a produção ganhar conta ou dado pessoal antes". A ampliação está literal em `openspec/changes/archive/2026-12-20-papeis-da-diretoria-no-banco-3/relatorio.md`, "tarefa 1.1"; o momento, em `openspec/changes/archive/2026-12-21-pagina-noticias/relatorio.md`, "tarefa 1.1" |
+| Texto da busca no endereço · AS-16 · baixa | O que a pessoa digita na busca da lista de notícias do painel fica no endereço da página e do pedido ao banco, e por isso no histórico do navegador e, por pouco tempo, nos registros da Vercel e do Supabase. Se alguém buscar o nome de uma pessoa, o nome fica ali. Os lugares, quem lê e os prazos estão na §3. **"Aceito que o texto da busca fique no endereço da página, como em qualquer site, até a aceite-da-r3. Tirem da tela o aviso "Não escreva nome de pessoa"."** (Gabriel, 30/12/2026 16:16). O aviso saiu da tela por essa decisão, na mesma mensagem | `aceite-da-r3` | a decidir com o Gabriel na `aceite-da-r3`: tirar o termo do endereço, ou aceitar de novo | `openspec/changes/archive/2026-12-30-imagem-das-noticias/relatorio.md`, "A resposta do Gabriel, literal", 30/12/2026, item 6 |
 
 ### Saíram da lista
 
@@ -1559,6 +1693,12 @@ binário acrescenta a linha no mesmo diff; sem ela, é achado de AS-01, alto e c
 | `openspec/changes/archive/2026-12-26-recuperar-a-senha/prints/{recuperar,nova-senha,painel-avisos}-{390,1280}.png` | 6 | Folhas só do site: quatro estados de `/painel/recuperar-senha`, quatro de `/painel/nova-senha` e os dois avisos de `/painel`, tirados do mesmo jeito. Cada print foi aberto e conferido sem código de link nem dado real. **Aprovados pelo Gabriel em 26/12/2026 17:31**, com a mesma pergunta e a mesma resposta, no commit `f4dd164`: `recuperar-390`, `recuperar-1280`, `nova-senha-390`, `nova-senha-1280`, `painel-avisos-390` e `painel-avisos-1280` |
 | `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/antes/{criar-senha-nova,troca-sem-acesso,entrar-aviso,painel-aviso}-{390,1280}.png` | 8 | Quatro telas do painel antes da change (`3dd34eb`), em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` dela (script temporário, não versionado), num banco criado na máquina, com o e-mail fictício `ana@example.com`. São o estado anterior à change, sem aprovação a pedir |
 | `openspec/changes/archive/2026-12-28-painel-em-subdominio/prints/depois/{criar-senha-nova,troca-sem-acesso,troca-sem-acesso-teclado,entrar-aviso,painel-aviso,nao-encontrada-do-painel,lado-a-lado}-{390,1280}.png` | 14 | As mesmas telas depois, a do foco pelo teclado, a página não encontrada do painel e a folha lado a lado, tiradas do mesmo jeito, com serviço de contas falso na própria máquina. Nenhuma mostra código de link nem dado real. **Aprovados pelo Gabriel em 28/12/2026 20:51**, resposta literal: "aprovado", à pergunta do gestor, trazida por ele na ponte, com os dois lado a lado (390 e 1280): "Você aprova essas três mudanças nas telas do painel?" São as três: "Voltar para a entrada" em "Criar uma senha nova"; "Pedir outro link" no lugar do formulário quando a conta não tem acesso; e a não encontrada do painel sem o menu e o rodapé do site. São os do commit `d12860f`: `criar-senha-nova-390`, `criar-senha-nova-1280`, `troca-sem-acesso-390`, `troca-sem-acesso-1280`, `troca-sem-acesso-teclado-390`, `troca-sem-acesso-teclado-1280`, `entrar-aviso-390`, `entrar-aviso-1280`, `painel-aviso-390`, `painel-aviso-1280`, `nao-encontrada-do-painel-390`, `nao-encontrada-do-painel-1280`, `lado-a-lado-390` e `lado-a-lado-1280` |
+| `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/prototipo/*.png` | 9 | As telas de Notícias do `prototipo/Portal-LIACUP.html`, em 390 × 844 e 1280 × 800, o gabarito da change, tiradas pelo líder técnico no Portão 1 (script temporário, não versionado). A conta e a credencial de demonstração foram escondidas antes da captura |
+| `openspec/changes/archive/2026-12-30-painel-de-noticias/prints/{lado-a-lado-*,melhorias-propostas,depois/*}.png` | 31 | As telas de notícias do painel, 23 em `depois/`, 7 folhas lado a lado com o protótipo e a das cinco melhorias, em 390 × 844 e 1280 × 800, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. Cada uma foi aberta e conferida sem credencial, código nem dado real. **Aprovadas pelo Gabriel em 30/12/2026 16:16:** "Aprovo as telas da lista, da notícia nova, de publicar e de arquivar." |
+| `openspec/changes/archive/2026-12-30-publicar-noticias/prints/{lado-a-lado-*,icones-de-perto,prototipo-excluir-sem-aviso-390,depois/*}.png` | 34 | As telas de publicar, tirar do ar, arquivar, buscar e salvar, 28 em `depois/`; 4 folhas lado a lado com o protótipo; a dos quatro ícones; e a janela de excluir do protótipo sem o aviso que cobria os botões. Em 390 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia `diretoria@example.com`. **Aprovadas pelo Gabriel em 30/12/2026 16:16:** "Aprovo as telas da lista, da notícia nova, de publicar e de arquivar." |
+| `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/{lado-a-lado-*,depois/*}.png` | 47 | As telas da foto no site e no painel, e a lista com os globos: 25 em `depois/` e 22 folhas lado a lado com o protótipo, em 390 e 1280 px, tiradas pelo `dev-frontend` e pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com banco falso ou criado na máquina e a conta fictícia `diretoria@example.com`. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** No protótipo, o lugar da foto é vazio, e a foto gerada foi posta ali só para comparar. Os textos, a lista e os globos, **aprovados pelo Gabriel em 30/12/2026 16:16**, literal no `relatorio.md` da change; o que ele mandou mudar está na linha de baixo |
+| `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-1/*.png` | 16 | As telas refeitas a pedido do Gabriel, "como estava" e "como ficou", em 390, 1024 e 1280 px, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com banco falso e o e-mail da conta fictícia escondido. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** Vistas pelo Gabriel, que em 30/12/2026 21:13 aprovou os itens 3, 4 e 5 e mandou mudar a faixa sem foto e o lugar dos cartões: as telas refeitas estão na linha de baixo |
+| `openspec/changes/archive/2026-12-30-imagem-das-noticias/prints/emenda-2/*.png` | 8 | A ilustração da notícia sem foto e o formulário com "Salvar" e "Imagem" à direita, "como estava" e "como ficou", em 390, 1024 e 1280 px. Tiradas pelo líder técnico, com o método escrito no `relatorio.md` da change (script temporário, não versionado), num banco criado na máquina, com a conta fictícia da suíte (`@example.com`); o "como estava" é recorte dos prints da linha de cima. **Toda foto é gerada por programa: nenhuma mostra pessoa nem lugar real.** **Aprovadas pelo Gabriel em 30/12/2026 21:44:** "Aprovo os itens 1, 2 e 3.", em que o 1 é a ilustração e o 2, o formulário |
 | `openspec/changes/archive/2026-12-29-enderecos-do-painel/prints/{antes/,depois/,lado-a-lado-}recuperar-sem-internet-{390,1280}.png` | 6 | "Recuperar a senha" sem internet, antes (`d12860f`) e depois, em 390 × 844 e 1280 × 800, e as duas folhas lado a lado, tiradas pelo `guardiao-visual` com o método escrito no `relatorio.md` da change (script temporário, não versionado), com serviço de contas falso na própria máquina. Nenhuma mostra credencial, código, e-mail nem dado real. **Aprovados pelo Gabriel em 29/12/2026 01:26**, resposta literal: "APROVO", à pergunta do gestor, trazida por ele na ponte, com `lado-a-lado-recuperar-sem-internet-390` e `lado-a-lado-recuperar-sem-internet-1280`: "Você aprova o botão "Voltar para a entrada" na tela "Recuperar a senha" sem internet?" |
 
 Os 9 de `assets/` e `public/` entraram no commit `6636202` (F00, 21/08/2026). Origem confirmada
@@ -1568,8 +1708,8 @@ tabela no mesmo diff. Os 9 prints da `pagina-processo-seletivo` seguem a mesma r
 `pagina-sobre-e-equipe` também: se o archive cair em outra data, o caminho das duas linhas muda no
 mesmo diff. Os 9 da `pagina-projetos` também, e os 16 da `pagina-contato`, e os 10 da
 `inicio-completo`, e os 12 da `respostas-da-liga`, e os 22 da `preparar-lancamento`, e os 8 da
-`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio` e os 6 da `enderecos-do-painel`.
-Total: 308 arquivos.
+`preparar-lancamento-2`, os 43 da `pagina-noticias`, os 32 da `pagina-eventos`, os 26 da `inicio-com-agenda-e-noticias`, os 10 da `entrar-no-painel`, os 12 da `recuperar-a-senha`, os 22 da `painel-em-subdominio`, os 6 da `enderecos-do-painel`, os 40 da `painel-de-noticias`, os 34 da `publicar-noticias` e os 71 da `imagem-das-noticias`.
+Total: 453 arquivos.
 
 **Binários fora do repositório** (Gabriel, Portão 1 da `homologacao-r1`, 10/12/2026: "registre a
 origem no §7 do SEGURANCA.md, como os outros binários"). Não são rastreados e não entram no total

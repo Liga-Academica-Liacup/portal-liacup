@@ -9,6 +9,8 @@
  * vermelho, com o caminho, se alguma chega aos arquivos da sessão ou ao pacote `@supabase/ssr`.
  * Importação só de tipo não conta: ela some na compilação. Arquivo que começa com 'use server'
  * também não: o navegador recebe só o endereço da ação, e nada do que ela importa.
+ *
+ * O TRATAMENTO DA FOTO também não vai (change imagem-das-noticias, D3): nem ele, nem a biblioteca de imagem.
  */
 import {
   existsSync,
@@ -33,6 +35,9 @@ const PROIBIDOS = [
   'src/lib/supabase/recuperar-senha.ts',
   'src/lib/supabase/guarda-do-painel.ts',
   '@supabase/ssr',
+  'src/features/noticias/dados-da-foto.ts',
+  'src/lib/utils/tratar-foto.ts',
+  'sharp',
 ]
 const CODIGO = /\.[cm]?[jt]sx?$/
 const TESTE = /\.(test|spec)\.[cm]?[jt]sx?$/
@@ -153,6 +158,14 @@ describe('a sessão do painel não vai para o navegador', () => {
     [
       'o pacote',
       { 'src/a.tsx': "'use client'\nimport { createBrowserClient } from '@supabase/ssr'" },
+    ],
+    ['a biblioteca de imagem', { 'src/a.tsx': "'use client'\nimport sharp from 'sharp'" }],
+    [
+      'o tratamento da foto, que a carrega na hora',
+      {
+        'src/a.tsx': "'use client'\nimport { tratarFoto } from '@/lib/utils/tratar-foto'",
+        'src/lib/utils/tratar-foto.ts': "export const tratarFoto = () => import('sharp')",
+      },
     ],
     [
       'por outro arquivo',

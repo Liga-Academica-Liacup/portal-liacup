@@ -12,8 +12,9 @@ só o tipo do resultado e as constantes da leitura.
 | `navegador.ts`           | O cliente do navegador, com a chave publicável                                                    |
 | `leitura.ts`             | A leitura pública: o `ResultadoDeLeitura`, o teto de 50 itens e a espera de quem chama            |
 | `pedido-ao-banco.ts`     | As três regras do pedido, abaixo, e a linha que a falha deixa no registro                         |
-| `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos. É o único que usa o `unstable_cache` do Next          |
-| `ciclo-de-vida.ts`       | Arquivar, restaurar e a edição concorrente, comuns a todas as coleções                            |
+| `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos, e como se expira. É o único que usa o cache do Next   |
+| `ciclo-de-vida.ts`       | Criar, alterar, arquivar e restaurar, a edição concorrente, e a situação de uma notícia           |
+| `banco-da-sessao.ts`     | O cliente do painel, com a sessão de quem pede, abaixo                                            |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                               |
 | `guarda-do-painel.ts`    | As duas guardas do painel, abaixo                                                                 |
 | `sessao.ts`              | A sessão do painel: perguntar quem pede, criar e encerrar                                         |
@@ -29,6 +30,10 @@ só o tipo do resultado e as constantes da leitura.
   notícias e dos eventos, sempre por `lerDoBanco`, que aplica as regras abaixo e guarda a resposta.
 - **`criarClienteDeServidor`**: leitura ou escrita comum, com a chave publicável, respeitando as
   políticas de acesso.
+- **`abrirBancoDaSessao`** (`banco-da-sessao.ts`): leitura e escrita de conteúdo pelo painel. O banco recebe a
+  sessão da pessoa, e as políticas de acesso decidem o que ela lê e grava. Não renova o token nem guarda
+  resposta, e não é guarda: a página ou a ação já conferiu quem pede. Para o armazenamento, passe um
+  `AbortSignal` ao abrir: a biblioteca não aceita um por pedido ao enviar nem ao apagar arquivo.
 - **`criarClienteSemSessao`**: só para pedir o link de troca da senha. Não lê nem grava cookie.
 - **`criarClienteDeServico`**: ignora as políticas. Só para purga de dado pessoal e para preparar e
   limpar os testes de política. Nunca numa leitura do site.
@@ -45,6 +50,9 @@ nada do painel responde), e nunca ficam dentro de um `try`: quem recusa é um er
 - **Página não grava nem apaga cookie.** Quem renova a sessão é o `src/proxy.ts`; quem apaga a recusada
   é ele também, ao abrir a tela de entrada. Por isso, dentro do painel, um `<Link>` para a entrada
   precisa de `prefetch={false}`.
+- **Falha do serviço de contas não é recusa.** O `src/proxy.ts` só apaga a sessão que o serviço recusou. A guarda
+  a encerra também quando ele não responde, menos na porta da foto (`'naoEncontrada'`): ali a resposta é 404, e
+  a sessão fica, porque a página que pediu a foto já está aberta e pode ter um texto por salvar.
 - **Na recuperação da senha, quem grava o cookie é só a ação da troca**, depois de a senha mudar. O
   `src/proxy.ts` não toca na sessão nas duas telas dela.
 - **O código do link é segredo**, como a senha: nunca vai ao registro nem volta para a tela.
@@ -63,18 +71,31 @@ resposta, para a visita seguinte já ter os dados.
 
 ## A escrita
 
-`alterarComVersao` só grava os campos do contrato, hoje de notícias e de eventos. Campo fora dele, valor
-fora do tipo ou do tamanho e alteração vazia recusam tudo, sem pedido ao banco. `arquivar` e `restaurar`
-valem nas onze coleções e só escrevem `arquivado`.
+`criar` e `alterarComVersao` só gravam os campos do contrato, hoje de notícias e de eventos. Campo fora dele,
+valor fora do tipo ou do tamanho, alteração vazia e, ao criar, campo obrigatório que falta recusam tudo, sem
+pedido ao banco. `criar` devolve o código que o banco deu, e sem `publicado` a linha nasce rascunho. Nas
+notícias, os dois recusam `publicado`: só `mudarSituacaoDaNoticia` o grava.
+
+O endereço de um link precisa de domínio com ponto, e sem usuário nem senha antes dele: `https://a`, `https://...`
+e `https://conhecido@outro.example` são recusados ao gravar e somem na leitura, embora o banco os aceite.
+A regra é de `src/lib/utils/endereco-seguro.ts`.
+
+A foto de uma notícia são dois campos, `foto_arquivo` e `foto_descricao`. O contrato confere a forma de cada um; que andem juntos, e que
+a mesma foto não sirva a duas notícias, é o banco que recusa, com `invalida`. **`foto_arquivo` nunca se lê do pedido:** quem o sorteia é o servidor.
+
+`arquivar` e `restaurar` valem em dez das onze coleções e só escrevem `arquivado`. **As notícias têm função
+própria**, `mudarSituacaoDaNoticia`: publicar, tirar do ar, arquivar e restaurar, cada uma só da situação de
+onde pode sair e só na versão que a pessoa viu. A restaurada volta como rascunho. A arquivada não se altera.
 
 A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
 
-- **`conflito`**: outra pessoa salvou antes. Volta também o que se tentou salvar. A conta sem papel recebe
+- **`conflito`**: o item mudou depois de aberto, ou não está na situação de onde a mudança sai. Volta também o que se tentou salvar. A conta sem papel recebe
   este motivo, porque o banco esconde a linha dela sem dar erro.
 - **`recusada`**: o banco negou a permissão, ou a sessão não vale mais.
-- **`invalida`**: fora do contrato, com o nome do campo, ou uma restrição do banco.
+- **`invalida`**: fora do contrato, com o nome do campo (ao criar, de todos os recusados), ou uma restrição do banco.
 - **`indisponivel`**: o resto, como rede, erro do serviço e mais de 5 segundos sem resposta. Nesse último
-  caso o banco pode ter gravado.
+  caso o banco pode ter gravado, e a tela não diz que não gravou. Ao criar, não há versão que barre a repetição: a tela manda olhar a lista antes
+  de tentar de novo.
 
 Campo novo entra no contrato, na concessão por coluna (migração) e no tamanho do banco. Um teste compara
 os três. A data de um evento sai de `dataDoEventoParaGravar`, em `features/eventos/regras.ts`.
@@ -100,6 +121,18 @@ As regras ficam na memória do servidor. A Vercel pode ter mais de um, e cada um
   isso o limite pedido, e a divisão dos eventos em próximos e anteriores, ficam fora do que se guarda.
 - Na atualização que falha depois da resposta, o próprio Next escreve no registro o nome da lista, o
   texto da função e a categoria da falha. É por isso que o erro da camada não leva mais nada.
+
+**Quando a diretoria muda uma notícia que já existe, o site não espera os 5 minutos.** Quem grava chama uma
+destas duas, antes do `redirect`. Cada uma tem a própria etiqueta na resposta guardada, a do domínio
+(`noticias`) e a `noticias:sem-confirmacao`, porque com uma só a segunda desfaria a expiração da primeira:
+
+- **`expirarRespostas`**, com a mudança confirmada: a visita seguinte espera a versão nova. Seis segundos
+  depois ela expira de novo, para sair o que uma leitura já em curso guardou. Até lá, uma visita ainda pode
+  ver a versão antiga. Com o banco fora logo depois, a página diz `indisponivel`.
+- **`renovarRespostasPorTras`**, sem confirmação do banco: a última resposta boa continua, e a atualização
+  corre depois da visita. Repete também depois de seis segundos, para o caso de o banco ter gravado tarde.
+
+Se a repetição falhar, sai no registro `[noticias] resposta guardada nao expirada: segunda vez`.
 
 Lista nova precisa de nome próprio: duas consultas diferentes com o mesmo nome receberiam a resposta
 uma da outra.

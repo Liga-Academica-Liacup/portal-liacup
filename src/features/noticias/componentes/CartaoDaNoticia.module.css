@@ -1,6 +1,6 @@
 /* O cartão de uma notícia. Nenhum valor escrito à mão: tudo vem de
    src/estilos/tokens.css, com a origem de cada token no protótipo (.card elev-sm e
-   o bloco de texto do cartão; a área da imagem sai, Q6 (a)).
+   o bloco de texto do cartão; .card-media, a faixa da foto).
 
    Sobre --color-surface #ebddc5 (RP-09): título --color-accent-800 #4e3260, 8,04:1;
    título com link pressionado --color-accent-700 #683f74, 6,15:1; resumo
@@ -29,6 +29,34 @@
 
   /* A cor do resumo e de "data · fonte": escurece no destaque (rodada 5, D9). */
   --cor-do-texto-de-apoio: var(--color-neutral-700);
+}
+
+/* A faixa da foto, até as bordas do cartão: a margem negativa desfaz o preenchimento dele. Embaixo, o vão do
+   cartão mais um degrau dão os mesmos 22 px que o texto tem em volta. O link do título continua por cima. A
+   largura vai escrita porque, sem ela, o Safari calcula a proporção do celular sem contar a margem. */
+.foto {
+  width: calc(100% + (var(--space-2) + var(--space-3)) * 2);
+  height: var(--altura-da-foto-da-noticia);
+  margin: calc((var(--space-2) + var(--space-3)) * -1);
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+  background: var(--color-quadro-sem-foto);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+
+  /* A descrição que toma o lugar da foto começa na mesma linha do título. */
+  --margem-da-descricao: calc(var(--space-2) + var(--space-3));
+}
+
+@media (max-width: 768px) {
+  .foto {
+    height: auto;
+    aspect-ratio: var(--proporcao-da-foto-da-noticia-celular);
+  }
+
+  /* Uma coluna: não há cartão ao lado, e a ilustração só alongaria a página. */
+  .semFoto {
+    display: none;
+  }
 }
 
 /* Rodada 4 (Q8, Gabriel): o cartão com destino se mexe como o do protótipo

@@ -1,0 +1,231 @@
+/* O menu do painel. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css.
+
+   Sobre --color-accent-800 #4e3260 (RP-09): texto --color-accent-200 #eee0f4, 8,51:1, e 7,07:1 com o
+   mouse em cima; "LIACUP" e o e-mail --color-bg #f5ead8, 9,05:1; "Painel" --color-accent-300 #dcc5e8,
+   6,76:1. O item atual, --color-bg sobre --color-accent-600 #82558f, 4,84:1, e também sublinhado: a
+   adaptação já aprovada da REFERENCIA-VISUAL.md §3. O protótipo usa --color-accent atrás do item, com
+   3,48:1, e --color-accent-400 em "Painel". O anel de foco é --color-bg, 9,05:1: o do site some aqui. */
+
+/* Protótipo: 24 px por 18 px, e 6 px entre as partes; aqui, 26,4 px e 17,6 px, nos degraus. */
+.gaveta {
+  position: sticky;
+  inset: 0 auto auto 0;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  width: auto;
+  max-width: none;
+  height: var(--altura-da-janela);
+  max-height: none;
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  overflow-y: auto;
+  color: var(--color-accent-200);
+  background: var(--color-accent-800);
+  border: 0;
+}
+
+@supports (height: 1dvh) {
+  .gaveta {
+    height: var(--altura-da-janela-dinamica);
+  }
+}
+
+.gaveta :focus-visible {
+  outline-color: var(--color-bg);
+}
+
+/* Protótipo: 10 px dos lados, 22 px embaixo e 10 px até a logo; aqui, nos degraus. */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) calc(var(--space-1) + var(--space-4));
+}
+
+.logo {
+  flex: none;
+  width: var(--tamanho-logo-do-menu-do-painel);
+  height: var(--tamanho-logo-do-menu-do-painel);
+  border-radius: var(--radius-pill);
+}
+
+.marca {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: var(--font-size-h5);
+  line-height: var(--line-height-controle);
+  color: var(--color-bg);
+}
+
+.lugar {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--font-size-lugar-no-menu-do-painel);
+  letter-spacing: var(--letter-spacing-h6);
+  text-transform: uppercase;
+  color: var(--color-accent-300);
+}
+
+.fechar {
+  display: none;
+}
+
+.destinos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-controle);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.destino {
+  display: flex;
+  align-items: center;
+  min-height: var(--alvo-de-toque);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-texto-do-painel);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+}
+
+.destino[aria-current='page'] {
+  color: var(--color-bg);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+  background: var(--color-accent-600);
+}
+
+.destino:not([aria-current='page']):active {
+  background: var(--color-fundo-pressionado-sobre-escuro);
+}
+
+@media (hover: hover) {
+  .destino:not([aria-current='page'], :active):hover,
+  .fechar:hover {
+    background: var(--color-fundo-hover-sobre-escuro);
+  }
+}
+
+/* No fim da coluna, e nunca por cima dos destinos. Protótipo: 18 px até a linha e 8 px entre as partes;
+   aqui, 17,6 px e 8,8 px, nos degraus. */
+.fim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-4) var(--space-2) 0;
+}
+
+/* A linha vai de ponta a ponta; a conta e os botões ficam para dentro dela, como no protótipo. */
+.conta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 calc(var(--space-2) * -1);
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  font-size: var(--font-size-h6);
+  line-height: var(--line-height-controle);
+  color: var(--color-bg);
+  border-top: var(--largura-borda) solid var(--color-divisor-do-rodape);
+}
+
+.inicial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tamanho-circulo-da-conta);
+  height: var(--tamanho-circulo-da-conta);
+  text-transform: uppercase;
+  background: var(--color-accent-600);
+  border-radius: var(--radius-pill);
+}
+
+/* E-mail comprido quebra em qualquer ponto, sem alargar o menu. */
+.email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── Até 1024 px, uma gaveta que o botão mostra ──────────────────────────────
+   Num navegador sem `popover`, ela fica à vista, no alto da página. */
+@media (max-width: 1024px) {
+  .gaveta {
+    position: static;
+    height: auto;
+  }
+
+  @supports selector(:popover-open) {
+    .gaveta:not(:popover-open) {
+      display: none;
+    }
+
+    .gaveta:popover-open {
+      position: fixed;
+      width: var(--largura-do-menu-do-painel-celular);
+      height: var(--altura-da-janela-dinamica);
+      padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-lg);
+      cursor: auto;
+      animation: entrada-da-gaveta var(--duracao-gaveta) ease;
+    }
+
+    .gaveta::backdrop {
+      background: var(--color-fundo-do-menu);
+      animation: entrada-do-fundo var(--duracao-fundo-do-menu) ease;
+    }
+
+    /* A página por trás não rola. */
+    :global(html):has(.gaveta:popover-open) {
+      overflow: hidden;
+    }
+
+    .fechar {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: var(--alvo-de-toque);
+      height: var(--alvo-de-toque);
+      padding: 0;
+      color: var(--color-bg);
+      background: transparent;
+      border: var(--largura-borda) solid var(--color-borda-sobre-escuro);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+  }
+
+  .fechar:active {
+    background: var(--color-fundo-pressionado-sobre-escuro);
+  }
+}
+
+@keyframes entrada-da-gaveta {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes entrada-do-fundo {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gaveta:popover-open,
+  .gaveta::backdrop {
+    animation: none;
+  }
+}

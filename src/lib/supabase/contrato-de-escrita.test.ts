@@ -7,7 +7,14 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { COLECOES_DE_CONTEUDO, conferirAlteracao, CONTRATOS } from './contrato-de-escrita'
+import { concessoesPorColuna } from '../../../tests/barreiras/concessoes-por-coluna'
+import {
+  COLECOES_DE_CONTEUDO,
+  conferirAlteracao,
+  conferirCriacao,
+  CONTRATOS,
+  tamanhoMaximo,
+} from './contrato-de-escrita'
 
 const PASTA = join(process.cwd(), 'supabase', 'migrations')
 const SQL = readdirSync(PASTA)
@@ -23,6 +30,10 @@ const CRIADAS = new Map(
   ])
 )
 const TABELAS = Object.keys(CONTRATOS)
+/* Soma todas as migrações e desconta o que uma delas retirou (change imagem-das-noticias, D10). */
+const CONCEDIDAS = concessoesPorColuna(SQL, 'authenticated')
+/** Quantos campos de texto com tamanho cada coleção tem no banco. */
+const LIMITES: Record<string, number> = { noticias: 4, eventos: 3 }
 /** Tudo o que as migrações dizem de uma tabela: o `create table` e cada `alter table`. */
 const ditoDe = (tabela: string) =>
   [
@@ -52,11 +63,9 @@ describe.each(TABELAS)('%s', (tabela) => {
   const contrato = CONTRATOS[tabela] ?? {}
 
   it('os campos são os que a diretoria pode gravar, menos os que esperam o painel', () => {
-    const concessao = new RegExp(
-      `update\\s*\\(([^)]+)\\)\\s*on public\\.${tabela} to authenticated`
-    )
-    const concedidas = (concessao.exec(SQL)?.[1] ?? '').split(',').map((nome) => nome.trim())
-    const fora = tabela === 'noticias' ? ['arquivado', 'corpo', 'imagem_url'] : ['arquivado']
+    const concedidas = CONCEDIDAS[tabela]?.update.colunas ?? []
+    /* `publicado`, nas notícias, só muda por `mudarSituacaoDaNoticia` (imagem-das-noticias, D10). */
+    const fora = tabela === 'noticias' ? ['arquivado', 'corpo', 'publicado'] : ['arquivado']
     expect(concedidas.filter((nome) => !Object.hasOwn(contrato, nome)).sort()).toEqual(fora)
     expect(Object.keys(contrato).filter((nome) => !concedidas.includes(nome))).toEqual([])
   })
@@ -65,7 +74,7 @@ describe.each(TABELAS)('%s', (tabela) => {
     const limites = [...dito.matchAll(/length\((\w+)\) (?:between (\d+) and|<=) (\d+)/g)].map(
       ([, campo = '', minimo = '0', maximo]) => [campo, Number(minimo), Number(maximo)] as const
     )
-    expect(limites.length).toBe(3)
+    expect(limites.length).toBe(LIMITES[tabela])
     for (const [campo, minimo, maximo] of limites) {
       const tamanhos = [minimo - 1, minimo, maximo, maximo + 1].filter((tamanho) => tamanho >= 0)
       expect(
@@ -76,10 +85,17 @@ describe.each(TABELAS)('%s', (tabela) => {
     }
   })
 
+  it('o tamanho que a tela diz é o do banco', () => {
+    const limites = [...dito.matchAll(/length\((\w+)\) (?:between \d+ and|<=) (\d+)/g)]
+    expect(limites).toHaveLength(LIMITES[tabela] ?? 0)
+    for (const [, campo = '', maximo] of limites)
+      expect(tamanhoMaximo(tabela, campo), campo).toBe(Number(maximo))
+  })
+
   it('nulo, e obrigatório ao criar, como na tabela', () => {
     for (const [campo, regra] of Object.entries(contrato)) {
       const linha = new RegExp(
-        `^\\s*(?:add column )?${campo}\\s+(?:text|date|timestamptz|integer|boolean).*$`,
+        `^\\s*(?:add column )?${campo}\\s+(?:text|date|timestamptz|integer|boolean|uuid).*$`,
         'm'
       )
       const coluna = linha.exec(dito)?.[0] ?? ''
@@ -92,17 +108,86 @@ describe.each(TABELAS)('%s', (tabela) => {
     }
   })
 
-  it('todo endereço com a regra de https do banco tem a mesma regra aqui', () => {
+  /* Mais estreita que a do banco, que aceita `https://a` e `https://` (change publicar-noticias, D10). */
+  it('todo endereço com a regra de https do banco pede, aqui, também um domínio', () => {
     const enderecos = [...dito.matchAll(/check \((\w+) ~ '\^https:\/\/'\)/g)]
       .map(([, campo = '']) => campo)
       .filter((campo) => Object.hasOwn(contrato, campo))
     expect(enderecos).toHaveLength(1)
     for (const campo of enderecos) {
-      const valores = ['https://a', 'https://', 'HTTPS://a', ' https://a', 'http://a', '']
-      expect(valores.filter((valor) => aceita(tabela, campo, valor))).toEqual([
+      const valores = [
+        'https://a.org',
         'https://a',
         'https://',
-      ])
+        'HTTPS://a.org',
+        ' https://a.org',
+        'http://a.org',
+        '',
+      ]
+      expect(valores.filter((valor) => aceita(tabela, campo, valor))).toEqual(['https://a.org'])
     }
+  })
+})
+
+/* Change imagem-das-noticias, D1. O que o banco recusa está em tests/politicas/foto-das-noticias.test.ts. */
+describe('a foto de uma notícia', () => {
+  const NOME = '3f2b8c1e-5d6a-4b7c-8d9e-0f1a2b3c4d5e'
+
+  it('o nome do arquivo é um identificador inteiro, em minúsculas, e mais nada', () => {
+    const valores = [
+      NOME,
+      NOME.toUpperCase(),
+      `${NOME}.webp`,
+      `${NOME}\n`,
+      `../${NOME}`,
+      `{${NOME}}`,
+      NOME.replaceAll('-', ''),
+      'https://exemplo.org/a.webp',
+      '',
+      1,
+    ]
+    expect(valores.filter((valor) => aceita('noticias', 'foto_arquivo', valor))).toEqual([NOME])
+  })
+  it('a descrição não pode ser só de espaços', () => {
+    const valores = ['Uma roda de conversa', ' ', '\t\n', '\u00a0', '']
+    expect(valores.filter((valor) => aceita('noticias', 'foto_descricao', valor))).toEqual([
+      'Uma roda de conversa',
+    ])
+  })
+  it('nos eventos, não existe', () => {
+    expect(aceita('eventos', 'foto_arquivo', NOME)).toBe(false)
+    expect(aceita('eventos', 'foto_descricao', 'Uma roda')).toBe(false)
+  })
+})
+
+/* Change painel-de-noticias, D3: a pessoa corrige tudo de uma vez, e não um campo a cada envio. */
+describe('todos os campos recusados de uma vez', () => {
+  const ERRADOS = { titulo: '', resumo: 'certo', categoria: 'outra', autor_id: 'x', fonte: '' }
+  const RECUSADOS = ['titulo', 'categoria', 'autor_id', 'fonte']
+
+  it('na alteração e na criação', () => {
+    expect(conferirAlteracao('noticias', ERRADOS)).toEqual({ aceito: false, recusados: RECUSADOS })
+    expect(conferirCriacao('noticias', ERRADOS)).toEqual({ aceito: false, recusados: RECUSADOS })
+  })
+
+  it('na criação, também os obrigatórios que faltam; na alteração, não', () => {
+    expect(conferirCriacao('noticias', { fonte: '' })).toEqual({
+      aceito: false,
+      recusados: ['fonte', 'titulo', 'categoria'],
+    })
+    expect(conferirCriacao('noticias', {})).toEqual({
+      aceito: false,
+      recusados: ['titulo', 'categoria'],
+    })
+    expect(conferirCriacao('eventos', { titulo: 'T' })).toEqual({
+      aceito: false,
+      recusados: ['data_evento'],
+    })
+    expect(conferirAlteracao('noticias', { resumo: 'R' }).aceito).toBe(true)
+  })
+
+  it('coleção sem contrato: recusada, sem campo a dizer', () => {
+    for (const colecao of ['projetos', 'mensagens', 'constructor'])
+      expect(conferirCriacao(colecao, { titulo: 'T' })).toEqual({ aceito: false, recusados: [] })
   })
 })

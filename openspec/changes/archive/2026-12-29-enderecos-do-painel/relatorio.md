@@ -398,6 +398,42 @@ endereços de navegador são de `https://cdn.playwright.dev/`, com WebKit 27.2 (
 
 **Do gestor, ainda sem registro:** a execução da agenda da Vercel (obrigação 1) e as variáveis de sistema no painel dela (6), que a prévia já prova.
 
+**Registrado depois**, pela `painel-de-noticias`, a primeira do terceiro grupo (29/12/2026). Fonte: as entregas das 02:43 e das 16:17 e a resposta do gestor
+das 15:32, na ponte.
+
+**As medidas do sha final, `860683ec9650d02ed4c71c707201463a3f729ce0`** (CI, execução 52457541087, verde): `npm test` 4509; specs 20 de 20; banco 684;
+painel 114; ponta a ponta 520 + 380 + 50 + 18 = 968, com 28 pulados; 100 em desempenho e acessibilidade nas 30 execuções; os três jobs só da `main`,
+pulados. A prévia dele, `portal-liacup-exxwuptud-liacup1.vercel.app`: oito rotas do P23 com os cabeçalhos de cada lado; a conta de teste entrou,
+continuou ao recarregar, saiu com 0 cookies e foi apagada. A busca do valor do segredo da Vercel nos 5 commits, na árvore e no índice: código 1, saída vazia.
+
+**A agenda da Vercel (obrigação 1), vista pelo gestor em 29/12/2026:** três horários ativos (`/` às 11h, `/noticias` às 17h e `/eventos` às 23h UTC),
+marcados como legado, com a coluna de execuções vazia. **Não verificada**; ele a leva ao Gabriel com o lançamento da R2.
+
+## Portão 2 do grupo · aprovação do gestor, literal (29/12/2026 15:32, na ponte)
+
+> **Portão 2 do grupo aprovado pelo gestor no sha `860683ec9650d02ed4c71c707201463a3f729ce0`.**
+>
+> - **Q1 (a).** Li o diff `64a8578..860683e` inteiro: só texto, em quatro arquivos (PLANO, `SEGURANCA.md`, o `relatorio.md` da `enderecos-do-painel` e o
+>   README de `src/app/(painel)`). Está certo, e a aprovação vale sem a quarta rodada.
+
+## O merge e o depois (tarefa 7.2)
+
+- **O merge:** PR 46 incorporado em 29/12/2026 15:50 por `g-andradd`, com o `headRefOid` `860683e` lido antes e depois, igual ao aprovado, e a base `main`.
+  Commit de merge `7626ceee46730acedd8a57000907cbb58c01a0ae`, com a mesma árvore do sha aprovado (`55be439`). A branch foi apagada no remoto
+- **O CI da `main`, execução 52589900217:** vermelho na 1ª tentativa, no job Banco e painel, e por causa dele no `Verificacoes`. O erro, literal:
+  `failed to bind host port 0.0.0.0:54324/tcp: address already in use`. O Gabriel rodou de novo o que tinha falhado, e a 2ª tentativa ficou verde em
+  todos os jobs, com 684, 114, 4509, 968 e 28 pulados
+- **Obrigação 4:** "Tipos do banco" verde na `main`, com a ferramenta nova, e também "Build para a barreira da chave" e "Chave fora do pacote"
+- **Produção:** publicação 8939323225, `success`, no sha do merge. O `www` em "Portal em construção"; o painel desligado, com 307 para a página inicial e sem
+  cookie
+- **Q2 (a) do gestor, 29/12/2026 16:55:** as portas do banco de teste saem da faixa de saída do Linux, na `painel-de-noticias`, tarefa 1.1
+- **Obrigação 5: não feito, à espera do domínio.** A Parte 1, na Vercel, foi feita pelo gestor em 29/12/2026 16:52: `painel.liacup.com.br` em Production, como
+  _Invalid Configuration_ até o CNAME existir. A Parte 2, no Registro.br, foi adiada pelo Gabriel em 29/12/2026 16:51, literal: "N tenho acesso. A conta ta no
+  pc do meu irmao, ele nao consegue me mandar agr. vamos deixaer isso pro futuro. Quando eu conseguir o acesso eu te aviso e fazemos". As respostas e o
+  certificado de `painel.liacup.com.br` passam à lista da `aceite-da-r3`, no PLANO
+
+**O segundo grupo está fechado**, fora o domínio.
+
 ## Líder técnico — conferência de escopo
 
 Depois de cada passagem: índice vazio, HEAD `d12860f`, 245 commits alcançáveis, `main` remota `49378ac`, a branch remota em `d12860f` e a conferência do

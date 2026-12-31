@@ -1,5 +1,14 @@
 import { MENSAGENS_DA_RECUPERACAO, TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { cookiesDaSessao, entrar, ENTRADA, esperarSemAcesso, expect, PAINEL, test } from './apoio'
+import {
+  cookiesDaSessao,
+  entrar,
+  ENTRADA,
+  esperarOJavaScript,
+  esperarSemAcesso,
+  expect,
+  PAINEL,
+  test,
+} from './apoio'
 
 /*
  * ENTRAR E SAIR, com contas de verdade (spec entrada-no-painel, "Só conta com papel da diretoria
@@ -13,13 +22,13 @@ for (const papel of ['administrador', 'editor']) {
   }) => {
     const conta = await cenario.novaConta(papel)
     await entrar(page, conta)
-    await expect(page.getByText(conta.email)).toBeVisible()
+    await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
     await expect(page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair })).toBeVisible()
     expect((await cookiesDaSessao(page)).length, 'cookies da sessão').toBeGreaterThan(0)
 
     /* Outra visita, com a página recarregada: a sessão continua. */
     await page.goto(PAINEL)
-    await expect(page.getByText(conta.email)).toBeVisible()
+    await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   })
 }
 
@@ -39,7 +48,7 @@ test('sair leva à entrada e apaga o cookie, e voltar pelo navegador não mostra
   await esperarSemAcesso(page, conta)
 })
 
-/* Com o serviço de contas fora, em vez da internet: servico-fora.painel.ts. */
+/* Com o serviço de contas fora, em vez da internet: a-servico-fora.painel.ts. */
 test('sair sem internet: a tela diz que ainda não saiu, e com a internet de volta sai', async ({
   page,
   cenario,
@@ -47,6 +56,9 @@ test('sair sem internet: a tela diz que ainda não saiu, e com a internet de vol
   const conta = await cenario.novaConta('editor')
   await entrar(page, conta)
   const botao = page.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair })
+  /* Sem a internet, um toque antes de o JavaScript assumir mostra a página de erro do navegador: quem
+     escreve a frase é ele. A sessão continua do mesmo jeito. */
+  await esperarOJavaScript(botao)
   await page.context().setOffline(true)
   await botao.click()
   await expect(

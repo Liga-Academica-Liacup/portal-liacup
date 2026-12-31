@@ -1,7 +1,8 @@
 /*
  * AS PÁGINAS DO PAINEL (changes entrar-no-painel, D3 e D8, e recuperar-a-senha, D4 a D6), com a
  * guarda trocada por uma falsa:
- * o que ela confere tem o próprio teste (src/lib/supabase/sessao.test.ts).
+ * o que ela confere tem o próprio teste (src/lib/supabase/sessao.test.ts). As telas de quem já entrou, com
+ * o menu, estão em telas-com-sessao.test.tsx.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -49,7 +50,7 @@ const busca = (campos: Record<string, string | string[] | undefined> = {}) => ({
   searchParams: Promise.resolve(campos),
 })
 
-/** A página dentro da moldura, que diz aos links por qual endereço a pessoa chegou. */
+/** A página dentro do layout, que diz aos links por qual endereço a pessoa chegou. */
 const abrir = async (pagina: ReactNode) => render(await LayoutDoPainel({ children: pagina }))
 const links = () =>
   screen.getAllByRole('link').map((a) => `${a.textContent}: ${a.getAttribute('href')}`)
@@ -223,11 +224,12 @@ describe('/painel/nova-senha', () => {
 })
 
 describe('/painel', () => {
-  it('mostra de quem é a conta e o botão de sair, dentro de um formulário', async () => {
+  it('mostra de quem é a conta e, no menu, o botão de sair, dentro de um formulário', async () => {
     render(await PaginaDoPainel(busca()))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Painel LIACUP')
     expect(screen.getByText(/^Você entrou como/)).toHaveTextContent(`Você entrou como ${EMAIL}`)
-    const sair = screen.getByRole('button', { name: 'Sair' })
+    /* O jsdom esconde o menu, como o navegador no celular: telas-com-sessao.test.tsx o olha à vista. */
+    const sair = screen.getByRole('button', { name: 'Sair', hidden: true })
     expect(sair).toHaveAttribute('type', 'submit')
     expect(sair.closest('form')).not.toBeNull()
   })
@@ -268,6 +270,9 @@ describe.each([
     lado = qual
     await abrir(await tela())
     expect(links()).toEqual(esperados)
+    /* O fundo e o <main> são de cada tela, e não do layout (painel-de-noticias, D2). */
+    expect(screen.getAllByRole('main')).toHaveLength(1)
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 })
 

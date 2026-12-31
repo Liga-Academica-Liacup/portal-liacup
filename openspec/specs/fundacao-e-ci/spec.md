@@ -39,12 +39,12 @@ sem nenhuma etapa que avise e deixe passar.
 
 #### Scenario: Nenhum teste fica de fora da divisão
 
-- **WHEN** um grupo de testes de ponta a ponta não está em nenhum dos jobs, ou está em dois
+- **WHEN** um grupo de testes de ponta a ponta, ou da suíte do painel, não está em nenhum dos jobs, ou está em dois
 - **THEN** a suíte de testes fica vermelha e nomeia o grupo
 
 #### Scenario: A soma das partes não dá a suíte inteira
 
-- **WHEN** a soma dos casos que passaram e dos pulados nas partes é diferente da suíte inteira, ou uma parte não diz quantos rodou
+- **WHEN** a soma dos casos que passaram e dos pulados nas partes, de ponta a ponta ou do painel, é diferente da suíte inteira, ou uma parte não diz quantos rodou
 - **THEN** o `Verificacoes` fica vermelho e diz as duas quantidades
 
 #### Scenario: As conferências com segredo numa alteração proposta
@@ -515,7 +515,8 @@ sobreposição de texto, com o menu lateral fechado e aberto, e a saída SHALL d
 
 O job `Verificacoes` SHALL rodar a suíte de políticas e de banco e a verificação de acesso contra um banco
 criado na própria execução, com as migrações e os dados iniciais do repositório. Nenhum segredo SHALL chegar a
-esse passo, e ele SHALL recusar endereço de banco que não seja o da própria máquina.
+esse passo, e ele SHALL recusar endereço de banco que não seja o da própria máquina. As portas desse banco SHALL
+ficar abaixo de 32768, fora da faixa que o sistema usa para as conexões de saída.
 
 #### Scenario: Uma alteração proposta afrouxa uma política
 
@@ -532,6 +533,12 @@ esse passo, e ele SHALL recusar endereço de banco que não seja o da própria m
 
 - **WHEN** o banco da execução não sobe, ou uma migração não se aplica
 - **THEN** o passo termina com erro e diz que a suíte não rodou, e nunca verde
+
+#### Scenario: Uma porta que o sistema pode tomar
+
+- **WHEN** alguém escreve, na configuração do banco local, uma porta de 32768 para cima
+- **THEN** uma verificação automática fica vermelha e nomeia a porta
+- **AND** com todas abaixo, ela fica verde e diz quantas portas leu
 
 #### Scenario: O endereço não é local
 
@@ -670,6 +677,12 @@ SHALL começar pela conferência de que ele está no ar.
 
 - **WHEN** a verificação encontra a rota da imagem de compartilhamento, que é pública e só devolve uma imagem
 - **THEN** ela passa, e a saída a mostra como exceção, com o motivo
+
+#### Scenario: A foto da notícia, que é pública
+
+- **WHEN** a verificação encontra a rota pública da foto de uma notícia, que só lê, e lê como visitante
+- **THEN** ela passa, e a saída a mostra como exceção, com o motivo
+- **AND** a rota da foto do painel passa pela guarda, e qualquer outro método na rota pública reprova
 
 #### Scenario: Nada fora da regra
 

@@ -71,7 +71,7 @@ export async function esperarNoPainel(page: Page, conta: Conta, origem = '') {
     page.getByText(TEXTOS_DA_ENTRADA.entrouComo),
     'a página não é a do painel'
   ).toBeVisible()
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
 }
 
 type Chamada = { endereco: string; forma?: FormaDeChamar }
@@ -127,7 +127,7 @@ async function lerTroca(resposta: Resposta) {
 
 /* DAQUI PARA BAIXO, SÓ NO BANCO LOCAL. */
 
-const CAIXA = 'http://127.0.0.1:54324/api/v1'
+const CAIXA = 'http://127.0.0.1:24324/api/v1'
 
 const NAO_PROVADO = 'O ENVIO DO E-MAIL NÃO FOI PROVADO'
 

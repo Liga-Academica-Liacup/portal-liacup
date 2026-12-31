@@ -2,11 +2,18 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import {
   caminhoDeDentro,
   ehAEntradaDoPainel,
+  AVISOS_DA_LISTA_DE_NOTICIAS,
+  ehAPortaDaFoto,
   ehDaRecuperacao,
+  enderecoDaConfirmacao,
+  enderecoDaListaComAviso,
+  enderecoDaNoticia,
   enderecoDoPainel,
   enderecosDoPainel,
   painelNoAr,
   painelPublicado,
+  PASSOS_COM_CONFIRMACAO,
+  type PassoComConfirmacao,
 } from './painel-publicado'
 
 /*
@@ -75,6 +82,22 @@ describe('o interruptor do painel', () => {
       expect(ehDaRecuperacao(e), e).toBe(false)
   })
 
+  it('a porta da foto, e não a lista, a edição nem uma tela de nome parecido', () => {
+    for (const e of [
+      '/painel/noticias/foto/x',
+      '/painel/noticias/foto/x/',
+      '/painel/noticias/f%6Fto/x',
+    ])
+      expect(ehAPortaDaFoto(e), e).toBe(true)
+    for (const e of [
+      '/painel/noticias',
+      '/painel/noticias/foto',
+      '/painel/noticias/fotos/x',
+      '/noticias/foto/x',
+    ])
+      expect(ehAPortaDaFoto(e), e).toBe(false)
+  })
+
   it('os endereços das telas, por lado: curtos, e com /painel só na prévia', () => {
     const curtos = {
       inicio: '/',
@@ -83,6 +106,10 @@ describe('o interruptor do painel', () => {
       entradaComAviso: '/entrar?aviso=outros-aparelhos',
       pedido: '/recuperar-senha',
       troca: '/nova-senha',
+      noticias: '/noticias',
+      noticiasComRascunhoSalvo: '/noticias?aviso=rascunho-salvo',
+      noticiasComAlteracoesSalvas: '/noticias?aviso=alteracoes-salvas',
+      noticiaNova: '/noticias/nova',
     }
     expect(enderecosDoPainel('painel')).toEqual(curtos)
     /* No do site o painel não responde: só a prévia é o caso especial (D3). */
@@ -94,7 +121,47 @@ describe('o interruptor do painel', () => {
       entradaComAviso: '/painel/entrar?aviso=outros-aparelhos',
       pedido: '/painel/recuperar-senha',
       troca: '/painel/nova-senha',
+      noticias: '/painel/noticias',
+      noticiasComRascunhoSalvo: '/painel/noticias?aviso=rascunho-salvo',
+      noticiasComAlteracoesSalvas: '/painel/noticias?aviso=alteracoes-salvas',
+      noticiaNova: '/painel/noticias/nova',
     })
+  })
+
+  /* Change painel-de-noticias, D6. */
+  it('a edição: o identificador conferido entra no endereço, e o de fora leva à lista', () => {
+    const id = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+    expect(enderecoDaNoticia('painel', id)).toBe(`/noticias/${id}`)
+    expect(enderecoDaNoticia('junto', id)).toBe(`/painel/noticias/${id}`)
+    for (const deFora of ['', '../entrar', '/outro.site', `${id}/../../entrar`, `${id}?aviso=x`]) {
+      expect(enderecoDaNoticia('painel', deFora), deFora).toBe('/noticias')
+      expect(enderecoDaNoticia('junto', deFora), deFora).toBe('/painel/noticias')
+    }
+  })
+
+  /* Change publicar-noticias, D2 e D3. */
+  it('a confirmação: só os três passos, e só com o identificador conferido', () => {
+    const id = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+    expect(PASSOS_COM_CONFIRMACAO).toEqual(['publicar', 'tirar-do-ar', 'arquivar'])
+    for (const passo of PASSOS_COM_CONFIRMACAO) {
+      expect(enderecoDaConfirmacao('painel', id, passo)).toBe(`/noticias/${id}/${passo}`)
+      expect(enderecoDaConfirmacao('junto', id, passo)).toBe(`/painel/noticias/${id}/${passo}`)
+      for (const deFora of ['', '../entrar', '/outro.site', `${id}/../../entrar`])
+        expect(enderecoDaConfirmacao('painel', deFora, passo), deFora).toBe('/noticias')
+    }
+    for (const outro of ['restaurar', 'excluir', '../../entrar', '', 'Publicar', 'toString'])
+      expect(enderecoDaConfirmacao('junto', id, outro as PassoComConfirmacao), outro).toBe(
+        '/painel/noticias'
+      )
+  })
+
+  it('a lista com cada aviso, por lado', () => {
+    expect(AVISOS_DA_LISTA_DE_NOTICIAS).toHaveLength(9)
+    for (const aviso of AVISOS_DA_LISTA_DE_NOTICIAS) {
+      expect(aviso).toMatch(/^[a-z-]+$/)
+      expect(enderecoDaListaComAviso('painel', aviso)).toBe(`/noticias?aviso=${aviso}`)
+      expect(enderecoDaListaComAviso('junto', aviso)).toBe(`/painel/noticias?aviso=${aviso}`)
+    }
   })
 
   it('o caminho de dentro de cada endereço curto é o da prévia, e nenhum sai do painel', () => {

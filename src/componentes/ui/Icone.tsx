@@ -21,7 +21,18 @@
  */
 import estilos from './Icone.module.css'
 
-type NomeDoIcone = 'instagram' | 'email' | 'seta' | 'externo' | 'olho' | 'olho-riscado'
+export type NomeDoIcone =
+  | 'instagram'
+  | 'email'
+  | 'seta'
+  | 'externo'
+  | 'olho'
+  | 'olho-riscado'
+  | 'lapis'
+  | 'publicar'
+  | 'tirar-do-ar'
+  | 'arquivar'
+  | 'restaurar'
 
 type PropsDoIcone = {
   /** Qual desenho mostrar. Nome fora da uniao nao compila. */
@@ -72,6 +83,45 @@ const DESENHOS: Record<NomeDoIcone, React.ReactNode> = {
       <path d="m4 4 16 16" stroke="currentColor" />
     </>
   ),
+  /* O lápis de "Editar", na lista do painel: pedido do Gabriel, 29/12/2026 (change
+     painel-de-noticias, D7). Desenho novo, no traço dos outros. */
+  lapis: (
+    <>
+      <path d="M16.5 4.2a2.33 2.33 0 0 1 3.3 3.3L8.2 19.1 4 20l.9-4.2Z" stroke="currentColor" />
+      <path d="m14 6.7 3.3 3.3" stroke="currentColor" />
+    </>
+  ),
+  /* As quatro ações da lista do painel (change publicar-noticias, D8). Desenhos novos, no traço dos
+     outros, PROVISÓRIOS até o aval do Gabriel. Publicar: o globo, "aparece para o mundo". Era uma seta
+     que sobe, o desenho comum de enviar arquivo, e a tela agora envia foto (imagem-das-noticias, D13). */
+  publicar: (
+    <>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" stroke="currentColor" />
+      <path d="M3 12h18" stroke="currentColor" />
+    </>
+  ),
+  /* O MESMO globo, riscado como o olho. As linhas dele se abrem em volta do risco (os `strokeDash`):
+     inteiras, elas o escondem no tamanho da lista. Mudou um globo, muda o outro. */
+  'tirar-do-ar': (
+    <>
+      <g stroke="currentColor">
+        <circle cx="12" cy="12" r="9" strokeDasharray="22.52 5.76" strokeDashoffset="18.33" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" strokeDasharray="10.6" strokeDashoffset="10.6" />
+        <path d="M3 12h18" strokeDasharray="5 8" />
+      </g>
+      <path d="m4 4 16 16" stroke="currentColor" />
+    </>
+  ),
+  /* A caixa de arquivo, com a tampa e o puxador. */
+  arquivar: (
+    <path
+      d="M4 4h16a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"
+      stroke="currentColor"
+    />
+  ),
+  /* A seta que dá a volta, para trás. */
+  restaurar: <path d="M4 4v5.5h5.5M4.4 9.5A8 8 0 1 1 4 13" stroke="currentColor" />,
 }
 
 export function Icone({ nome }: PropsDoIcone) {

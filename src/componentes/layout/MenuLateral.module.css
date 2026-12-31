@@ -49,15 +49,6 @@
   background: var(--color-fundo-pressionado);
 }
 
-.icone {
-  width: var(--tamanho-icone-menu);
-  height: var(--tamanho-icone-menu);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--espessura-icone-menu);
-  stroke-linecap: round;
-}
-
 /* ── O menu ──────────────────────────────────────────────────────────────────
    Fechado, o <dialog> fica com o display: none do navegador. Por isso o flex
    só entra com [open]: escrito em .menu, ele mostraria o menu fechado. */

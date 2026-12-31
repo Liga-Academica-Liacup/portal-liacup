@@ -9,6 +9,7 @@
  * (src/lib/supabase/guarda-do-painel.ts), porque uma ação de servidor pode ser chamada por
  * qualquer endereço do site. O passo a passo está no README.
  */
+import { ehIdentificador } from './identificador'
 /* Só o tipo: aquele arquivo lê o pedido no servidor, e este também vai ao navegador. */
 import type { Lado } from './lado-do-pedido'
 import { sitePublicado } from './site-publicado'
@@ -23,9 +24,35 @@ const CAMINHO_DO_PAINEL = '/painel'
 const CAMINHO_DA_ENTRADA = '/painel/entrar'
 const CAMINHO_DO_PEDIDO = '/painel/recuperar-senha'
 const CAMINHO_DA_TROCA = '/painel/nova-senha'
+const CAMINHO_DAS_FOTOS = '/painel/noticias/foto/'
 
 /** O nome e o único valor do aviso que viaja no endereço (D6). Outro valor é ignorado pela tela. */
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
+
+/**
+ * Os avisos da lista das notícias, pelo nome (changes painel-de-noticias, D6, e publicar-noticias, D2):
+ * os dois de depois de salvar, os quatro de quando a situação mudou e os três de quando não. A frase é da
+ * tela, e nunca vem do endereço.
+ *
+ * - `sem-confirmacao`: o banco não respondeu, e a situação PODE ter mudado.
+ * - `mudou-antes`: a notícia já não era a que a pessoa viu. Nada foi feito.
+ * - `nao-feito`: nada foi feito, com certeza.
+ */
+export const AVISOS_DA_LISTA_DE_NOTICIAS = [
+  'rascunho-salvo',
+  'alteracoes-salvas',
+  'publicada',
+  'fora-do-ar',
+  'arquivada',
+  'restaurada',
+  'sem-confirmacao',
+  'mudou-antes',
+  'nao-feito',
+] as const
+
+export type AvisoDaListaDeNoticias = (typeof AVISOS_DA_LISTA_DE_NOTICIAS)[number]
+
+const comAviso = (endereco: string, aviso: AvisoDaListaDeNoticias) => `${endereco}?aviso=${aviso}`
 
 const comecandoPor = (prefixo: string) => ({
   /** O início do painel. */
@@ -40,6 +67,14 @@ const comecandoPor = (prefixo: string) => ({
   pedido: `${prefixo}/recuperar-senha`,
   /** A tela da senha nova, aberta pelo link do e-mail com `?codigo=`. */
   troca: `${prefixo}/nova-senha`,
+  /** A lista das notícias, com os rascunhos. Na prévia, `/noticias` continua a ser a página pública. */
+  noticias: `${prefixo}/noticias`,
+  /** Guardou uma notícia nova. */
+  noticiasComRascunhoSalvo: comAviso(`${prefixo}/noticias`, 'rascunho-salvo'),
+  /** Guardou a mudança de uma notícia que já existia. */
+  noticiasComAlteracoesSalvas: comAviso(`${prefixo}/noticias`, 'alteracoes-salvas'),
+  /** O formulário vazio. */
+  noticiaNova: `${prefixo}/noticias/nova`,
 })
 
 export type EnderecosDoPainel = Readonly<ReturnType<typeof comecandoPor>>
@@ -53,6 +88,42 @@ const NA_PREVIA: EnderecosDoPainel = comecandoPor('/painel')
  */
 export function enderecosDoPainel(lado: Lado): EnderecosDoPainel {
   return lado === 'junto' ? NA_PREVIA : NO_ENDERECO_DO_PAINEL
+}
+
+/**
+ * O endereço da edição de uma notícia. O identificador é conferido, porque ele pode ter vindo do
+ * endereço ou de um formulário: o que não tem a forma do que o banco cria leva à lista, e nunca entra
+ * no endereço (AS-05).
+ *
+ * É uma função à parte, e não mais um campo de `enderecosDoPainel`, para aquele objeto continuar só
+ * com textos: assim uma página pode passá-lo inteiro a um componente do navegador.
+ */
+export function enderecoDaNoticia(lado: Lado, id: string): string {
+  const { noticias } = enderecosDoPainel(lado)
+  return ehIdentificador(id) ? `${noticias}/${id}` : noticias
+}
+
+/** A lista inteira, sem busca nem filtro, com o aviso. Quem escolhe o aviso é a ação, e não o pedido. */
+export function enderecoDaListaComAviso(lado: Lado, aviso: AvisoDaListaDeNoticias): string {
+  return comAviso(enderecosDoPainel(lado).noticias, aviso)
+}
+
+/**
+ * Os passos que pedem confirmação, como aparecem no fim do endereço (change publicar-noticias, D3): cada um
+ * é uma pasta em src/app/(painel)/painel/noticias/[id]. Restaurar não pede.
+ */
+export const PASSOS_COM_CONFIRMACAO = ['publicar', 'tirar-do-ar', 'arquivar'] as const
+
+export type PassoComConfirmacao = (typeof PASSOS_COM_CONFIRMACAO)[number]
+
+/**
+ * O endereço da confirmação de um passo. O identificador é conferido como o da edição, e o passo só entra
+ * se for um dos três: qualquer outra coisa leva à lista (AS-05).
+ */
+export function enderecoDaConfirmacao(lado: Lado, id: string, passo: PassoComConfirmacao): string {
+  if (!ehIdentificador(id) || !PASSOS_COM_CONFIRMACAO.includes(passo))
+    return enderecosDoPainel(lado).noticias
+  return `${enderecoDaNoticia(lado, id)}/${passo}`
 }
 
 /** O caminho de dentro do que foi pedido em painel.liacup.com.br: `/entrar` é `/painel/entrar`. */
@@ -112,4 +183,9 @@ export function ehAEntradaDoPainel(caminho: string): boolean {
 export function ehDaRecuperacao(caminho: string): boolean {
   const endereco = paraComparar(caminho)
   return endereco === CAMINHO_DO_PEDIDO || endereco === CAMINHO_DA_TROCA
+}
+
+/** O mesmo, para a porta da foto de uma notícia, que não é uma tela. */
+export function ehAPortaDaFoto(caminho: string): boolean {
+  return paraComparar(caminho).startsWith(CAMINHO_DAS_FOTOS)
 }

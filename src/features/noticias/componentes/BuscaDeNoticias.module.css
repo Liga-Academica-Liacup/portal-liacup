@@ -1,0 +1,32 @@
+/* A busca da lista do painel. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. Os cortes de
+   768 px e de 480 px são os do protótipo.
+
+   Sobre --color-bg #f5ead8 (RP-09): rótulos --color-neutral-700 #645c50, 5,53:1. As caixas são as do
+   Campo e da Selecao, e o botão, o secundário. */
+
+/* Os três na mesma linha. */
+.busca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: start;
+  margin-bottom: var(--space-4);
+}
+
+/* O botão começa onde as caixas começam: depois do rótulo e da margem dele. */
+.botao {
+  padding-top: calc(
+    var(--font-size-rotulo) * var(--line-height-body) + var(--margem-abaixo-rotulo)
+  );
+}
+
+/* No celular: o texto na linha de cima; a situação e o botão, na de baixo. */
+@media (max-width: 480px) {
+  .busca {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .busca > :first-child {
+    grid-column: 1 / -1;
+  }
+}

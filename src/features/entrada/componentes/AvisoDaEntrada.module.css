@@ -13,6 +13,11 @@
   color: var(--color-accent-700);
 }
 
+/* No menu do painel: texto --color-bg sobre --color-accent-800 #4e3260, 9,05:1. */
+.noEscuro {
+  color: var(--color-bg);
+}
+
 .icone {
   flex: none;
   font-weight: 700;

@@ -31,9 +31,15 @@ const CABECALHOS_DE_SEGURANCA = [
 
 /*
  * Os endereços que escapam do interruptor: o espelho do config.matcher de
- * src/proxy.ts (_next/static, _next/image e as 9 extensões de imagem e fonte).
+ * src/proxy.ts (_next/static, _next/image e as 9 extensões de imagem e fonte,
+ * menos abaixo de /painel, onde o interruptor roda sempre).
  * Só eles levam a política sem nonce; o resto já leva a com nonce do proxy, e
- * uma política a mais lá dobraria a regra (as duas valeriam).
+ * uma política a mais lá dobraria a regra (as duas valeriam). Quem confere que
+ * as duas listas combinam é o src/alcance-do-interruptor.test.ts.
+ *
+ * Aqui, maiúsculas e minúsculas são iguais, e o endereço não é decodificado. Em
+ * /x.PNG e em /painel%2Fx.png as duas políticas se encontram, e a do proxy
+ * substitui esta (medido com next start).
  *
  * Por que aqui e não no proxy (guardião, A3): a 404 de /qualquer.png é HTML e
  * precisa do frame-ancestors 'none'. Pôr esses endereços no proxy faria ele
@@ -41,7 +47,7 @@ const CABECALHOS_DE_SEGURANCA = [
  * inclusive a 404, e a política sem nonce é a da documentação do Next.
  */
 const ENDERECOS_FORA_DO_INTERRUPTOR =
-  '/:caminho(_next/(?:static|image).*|.*\\.(?:png|jpg|jpeg|webp|avif|svg|ico|woff|woff2))'
+  '/:caminho(_next/(?:static|image).*|(?!painel/).*\\.(?:png|jpg|jpeg|webp|avif|svg|ico|woff|woff2))'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -56,7 +62,23 @@ const nextConfig: NextConfig = {
   // na 16.5 é escrever a cada `next dev`: sem esta linha, ele grava ali instruções a agentes para
   // seguirem os lembretes de atualização do Next, mesmo com `agentRules: false` (Q8 (a) da
   // atualizar-dependencias, AS-17). Tirá-la ou ligá-la também é decisão do Gabriel.
-  experimental: { agentUpgrade: false },
+  //
+  // `bodySizeLimit`: o tamanho do pedido de uma ação, com a foto da notícia e os textos (Q3 (a) da
+  // imagem-das-noticias). O padrão é 1 MB, e a Vercel não aceita mais que 4,5 MB. NÃO VALE SÓ PARA AS AÇÕES:
+  // o Next lê o corpo até este limite em todo envio `multipart` a qualquer página, também as públicas, antes de
+  // saber se ele chama uma ação, e por isso antes da guarda. Aumentar é decisão que passa pelo guardião de
+  // segurança (docs/SEGURANCA.md).
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: '4mb' } },
+  // O redimensionador de imagens do Next, /_next/image, aceita SÓ estes dois arquivos de public/ (change
+  // imagem-das-noticias, D2). Sem a lista, qualquer visitante pediria por ele a foto de uma notícia, e ele a
+  // guardaria por 4 horas, também depois de retirada. Imagem nova em <Image> precisa entrar aqui, com o
+  // endereço inteiro e sem `*`; o teste é tests/barreiras/otimizador-de-imagens.test.ts.
+  images: {
+    localPatterns: [
+      { pathname: '/logo-liacup-256.png', search: '' },
+      { pathname: '/icone-email-gmail.png', search: '' },
+    ],
+  },
   async headers() {
     return [
       { source: '/:path*', headers: CABECALHOS_DE_SEGURANCA },

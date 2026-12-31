@@ -41,11 +41,13 @@ const TIPOS = Object.keys(NOMES_DOS_TIPOS)
 
 /*
  * Linhas da consulta que não vão à lista nominal (-3, D4 a D6): o que fica fora do alcance
- * das migrações, cada esquema lido, quem da API alcança cada visão e o estado do GraphQL.
- * As regras abaixo as usam.
+ * das migrações, cada esquema lido, quem da API alcança cada visão, o estado do GraphQL e as duas
+ * tabelas do armazenamento. As regras abaixo as usam.
  */
-const FORA_DA_LISTA = new Set(['aviso', 'esquema', 'alcance', 'graphql'])
+const FORA_DA_LISTA = new Set(['aviso', 'esquema', 'alcance', 'graphql', 'armazenamento'])
 const ESQUEMAS_LIDOS = [...ESQUEMAS_EXPOSTOS, ESQUEMA_PRIVADO]
+// Os baldes e os arquivos (imagem-das-noticias, D1). São da plataforma, e o esquema não é exposto.
+const TABELAS_DO_ARMAZENAMENTO = ['storage.buckets', 'storage.objects']
 const DA_API = new Set(['anon', 'authenticated', 'PUBLIC'])
 
 const esquemaDe = (objeto) => objeto.split('.')[0]
@@ -235,6 +237,13 @@ export function regrasQuebradas(
         quebras.push(`${objeto}: politica sem concessao, para ${um}, em ${operacao}.`)
       }
     }
+  }
+  /*
+   * As regras do armazenamento seguem a mesma exigência do papel. A conferência "política sem
+   * concessão" não vale nelas: as concessões ali são da plataforma, e a consulta não as traz.
+   */
+  for (const { objeto, papel, detalhe } of [...politicas, ...de('regra')]) {
+    const operacao = detalhe.split(' ')[0]
     // O pg_policies escreve PUBLIC em minúsculas.
     const alcancaConta = papel.split(',').some((um) => /^(authenticated|public)$/i.test(um))
     if (
@@ -252,6 +261,19 @@ export function regrasQuebradas(
   for (const { objeto, detalhe } of de('funcao')) {
     if (detalhe.startsWith('security definer') && !/\bsearch_path=/.test(detalhe)) {
       quebras.push(`${objeto}: roda com o poder do dono e nao fixa o search_path.`)
+    }
+  }
+  for (const { objeto, detalhe } of de('balde')) {
+    if (!detalhe.startsWith('privado, ')) {
+      quebras.push(
+        `balde ${objeto}: publico. Quem tem o endereco abre o arquivo, sem passar por regra ` +
+          'nenhuma. Torne-o privado.'
+      )
+    }
+  }
+  for (const { objeto, detalhe } of de('armazenamento')) {
+    if (detalhe !== 'rls ativo') {
+      quebras.push(`${objeto}: sem controle de acesso por linha, entao as regras nao valem.`)
     }
   }
   quebras.push(...regrasDoPapelNaApi(linhas, abertosPorDecisao).quebras)
@@ -414,6 +436,11 @@ export function executar({
   if (graphql.length !== 1) {
     return naoVerificou(`A consulta nao disse o estado da entrada GraphQL: ${quem}.`)
   }
+  const doArmazenamento = de('armazenamento').map(({ objeto }) => objeto)
+  const naoLidas = TABELAS_DO_ARMAZENAMENTO.filter((nome) => !doArmazenamento.includes(nome))
+  if (naoLidas.length > 0) {
+    return naoVerificou(`A consulta nao leu o armazenamento (${naoLidas.join(', ')}): ${quem}.`)
+  }
 
   const avisos = de('aviso')
   const fatos = linhas.filter(({ tipo }) => !FORA_DA_LISTA.has(tipo))
@@ -449,6 +476,11 @@ export function executar({
     '  esquemas expostos: os do [api] schemas do supabase/config.toml; a lista da hospedagem' +
       ' nao fica no banco e nao foi lida'
   )
+  dizer(
+    `  armazenamento — baldes: ${de('balde').length}` +
+      ` · regras de acesso aos arquivos: ${de('regra').length}`
+  )
+  for (const { objeto, detalhe: limites } of de('balde')) dizer(`    ${objeto}: ${limites}`)
   dizer(`  entrada GraphQL: ${graphql[0].detalhe}`)
   for (const { objeto, motivo } of excecoes) {
     dizer(`  excecao, por decisao: ${objeto} — ${motivo}`)
@@ -477,6 +509,6 @@ export function executar({
   }
   dizer(`\n=== VERIFICADO — ${rotulo} — ${quem} ===\n`)
   dizer(`  ${fatos.length} fatos do catalogo, iguais aos da lista nominal.`)
-  dizer(`  esquemas lidos: ${ESQUEMAS_LIDOS.join(', ')} · GraphQL desligado\n`)
+  dizer(`  esquemas lidos: ${ESQUEMAS_LIDOS.join(', ')} · armazenamento lido · GraphQL desligado\n`)
   return SAIDA.VERIFICADO
 }

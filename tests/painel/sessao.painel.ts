@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { PAGINAS_PUBLICAS } from '../../src/lib/utils/paginas-publicas'
 import {
@@ -8,6 +7,8 @@ import {
   ENTRADA,
   esperarSemAcesso,
   expect,
+  lerCookies,
+  mudarSessao,
   NA_PREVIA,
   NOME_DO_COOKIE,
   PAINEL,
@@ -21,24 +22,6 @@ import {
 
 const DOZE_HORAS = 12 * 60 * 60
 const agora = () => Date.now() / 1000
-
-const lerCookies = async (page: Page) =>
-  (await page.context().cookies(NO_AR.origem + PAINEL)).filter(({ name }) =>
-    name.startsWith(NOME_DO_COOKIE)
-  )
-
-/** Muda a sessão guardada no cookie, sem mudar o token de acesso. */
-async function mudarSessao(page: Page, mudanca: Record<string, unknown>) {
-  const [cookie, ...outros] = await lerCookies(page)
-  if (!cookie || outros.length > 0)
-    throw new Error(`cookies da sessão: ${outros.length + 1}, e não 1`)
-  const sessao = JSON.parse(
-    Buffer.from(cookie.value.slice('base64-'.length), 'base64url').toString()
-  )
-  const value = `base64-${Buffer.from(JSON.stringify({ ...sessao, ...mudanca })).toString('base64url')}`
-  await page.context().addCookies([{ ...cookie, value }])
-  return value
-}
 
 test('o cookie: nenhum script o lê, só conexão segura, só no painel, e 12 horas', async ({
   page,
@@ -127,7 +110,7 @@ test('cada visita estende as 12 horas, e depois delas é preciso entrar de novo'
   /* Como se faltasse um minuto: a visita vale, e o prazo volta a ser de 12 horas. */
   await faltando(60)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   for (const { expires } of await lerCookies(page))
     expect(expires - agora(), 'segundos até vencer, depois da visita').toBeGreaterThan(
       DOZE_HORAS - 60
@@ -150,11 +133,11 @@ test('o token vencido se renova sozinho, e com a renovação que não vale é pr
   await esperarAVez()
   const antes = await mudarSessao(page, vencida)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
   const [depois] = await lerCookies(page)
   expect(depois?.value !== antes, 'o token não foi renovado').toBe(true)
   await page.reload()
-  await expect(page.getByText(conta.email)).toBeVisible()
+  await expect(page.getByRole('main').getByText(conta.email)).toBeVisible()
 
   await esperarAVez()
   await mudarSessao(page, { ...vencida, refresh_token: 'nao-vale' })

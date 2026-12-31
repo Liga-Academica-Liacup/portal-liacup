@@ -1,0 +1,59 @@
+/* A confirmação, com a aparência da janela "Excluir este item?" do protótipo. Nenhum valor escrito à mão:
+   tudo vem de src/estilos/tokens.css.
+
+   Sobre --color-bg #f5ead8 (RP-09): frase e título --color-neutral-800 #474238, 8,38:1; efeito
+   --color-neutral-700 #645c50, 5,53:1. O cartão de dentro é o do site, na mesma superfície de lá. */
+
+/* Protótipo: 460 px de largura, 34 px em volta e a sombra grande; aqui, a largura do cartão da entrada, que
+   deixa o cartão da notícia do tamanho que ele tem no site, e 35,2 px, no degrau. */
+.quadro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--largura-do-quadro-do-painel);
+  padding: var(--space-8);
+  background: var(--color-bg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+.frase,
+.efeito {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.frase {
+  color: var(--color-neutral-800);
+}
+
+.efeito {
+  font-size: var(--font-size-texto-do-painel);
+  color: var(--color-neutral-700);
+}
+
+/* Acima de 480 px, como no protótipo: à direita, com o da ação por último. */
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .quadro {
+    padding: calc(var(--space-1) + var(--space-4));
+  }
+
+  /* No celular, como no protótipo: um embaixo do outro, na largura toda. A ORDEM NÃO É A DELE, que põe o da
+     ação em cima só na aparência (`column-reverse`): aqui "Cancelar" vem primeiro, porque a ordem que se vê
+     tem de ser a do teclado e a do leitor de tela. */
+  .botoes {
+    flex-direction: column;
+  }
+
+  /* O botão da ação está dentro do formulário, que assim o estica. */
+  .botoes > form {
+    display: grid;
+  }
+}

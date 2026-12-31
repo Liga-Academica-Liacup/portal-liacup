@@ -93,3 +93,20 @@
   flex-shrink: 0;
   font-weight: 700;
 }
+
+/* No Safari, o campo de data tem largura e altura próprias, e o texto no meio. */
+.data {
+  min-width: 0;
+  appearance: none;
+}
+
+/* No motor do Safari, este campo em foco pode não casar com :focus-visible, e o `:focus` do global.css apagaria o contorno. */
+.data:focus {
+  border-color: var(--color-accent-700);
+  outline: var(--focus-ring-width) solid var(--color-accent-700);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.data::-webkit-date-and-time-value {
+  text-align: start;
+}

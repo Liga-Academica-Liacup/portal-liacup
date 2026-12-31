@@ -494,6 +494,8 @@ export type Database = {
           criado_em: string
           data_noticia: string
           fonte: string | null
+          foto_arquivo: string | null
+          foto_descricao: string | null
           id: string
           imagem_url: string | null
           link_externo: string | null
@@ -512,6 +514,8 @@ export type Database = {
           criado_em?: string
           data_noticia?: string
           fonte?: string | null
+          foto_arquivo?: string | null
+          foto_descricao?: string | null
           id?: string
           imagem_url?: string | null
           link_externo?: string | null
@@ -529,6 +533,8 @@ export type Database = {
           criado_em?: string
           data_noticia?: string
           fonte?: string | null
+          foto_arquivo?: string | null
+          foto_descricao?: string | null
           id?: string
           imagem_url?: string | null
           link_externo?: string | null

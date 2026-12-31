@@ -70,12 +70,15 @@ const semO = (tipo, objeto, papel = '', trecho = '') =>
   )
 
 /*
- * As linhas que a consulta devolve além dos fatos (-3, D4 e D6): cada esquema lido e o
- * estado do GraphQL. Os casos sem elas estão em verificar-rls-esquemas.test.mjs.
+ * As linhas que a consulta devolve além dos fatos (-3, D4 e D6): cada esquema lido, o estado do
+ * GraphQL e as duas tabelas do armazenamento. Os casos sem elas, em verificar-rls-esquemas.test.mjs.
  */
 const ESTADO = [
   ...['public', 'graphql_public', 'privado'].map((nome) => fato('esquema', nome, '', 'lido')),
   fato('graphql', 'pg_graphql', '', 'desligado'),
+  ...['storage.buckets', 'storage.objects'].map((nome) =>
+    fato('armazenamento', nome, '', 'rls ativo')
+  ),
 ]
 
 // Roda a conferência com uma resposta simulada, e conta as chamadas à CLI.

@@ -1,9 +1,20 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { LARGURAS, ORIGEM_R2_LIGADA } from '../../playwright.config'
 import { contarPedidos, primeiraLinha } from './apoio'
+import { abrirPedinte } from '../pedido-fora-do-navegador'
 import { ATRASO_DO_MODO_LENTO, TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
+import {
+  deDozeEmDoze,
+  medirAsTelas,
+  nasJanelasPequenas,
+  quandoOJavaScriptAssume,
+  semJavaScript,
+  seOJavaScriptNaoChega,
+} from './mostrar-mais'
 import type { ModoDoBancoFalso } from './r2-ligada'
 import {
+  adiantarRelogio,
   conferirMensagem,
   lerBancoFalso,
   medirAlvos,
@@ -13,6 +24,8 @@ import {
   trocarModo,
   violacoesDoAxe,
 } from './r2-ligada'
+import { faltasDoSalto, lugarDaFoto, medirOSalto } from './salto-da-foto'
+import { JANELAS, Medicao } from '../painel/medir-tela'
 
 /*
  * OS ESTADOS DE /NOTICIAS QUE DEPENDEM DO BANCO (change pagina-noticias, tarefa 3.5).
@@ -311,3 +324,178 @@ test('/noticias sem JavaScript: a lista e os três estados aparecem, e o "Tentar
   expect(falhas, `sem JavaScript:\n${falhas.join('\n')}`).toEqual([])
   expect(conferidos).toBe(SEM_JAVASCRIPT.length)
 })
+
+/*
+ * A FOTO (change imagem-das-noticias, 4.2): a lista com a foto, e com a foto que não carrega, medida como as telas
+ * do painel, nas nove janelas; e o salto dela, em /noticias e na inicial. A foto é gerada por programa, e o cartão
+ * dela fica ao lado de um sem foto.
+ */
+test(`/noticias com foto e com a foto que não carrega, nas ${JANELAS.length} janelas: axe, rolagem, alvos e foco, e nada muda de lugar`, async ({
+  page,
+}) => {
+  test.setTimeout(300_000)
+  await trocarModo('normal')
+  const endereco = `${ORIGEM_R2_LIGADA}/noticias`
+  const medicao = new Medicao(page, '/noticias')
+  const faltas: string[] = []
+  let caixas = 0
+  let saltos = 0
+  for (const destino of ['chega', 'falha'] as const) {
+    for (const janela of JANELAS) {
+      await page.setViewportSize(janela)
+      const onde = `a foto ${destino}, em ${janela.width}`
+      const salto = await medirOSalto(page, endereco, destino)
+      faltas.push(...faltasDoSalto(onde, salto))
+      caixas += salto.caixas
+      saltos += 1
+      /* A faixa do protótipo: 180 px no computador, e 16 por 10 até 768 px. */
+      const faixa = await lugarDaFoto(page).evaluate((img) => {
+        const { width, height } = img.getBoundingClientRect()
+        return { width, height }
+      })
+      const certa = janela.width > 768 ? 180 : (faixa.width * 10) / 16
+      if (Math.abs(faixa.height - certa) > 0.5)
+        faltas.push(`${onde}: a faixa tem ${faixa.width} × ${faixa.height} px`)
+      await medicao.tela(onde)
+      await medicao.foco(onde)
+    }
+  }
+  for (const { width, height } of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 900 },
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const destino of ['chega', 'falha'] as const) {
+      const salto = await medirOSalto(page, `${ORIGEM_R2_LIGADA}/`, destino)
+      faltas.push(...faltasDoSalto(`a inicial, a foto ${destino}, em ${width}`, salto))
+      caixas += salto.caixas
+      saltos += 1
+    }
+    /* A mesma régua, sem o lugar guardado: tem de ver o salto. */
+    const semReserva = await medirOSalto(page, endereco, 'chega', { semReserva: true })
+    console.log(
+      `sem o lugar guardado, em ${width}: mudaram ${semReserva.mudaram.length} de ${semReserva.caixas} · ` +
+        `salto do navegador ${semReserva.doNavegador?.toFixed(4)}`
+    )
+    expect(semReserva.mudaram.length, 'a régua não vê o salto').toBeGreaterThan(0)
+    expect(semReserva.doNavegador, 'o navegador não viu o salto').toBeGreaterThan(0)
+  }
+  console.log(
+    `${medicao.registro()}\nsalto da foto: visitas ${saltos} · elementos comparados ${caixas} · mudaram ${faltas.length}`
+  )
+  expect([...medicao.falhas, ...faltas].join('\n')).toBe('')
+  expect(medicao.estados).toHaveLength(2 * JANELAS.length)
+  expect(saltos).toBe(2 * JANELAS.length + 4)
+})
+
+/*
+ * A MEMÓRIA CURTA DA PORTA DA FOTO (change imagem-das-noticias, D15), no site compilado: quantas vezes o armazenamento
+ * é lido com o mesmo pedido escrito de muitos jeitos, e a foto que sai do ar. O relógio de teste passa pelos 60
+ * segundos.
+ */
+test('a foto pedida de muitos jeitos: uma leitura só do armazenamento; e a que sai do ar fecha em 60 segundos', async () => {
+  await trocarModo('normal')
+  const pedinte = abrirPedinte()
+  const ID = '00000000-0000-4000-8000-000000000f01'
+  const porta = '/noticias/foto/'
+  const pedir = async (caminho = porta + ID, headers: Record<string, string> = {}) => {
+    const resposta = await pedinte.get(ORIGEM_R2_LIGADA, { caminho, headers })
+    const copia = resposta.headers()['cache-control'] ?? ''
+    const [, noNavegador, naVercel] = /^public, max-age=(\d+), s-maxage=(\d+)$/.exec(copia) ?? []
+    expect(noNavegador, copia).toBe(naVercel)
+    return {
+      status: resposta.status(),
+      copia,
+      resta: Number(noNavegador),
+      corpo: await resposta.body(),
+    }
+  }
+  /* A foto pode estar guardada de um teste anterior. */
+  await adiantarRelogio(60_000)
+  const antes = (await lerBancoFalso()).fotos.pedidas
+
+  const jeitos: [string?, Record<string, string>?][] = Array.from({ length: 8 }, (_, n) => {
+    const letra = `%3${n}`
+    return [
+      [`${porta}${ID}?x=${n}`],
+      /* O zero de número n do identificador, escrito em código. */
+      [porta + '0'.repeat(n) + '%30' + ID.slice(n + 1)],
+      [`${porta}${ID}?${letra}`],
+      [undefined, { accept: `image/x-${n}` }],
+      [undefined, { 'accept-encoding': `x-${n}` }],
+      [undefined, { authorization: `Bearer ${n}` }],
+    ] as [string?, Record<string, string>?][]
+  }).flat()
+  const respostas = []
+  for (const [caminho, headers] of jeitos) respostas.push(await pedir(caminho, headers))
+  const juntas = await Promise.all(
+    Array.from({ length: 20 }, (_, n) => pedir(`${porta}${ID}?j=${n}`))
+  )
+  const lidas = (await lerBancoFalso()).fotos.pedidas - antes
+  const abertas = [...respostas, ...juntas].filter(({ status }) => status === 200)
+  const iguais = abertas.filter(({ corpo }) => corpo.length > 0 && corpo.equals(abertas[0]!.corpo))
+  console.log(
+    `a foto pedida de ${jeitos.length} jeitos e ${juntas.length} vezes juntas: abriram ${abertas.length} · ` +
+      `com os mesmos bytes ${iguais.length} · leituras do armazenamento ${lidas}`
+  )
+  expect(abertas).toHaveLength(jeitos.length + juntas.length)
+  expect(iguais).toHaveLength(abertas.length)
+  expect(lidas).toBe(1)
+
+  /* Sai do ar: a guardada ainda abre, por menos tempo a cada vez, e depois fecha. */
+  try {
+    await trocarModo('vazio')
+    const { resta } = await pedir()
+    expect(resta).toBeLessThanOrEqual(29)
+    await adiantarRelogio(resta * 1000)
+    expect(await pedir()).toMatchObject({ status: 404, copia: 'private, no-store' })
+    console.log(`a foto que saiu do ar: restavam ${resta} s, e depois deles, 404`)
+  } finally {
+    await trocarModo('normal')
+  }
+  /* O 404 não ficou guardado. */
+  expect((await pedir()).status).toBe(200)
+})
+
+/*
+ * "MOSTRAR MAIS" (Emenda 1 da imagem-das-noticias), com 30 notícias, nos dois motores. O do iPhone é aberto aqui, e não
+ * no projeto dele, porque só este spec pode trocar o modo do banco falso.
+ */
+for (const motor of ['chromium', 'webkit'] as const)
+  test(`"Mostrar mais" com 30 notícias, no ${motor}: de 12 em 12, o foco, o aviso, o salto, as medidas, e sem JavaScript`, async ({
+    playwright,
+  }) => {
+    test.setTimeout(300_000)
+    await trocarModo('muitas-noticias')
+    const navegador = await playwright[motor].launch()
+    const linhas: string[] = []
+    const celular = { viewport: { width: 390, height: 844 }, hasTouch: true }
+    const computador = { viewport: { width: 1280, height: 900 } }
+    const naPagina = async (opcoes: object, conferir: (page: Page) => Promise<string>) => {
+      const contexto = await navegador.newContext(opcoes)
+      try {
+        linhas.push(await conferir(await contexto.newPage()))
+      } finally {
+        await contexto.close()
+      }
+    }
+    try {
+      await naPagina(celular, (page) => deDozeEmDoze(page, ORIGEM_R2_LIGADA, 'toque'))
+      await naPagina(computador, (page) => deDozeEmDoze(page, ORIGEM_R2_LIGADA, 'teclado'))
+      for (const opcoes of [celular, computador])
+        await naPagina(opcoes, (page) => quandoOJavaScriptAssume(page, ORIGEM_R2_LIGADA))
+      await naPagina(computador, (page) => nasJanelasPequenas(page, ORIGEM_R2_LIGADA))
+      await naPagina(celular, (page) => seOJavaScriptNaoChega(page.context(), ORIGEM_R2_LIGADA))
+      linhas.push(await semJavaScript(navegador, ORIGEM_R2_LIGADA))
+      /* As nove janelas no Chromium; no WebKit, a do celular e a do computador. */
+      const janelas = JANELAS.filter(
+        ({ width }) => motor === 'chromium' || [390, 1280].includes(width)
+      )
+      await naPagina(computador, (page) => medirAsTelas(page, ORIGEM_R2_LIGADA, janelas))
+    } finally {
+      await navegador.close()
+      await trocarModo('normal')
+    }
+    console.log(`"Mostrar mais", ${motor}:\n  ${linhas.join('\n  ')}`)
+    expect(linhas).toHaveLength(8)
+  })

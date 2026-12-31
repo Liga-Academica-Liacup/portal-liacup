@@ -1,0 +1,82 @@
+/* O campo de arquivo. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. O resto é do
+   Campo.module.css, e o botão, do Botao.module.css.
+
+   O COMEÇO É A TELA SEM JAVASCRIPT, só com o campo do navegador; a de com JavaScript está no @media do fim. Assim,
+   o navegador que não conhece `scripting` (Chrome antes do 120, Safari antes do 17, Firefox antes do 113) fica com
+   o campo dele, inteiro, e nunca com os dois. O Firefox do 113 ao 120 conhece `scripting`, mas não o `:has()`, que
+   põe o anel de foco no botão: o @supports o deixa também com o campo dele, para o foco nunca ficar invisível. */
+
+/* O botão desenhado sai da tela, e o rótulo continua para o leitor de tela (técnica C7). */
+.botao {
+  position: absolute;
+  width: var(--tamanho-so-para-leitor-de-tela);
+  height: var(--tamanho-so-para-leitor-de-tela);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.controle {
+  position: relative;
+}
+
+.arquivo {
+  cursor: pointer;
+}
+
+/* O botão do próprio navegador, com o texto dele. A altura é a de dentro do campo, para o nome ficar no meio. */
+.arquivo::file-selector-button {
+  height: calc(var(--alvo-de-toque) - (var(--padding-campo-y) + var(--largura-borda)) * 2);
+  margin: 0 var(--space-2) 0 0;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-controle);
+  color: var(--color-text);
+  background: transparent;
+  border: var(--largura-borda) solid var(--color-neutral-600);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* Aqui, quem mostra o nome é o campo. */
+.escolhido {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  @supports selector(:has(a)) {
+    .botao {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+
+    /* Transparente, no lugar do botão e do tamanho dele. O toque passa por ele e chega ao rótulo, que tem o hover e o
+       pressionado de todo botão e abre a lista de arquivos. */
+    .arquivo {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* O foco é do campo, e o anel aparece no botão. */
+    .controle:has(.arquivo:focus-visible) label {
+      outline: var(--focus-ring-width) solid var(--color-accent-700);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    .controle:has(.arquivo[aria-invalid='true']) label {
+      border-color: var(--color-accent-700);
+    }
+
+    .escolhido {
+      display: block;
+      margin: var(--space-1) 0 0;
+      overflow-wrap: anywhere;
+      font-size: var(--font-size-controle);
+    }
+  }
+}

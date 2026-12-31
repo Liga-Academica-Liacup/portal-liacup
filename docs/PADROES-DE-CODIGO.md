@@ -1,6 +1,6 @@
 # Padrões de código — Portal LIACUP
 
-**Versão 2 · 1º de setembro de 2026**
+**Versão 2 · 1º de setembro de 2026 · §§1 e 4 atualizadas em 30/12/2026**
 Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. O `design.md` de toda change segue este arquivo, e o checklist de validação cobra o cumprimento.
 
 O princípio por trás de tudo: **um estudante de saúde, daqui a dois anos, sem nos conhecer, precisa conseguir abrir este código e entender.** Quando uma regra abaixo parecer excessiva, é essa a pergunta que a justifica.
@@ -26,14 +26,16 @@ src/
     noticias/
       componentes/          Componentes que só fazem sentido em notícias
       dados.ts              Toda leitura e escrita no banco
+      acoes.ts              As ações de servidor, quando a tela grava: a guarda, a origem, a conferência e o banco
+      conteudo.ts           Os textos da tela, num lugar só
       tipos.ts              Tipos do domínio
       regras.ts             Regra de negócio pura, testável sem banco
     eventos/  equipe/  materiais/  galeria/  mensagens/  ...
   lib/
     supabase/               Clientes de servidor e de navegador
-    validacao/              Esquemas de validação (Zod), compartilhados entre tela e servidor
     email/                  Envio de e-mail, isolado atrás de uma única interface
-    utils/                  Funções puras genéricas, e o contexto que diz às telas do painel o lado do pedido
+    utils/                  Funções puras genéricas; o contexto que diz às telas do painel o lado do pedido; e as que leem os
+                            cabeçalhos dele, só no servidor: lado-do-pedido.ts e origem-do-pedido.ts
   estilos/
     tokens.css              Única fonte de cor, espaçamento, raio, sombra e tipografia
     global.css
@@ -159,11 +161,13 @@ composição, hierarquia e acabamento; o CI não a automatiza nem a substitui.
 
 ## 4. Dados e regra de negócio
 
-- **Acesso ao banco vive só em `features/X/dados.ts`.** Componente nenhum chama Supabase direto.
+- **Acesso ao banco vive só em `features/X/dados.ts`,** ou num `dados-<assunto>.ts` ao lado, quando ele cresce (`dados-da-foto.ts`). Componente nenhum chama Supabase direto.
 - Regra de negócio vive em `regras.ts`, como função pura, sem banco e sem React — porque assim ela é testável de verdade.
-- Toda entrada é validada com o **mesmo esquema Zod** na tela e no servidor. Um arquivo, dois usos: é o que impede a validação do cliente e a do servidor de divergirem com o tempo.
+- **Toda entrada é conferida no servidor, e a tela mostra o erro que ele devolve.** São dois lugares, cada um com a sua parte. O contrato de escrita, `src/lib/supabase/contrato-de-escrita.ts`, diz os campos, os tipos e os tamanhos de cada coleção e é comparado com o banco por teste. O `regras.ts` da feature diz o que só aquela tela pede, como o campo obrigatório e a mensagem de cada campo. A conferência não tem cópia na tela: não há duas regras para divergir. Sem Zod nem outra biblioteca de validação (Q4 (a) da `painel-de-noticias`, gestor, 29/12/2026).
 - Escrita passa por Server Action ou rota de API, nunca direto do navegador para o banco.
 - Toda consulta traz só as colunas que usa. `select('*')` é preguiça que vira lentidão.
+- **Arquivo enviado por alguém passa por `src/lib/utils/tratar-foto.ts` antes de ser guardado** (`imagem-das-noticias`, 30/12/2026): o formato conferido pelos bytes, a redução e a cópia nova, sem os dados do aparelho. O original nunca é guardado. O caminho de guardar, trocar e apagar é o `dados-da-foto.ts` da feature, e as duas portas que abrem a foto montam a resposta num lugar só, `resposta-da-foto.ts`.
+- **O cartão recebe a foto com o endereço pronto,** montado por `endereco-da-foto.ts`: nas páginas do site, com o lado `'site'` escrito; no painel, com o lado do pedido. Ali se usa `<img>`, porque o redimensionador do Next recusa de propósito a foto das notícias (`SEGURANCA.md` §3).
 
 ---
 
@@ -211,9 +215,11 @@ O modelo de branches é **GitHub Flow**, decidido e justificado no
 [`ADR-0005`](ADR-0005-modelo-de-branches.md) — que também registra por que o GitFlow foi recusado,
 para a pergunta não voltar do zero daqui a seis meses.
 
-- Uma feature, um branch, **sempre saindo da `main`**: `feat/F06-noticias`.
+- Um grupo de changes, uma branch, **sempre saindo da `main`**, com um nome que diga o conteúdo:
+  `feat/r3-noticias-no-painel`. Nunca o nome que a ferramenta sugere, como `claude/project-thread-xxxx`
+  (Gabriel, 30/12/2026; o terceiro grupo termina com o nome que tinha).
 - Prefixos: `feat/` para feature, `fix/` para defeito, `docs/` para documentação, `chore/` para
-  manutenção. Branch do plano de desenvolvimento carrega o código: `feat/F02-...`.
+  manutenção.
 - Commits no padrão `tipo: descrição em português`, no imperativo. O corpo explica **por quê**; o
   diff já diz o quê.
 - Pull request descreve o que muda, o que foi testado e como verificar.

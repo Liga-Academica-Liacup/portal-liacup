@@ -47,6 +47,11 @@ hora.
 
 Branch de feature do plano de desenvolvimento carrega o código dela: `feat/F02-...`, `feat/F13-...`.
 
+**Atualização de 30/12/2026: a unidade é o grupo de changes, e não a feature.** Palavra do Gabriel: "uma branch por
+grupo, a partir da main, com prefixo e nome que digam o conteúdo (feat/, fix/, chore/, docs/), como
+feat/r3-noticias-no-painel. Nada de claude/project-thread-xxxx." Vale do quarto grupo em diante; o terceiro termina com o
+nome que tinha. O resto deste ADR continua igual.
+
 ### 2.3 Mensagem de commit
 
 `tipo: descrição em português, no imperativo`

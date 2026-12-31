@@ -4,6 +4,23 @@
    Sobre --color-bg #f5ead8 (RP-09): título --color-accent-800 #4e3260, 9,05:1; subtítulo
    --color-neutral-700 #645c50, 5,53:1. O quadro sobre o fundo --color-accent-800, 9,05:1. */
 
+/* Protótipo, tela de entrada: a altura da janela, o conteúdo no centro e 40 px por 20 px em volta;
+   aqui, 39,6 px e 22 px, nos degraus. A altura fixa (vh) é o recuo de navegador sem dvh. */
+.fundo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: var(--altura-da-janela);
+  padding: calc(var(--space-1) + var(--space-8)) calc(var(--space-1) + var(--space-4));
+  background: var(--color-accent-800);
+}
+
+@supports (min-height: 1dvh) {
+  .fundo {
+    min-height: var(--altura-da-janela-dinamica);
+  }
+}
+
 /* Protótipo: 40 px em volta e 34 px embaixo; aqui, 39,6 px e 35,2 px, nos degraus. */
 .quadro {
   width: 100%;

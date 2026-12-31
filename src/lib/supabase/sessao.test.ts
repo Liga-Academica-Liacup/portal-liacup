@@ -127,6 +127,18 @@ function conferirOpcoes(gravados: Iterable<Gravado>) {
   cookiesConferidos += vistos
 }
 
+/** Como o serviço de contas falha, sem recusar ninguém. */
+const FALHAS = {
+  'fora do ar': async () => new Response('x', { status: 503 }),
+  'com erro': async () => Response.json({ code: 500, msg: MARCA_DO_SERVICO }, { status: 500 }),
+  'com o limite de pedidos cheio': async () =>
+    Response.json({ code: 429, msg: MARCA_DO_SERVICO }, { status: 429 }),
+  'recusando a chave': async () =>
+    Response.json({ code: 401, msg: MARCA_DO_SERVICO }, { status: 401 }),
+  'com uma resposta que não se entende': async () => new Response('<html>', { status: 418 }),
+  'sem rede': async () => Promise.reject(new TypeError(MARCA_DO_SERVICO)),
+}
+
 describe('criar a sessão', () => {
   it.each(['ana', 'edu'])('%s entra, e o cookie tem as cinco proteções', async (nome) => {
     const resultado = await criarSessao(`${nome}@example.com`, `senha-de-${nome}`)
@@ -319,6 +331,64 @@ describe('as guardas', () => {
     recusasDaGuarda += 1
   })
 
+  /* Change imagem-das-noticias, D2: o pedido da foto não encerra a sessão da página que a mostra. */
+  describe('com o destino da porta da foto', () => {
+    const naFoto = () => guarda(() => exigirPapelDaDiretoria('naoEncontrada'))
+
+    it.each(Object.entries(FALHAS))(
+      'o serviço %s: 404, sem tocar no cookie; sem esse destino, a entrada, e o cookie sai',
+      async (_caso, falha) => {
+        comSessaoDe('ana')
+        const antes = [...navegador.cookies]
+        servico.quebrar(falha)
+        expect(await naFoto()).toBe('404')
+        expect(navegador.gravados.size).toBe(0)
+        expect([...navegador.cookies]).toEqual(antes)
+        /* De volta o serviço, a mesma sessão vale. */
+        servico.consertar()
+        expect(await guarda()).toMatchObject({ id: 'id-ana' })
+        servico.quebrar(falha)
+        expect(await guarda()).toBe('/entrar')
+        expect(navegador.cookies.size).toBe(0)
+        recusasDaGuarda += 2
+      }
+    )
+
+    it('o serviço que não responde: 404 em 5 segundos, sem tocar no cookie', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      comSessaoDe('ana')
+      servico.quebrar(() => new Promise(() => {}))
+      const resultado = naFoto()
+      await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
+      expect(await resultado).toBe('404')
+      expect(navegador.gravados.size).toBe(0)
+      recusasDaGuarda += 1
+    })
+
+    it('o token vencido que não se renovou: 404, sem pedido e sem tocar no cookie', async () => {
+      comSessaoDe('ana', -10)
+      expect(await naFoto()).toBe('404')
+      expect(servico.pedidos).toEqual([])
+      expect(navegador.gravados.size).toBe(0)
+      recusasDaGuarda += 1
+    })
+
+    it.each([
+      ['sem sessão', () => {}, 0],
+      ['sem sessão, com o serviço fora', () => servico.quebrar(FALHAS['fora do ar']), 0],
+      ['conta sem papel', () => comSessaoDe('sem'), 1],
+      ['conta banida', () => comSessaoDe('ban'), 1],
+      ['conta apagada', () => comSessaoDe('apa'), 1],
+      ['sessão inventada', () => navegador.cookies.set('__Host-liacup-painel', 'qualquer'), 1],
+    ])('%s: como nas outras, a entrada, e o cookie sai', async (_caso, preparar, apagados) => {
+      preparar()
+      expect(await naFoto()).toBe('/entrar')
+      expect(navegador.gravados.size).toBe(apagados)
+      expect(navegador.cookies.size).toBe(0)
+      recusasDaGuarda += 1
+    })
+  })
+
   it('numa página, recusa do mesmo jeito, sem conseguir apagar o cookie', async () => {
     comSessaoDe('sem')
     numaPagina = true
@@ -390,6 +460,7 @@ describe('sair', () => {
 })
 
 describe('a sessão no src/proxy.ts', () => {
+  const FOTO = '/noticias/foto/aaaaaaaa-0000-4000-8000-000000000001'
   const pedir = (endereco: string, method = 'GET') => {
     const cookie = [...navegador.cookies].map(([n, v]) => `${n}=${v}`).join('; ')
     return proxy(
@@ -453,6 +524,39 @@ describe('a sessão no src/proxy.ts', () => {
     await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
     expect(doisLados(await resposta)).toEqual([])
     expect(registro).toEqual(['[painel] leitura indisponivel: tempo esgotado'])
+  })
+
+  /* Com o token vencido, a renovação falha bem no pedido da foto (change imagem-das-noticias, D2). O 429 e o 401
+     a biblioteca trata como recusa, e apagaria a sessão. */
+  it.each(
+    Object.entries(FALHAS).flatMap(([caso, falha]) =>
+      [FOTO, '/noticias'].map((endereco) => [caso, endereco, falha] as const)
+    )
+  )('a renovação com o serviço %s, em %s: o cookie fica', async (_caso, endereco, falha) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    comSessaoDe('ana', -10)
+    const antes = [...navegador.cookies]
+    servico.quebrar(falha)
+    const pedido = pedir(endereco)
+    await vi.advanceTimersByTimeAsync(MILISSEGUNDOS_DE_TEMPO_LIMITE)
+    const resposta = await pedido
+    expect(doisLados(resposta)).toEqual([])
+    /* A guarda, que roda depois, recebe o cookie de sempre. */
+    expect(resposta.headers.get('x-middleware-request-cookie')).toBe(
+      antes.map(([n, v]) => `${n}=${v}`).join('; ')
+    )
+    expect(registro).toHaveLength(1)
+  })
+
+  it('na porta da foto: o token válido não grava nada, e o vencido se renova', async () => {
+    comSessaoDe('ana')
+    expect(doisLados(await pedir(FOTO))).toEqual([])
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    expect(doisLados(await pedir(`/painel${FOTO}`))).toEqual([])
+    expect(servico.pedidos).toEqual([])
+    comSessaoDe('ana', -10)
+    expect(doisLados(await pedir(`/painel${FOTO}`))).toMatchObject([{ opcoes: { maxAge: 43_200 } }])
+    expect(servico.pedidos).toEqual(['token refresh_token'])
   })
 
   it('ao abrir a entrada, apaga nos dois lados, sem falar com o serviço', async () => {

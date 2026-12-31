@@ -12,6 +12,7 @@
  */
 import type { PaginaPublica } from '@/lib/utils/paginas-publicas'
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
+import { IconeDeMenu } from './IconeDeMenu'
 import { LinkDaNavegacao } from './LinkDaNavegacao'
 import estilos from './MenuLateral.module.css'
 import { usePainelDeNavegacao } from './use-painel-de-navegacao'
@@ -40,9 +41,7 @@ export function MenuLateral({ paginas, destaque = undefined }: PropsDoMenuLatera
         aria-controls={ID_DO_MENU}
         onClick={() => (aberto ? fechar() : abrir())}
       >
-        <svg className={estilos.icone} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M3 6h18M3 12h18M3 18h18" />
-        </svg>
+        <IconeDeMenu desenho="abrir" />
       </button>
 
       <dialog ref={painel} id={ID_DO_MENU} className={estilos.menu} aria-labelledby={ID_DO_TITULO}>

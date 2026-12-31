@@ -95,6 +95,13 @@ describe('Campo', () => {
     expect(controle).toHaveFocus()
   })
 
+  it('com tamanho maximo, o navegador para de digitar nele; sem, nao ha limite', () => {
+    const { rerender } = render(<Campo rotulo="Busca" tamanhoMaximo={60} />)
+    expect(screen.getByLabelText('Busca')).toHaveAttribute('maxlength', '60')
+    rerender(<Campo rotulo="Busca" />)
+    expect(screen.getByLabelText('Busca')).not.toHaveAttribute('maxlength')
+  })
+
   it('avisa quem o usa quando o valor muda', () => {
     const aoMudar = vi.fn()
     render(<Campo rotulo="Nome" valor="" aoMudar={aoMudar} />)
@@ -109,6 +116,25 @@ describe('Campo', () => {
     expect(controle).toHaveAttribute('autocomplete', 'username')
     fireEvent.change(controle, { target: { value: 'bia@example.com' } })
     expect(controle).toHaveValue('bia@example.com')
+  })
+
+  it.each([
+    ['data', 'date', '2026-12-31'],
+    ['link', 'url', 'https://example.com'],
+  ] as const)(
+    'o tipo %s usa o campo do navegador, com o valor de partida',
+    (tipo, tipoNativo, valor) => {
+      render(<Campo rotulo="Campo" tipo={tipo} nome="campo" valorInicial={valor} />)
+      const controle = screen.getByLabelText('Campo')
+      expect(controle).toHaveAttribute('type', tipoNativo)
+      expect(controle).toHaveValue(valor)
+    }
+  )
+
+  it('o obrigatório chega ao leitor de tela, sem o balão do navegador', () => {
+    render(<Campo rotulo="Título" obrigatorio />)
+    expect(screen.getByLabelText('Título')).toHaveAttribute('aria-required', 'true')
+    expect(screen.getByLabelText('Título')).not.toHaveAttribute('required')
   })
 })
 

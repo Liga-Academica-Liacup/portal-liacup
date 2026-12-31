@@ -30,17 +30,23 @@ export async function exigirPainelNoAr(): Promise<void> {
  * Devolve a conta de quem pede, se ela pode usar o painel. Senão, interrompe: 404 com o painel
  * fora do ar, sem perguntar nada; nos outros casos, leva à tela de entrada e apaga o cookie.
  *
- * `semResposta` é para onde ir quando o serviço de contas não respondeu. Só "Sair" o usa, porque
- * aí as sessões dos outros aparelhos continuam abertas. É o nome do destino, e não o endereço: este
- * depende do lado, e calculá-lo no argumento rodaria código antes da guarda (enderecos-do-painel, D3).
+ * `semResposta` é para onde ir quando o serviço de contas não respondeu:
+ *   - `entradaComAviso`, só em "Sair": as sessões dos outros aparelhos continuam abertas;
+ *   - `naoEncontrada`, só na porta da foto: 404, SEM apagar o cookie (imagem-das-noticias, D2). Quem pede a
+ *     foto é a página já aberta: sem isto, uma falha curta encerraria a sessão de quem está escrevendo, que
+ *     só saberia ao salvar. Outro arquivo que o use reprova em acoes-e-rotas-com-guarda.test.mjs.
+ *
+ * É o nome do destino, e não o endereço: este depende do lado, e calculá-lo no argumento rodaria
+ * código antes da guarda (enderecos-do-painel, D3).
  */
 export async function exigirPapelDaDiretoria(
-  semResposta: 'entrada' | 'entradaComAviso' = 'entrada'
+  semResposta: 'entrada' | 'entradaComAviso' | 'naoEncontrada' = 'entrada'
 ): Promise<ContaDaDiretoria> {
   await exigirPainelNoAr()
   const quem = await perguntarQuemPede()
   if (quem.situacao === 'pode') return quem.conta
-  await apagarCookieDaSessao()
   const destino = quem.situacao === 'indisponivel' ? semResposta : 'entrada'
+  if (destino === 'naoEncontrada') notFound()
+  await apagarCookieDaSessao()
   redirect(enderecosDoPainel(await ladoDestePedido())[destino])
 }

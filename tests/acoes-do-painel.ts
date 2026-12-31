@@ -9,6 +9,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MENSAGENS_DA_ENTRADA, MENSAGENS_DA_RECUPERACAO } from '../src/features/entrada/conteudo'
+import {
+  AVISOS_DA_LISTA,
+  AVISOS_DO_FORMULARIO,
+  ERROS_DA_FOTO,
+  ERROS_DOS_CAMPOS,
+  TEXTOS_DA_FOTO,
+} from '../src/features/noticias/conteudo'
 import type { OpcoesDoEnvio, Resposta } from './pedido-fora-do-navegador'
 
 export type Acao = { readonly id: string; readonly nome: string; readonly arquivo: string }
@@ -25,6 +33,20 @@ export function acoesDoBuild(raiz: string): Acao[] {
   }))
 }
 
+/**
+ * Todas as páginas e portas do site compilado em `raiz`, com o endereço de dentro (`/painel/noticias/[id]`).
+ * Porta é a rota que responde sem tela, como a da foto.
+ */
+export function paginasEPortasDoBuild(raiz: string): { endereco: string; ehPorta: boolean }[] {
+  const rotas = JSON.parse(
+    readFileSync(join(raiz, '.next', 'app-path-routes-manifest.json'), 'utf8')
+  ) as Record<string, string>
+  return Object.entries(rotas).map(([arquivo, endereco]) => ({
+    endereco,
+    ehPorta: arquivo.endsWith('/route'),
+  }))
+}
+
 /** A ação de um nome, ou falha. */
 export function acaoDoBuild(raiz: string, nome: string): Acao {
   const achadas = acoesDoBuild(raiz).filter((acao) => acao.nome === nome)
@@ -35,11 +57,59 @@ export function acaoDoBuild(raiz: string, nome: string): Acao {
 
 /**
  * Dois endereços que o `matcher` do src/proxy.ts isenta, por terminarem numa extensão de imagem: ali
- * não há interruptor. Hoje a ação nem começa neles: quem responde é a página não encontrada, que não
- * usa ação nenhuma, e o Next diz "ação não encontrada" (409 ou 404) antes da guarda (28/12/2026,
- * no Next 16.5.3). Se um dia ela usar uma, ou o Next mudar, o que sobra é a guarda.
+ * não há interruptor. O segundo é a edição como se pede no endereço do painel. Hoje a ação nem começa
+ * neles: quem responde é a página não encontrada, que não usa ação nenhuma, e o Next diz "ação não
+ * encontrada" (409 ou 404) antes da guarda (28/12/2026, no Next 16.5.3). Se um dia ela usar uma, ou o Next
+ * mudar, o que sobra é a guarda.
+ *
+ * ABAIXO DE `/painel` NÃO HÁ ISENÇÃO (painel-de-noticias, Q12 (a), 29/12/2026): `/painel/noticias/x.png`
+ * está com os outros endereços do painel, em `DO_PAINEL_COMO_IMAGEM` (tests/dois-enderecos.ts).
  */
-export const ENDERECOS_SEM_INTERRUPTOR = ['/x.png', '/painel/x.png'] as const
+export const ENDERECOS_SEM_INTERRUPTOR = ['/x.png', '/noticias/x.png'] as const
+
+/**
+ * O que faz as seis ações das notícias agirem (change painel-de-noticias, 4.1): os seis campos, certos, e
+ * os dois escondidos, com a forma do que o banco escreve. Sem eles, elas parariam nos campos, e "não
+ * aconteceu nada" não provaria nada. As quatro que mudam a situação (change publicar-noticias, D2) só leem
+ * os dois escondidos.
+ */
+export const ID_INVENTADO = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
+export const CAMPOS_DAS_NOTICIAS = {
+  titulo: '[EXEMPLO] Notícia mandada direto',
+  categoria: 'liga',
+  resumo: '[EXEMPLO] Um resumo.',
+  data_noticia: '2026-12-29',
+  fonte: '',
+  link_externo: '',
+  id: ID_INVENTADO,
+  versao: '2026-12-29T12:00:00.123456+00:00',
+}
+
+/** Uma sessão com a forma certa e um token que ninguém emitiu: com ela, a guarda pergunta por quem pede. */
+export const SESSAO_INVENTADA = `base64-${Buffer.from(
+  JSON.stringify({
+    access_token: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.eA',
+    refresh_token: 'inventado',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: 'x', email: 'inventada@example.com', app_metadata: { papel: 'administrador' } },
+  })
+).toString('base64url')}`
+
+/** As frases que as ações do painel escrevem na tela: numa resposta, dizem que uma delas agiu. */
+export const FRASES_DAS_ACOES: readonly string[] = [
+  ...Object.values(MENSAGENS_DA_ENTRADA),
+  ...Object.values(MENSAGENS_DA_RECUPERACAO),
+  ...Object.values(AVISOS_DO_FORMULARIO),
+  ...Object.values(AVISOS_DA_LISTA),
+  ERROS_DOS_CAMPOS.obrigatorio,
+  ERROS_DOS_CAMPOS.categoria,
+  ERROS_DOS_CAMPOS.data,
+  ERROS_DOS_CAMPOS.endereco,
+  ...Object.values(ERROS_DA_FOTO),
+  TEXTOS_DA_FOTO.naoGuardada,
+]
 
 /** As duas formas em que o navegador chama uma ação: com JavaScript e pelo formulário puro. */
 export const FORMAS_DE_CHAMAR = ['com JavaScript', 'pelo formulário'] as const
@@ -47,24 +117,42 @@ export type FormaDeChamar = (typeof FORMAS_DE_CHAMAR)[number]
 
 const ESTADO_VAZIO = { email: '', erros: { email: null, senha: null }, aviso: null }
 
+/** As quatro que mudam a situação de uma notícia (change publicar-noticias, D2). */
+export const DA_SITUACAO = [
+  'publicarNoticia',
+  'tirarNoticiaDoAr',
+  'arquivarNoticia',
+  'restaurarNoticia',
+] as const
+/**
+ * As que recebem SÓ o formulário. As outras recebem antes o estado da tela, e com ele no lugar do
+ * formulário estas parariam num erro: "não aconteceu nada" não provaria nada.
+ */
+const SO_O_FORMULARIO: readonly string[] = DA_SITUACAO
+
 /**
  * Chama a ação em `endereco`, com os campos dados, sem seguir redirecionamento. `headers` vence: quem
- * troca o `Host` troca também o `Origin`, senão é a conferência de origem do Next que recusa.
+ * troca o `Host` troca também o `Origin`, senão é a conferência de origem do Next que recusa. Com o
+ * valor `undefined`, o cabeçalho não vai.
  */
 export function chamarAcao<R extends Resposta>(
   request: { post: (url: string, opcoes: OpcoesDoEnvio) => Promise<R> },
   endereco: string,
-  { id }: Pick<Acao, 'id'>,
+  { id, nome: nomeDaAcao }: Pick<Acao, 'id' | 'nome'>,
   forma: FormaDeChamar,
-  campos: Record<string, string>,
-  headers: Record<string, string> = {}
+  campos: Record<string, string | Blob>,
+  headers: Record<string, string | undefined> = {}
 ): Promise<R> {
   const origem = new URL(endereco).origin
   /* Um FormData, e não um objeto: a ordem das partes conta, e o "0" tem de ser a última. */
   const partes = new FormData()
+  const soOFormulario = SO_O_FORMULARIO.includes(nomeDaAcao)
   if (forma === 'com JavaScript') {
     for (const [nome, valor] of Object.entries(campos)) partes.append(`_1_${nome}`, valor)
-    partes.append('0', JSON.stringify([ESTADO_VAZIO, '$K1']))
+    partes.append('0', JSON.stringify(soOFormulario ? ['$K1'] : [ESTADO_VAZIO, '$K1']))
+  } else if (soOFormulario) {
+    partes.append(`$ACTION_ID_${id}`, '')
+    for (const [nome, valor] of Object.entries(campos)) partes.append(nome, valor)
   } else {
     partes.append('$ACTION_REF_1', '')
     partes.append('$ACTION_1:0', JSON.stringify({ id, bound: '$@1' }))
@@ -75,9 +163,12 @@ export function chamarAcao<R extends Resposta>(
     forma === 'com JavaScript'
       ? { Accept: 'text/x-component', 'Next-Action': id }
       : { Accept: 'text/html' }
+  const todos = Object.entries({ ...daForma, Origin: origem, ...headers })
   return request.post(endereco, {
     maxRedirects: 0,
-    headers: { ...daForma, Origin: origem, ...headers },
+    headers: Object.fromEntries(
+      todos.filter((par): par is [string, string] => par[1] !== undefined)
+    ),
     multipart: partes,
   })
 }

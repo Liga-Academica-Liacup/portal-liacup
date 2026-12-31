@@ -6,10 +6,15 @@
  *
  * Cada `visitar` é uma visita a uma página: abre o contexto que o Next abre, e diz quando
  * terminou o que ficou para depois da resposta (`porTras`).
+ *
+ * Cada `mudar` é uma ação do painel (change publicar-noticias, D5): quem lê as etiquetas pendentes e as
+ * entrega é o Next de verdade (`executeRevalidates`), e o mapa as entende como o lugar dele em disco. O
+ * site compilado, com o Next inteiro, foi medido à parte.
  */
 import { inspect } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { createPatchedFetcher } from 'next/dist/server/lib/patch-fetch'
+import { withExecuteRevalidates } from 'next/dist/server/revalidation-utils'
 import { workAsyncStorage } from 'next/dist/server/app-render/work-async-storage.external'
 import { workUnitAsyncStorage } from 'next/dist/server/app-render/work-unit-async-storage.external'
 
@@ -18,7 +23,10 @@ await vi.hoisted(async () => {
   const { AsyncLocalStorage } = await import('node:async_hooks')
   Object.assign(globalThis, { AsyncLocalStorage })
 })
-vi.mock('next/server', () => ({ after: () => {} }))
+const depois = vi.hoisted(() => ({ tarefas: [] as (() => Promise<void>)[] }))
+vi.mock('next/server', () => ({
+  after: (tarefa: () => Promise<void>) => void depois.tarefas.push(tarefa),
+}))
 
 const ENDERECO = 'http://banco.invalid'
 const CHAVE = 'chave-de-mentira'
@@ -32,6 +40,7 @@ const DEZ_MINUTOS = 600_000
 
 const guardado = {
   entradas: new Map<string, { value: unknown; desde: number; validade: number }>(),
+  etiquetas: new Map<string, { vencida?: number; expirada?: number }>(),
   /** O texto inteiro de cada chave, antes de o Next o resumir. */
   chaves: [] as string[],
 }
@@ -42,12 +51,21 @@ const lugarDoNext = {
   },
   generateCacheKey: async (endereco: string) => endereco,
   lock: async () => () => {},
-  get: async (chave: string) => {
+  get: async (chave: string, { tags }: { tags: string[] }) => {
     const entrada = guardado.entradas.get(chave)
     if (!entrada) return null
-    return {
-      value: entrada.value,
-      isStale: Date.now() - entrada.desde > entrada.validade * 1_000,
+    const { value, desde, validade } = entrada
+    const marcas = tags.map((etiqueta) => guardado.etiquetas.get(etiqueta) ?? {})
+    if (marcas.some(({ expirada = 0 }) => expirada <= Date.now() && expirada > desde)) return null
+    const vencida = marcas.some((marca) => (marca.vencida ?? 0) > desde)
+    return { value, isStale: vencida || Date.now() - desde > validade * 1_000 }
+  },
+  revalidateTag: async (etiquetas: string[], prazo?: { expire?: number }) => {
+    for (const etiqueta of etiquetas) {
+      const marca = { ...guardado.etiquetas.get(etiqueta) }
+      if (prazo) marca.vencida = Date.now()
+      marca.expirada = Date.now() + (prazo?.expire ?? 0) * 1_000
+      guardado.etiquetas.set(etiqueta, marca)
     }
   },
   set: async (chave: string, value: { revalidate: number }) => {
@@ -76,6 +94,7 @@ const mudo = () =>
 
 let lerDoBanco: (typeof import('./leitura'))['lerDoBanco']
 let criarCliente: (typeof import('./servidor'))['criarClienteDeLeituraPublica']
+let guardada: typeof import('./resposta-guardada')
 let registro: MockInstance<typeof console.error>
 const semTratamento: unknown[] = []
 const anotar = (motivo: unknown) => void semTratamento.push(motivo)
@@ -83,7 +102,7 @@ const anotar = (motivo: unknown) => void semTratamento.push(motivo)
 type Contexto = Parameters<typeof workAsyncStorage.run>[0]
 type ContextoDoPedido = Parameters<typeof workUnitAsyncStorage.run>[0]
 
-function visitar(pagina = '/noticias') {
+function visitar(pagina = '/noticias', { dominio = 'noticias', lista = 'noticias' } = {}) {
   const visto = { resultado: 'ainda esperando' as unknown, porTras: 'ainda correndo' as string }
   const contexto = {
     route: pagina,
@@ -98,8 +117,8 @@ function visitar(pagina = '/noticias') {
   const leitura = workAsyncStorage.run(contexto as unknown as Contexto, () =>
     workUnitAsyncStorage.run(pedido as unknown as ContextoDoPedido, () =>
       lerDoBanco({
-        dominio: 'noticias',
-        lista: 'noticias',
+        dominio,
+        lista,
         criarCliente,
         consultar: (supabase, sinal) =>
           supabase.from('noticias').select('id').limit(1).abortSignal(sinal),
@@ -112,6 +131,35 @@ function visitar(pagina = '/noticias') {
     await Promise.allSettled(Object.values(contexto.pendingRevalidates ?? {}))
     visto.porTras = 'terminou'
   })
+  return visto
+}
+
+/** Uma ação do painel. O que ela deixou para o `after` roda depois, e `depoisDela` diz quando acabou. */
+async function mudar(
+  expirar: (dominio: string) => void,
+  { dominio = 'noticias', cacheSomeDepois = false } = {}
+) {
+  const visto = { depoisDela: 'ainda correndo' }
+  const contexto = {
+    route: '/painel/noticias',
+    page: '/(painel)/painel/noticias/page',
+    incrementalCache: lugarDoNext,
+    cacheLifeProfiles: { max: { stale: 300, revalidate: 2_592_000, expire: 31_536_000 } },
+  } as unknown as Contexto
+  const pedido = { type: 'request', phase: 'action' }
+  const noContexto = (tarefa: () => Promise<void>) =>
+    workAsyncStorage.run(contexto, () =>
+      workUnitAsyncStorage.run(pedido as unknown as ContextoDoPedido, () =>
+        withExecuteRevalidates(contexto, tarefa)
+      )
+    )
+  await noContexto(async () => expirar(dominio))
+  pedido.phase = 'after'
+  if (cacheSomeDepois) Object.assign(contexto, { incrementalCache: undefined })
+  void noContexto(async () => {
+    await Promise.all(depois.tarefas.splice(0).map((tarefa) => tarefa()))
+  }).then(() => (visto.depoisDela = 'terminou'))
+  await passar(10)
   return visto
 }
 
@@ -141,9 +189,12 @@ beforeEach(async () => {
   vi.resetModules()
   ;({ lerDoBanco } = await import('./leitura'))
   ;({ criarClienteDeLeituraPublica: criarCliente } = await import('./servidor'))
+  guardada = await import('./resposta-guardada')
   vi.useFakeTimers()
   guardado.entradas.clear()
+  guardado.etiquetas.clear()
   guardado.chaves = []
+  depois.tarefas = []
   rede.sinais = []
   const daRede = (_endereco: unknown, opcoes?: RequestInit) => {
     rede.sinais.push(opcoes?.signal)
@@ -254,6 +305,145 @@ describe('a resposta guardada e vencida, com o banco ruim por trás', () => {
     await passar(10)
     expect(visitas.map((visita) => visita.resultado)).toEqual(Array(21).fill(com('a')))
     expect(rede.sinais).toHaveLength(1)
+  })
+})
+
+/* Change publicar-noticias, D5. */
+describe('depois de uma mudança no painel', () => {
+  const banco = (id: string) => () => Promise.resolve(linhas(id))
+  /** Uma visita com o banco bom, que deixa "a" guardada e em dia. */
+  async function guardar() {
+    rede.responder = banco('a')
+    visitar()
+    await passar(10)
+    rede.sinais = []
+  }
+  /** O que a visita vê, já com o que ela deixou por trás. */
+  async function ver(...argumentos: Parameters<typeof visitar>) {
+    const visita = visitar(...argumentos)
+    await passar(10)
+    return visita.resultado
+  }
+
+  it('confirmada: a primeira visita já vê a nova, em todas as listas do domínio', async () => {
+    await guardar()
+    const daLiga = { lista: 'noticias-liga' }
+    expect(await ver('/noticias', daLiga)).toEqual(com('a'))
+    rede.responder = banco('b')
+    await mudar(guardada.expirarRespostas)
+    expect(await ver()).toEqual(com('b'))
+    expect(await ver('/noticias', daLiga)).toEqual(com('b'))
+  })
+
+  it('a resposta guardada dos eventos continua valendo', async () => {
+    const eventos = { dominio: 'eventos', lista: 'eventos' }
+    rede.responder = banco('a')
+    expect(await ver('/eventos', eventos)).toEqual(com('a'))
+    rede.responder = banco('b')
+    await mudar(guardada.expirarRespostas)
+    await passar(10_000)
+    expect(await ver('/eventos', eventos)).toEqual(com('a'))
+    expect(rede.sinais).toHaveLength(1)
+  })
+
+  /* A leitura mais lenta possível: responde a versão antiga no último instante dos 5 segundos. */
+  it('uma leitura começada antes dela: a antiga sai na segunda expiração', async () => {
+    const antiga = linhas('a')
+    rede.responder = () => new Promise((responder) => setTimeout(() => responder(antiga), 4_990))
+    const lenta = visitar()
+    await passar(5)
+    const mudanca = await mudar(guardada.expirarRespostas)
+    rede.responder = banco('b')
+    await passar(4_990)
+    expect(lenta.resultado).toEqual(com('a'))
+    expect(await ver(), 'a lenta guardou a antiga depois da mudança').toEqual(com('a'))
+    expect(mudanca.depoisDela).toBe('ainda correndo')
+    await passar(1_000)
+    expect(mudanca.depoisDela).toBe('terminou')
+    expect(await ver()).toEqual(com('b'))
+  })
+
+  it('a segunda expiração espera mais que o máximo de uma leitura', () => {
+    expect(guardada.MILISSEGUNDOS_ATE_REPETIR).toBe(6_000)
+  })
+
+  it('confirmada, com o banco fora em seguida: indisponível, e não a versão de antes', async () => {
+    await guardar()
+    await mudar(guardada.expirarRespostas)
+    rede.responder = semRede
+    expect(await ver()).toEqual(INDISPONIVEL)
+  })
+
+  it('sem confirmação, com o banco fora: a guardada continua, agora e depois', async () => {
+    await guardar()
+    rede.responder = semRede
+    await mudar(guardada.renovarRespostasPorTras)
+    expect(await ver()).toEqual(com('a'))
+    await passar(40_000)
+    expect(await ver()).toEqual(com('a'))
+    expect(rede.sinais, 'as duas perguntaram').toHaveLength(2)
+  })
+
+  it('sem confirmação, com o banco de volta: a segunda visita vê a mudança', async () => {
+    await guardar()
+    rede.responder = banco('b')
+    await mudar(guardada.renovarRespostasPorTras)
+    expect(await ver()).toEqual(com('a'))
+    expect(await ver()).toEqual(com('b'))
+  })
+
+  /* As duas etiquetas: com uma só, o 'max' do Next apagaria a expiração, e a versão tirada voltaria. */
+  it('confirmada, sem visita, e depois outra sem confirmação: a versão de antes não volta', async () => {
+    await guardar()
+    rede.responder = banco('b')
+    await mudar(guardada.expirarRespostas)
+    await passar(7_000)
+    await mudar(guardada.renovarRespostasPorTras)
+    expect(await ver()).toEqual(com('b'))
+  })
+
+  it('a sem confirmação e, sem visita, outra confirmada: a primeira visita já vê a nova', async () => {
+    await guardar()
+    rede.responder = banco('b')
+    await mudar(guardada.renovarRespostasPorTras)
+    await mudar(guardada.expirarRespostas)
+    expect(await ver()).toEqual(com('b'))
+  })
+
+  it('sem confirmação, com uma leitura começada antes: a antiga também se renova', async () => {
+    const antiga = linhas('a')
+    rede.responder = () => new Promise((responder) => setTimeout(() => responder(antiga), 4_990))
+    const lenta = visitar()
+    await passar(5)
+    const mudanca = await mudar(guardada.renovarRespostasPorTras)
+    rede.responder = banco('b')
+    await passar(4_990)
+    expect(lenta.resultado).toEqual(com('a'))
+    expect(await ver(), 'a lenta guardou a antiga depois da mudança').toEqual(com('a'))
+    expect(await ver(), 'e ela ainda vale').toEqual(com('a'))
+    await passar(1_000)
+    expect(mudanca.depoisDela).toBe('terminou')
+    expect(await ver(), 'a guardada sai na hora, e a nova vem por trás').toEqual(com('a'))
+    expect(await ver()).toEqual(com('b'))
+  })
+
+  /* Change imagem-das-noticias, D10. Sem o lugar onde guarda, o Next lança dentro do `after`. */
+  it.each(['expirarRespostas', 'renovarRespostasPorTras'] as const)(
+    '%s: a segunda vez falha, e sai uma linha fixa no registro, sem a mensagem do Next',
+    async (nome) => {
+      const mudanca = await mudar(guardada[nome], { cacheSomeDepois: true })
+      expect(textoDoRegistro(), 'a primeira vez não falhou').toBe('')
+      await passar(6_000)
+      expect(textoDoRegistro()).toBe('[noticias] resposta guardada nao expirada: segunda vez')
+      expect(mudanca.depoisDela).toBe('terminou')
+    }
+  )
+
+  it('fora de uma ação, nada lança: sai uma linha fixa no registro', () => {
+    guardada.expirarRespostas('noticias')
+    guardada.renovarRespostasPorTras('noticias')
+    const linha = '[noticias] resposta guardada nao expirada'
+    expect(textoDoRegistro()).toBe(`${linha}\n${linha}`)
   })
 })
 

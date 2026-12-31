@@ -1,11 +1,15 @@
+import type { Page } from '@playwright/test'
 import { NO_AR } from '../../playwright.painel.config'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
-import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR } from '../acoes-do-painel'
+import { acoesDoBuild, chamarAcao, FORMAS_DE_CHAMAR, SESSAO_INVENTADA } from '../acoes-do-painel'
 import {
   entrar,
   ENTRADA,
+  esperarAVez,
   esperarSemAcesso,
   expect,
+  mudarSessao,
+  NA_TROCA_DE_PAGINA,
   NOME_DO_COOKIE,
   PAINEL,
   PASTA_DO_SITE,
@@ -13,38 +17,32 @@ import {
   type Cenario,
   type Conta,
 } from './apoio'
+import { abrirTroca, enviarTroca, esperarNoPainel } from './apoio-da-recuperacao'
 
 /*
  * A GUARDA, A CADA PEDIDO (spec entrada-no-painel, "Toda página e toda ação do painel conferem quem
  * pede").
  */
 
-/** Uma sessão com a forma certa e um token que ninguém emitiu. */
-const inventada = `base64-${Buffer.from(
-  JSON.stringify({
-    access_token: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.eA',
-    refresh_token: 'inventado',
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: { id: 'x', email: 'inventada@example.com', app_metadata: { papel: 'administrador' } },
-  })
-).toString('base64url')}`
-
 test('sem sessão, ou com uma inventada: a página não abre, como documento e na troca de página', async ({
   page,
   pedinte,
 }) => {
   let respostas = 0
-  for (const cookie of ['', `${NOME_DO_COOKIE}=${inventada}`, `${NOME_DO_COOKIE}=lixo`])
+  for (const cookie of ['', `${NOME_DO_COOKIE}=${SESSAO_INVENTADA}`, `${NOME_DO_COOKIE}=lixo`])
     for (const forma of ['documento', 'troca de página']) {
-      const url = `${NO_AR.origem}${PAINEL}${forma === 'documento' ? '' : '?_rsc=1'}`
+      const url = `${NO_AR.origem}${PAINEL}${forma === 'documento' ? '' : NA_TROCA_DE_PAGINA}`
       const cabecalhos: Record<string, string> = forma === 'documento' ? {} : { RSC: '1' }
       const resposta = await pedinte.get(url, {
         maxRedirects: 0,
         headers: { ...cabecalhos, ...(cookie ? { Cookie: cookie } : {}) },
       })
       const corpo = await resposta.text()
+      /* Quem respondeu foi a guarda, e não o Next antes dela. */
+      const { location = '' } = resposta.headers()
+      expect(location === ENTRADA || corpo.includes('NEXT_REDIRECT'), `${forma}: ${location}`).toBe(
+        true
+      )
       expect(resposta.status() === 200 && !corpo.includes('NEXT_REDIRECT'), forma).toBe(false)
       expect(corpo.includes(TEXTOS_DA_ENTRADA.entrouComo), `${forma}: a página na resposta`).toBe(
         false
@@ -97,6 +95,50 @@ for (const { nome, perder } of PERDAS)
     await esperarSemAcesso(page, conta)
   })
 
+/*
+ * O MESMO, COM O TOKEN JÁ VENCIDO (change imagem-das-noticias, 4.4): aqui quem recebe a recusa é a renovação, no
+ * src/proxy.ts, que só apaga a sessão se for recusa mesmo. "Sair" e a troca da senha são feitos em outro aparelho.
+ */
+const COM_O_TOKEN_VENCIDO: {
+  nome: string
+  perder: (c: Cenario, conta: Conta, outro: Page) => Promise<unknown>
+}[] = [
+  ...PERDAS.map(({ nome, perder }) => ({
+    nome: `conta ${nome.replace(/,$/, '')}`,
+    perder,
+  })),
+  {
+    nome: '"Sair" em outro aparelho',
+    perder: async (_c, conta, outro) => {
+      await entrar(outro, conta)
+      await outro.getByRole('button', { name: TEXTOS_DA_ENTRADA.sair }).click()
+      await expect(outro).toHaveURL(ENTRADA)
+    },
+  },
+  {
+    nome: 'senha trocada em outro aparelho',
+    perder: async (c, conta, outro) => {
+      await abrirTroca(outro, await c.novoCodigo(conta))
+      await enviarTroca(outro, c.senhaNova())
+      await esperarNoPainel(outro, conta)
+    },
+  },
+]
+for (const { nome, perder } of COM_O_TOKEN_VENCIDO)
+  test(`${nome}, com o token já vencido: recusada no pedido seguinte, e o cookie sai`, async ({
+    page,
+    cenario,
+    abrirOutro,
+  }) => {
+    const conta = await cenario.novaConta('administrador')
+    await entrar(page, conta)
+    await perder(cenario, conta, await abrirOutro({ endereco: cenario.novoEndereco() }))
+    await esperarAVez()
+    await mudarSessao(page, { expires_at: Math.floor(Date.now() / 1000) - 60 })
+    await esperarSemAcesso(page, conta)
+  })
+
+/* As duas ações das notícias, com os campos que as fariam gravar: pedidos-das-noticias.painel.ts. */
 test('a ação de sair, chamada sem sessão em cinco endereços, não acontece', async ({
   page,
   pedinte,
@@ -117,6 +159,9 @@ test('a ação de sair, chamada sem sessão em cinco endereços, não acontece',
       }
   expect(doPainel.length, 'ações com a guarda do papel').toBeGreaterThan(0)
   await page.goto(PAINEL)
-  await expect(page.getByText(conta.email), 'a sessão de outra pessoa caiu').toBeVisible()
+  await expect(
+    page.getByRole('main').getByText(conta.email),
+    'a sessão de outra pessoa caiu'
+  ).toBeVisible()
   console.log(`ações: ${doPainel.length} · chamadas sem sessão: ${chamadas} · 0 aconteceram`)
 })

@@ -36,6 +36,7 @@ export type ModoDoBancoFalso =
   | 'sem-proximos-lento'
   | 'sem-proximos-mudo'
   | 'guardavel'
+  | 'muitas-noticias'
 
 type PorTabela = { noticias: number; eventos: number }
 
@@ -55,6 +56,8 @@ export type EstadoDoBancoFalso = {
   comItens: PorTabela
   /** Quantos milissegundos durou a última consulta que acabou. */
   ultimaDuracao: PorTabela
+  /** Os pedidos de foto ao armazenamento, e quantos levaram a foto. */
+  fotos: { pedidas: number; abertas: number }
 }
 
 export async function lerBancoFalso(): Promise<EstadoDoBancoFalso> {

@@ -15,7 +15,7 @@ Ele descreve o que o **banco de dados** guarda (seções 1 a 5) e os **nomes que
 ## 1. O que o banco de dados guarda
 
 De quem escreve para a liga, duas coisas, e as duas vêm do formulário de contato. De quem tenta entrar no
-painel, um resumo que dura um dia (seção 1.4). O nome das pessoas da liga não fica no banco: ver a seção 6.3.
+painel, um resumo que dura um dia (seção 1.4). De quem escreve no painel, qual conta criou cada conteúdo (seção 1.5). O nome das pessoas da liga não fica no banco: ver a seção 6.3.
 
 ### 1.1 A mensagem
 
@@ -35,7 +35,31 @@ verdadeira, ao pé da letra, a frase do ADR-0001 §3.
 
 O campo `fonte` de uma notícia é público. Ele diz o **setor ou o veículo** que publicou ("Comunicação da UnB"),
 e **nunca o nome de uma pessoa**. O banco não consegue conferir se um texto é nome de gente: quem barra é o
-aviso no campo do painel e quem publica. Nome que entrar ali por engano se troca no painel, na hora.
+aviso no campo do painel, "Setor ou veículo, como Comunicação da UnB. Nunca o nome de uma pessoa.", e quem escreve.
+**Se um nome entrou por engano,** no título, no resumo ou na fonte, há dois caminhos no painel:
+
+- **Corrigir:** abra a notícia pelo lápis, tire o nome e salve.
+- **Tirar do ar:** na lista, use _Tirar do ar_. A notícia sai do site e volta a ser rascunho. É o caminho quando a notícia inteira não
+  devia estar lá.
+
+**Depois, confira no site:** abra a página inicial e a de Notícias, recarregue as duas, e repita alguns segundos depois. Se o nome
+continuar, o banco pode estar fora: confira a situação da notícia no painel e repita mais tarde. O portal não promete um prazo. Quem já
+estava com a página aberta, os buscadores e quem copiou continuam com o que têm: pedir a retirada a um buscador é outro passo.
+
+**O nome sai do site, e não do banco:** a notícia tirada do ar ou arquivada continua guardada, com o texto que tinha. Para o nome sair
+dali também, corrija o texto.
+
+**A busca da lista de notícias** leva o texto digitado em endereço. O Gabriel aceitou isso até a `aceite-da-r3`, e a tela não avisa
+(30/12/2026, `SEGURANCA.md` §6). Se alguém buscar um nome, ele pode ficar em três lugares:
+
+| Onde | Quem lê | Por quanto tempo |
+| --- | --- | --- |
+| No histórico do navegador | Quem usa aquele aparelho | Até alguém apagar o histórico |
+| No registro da Vercel, a hospedagem | Quem entra no painel da Vercel | 1 hora, e até 12 horas na parte de observação |
+| No registro do Supabase, o banco | Quem entra no painel do Supabase | 1 dia |
+
+Os prazos dos dois serviços são os da documentação deles para o plano gratuito, lida em 30/12/2026. Não foi conferido nos painéis o que cada
+registro guarda. Se um nome foi buscado, apague o histórico daquele aparelho.
 
 ### 1.3 O controle de origem
 
@@ -69,6 +93,40 @@ dado pessoal, porque quem tem o sal consegue conferir um e-mail contra ele. Por 
 
 O painel ainda não está no ar, e em produção nada disto é guardado.
 
+### 1.5 Quem criou cada conteúdo
+
+Cada notícia criada no painel fica ligada à **conta de quem a criou**, por um código, sem nome e sem e-mail. É o próprio
+banco que grava, e quem escreve não consegue mudar. Vale para todas as coleções de conteúdo, desde a migração `0018`; a
+primeira tela que cria conteúdo é a das notícias (change `painel-de-noticias`).
+
+Serve para uma coisa só: saber, dentro da diretoria, que conta criou um conteúdo, se for preciso. Quem visita o site não
+recebe esse código, e nenhuma tela o mostra, nem a do painel. Quando a conta é **apagada de vez**, a ligação se apaga
+sozinha, e o conteúdo continua. Conta só banida, ou só marcada como apagada, continua ligada ao que criou: quem tira
+alguém da diretoria apaga a conta de vez no painel do Supabase.
+
+O painel ainda não está no ar, e em produção não há conta: nada disto é guardado hoje.
+
+### 1.6 A foto de uma notícia
+
+Desde a change `imagem-das-noticias`, uma notícia pode ter uma foto, e **a foto em que uma pessoa aparece é dado pessoal dela**. O portal guarda
+uma cópia menor, feita na hora do envio, **sem o lugar, a data nem o aparelho** que a foto original traz, e a descrição, que diz o que se vê e pede para não
+escrever nomes. O arquivo original não é guardado.
+
+Só a foto de notícia publicada abre para quem visita. A de rascunho e a de notícia arquivada continuam guardadas, e só a diretoria as abre.
+
+**A regra abaixo é proposta, sem revisão jurídica** (Q11 da `imagem-das-noticias`; o Gabriel avisou a liga e deu o assunto por resolvido, 30/12/2026 21:44): só se publica foto com a
+autorização de quem aparece nela, e ela fica guardada enquanto a notícia existir. O portal **não tem como saber se a
+autorização existe**, e a tela não fala dela (decisão do Gabriel, 30/12/2026 12:54): quem lembra é o README. Quem guarda a autorização, e onde, ainda é decisão da liga.
+
+**Se uma pessoa pedir para sair da foto:** abra a notícia no painel, marque _Tirar a foto_ e salve. Se ela estiver arquivada, restaure antes: ela volta como rascunho, sem
+ir ao site. O arquivo é apagado de vez, e em cerca de 2 minutos deixa de abrir no site. **Se o Supabase falhar bem na hora
+de apagar,** a foto sai do site do mesmo jeito, mas o arquivo sobra, fechado, e só a diretoria o abre. A tela não avisa: sai a linha "foto nao apagada" no registro do
+servidor. Ele se apaga sozinho quando alguém salvar outra foto, 24 horas depois ou mais. Por isso há uma conferência, uma vez por mês e no mesmo dia
+em que alguém pedir para sair de uma foto, com o passo a passo no README ("Conferir se sobrou foto apagada"). O prazo é proposta, como o resto (Q11). O portal não alcança a cópia que alguém salvou nem a que um buscador
+guardou.
+
+O painel ainda não está no ar, e em produção não há foto nenhuma.
+
 ---
 
 ## 2. Finalidade, base legal e prazo
@@ -79,6 +137,12 @@ O painel ainda não está no ar, e em produção nada disto é guardado.
 | **Base legal** | Legítimo interesse na comunicação institucional |
 | **Finalidade das tentativas no painel** | Conter quem tenta adivinhar a senha de alguém da diretoria ou encher a caixa dela de links |
 | **Base legal das tentativas** | Legítimo interesse em proteger as contas do painel. **Esta escolha não passou por revisão jurídica** |
+| **Finalidade da autoria do conteúdo** | Saber que conta da diretoria criou cada conteúdo |
+| **Base legal da autoria** | Legítimo interesse em cuidar do que o portal publica. **Esta escolha não passou por revisão jurídica** |
+| **Prazo da autoria** | Até a conta ser apagada de vez |
+| **Finalidade da foto de uma notícia** | Mostrar o que a notícia conta. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
+| **Base legal da foto** | Autorização de quem aparece nela. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
+| **Prazo da foto** | Enquanto a notícia existir, ou até alguém pedir para sair. **Proposta, sem revisão jurídica.** O Gabriel avisou a liga e deu o assunto por resolvido (30/12/2026 21:44) |
 | **Prazo das mensagens** | **24 meses** a partir do recebimento |
 | **Prazo do controle de origem** | **24 horas** a partir do registro, também para as tentativas no painel |
 | **Purga** | Procedimento manual documentado, **executado e verificado** na F02 |

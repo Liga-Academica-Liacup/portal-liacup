@@ -61,7 +61,17 @@ export const PREVIA = {
   ...servidor('previa', 5, { VERCEL_ENV: 'preview' }),
   origem: `http://previa.localhost:${PRIMEIRA_PORTA + 5}`,
 }
-export const SERVIDORES = [NO_AR, SEM_SAL, NAO_PUBLICADO, QUE_CAI, PREVIA]
+/*
+ * OS DOIS COM AS PÁGINAS DA R2 LIGADAS (change painel-de-noticias, D6). Depois de salvar, o Next busca a
+ * lista por dentro, no lado do site. Só aqui `/noticias` do site responde: nos outros ela é 404, e o
+ * teste ficaria verde sem provar que a página mostrada é a do painel.
+ */
+export const R2_LIGADA = servidor('r2-ligada', 6, { R2_PUBLICADA: 'true' })
+export const PREVIA_COM_R2 = {
+  ...servidor('previa-com-r2', 7, { VERCEL_ENV: 'preview', R2_PUBLICADA: 'true' }),
+  origem: `http://previa.localhost:${PRIMEIRA_PORTA + 7}`,
+}
+export const SERVIDORES = [NO_AR, SEM_SAL, NAO_PUBLICADO, QUE_CAI, PREVIA, R2_LIGADA, PREVIA_COM_R2]
 
 /** Os servidores não recebem a chave de serviço, e sim o valor de prova, que não é segredo. */
 const EM_TODOS = {
@@ -97,7 +107,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
     },
     /* O motor do iPhone. */
-    { name: 'painel-webkit-390', testMatch: DO_IPHONE, use: { ...devices['iPhone 14'] } },
+    {
+      name: 'painel-webkit-390',
+      testMatch: DO_IPHONE,
+      /* O WebKit ocupa o processador: com oito de uma vez, cada teste levava o triplo do tempo. */
+      workers: 3,
+      use: { ...devices['iPhone 14'] },
+    },
     {
       name: 'painel-sozinho',
       testMatch: SOZINHOS,

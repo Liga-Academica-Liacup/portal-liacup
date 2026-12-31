@@ -23,8 +23,8 @@ const junto = (...pedacos) => pedacos.join('')
 const PUBLICA = junto('sb_publi', 'shable_', 'P'.repeat(24))
 const SECRETA = junto('sb_se', 'cret_', 'S'.repeat(24))
 const ESTADO = {
-  API_URL: 'http://127.0.0.1:54321',
-  DB_URL: junto('postgres', 'ql://', 'postgres:postgres', '@127.0.0.1:54322/postgres'),
+  API_URL: 'http://127.0.0.1:24321',
+  DB_URL: junto('postgres', 'ql://', 'postgres:postgres', '@127.0.0.1:24322/postgres'),
   PUBLISHABLE_KEY: PUBLICA,
   SECRET_KEY: SECRETA,
 }
@@ -182,7 +182,7 @@ describe('o endereço que não é o da própria máquina: código 2, sem nenhum 
   const remoto = ESTADO.DB_URL.replace('127.0.0.1', 'db.exemplo.invalid')
   for (const [nome, mudar] of [
     ['a API na hospedagem', { API_URL: hospedagem }],
-    ['a API em outra máquina', { API_URL: 'http://192.168.0.10:54321' }],
+    ['a API em outra máquina', { API_URL: 'http://192.168.0.10:24321' }],
     ['o banco em outra máquina', { DB_URL: remoto }],
   ]) {
     it(nome, () => {
@@ -193,7 +193,7 @@ describe('o endereço que não é o da própria máquina: código 2, sem nenhum 
     })
   }
   it('o que conta como local', () => {
-    for (const sim of ['http://127.0.0.1:54321', 'http://localhost:1']) {
+    for (const sim of ['http://127.0.0.1:24321', 'http://localhost:1']) {
       expect(ehLocal(sim, ['http:'])).toBe(true)
     }
     for (const nao of [
@@ -254,16 +254,18 @@ describe('a configuração do passo e a do banco', () => {
     expect(depois).toContain('\n        run: npm run test:painel:local')
     expect(job).not.toContain('upload-artifact')
   })
-  it('o config.toml: cadastro público e anônimo desligados, Postgres 17', () => {
+  it('o config.toml: cadastro público e anônimo desligados, Postgres 17, armazenamento ligado', () => {
     const config = `\n${CONFIG.replaceAll('\r\n', '\n')}`
     const secao = (nome) => `\n${config.split(`\n[${nome}]\n`)[1]?.split('\n[')[0]}\n`
     expect(secao('auth')).toContain('\nenable_signup = false\n')
     expect(secao('auth')).toContain('\nenable_anonymous_sign_ins = false\n')
     expect(secao('auth.email')).toContain('\nenable_signup = true\n')
     expect(secao('db')).toContain('\nmajor_version = 17\n')
-    for (const fora of ['db.seed', 'realtime', 'storage', 'studio', 'analytics']) {
+    for (const fora of ['db.seed', 'realtime', 'studio', 'analytics']) {
       expect(secao(fora)).toContain('\nenabled = false\n')
     }
+    /* As fotos das notícias (change imagem-das-noticias, D1): sem ele, a migração 0023 nem se aplica. */
+    expect(secao('storage')).toContain('\nenabled = true\n')
     /* A captura de e-mail, da recuperar-a-senha (D9). O resto do e-mail: email-da-troca.test.mjs. */
     expect(secao('local_smtp')).toContain('\nenabled = true\n')
   })

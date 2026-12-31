@@ -30,6 +30,9 @@ const CONSULTA = ler('supabase/verificacoes/catalogo-de-acesso.sql')
 const ESTADO = [
   ...['public', 'graphql_public', 'privado'].map((nome) => fato('esquema', nome, '', 'lido')),
   fato('graphql', 'pg_graphql', '', 'desligado'),
+  ...['storage.buckets', 'storage.objects'].map((nome) =>
+    fato('armazenamento', nome, '', 'rls ativo')
+  ),
 ]
 const CATALOGO = [...nominal.LISTA_NOMINAL, ...ESTADO]
 const sem = (linhas, tipo, objeto) =>
@@ -184,6 +187,91 @@ describe('D5: a regra do papel em visão, visão materializada e função', () =
   it('a consulta diz se a visão roda com os direitos de quem consulta, e quem a alcança', () => {
     expect(CONSULTA).toContain('security_invoker')
     expect(CONSULTA).toMatch(/'alcance'/)
+  })
+})
+
+/* Change imagem-das-noticias, D1. A prova no banco local, com os defeitos plantados, está no relatório. */
+describe('o armazenamento: os baldes e as regras de acesso aos arquivos', () => {
+  const BALDE = 'fotos-das-noticias'
+  const comOBalde = (detalhe) => [
+    ...sem(CATALOGO, 'balde', BALDE),
+    fato('balde', BALDE, '', detalhe),
+  ]
+
+  it('sem defeito: o verde diz quantos baldes e quantas regras leu, e os limites do balde', () => {
+    const { codigo, saida } = conferir(CATALOGO)
+    expect(codigo).toBe(0)
+    expect(saida).toContain('armazenamento — baldes: 1 · regras de acesso aos arquivos: 4')
+    expect(saida).toContain(`${BALDE}: privado, ate 1048576 bytes, so image/webp`)
+  })
+  it.each([
+    ['público', 'publico, ate 1048576 bytes, so image/webp'],
+    ['com um tipo a mais', 'privado, ate 1048576 bytes, so image/svg+xml e image/webp'],
+    ['com qualquer tipo', 'privado, ate 1048576 bytes, qualquer tipo'],
+    ['com limite maior', 'privado, ate 52428800 bytes, so image/webp'],
+    ['sem limite', 'privado, sem limite proprio de tamanho, so image/webp'],
+  ])('o balde %s falha, com o nome', (_caso, detalhe) => {
+    const { codigo, saida } = conferir(comOBalde(detalhe))
+    expect(codigo).toBe(1)
+    expect(saida).toContain(`SOBRA (achado)    balde · ${BALDE} · ${detalhe}`)
+  })
+  it('o balde público falha pela regra, mesmo se entrar na lista nominal', () => {
+    const quebras = verificador.regrasQuebradas(comOBalde('publico, qualquer tipo'))
+    expect(quebras).toEqual([expect.stringContaining(`balde ${BALDE}: publico.`)])
+  })
+  it('uma regra a mais, e uma a menos: falha, com o nome dela e quem ela alcança', () => {
+    const criada = fato(
+      'regra',
+      'storage.objects "feita no painel"',
+      'anon',
+      'SELECT permissive using true check -'
+    )
+    const aMais = conferir([...CATALOGO, criada])
+    expect(aMais.codigo).toBe(1)
+    expect(aMais.saida).toContain(
+      'SOBRA (achado)    regra · storage.objects "feita no painel" · anon · SELECT'
+    )
+    const envio = 'storage.objects "diretoria envia foto"'
+    const aMenos = conferir(sem(CATALOGO, 'regra', envio))
+    expect(aMenos.codigo).toBe(1)
+    expect(aMenos.saida).toContain(`FALTA (esperado)  regra · ${envio} · authenticated · INSERT`)
+  })
+  it('a regra que alcança conta sem exigir o papel falha, mesmo se entrar na lista nominal', () => {
+    const daLista = nominal.LISTA_NOMINAL.filter(({ tipo }) => tipo === 'regra')
+    expect(daLista).toHaveLength(4)
+    expect(verificador.regrasQuebradas([...CATALOGO])).toEqual([])
+    for (const papel of ['authenticated', 'public', 'anon,authenticated']) {
+      const aberta = fato(
+        'regra',
+        'storage.objects "aberta"',
+        papel,
+        `INSERT permissive using - check (bucket_id = '${BALDE}'::text)`
+      )
+      expect(verificador.regrasQuebradas([...CATALOGO, aberta])).toEqual([
+        expect.stringContaining('storage.objects "aberta": politica que alcanca conta autenticada'),
+      ])
+    }
+  })
+  it('o controle por linha desligado nos arquivos falha', () => {
+    const { codigo, saida } = conferir([
+      ...sem(CATALOGO, 'armazenamento', 'storage.objects'),
+      fato('armazenamento', 'storage.objects', '', 'rls ausente'),
+    ])
+    expect(codigo).toBe(1)
+    expect(saida).toContain('REGRA  storage.objects: sem controle de acesso por linha')
+  })
+  it.each(['storage.buckets', 'storage.objects'])(
+    'o catálogo que não leu %s não fica verde',
+    (nome) => {
+      const { codigo, saida } = conferir(sem(CATALOGO, 'armazenamento', nome))
+      expect(codigo).toBe(1)
+      expect(saida).toContain('NAO VERIFICADO')
+      expect(saida).toContain(`nao leu o armazenamento (${nome})`)
+    }
+  )
+  it('a consulta lê os baldes, com os três limites, e as regras de todo o armazenamento', () => {
+    expect(CONSULTA).toMatch(/b\.public[\s\S]*b\.file_size_limit[\s\S]*b\.allowed_mime_types/)
+    expect(CONSULTA).toMatch(/where p\.schemaname = 'storage'\n/)
   })
 })
 

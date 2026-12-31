@@ -1,0 +1,9 @@
+/* Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. A cor é a do texto do botão. */
+.icone {
+  width: var(--tamanho-icone-menu);
+  height: var(--tamanho-icone-menu);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--espessura-icone-menu);
+  stroke-linecap: round;
+}

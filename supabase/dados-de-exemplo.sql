@@ -24,6 +24,9 @@
 -- fica vermelho se elas voltarem a ser preenchidas aqui (change
 -- papeis-da-diretoria-no-banco, D5).
 --
+-- NEM FOTO: as noticias de exemplo ficam sem `foto_arquivo` e sem descricao. Arquivo nao se cria por
+-- SQL, e a noticia apontaria para uma foto que nao existe (change imagem-das-noticias, D1).
+--
 -- SOBRE O TEXTO DA SECRETARIA — leia antes de mudar:
 -- Ele e provisorio e esta pendente de confirmacao da liga. A tarefa T046 pede
 -- espaco reservado marcado; a secao 3 de docs/conteudo-institucional.md decide o

@@ -95,3 +95,12 @@
   border-radius: var(--radius-lg);
   background: var(--color-accent-800);
 }
+
+/* O vão e o balão, como no Dica.module.css. */
+.lugarDaDica {
+  display: inline-flex;
+  padding-bottom: calc(
+    var(--focus-ring-offset) + var(--focus-ring-width) + var(--space-1) + var(--font-size-rotulo) *
+      var(--line-height-controle) + var(--space-1) * 2
+  );
+}

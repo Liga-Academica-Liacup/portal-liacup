@@ -29,6 +29,7 @@ type Categoria =
   | 'configuração ausente'
   | 'em pausa'
   | 'resposta guardada'
+  | 'sem sessão'
 
 /**
  * A falha, só com a categoria e o código HTTP. O Next escreve este erro inteiro no registro
@@ -57,7 +58,7 @@ type RespostaDoBanco<Linha> = {
 }
 
 export type Pedido<Cliente, Linha> = {
-  /** O nome que aparece no registro do servidor. */
+  /** O nome que aparece no registro do servidor. Dele saem também as etiquetas da resposta guardada. */
   dominio: string
   /**
    * O nome fixo da lista. Duas leituras com o mesmo nome recebem a mesma resposta, então a

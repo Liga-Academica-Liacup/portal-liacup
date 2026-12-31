@@ -15,6 +15,7 @@ import {
   COLUNAS_DO_PUBLICO,
   LISTA_NOMINAL,
 } from '../../scripts/verificar-rls/lista-nominal.mjs'
+import { concessoesPorColuna } from './concessoes-por-coluna'
 
 const PASTA = new URL('../../supabase/migrations/', import.meta.url)
 const ler = (nome) =>
@@ -70,27 +71,21 @@ describe('as concessões por coluna, da 0016 em diante', () => {
 })
 
 describe('as colunas que a diretoria grava, da 0018 em diante', () => {
-  // A 0018 tira o INSERT e o UPDATE da tabela e concede coluna a coluna; as seguintes só
-  // acrescentam. As quatro colunas do banco não são concedidas em tabela nenhuma.
+  // A 0018 tira o INSERT e o UPDATE da tabela e concede coluna a coluna; as seguintes acrescentam
+  // e retiram. As quatro colunas do banco não são concedidas em tabela nenhuma.
   const DO_BANCO = ['id', 'criado_em', 'alterado_em', 'autor_id']
+  // A 0023 retirou a escrita de `noticias.imagem_url`: a foto passou a ser um arquivo no balde, e
+  // nada mais grava o endereço antigo (change imagem-das-noticias, D1 e D11).
+  const RETIRADAS = { noticias: ['imagem_url'] }
   const desdeA0018 = readdirSync(PASTA)
     .filter((nome) => nome.endsWith('.sql') && nome >= '0018')
     .sort()
     .map(ler)
     .join('\n')
-  const gravadas = {}
-  const daTabelaInteira = []
-  for (const [, oQue, alvos] of desdeA0018.matchAll(
-    /grant\s+([^;]+?)\s+on\s+([^;]+?)\s+to\s+[^;]*\bauthenticated\b[^;]*;/g
-  )) {
-    for (const [, tabela] of alvos.matchAll(/public\.(\w+)/g)) {
-      gravadas[tabela] ??= { insert: [], update: [] }
-      for (const [, operacao, colunas] of oQue.matchAll(/(insert|update)\s*(?:\(([^)]+)\))?/g)) {
-        if (colunas === undefined) daTabelaInteira.push(`${tabela}: ${operacao}`)
-        else gravadas[tabela][operacao].push(...colunas.split(',').map((c) => c.trim()))
-      }
-    }
-  }
+  const gravadas = concessoesPorColuna(TODAS, 'authenticated')
+  const daTabelaInteira = Object.entries(gravadas).flatMap(([tabela, { insert, update }]) =>
+    [insert.inteira && `${tabela}: insert`, update.inteira && `${tabela}: update`].filter(Boolean)
+  )
 
   it('a 0018 tira o INSERT e o UPDATE das 12 tabelas, e nada os devolve inteiros', () => {
     const retirada = /revoke insert, update on([^;]+)from authenticated;/.exec(desdeA0018)?.[1]
@@ -100,16 +95,25 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
     expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens'].sort())
   })
   for (const tabela of COLECOES) {
-    it(`${tabela}: a diretoria grava todas as colunas menos as quatro do banco`, () => {
-      const esperadas = TABELAS[tabela].filter((coluna) => !DO_BANCO.includes(coluna)).sort()
-      expect(TABELAS[tabela]).toHaveLength(esperadas.length + DO_BANCO.length)
-      expect(gravadas[tabela].insert.sort()).toEqual(esperadas)
-      expect(gravadas[tabela].update.sort()).toEqual(esperadas)
+    const retiradas = RETIRADAS[tabela] ?? []
+    const menos = ['as quatro do banco', ...retiradas].join(' e ')
+    it(`${tabela}: a diretoria grava todas as colunas menos ${menos}`, () => {
+      const semEscrita = [...DO_BANCO, ...retiradas]
+      const esperadas = TABELAS[tabela].filter((coluna) => !semEscrita.includes(coluna)).sort()
+      expect(TABELAS[tabela]).toHaveLength(esperadas.length + semEscrita.length)
+      for (const coluna of retiradas) {
+        expect(gravadas[tabela].insert.colunas).not.toContain(coluna)
+        expect(gravadas[tabela].update.colunas).not.toContain(coluna)
+        expect(COLUNAS_DA_DIRETORIA[tabela]).not.toContain(coluna)
+      }
+      expect(gravadas[tabela].insert.colunas.sort()).toEqual(esperadas)
+      expect(gravadas[tabela].update.colunas.sort()).toEqual(esperadas)
       expect([...COLUNAS_DA_DIRETORIA[tabela]].sort()).toEqual(esperadas)
     })
   }
   it('mensagens: só a situação, e nada na criação', () => {
-    expect(gravadas.mensagens).toEqual({ insert: [], update: ['situacao'] })
+    expect(gravadas.mensagens.insert.colunas).toEqual([])
+    expect(gravadas.mensagens.update.colunas).toEqual(['situacao'])
   })
   it('a autoria das 11 coleções é a conta que cria', () => {
     const comPadrao = [
@@ -118,6 +122,31 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
       ),
     ].map(([, tabela]) => tabela)
     expect(comPadrao.sort()).toEqual([...COLECOES].sort())
+  })
+})
+
+describe('a soma das concessões desconta o que foi retirado, como o Postgres', () => {
+  const de = (...comandos) => concessoesPorColuna(comandos.join('\n'), 'authenticated').x.update
+  const GRANT = 'grant insert (a), update (a, b) on public.x to authenticated;'
+
+  it.each([
+    ['soma duas concessões', [GRANT, 'grant update (c) on public.x to authenticated;'], 'a b c'],
+    ['desconta a coluna', [GRANT, 'revoke update (b) on public.x from authenticated;'], 'a'],
+    ['com outra operação junto', [GRANT, 'revoke\n  insert (a),\n  update (a)\n  on public.x from authenticated;'], 'b'], // prettier-ignore
+    ['da tabela tira das colunas', [GRANT, 'revoke update on public.x from authenticated;'], ''],
+    ['de todas as tabelas', [GRANT, 'revoke all on all tables in schema public from anon, authenticated;'], ''], // prettier-ignore
+    ['de outra operação, não', [GRANT, 'revoke insert (a) on public.x from authenticated;'], 'a b'],
+    ['de outro papel, não', [GRANT, 'revoke update (b) on public.x from anon;'], 'a b'],
+    [
+      'antes da concessão, não',
+      ['revoke update (b) on public.x from authenticated;', GRANT],
+      'a b',
+    ],
+  ])('%s', (_nome, comandos, colunas) => {
+    expect(de(...comandos)).toEqual({ inteira: false, colunas: colunas.split(' ').filter(Boolean) })
+  })
+  it('a da tabela inteira não vira lista de colunas', () => {
+    expect(de('grant update on public.x to authenticated;')).toEqual({ inteira: true, colunas: [] })
   })
 })
 
@@ -266,6 +295,38 @@ describe('a 0022, a sessão encerrada', () => {
       " where sessao.id = (auth.jwt() ->> 'session_id')::uuid and sessao.user_id = conta.id )"
     expect(corpo(sessao)).toContain(daSessao)
     expect(corpo(sessao).replace(daSessao, '')).toBe(corpo(da0018))
+  })
+})
+
+/*
+ * O que o banco de fato recusa está em tests/politicas/foto-das-noticias.test.ts, e o texto de cada
+ * regra, em lista-nominal.mjs. Aqui, o que nenhum dos dois diria: a migração só usa, no armazenamento,
+ * o que quem não é dono dele pode fazer na hospedagem.
+ */
+describe('a 0023, a foto das notícias', () => {
+  const foto = ler('0023_foto_das_noticias.sql')
+
+  it('no armazenamento, só `insert` no balde e quatro `create policy`', () => {
+    const comandos = foto
+      .split(/;\s*$/m)
+      .map((comando) => comando.trim().replace(/\s+/g, ' '))
+      .filter((comando) => /\bstorage\./.test(comando))
+    expect(comandos.map((c) => /^create policy "[^"]+" on storage\.objects /.test(c))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+    ])
+    expect(comandos[0]).toMatch(/^insert into storage\.buckets .* on conflict \(id\) do nothing$/)
+  })
+  it('a leitura diz sempre os dois nomes de operação, e nenhuma regra é de alterar', () => {
+    const leituras = foto.split('create policy ').filter((regra) => /for select/.test(regra))
+    expect(leituras).toHaveLength(2)
+    for (const regra of leituras) {
+      expect(regra).toMatch(/'object\.get_authenticated', 'object\.get_authenticated_info'/)
+    }
+    expect(foto).not.toMatch(/for (?:update|all)\b|object\.sign/)
   })
 })
 

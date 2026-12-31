@@ -8,8 +8,8 @@
  *   node scripts/verificar-rls.mjs --producao   o projeto de PRODUÇÃO
  *   node scripts/verificar-rls.mjs --local      o banco local, que já tem de estar no ar
  *
- * Lê do catálogo as tabelas, visões, funções, políticas e cada privilégio, e compara com a
- * lista nominal. As regras, os três resultados e os códigos de saída estão em
+ * Lê do catálogo as tabelas, visões, funções, políticas, cada privilégio, os baldes de arquivos e as
+ * regras deles, e compara com a lista nominal. As regras, os três resultados e os códigos de saída estão em
  * ./verificar-rls/funcoes.mjs; o que se espera, em ./verificar-rls/lista-nominal.mjs.
  *
  * COMO SE CONECTA: pela CLI do Supabase, com o token de quem roda. Este script só lê do

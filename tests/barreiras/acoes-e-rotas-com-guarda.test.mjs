@@ -11,7 +11,8 @@
  * `src/` e fica vermelho, com o nome do arquivo, se uma delas não fizer isso.
  *
  * AS EXCEÇÕES (entrar-no-painel, D3) têm nome, uma a uma. A rota da imagem não tem guarda, porque é
- * igual para todos. As ações e as páginas de entrar, de pedir o link e de trocar a senha
+ * igual para todos. A da foto de uma notícia (imagem-das-noticias, D2) também não, porque só lê, e como
+ * visitante: vale para o GET, e qualquer outro método nela reprova. As ações e as páginas de entrar, de pedir o link e de trocar a senha
  * (recuperar-a-senha, D5) trocam de guarda: quem as usa ainda não tem sessão, e as seis começam por
  * `await exigirPainelNoAr()`, com as mesmas exigências.
  *
@@ -23,6 +24,12 @@
  * a exporta. Não vale: sem `await` (o código seguiria sem esperar), dentro de um `try` (o erro
  * seria engolido), com outra chamada nos argumentos ou no valor padrão de um parâmetro (rodaria
  * antes), nem uma função de mesmo nome escrita no próprio arquivo.
+ *
+ * O DESTINO QUE NÃO ENCERRA A SESSÃO (imagem-das-noticias, D2): `naoEncontrada` faz a guarda responder 404, sem
+ * apagar o cookie, quando o serviço de contas não responde. Só o GET da foto do painel pode usá-lo. Por
+ * isso, em qualquer arquivo e em qualquer lugar dele, a guarda só se chama pelo nome dela, e o destino é um
+ * texto escrito ali mesmo: constante, conta, escolha, outro nome ou a guarda entregue a outra função
+ * reprovam, porque não se consegue ler o destino.
  *
  * O QUE SE LÊ: todo arquivo de código de `src/`, menos os de teste, pela árvore de sintaxe do
  * TypeScript.
@@ -50,6 +57,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const GUARDA = 'exigirPapelDaDiretoria'
 const GUARDA_DA_ENTRADA = 'exigirPainelNoAr'
+const DESTINO_SEM_ENCERRAR = 'naoEncontrada'
+const DESTINOS = new Set(['entrada', 'entradaComAviso', DESTINO_SEM_ENCERRAR])
+/** A única porta em que a guarda pode deixar a sessão como está. Outra é decisão do gestor. */
+const PORTA_DA_FOTO = 'src/app/(painel)/painel/noticias/foto/[arquivo]/route.ts'
 const METODOS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'])
 const CODIGO = /\.[cm]?[jt]sx?$/
 const TESTE = /\.(test|spec)\.[cm]?[jt]sx?$/
@@ -108,6 +119,11 @@ const EXCECOES = [
     pagina: 'default',
     guarda: GUARDA_DA_ENTRADA,
     motivo: 'a tela de quem abriu o link do e-mail: confere só os interruptores',
+  },
+  {
+    arquivo: 'src/app/(site)/(publicas)/noticias/foto/[arquivo]/route.ts',
+    metodo: 'GET',
+    motivo: 'pública: só lê a foto de uma notícia, e lê como visitante',
   },
 ]
 
@@ -288,6 +304,68 @@ function acoesPorDentro(fonte) {
   return lista
 }
 
+/** Se o nome da guarda, aqui, só a importa ou a declara com esse nome, sem a usar. */
+const soONome = (no) =>
+  (ts.isImportSpecifier(no.parent) ||
+    ts.isFunctionDeclaration(no.parent) ||
+    ts.isVariableDeclaration(no.parent)) &&
+  no.parent.name === no
+
+/** Se o nó traz o arquivo da guarda inteiro, com ela dentro: `import *`, `export *`, `import()`, `require`. */
+function trazInteira(no, alcanca) {
+  if (ts.isImportDeclaration(no)) {
+    const nomeados = no.importClause?.namedBindings
+    return nomeados !== undefined && ts.isNamespaceImport(nomeados) && alcanca(no.moduleSpecifier)
+  }
+  if (ts.isExportDeclaration(no))
+    return (
+      no.moduleSpecifier !== undefined &&
+      (!no.exportClause || ts.isNamespaceExport(no.exportClause)) &&
+      alcanca(no.moduleSpecifier)
+    )
+  return (
+    ts.isCallExpression(no) &&
+    (no.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isIdentifier(no.expression) && no.expression.text === 'require')) &&
+    alcanca(no.arguments[0])
+  )
+}
+
+/**
+ * O que há de errado com os destinos da guarda no arquivo: { no, problema }. `daPorta` é a função que pode
+ * usar o que não encerra a sessão. As funções de `jaReprovadas` não se repetem.
+ */
+function problemasDosDestinos(fonte, { daPorta, jaReprovadas, alcanca }) {
+  const lista = []
+  const visitar = (no, dentroDe) => {
+    if (jaReprovadas.has(no)) return
+    const funcao = no === daPorta ? no : dentroDe
+    const problema = problemaDoDestino(no, funcao !== undefined, alcanca)
+    if (problema) lista.push({ no, problema })
+    ts.forEachChild(no, (filho) => visitar(filho, funcao))
+  }
+  visitar(fonte)
+  return lista
+}
+
+function problemaDoDestino(no, naPorta, alcanca) {
+  if (trazInteira(no, alcanca)) return OUTRO_NOME
+  /* O nome entre aspas é o de `guarda['...']`. */
+  if (ts.isStringLiteralLike(no) && no.text === GUARDA) return OUTRO_NOME
+  if (!ts.isIdentifier(no) || no.text !== GUARDA || soONome(no)) return null
+  const chamada = no.parent
+  if (!ts.isCallExpression(chamada) || chamada.expression !== no) return OUTRO_NOME
+  if (chamada.arguments.length === 0) return null
+  const [destino, ...resto] = chamada.arguments
+  if (resto.length > 0 || !ts.isStringLiteralLike(destino) || !DESTINOS.has(destino.text))
+    return DESTINO_ILEGIVEL
+  return destino.text === DESTINO_SEM_ENCERRAR && !naPorta ? SO_NA_FOTO : null
+}
+
+const OUTRO_NOME = `${GUARDA} usada sem ser chamada pelo nome: não dá para ler o destino`
+const DESTINO_ILEGIVEL = `o destino de ${GUARDA} não é um dos textos dela, escrito na chamada`
+const SO_NA_FOTO = `'${DESTINO_SEM_ENCERRAR}' só vale no GET da foto do painel`
+
 function conferir(raiz) {
   const arquivos = arquivosDe(raiz, 'src').map((arquivo) => {
     const texto = readFileSync(join(raiz, arquivo), 'utf8')
@@ -305,6 +383,7 @@ function conferir(raiz) {
     excecoes: [],
     problemas: [],
   }
+  const jaReprovadas = new Set()
   for (const [guarda, { length }] of Object.entries(donos))
     if (length > 1)
       r.problemas.push(`${guarda} exportada por ${length} arquivos: a guarda é uma só`)
@@ -317,7 +396,9 @@ function conferir(raiz) {
       no ? `:${fonte.getLineAndCharacterOfPosition(no.getStart(fonte)).line + 1}` : ''
     const julgar = (tipo, { nome, no }, guarda = GUARDA) => {
       const problema = problemaDaFuncao(no, valida(guarda), guarda)
-      if (problema) r.problemas.push(`${arquivo}${linha(no)} ${tipo} ${nome}: ${problema}`)
+      if (!problema) return
+      r.problemas.push(`${arquivo}${linha(no)} ${tipo} ${nome}: ${problema}`)
+      if (no) jaReprovadas.add(no)
     }
 
     const doTopo = diretivas(fonte.statements).includes('use server') ? exportacoes(fonte) : []
@@ -357,6 +438,25 @@ function conferir(raiz) {
       const excecao = EXCECOES.find((e) => e.arquivo === arquivo && e.metodo === rota.nome)
       if (excecao) r.excecoes.push(excecao)
       else julgar('rota', rota)
+    }
+  }
+
+  for (const { arquivo, fonte } of arquivos) {
+    const daPorta =
+      arquivo === PORTA_DA_FOTO
+        ? exportacoes(fonte).find(({ nome }) => nome === 'GET')?.no
+        : undefined
+    const alcanca = (alvo) =>
+      alvo !== undefined &&
+      ts.isStringLiteralLike(alvo) &&
+      donos[GUARDA].some((dono) => dono.arquivo === resolver(raiz, arquivo, alvo.text))
+    for (const { no, problema } of problemasDosDestinos(fonte, {
+      daPorta,
+      jaReprovadas,
+      alcanca,
+    })) {
+      const { line } = fonte.getLineAndCharacterOfPosition(no.getStart(fonte))
+      r.problemas.push(`${arquivo}:${line + 1} ${problema}`)
     }
   }
   return r
@@ -401,7 +501,7 @@ function problemasDe(texto, arquivo = 'src/features/x/acoes.ts') {
 }
 
 describe('toda ação, toda rota e toda página do painel começam pela guarda única', () => {
-  it('o repositório: nenhuma sem a guarda, e sete exceções nomeadas', () => {
+  it('o repositório: nenhuma sem a guarda, e oito exceções nomeadas', () => {
     const r = conferir(RAIZ)
     relatar('repositório', r)
     expect(r.problemas).toEqual([])
@@ -411,7 +511,7 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     expect(r.paginas).toBeGreaterThanOrEqual(2)
     expect(r.excecoes).toHaveLength(EXCECOES.length)
     expect(new Set(r.excecoes)).toEqual(new Set(EXCECOES))
-    expect(EXCECOES).toHaveLength(7)
+    expect(EXCECOES).toHaveLength(8)
   }, 30_000)
 
   it('a guarda correta passa: ação no topo, dentro de função, e rota', () => {
@@ -558,6 +658,137 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     expect(duas.problemas).toEqual([`${GUARDA} exportada por 2 arquivos: a guarda é uma só`])
   })
 
+  it('RP-12, a foto: a exceção é só do GET da porta pública, e a do painel passa pela guarda', () => {
+    const excecao = EXCECOES[7]
+    const daPorta = 'export async function GET() { return ler() }\n'
+    expect(plantar({ ...DONO, [excecao.arquivo]: daPorta })).toMatchObject({
+      rotas: 1,
+      excecoes: [excecao],
+      problemas: [],
+    })
+    for (const metodo of [...METODOS].filter((m) => m !== 'GET')) {
+      const r = plantar({
+        ...DONO,
+        [excecao.arquivo]: `${daPorta}export async function ${metodo}() { return ler() }\n`,
+      })
+      expect(r.problemas).toEqual([`${excecao.arquivo}:2 rota ${metodo}: ${SEM}`])
+    }
+    const doPainel = 'src/app/(painel)/painel/noticias/foto/[arquivo]/route.ts'
+    expect(plantar({ ...DONO, [doPainel]: daPorta }).problemas).toEqual([
+      `${doPainel}:1 rota GET: ${SEM}`,
+    ])
+    const comGuarda = `${IMPORT}export async function GET() { ${CHAMA}; return ler() }\n`
+    expect(plantar({ ...DONO, [doPainel]: comGuarda })).toMatchObject({
+      excecoes: [],
+      problemas: [],
+    })
+  })
+
+  describe('o destino que não encerra a sessão, só na porta da foto do painel', () => {
+    const chama = (argumento) => `await ${GUARDA}(${argumento})`
+    const NOVO = `'${DESTINO_SEM_ENCERRAR}'`
+    const rota = (argumento, metodo = 'GET') =>
+      `export async function ${metodo}() { ${chama(argumento)}; return ler() }\n`
+    const pagina = (argumento) =>
+      `${IMPORT}export default async function P() { ${chama(argumento)}; return null }`
+
+    it('o repositório: a guarda o conhece, e só a porta da foto o usa', () => {
+      const citam = arquivosDe(RAIZ, 'src').filter((arquivo) =>
+        readFileSync(join(RAIZ, arquivo), 'utf8').includes(NOVO)
+      )
+      expect(citam.sort()).toEqual([PORTA_DA_FOTO, 'src/lib/supabase/guarda-do-painel.ts'])
+    })
+
+    it('passa no GET dela, e os outros dois destinos passam em qualquer lugar', () => {
+      const r = plantar({
+        ...DONO,
+        [PORTA_DA_FOTO]: IMPORT + rota(NOVO),
+        'src/features/x/acoes.ts': `${TOPO}export async function a() { ${chama("'entradaComAviso'")} }`,
+        'src/app/(painel)/painel/page.tsx': pagina("'entrada'"),
+      })
+      expect(r).toMatchObject({ acoes: 1, rotas: 1, paginas: 1, problemas: [] })
+    })
+
+    it.each([
+      [
+        'outra rota do painel',
+        'src/app/(painel)/painel/noticias/arquivo/route.ts',
+        IMPORT + rota(NOVO),
+      ],
+      [
+        'a porta do site',
+        'src/app/(site)/(publicas)/noticias/foto/[arquivo]/route.ts',
+        IMPORT + rota(NOVO),
+      ],
+      ['uma página', 'src/app/(painel)/painel/page.tsx', pagina(NOVO)],
+      [
+        'uma ação',
+        'src/features/x/acoes.ts',
+        `${TOPO}export async function a() { ${chama(NOVO)} }`,
+      ],
+      [
+        'um arquivo que não é ação, rota nem página',
+        'src/lib/x.ts',
+        `${IMPORT}export const a = async () => ${chama(NOVO)}`,
+      ],
+      [
+        'o próprio arquivo da guarda',
+        'src/lib/guarda.ts',
+        `${DONO['src/lib/guarda.ts']}export const a = () => ${GUARDA}(${NOVO})`,
+      ],
+      ['outro método na porta', PORTA_DA_FOTO, `${IMPORT}${rota('')}${rota(NOVO, 'POST')}`],
+      [
+        'outra função na porta',
+        PORTA_DA_FOTO,
+        `${IMPORT}${rota('')}const a = async () => { ${chama(NOVO)} }`,
+      ],
+      ['com crase', 'src/app/(painel)/painel/page.tsx', pagina(`\`${DESTINO_SEM_ENCERRAR}\``)],
+    ])('RP-12, %s: reprova', (_caso, arquivo, texto) => {
+      const { problemas } = plantar({ ...DONO, [arquivo]: texto })
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0]).toMatch(new RegExp(`:\\d+ ${SO_NA_FOTO}$`))
+      expect(problemas[0].startsWith(arquivo)).toBe(true)
+    })
+
+    it.each([
+      ['uma constante', 'destino'],
+      ['um campo', 'destinos.foto'],
+      ['um texto somado', "'nao' + 'Encontrada'"],
+      ['um texto montado', '`nao${resto}`'],
+      ['uma escolha', `x ? ${NOVO} : 'entrada'`],
+      ['um texto com o tipo trocado', `${NOVO} as 'entrada'`],
+      ['uma lista aberta', `...[${NOVO}]`],
+      ['um destino que a guarda não tem', "'outro'"],
+      ['dois destinos', `'entrada', ${NOVO}`],
+      ['uma chamada, num arquivo que não é ação, rota nem página', 'ler()'],
+    ])('RP-12, o destino passado por %s: reprova, também na porta da foto', (_caso, argumento) => {
+      const solto = `${IMPORT}export const a = async () => ${chama(argumento)}`
+      expect(plantar({ ...DONO, 'src/lib/x.ts': solto }).problemas).toEqual([
+        `src/lib/x.ts:2 ${DESTINO_ILEGIVEL}`,
+      ])
+      const { problemas } = plantar({ ...DONO, [PORTA_DA_FOTO]: IMPORT + rota(argumento) })
+      expect(problemas).toHaveLength(1)
+      expect(problemas[0]).toMatch(argumento === 'ler()' ? SEM : DESTINO_ILEGIVEL)
+    })
+
+    it.each([
+      ['com outro nome no import', `import { ${GUARDA} as g } from '@/lib/guarda'\ng(${NOVO})`],
+      ['guardada numa constante', `${IMPORT}const g = ${GUARDA}\ng(${NOVO})`],
+      ['entregue a outra função', `${IMPORT}chamar(${GUARDA}, ${NOVO})`],
+      ['com os argumentos presos', `${IMPORT}${GUARDA}.bind(null, ${NOVO})`],
+      ['exportada de novo', `export { ${GUARDA} } from '@/lib/guarda'`],
+      ['tudo exportado de novo', "export * from '@/lib/guarda'"],
+      ['importada inteira', "import * as g from '@/lib/guarda'"],
+      ['importada na hora', "const g = await import('../lib/guarda')"],
+      ['com require', "const g = require('@/lib/guarda')"],
+      ['pelo nome entre aspas', `modulo['${GUARDA}'](${NOVO})`],
+    ])('RP-12, a guarda %s: reprova', (_caso, texto) => {
+      const { problemas } = plantar({ ...DONO, 'src/features/x.ts': texto })
+      expect(problemas.length).toBeGreaterThan(0)
+      expect(problemas.join('\n')).toContain(OUTRO_NOME)
+    })
+  })
+
   describe('a exceção da ação de entrar', () => {
     const ENTRADA = EXCECOES[1].arquivo
     const DUAS = {
@@ -603,7 +834,7 @@ describe('toda ação, toda rota e toda página do painel começam pela guarda �
     }
     const IMPORTA = `import { ${GUARDA}, ${GUARDA_DA_ENTRADA} } from '@/lib/guarda'\n`
     const NO_AR = `await ${GUARDA_DA_ENTRADA}()`
-    const novas = EXCECOES.slice(3)
+    const novas = EXCECOES.slice(3, 7)
     /** Uma ação ou uma página com aquele nome, que começa pelo `corpo`. */
     const escrever = ({ acao }, corpo) =>
       acao

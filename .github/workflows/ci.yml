@@ -9,7 +9,9 @@
 # Os testes que rodavam em fila num job so rodam em partes, ao mesmo tempo:
 #   - Conferencias: tudo o que se verifica sem navegador, os testes de unidade, o
 #     build com o valor de prova e a busca dele.
-#   - Banco e painel: as politicas no banco local e a suite do painel.
+#   - Banco e painel: as politicas no banco local e a suite do painel, menos os
+#     testes que rodam um de cada vez.
+#   - Painel, em serie: esses, numa maquina e num banco so deles.
 #   - Ponta a ponta, larguras A e B; e Ponta a ponta, em serie: cada projeto do
 #     playwright.config.ts em exatamente um deles.
 #   - Desempenho: os prints das paginas e o Lighthouse.
@@ -166,6 +168,9 @@ jobs:
     name: Banco e painel
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      contagem: ${{ steps.contar.outputs.contagem }}
+      suite: ${{ steps.contar.outputs.suite }}
 
     steps:
       - name: Baixar o codigo
@@ -203,8 +208,53 @@ jobs:
       # do site. Nenhum segredo entra: as contas e as senhas sao sorteadas na hora.
       # NADA DESTE JOB VAI A ANEXO: o repositorio e publico, e o que a suite digita
       # nao sai da maquina.
-      - name: Suite do painel num banco local
-        run: npm run test:painel:local
+      # Inteira, ela passou dos 10 minutos do teto (imagem-das-noticias, Q29 (a)): aqui
+      # rodam os testes que podem rodar juntos, e no job seguinte, os outros. No fim
+      # desta parte tambem se confere que nada dos testes ficou no banco.
+      - name: Suite do painel num banco local, os que rodam juntos
+        run: npm run test:painel:local -- --parte=juntos
+
+      # So numeros por projeto: a contagem desta parte e a da suite inteira.
+      - name: Contar os casos do painel
+        id: contar
+        run: node scripts/conferir-partes-do-ci.mjs contar-painel out/partes-do-ci/painel-juntos.json out/partes-do-ci/painel-juntos-suite.json
+
+  # Os testes do painel que precisam da maquina e do banco so para si, porque medem
+  # tempo ou enchem um limite. O banco e a copia do site sao os deste job. Tambem
+  # aqui nenhum segredo entra e nada vai a anexo.
+  painel-em-serie:
+    name: Painel, em serie
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      contagem: ${{ steps.contar.outputs.contagem }}
+      suite: ${{ steps.contar.outputs.suite }}
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Suite do painel num banco local, os que rodam sozinhos
+        run: npm run test:painel:local -- --parte=em-serie
+
+      # So numeros por projeto: a contagem desta parte e a da suite inteira.
+      - name: Contar os casos do painel
+        id: contar
+        run: node scripts/conferir-partes-do-ci.mjs contar-painel out/partes-do-ci/painel-em-serie.json out/partes-do-ci/painel-em-serie-suite.json
 
   # O PONTA A PONTA, EM TRES JOBS. Cada um compila o site e sobe os proprios
   # servidores e o proprio banco falso, pelo playwright.config.ts. A divisao e pela
@@ -445,6 +495,7 @@ jobs:
     needs:
       - verificar
       - banco-e-painel
+      - painel-em-serie
       - ponta-a-ponta-larguras-a
       - ponta-a-ponta-larguras-b
       - ponta-a-ponta-em-serie
@@ -486,6 +537,13 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: node scripts/conferir-partes-do-ci.mjs somar out/partes-do-ci/suite-inteira.json
+
+      # A lista da suite do painel so sai com o site compilado: cada parte a faz e a
+      # entrega, e aqui se confere que as duas sao iguais. Nenhum caso se pula.
+      - name: A soma das partes do painel e a suite do painel inteira
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/conferir-partes-do-ci.mjs painel
 
   # O `if:` dos tres jobs abaixo e do EVENTO, e nao da presenca do segredo, e a
   # diferenca importa. Ele tira os tres do PR, onde aparecem pulados. Na main,

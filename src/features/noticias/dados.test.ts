@@ -11,7 +11,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
-vi.mock('next/cache', () => ({ unstable_cache: <T>(funcao: T) => funcao }))
+const guardadas = vi.hoisted(() => ({ nomes: [] as string[] }))
+vi.mock('next/cache', () => ({
+  unstable_cache: <T>(funcao: T, [nome]: string[]) => {
+    guardadas.nomes.push(nome!)
+    return funcao
+  },
+}))
 
 type Resposta = { data: unknown; error: unknown; status: number }
 
@@ -58,7 +64,8 @@ const linha = (endereco: string | null, extra: Record<string, unknown> = {}) => 
   id: 'a',
   titulo: 'Título',
   resumo: null,
-  imagem_url: endereco,
+  foto_arquivo: null,
+  foto_descricao: null,
   link_externo: endereco,
   data_noticia: '2026-08-01',
   categoria: 'liga',
@@ -66,6 +73,7 @@ const linha = (endereco: string | null, extra: Record<string, unknown> = {}) => 
   ...extra,
 })
 
+const FOTO = 'aaaaaaaa-0000-4000-8000-000000000001'
 const MENSAGEM_DO_BANCO = 'relation "noticias" detalhe-interno-do-banco'
 let registro: MockInstance<typeof console.error>
 let listarNoticiasPublicadas: (typeof import('./dados'))['listarNoticiasPublicadas']
@@ -91,7 +99,22 @@ describe('o pedido ao banco', () => {
     await listarNoticiasPublicadas({ limite: 5 })
     expect(chamadasDe('from')).toEqual([['noticias']])
     expect(chamadasDe('select')).toEqual([
-      ['id, titulo, resumo, imagem_url, link_externo, data_noticia, categoria, fonte'],
+      [
+        'id, titulo, resumo, foto_arquivo, foto_descricao, link_externo, data_noticia, categoria, fonte',
+      ],
+    ])
+  })
+
+  /* Os nomes de antes da foto guardam o formato velho, e atravessam a implantação. */
+  it('o nome de cada lista guardada é novo, e um para cada consulta', async () => {
+    guardadas.nomes = []
+    await listarNoticiasPublicadas({ limite: 5 })
+    await listarNoticiasPublicadas({ limite: 5, categoria: 'liga' })
+    await listarNoticiasPublicadas({ limite: 5, categoria: 'paliativos' })
+    expect(guardadas.nomes).toEqual([
+      'noticias-com-foto',
+      'noticias-com-foto-liga',
+      'noticias-com-foto-paliativos',
     ])
   })
 
@@ -159,7 +182,14 @@ describe('o pedido ao banco', () => {
 
 describe('o que sai', () => {
   it('coluna a mais que o banco mande não sai', async () => {
-    responder([linha('https://example.com/a', { autor_id: 'x', corpo: 'texto', ordem: 1 })])
+    responder([
+      linha('https://example.com/a', {
+        autor_id: 'x',
+        corpo: 'texto',
+        ordem: 1,
+        imagem_url: 'https://example.com/a.png',
+      }),
+    ])
     expect(await listarNoticiasPublicadas({ limite: 5 })).toEqual({
       situacao: 'disponivel',
       itens: [
@@ -167,7 +197,7 @@ describe('o que sai', () => {
           id: 'a',
           titulo: 'Título',
           resumo: null,
-          imagemUrl: 'https://example.com/a',
+          foto: null,
           linkExterno: 'https://example.com/a',
           dataNoticia: '2026-08-01',
           categoria: 'liga',
@@ -184,13 +214,46 @@ describe('o que sai', () => {
     '//example.com/a',
     'data:text/html,a',
     '',
+    'https://',
+    'https:///caminho',
+    'https://semponto',
+    'https://...',
+    'https://a@b.org/',
+    'https://a:b@c.org/',
   ])('devolve a notícia sem o endereço %j', async (endereco) => {
     responder([linha(endereco)])
     const resultado = await listarNoticiasPublicadas({ limite: 5 })
     expect(resultado).toMatchObject({
       situacao: 'disponivel',
-      itens: [{ imagemUrl: null, linkExterno: null }],
+      itens: [{ linkExterno: null }],
     })
+  })
+
+  it('o endereço com @ só no caminho chega inteiro', async () => {
+    responder([linha('https://exemplo.org/@perfil')])
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toMatchObject({
+      itens: [{ linkExterno: 'https://exemplo.org/@perfil' }],
+    })
+  })
+
+  /* Change imagem-das-noticias, D8: nunca um endereço, que depende do lado. */
+  it('com foto, o identificador e a descrição dela', async () => {
+    responder([linha(null, { foto_arquivo: FOTO, foto_descricao: 'Uma roda' })])
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toMatchObject({
+      itens: [{ foto: { arquivo: FOTO, descricao: 'Uma roda' } }],
+    })
+  })
+
+  it.each([
+    [null, 'Uma roda'],
+    [FOTO, null],
+    [FOTO, ''],
+    [`${FOTO}.png`, 'Uma roda'],
+    ['https://example.com/i.png', 'Uma roda'],
+    ['../../entrar', 'Uma roda'],
+  ])('com a foto %j e a descrição %j, vem sem as duas', async (arquivo, descricao) => {
+    responder([linha(null, { foto_arquivo: arquivo, foto_descricao: descricao })])
+    expect(await listarNoticiasPublicadas({ limite: 5 })).toMatchObject({ itens: [{ foto: null }] })
   })
 
   it('nenhuma notícia é disponível com nenhum item, e não indisponível', async () => {

@@ -111,7 +111,7 @@ async function lerAteOFim<Cliente, Linha, Item>({
 }: Leitura<Cliente, Linha, Item>): Promise<ResultadoDeLeitura<Item>> {
   /* GARANTIA 1: tudo abaixo está dentro do try. */
   try {
-    const linhas = await lerComRespostaGuardada(pedido.lista, () => pedirAoBanco(pedido))
+    const linhas = await lerComRespostaGuardada(pedido, () => pedirAoBanco(pedido))
     /* GARANTIA 2: a resposta boa, mesmo sem linha, é `disponivel`. */
     return { situacao: 'disponivel', itens: linhas.map((linha) => montar(linha)) }
   } catch (falha) {

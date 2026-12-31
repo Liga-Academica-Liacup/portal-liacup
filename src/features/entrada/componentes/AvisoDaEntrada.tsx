@@ -8,13 +8,18 @@
 import estilos from './AvisoDaEntrada.module.css'
 
 type PropsDoAviso = {
+  /** `escuro` no menu do painel, onde a cor de sempre some. Padrão: `claro`. */
+  fundo?: 'claro' | 'escuro'
   /** O que dizer, ou `null` para a linha vazia. */
   aviso: string | null
 }
 
-export function AvisoDaEntrada({ aviso }: PropsDoAviso) {
+export function AvisoDaEntrada({ aviso, fundo = 'claro' }: PropsDoAviso) {
   return (
-    <p role="alert" className={estilos.aviso}>
+    <p
+      role="alert"
+      className={fundo === 'escuro' ? `${estilos.aviso} ${estilos.noEscuro}` : estilos.aviso}
+    >
       {aviso === null ? null : (
         <>
           <span className={estilos.icone} aria-hidden="true">

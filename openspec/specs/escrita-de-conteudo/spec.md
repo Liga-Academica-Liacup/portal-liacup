@@ -10,7 +10,8 @@ campos, a data e a hora do evento, e o motivo da falha dito sem repetir o texto 
 
 A alteração de notícias e de eventos SHALL aceitar só os campos de uma lista fechada por coleção, cada um com tipo e tamanho,
 conferidos no servidor antes de qualquer pedido ao banco. Campo ou coleção fora da lista SHALL recusar a alteração inteira, dizendo o
-campo. Arquivar e restaurar SHALL continuar valendo nas onze coleções.
+campo. Arquivar e restaurar SHALL valer nas onze coleções e, nas notícias, SHALL seguir a regra de mudar a situação. A marca de publicada de uma
+notícia SHALL mudar só por essa regra, e nunca pela alteração dos campos.
 
 #### Scenario: Todos os campos têm contrato
 
@@ -23,9 +24,15 @@ campo. Arquivar e restaurar SHALL continuar valendo nas onze coleções.
 - **THEN** nada é gravado, e o banco não recebe pedido
 - **AND** o resultado diz qual campo foi recusado
 
+#### Scenario: A marca de publicada numa notícia
+
+- **WHEN** a alteração de uma notícia traz a marca de publicada junto com campos permitidos
+- **THEN** nada é gravado, e o banco não recebe pedido
+
 #### Scenario: Um valor fora do tipo ou do tamanho
 
-- **WHEN** a alteração traz um texto acima do limite, um endereço que não é `https`, ou um valor de outro tipo
+- **WHEN** a alteração traz um texto acima do limite, um endereço que não é `https`, não tem domínio ou traz usuário ou senha, um identificador de foto
+  malformado, ou um valor de outro tipo
 - **THEN** nada é gravado, e o resultado diz o campo
 
 #### Scenario: Uma coleção sem contrato
@@ -35,7 +42,7 @@ campo. Arquivar e restaurar SHALL continuar valendo nas onze coleções.
 
 #### Scenario: Arquivar numa coleção sem contrato
 
-- **WHEN** alguém da diretoria arquiva ou restaura um item de qualquer uma das onze coleções
+- **WHEN** alguém da diretoria arquiva ou restaura um item de qualquer uma das outras dez coleções, que não são a das notícias
 - **THEN** o item é arquivado ou restaurado, e nenhum outro campo dele muda por esse pedido
 
 ### Requirement: A escrita que falha diz um motivo, e não a mensagem do banco
@@ -94,3 +101,93 @@ existe SHALL ser recusado.
 
 - **WHEN** a data informada é 30 de fevereiro
 - **THEN** ela é recusada, e nenhuma outra data é gravada no lugar
+
+### Requirement: Criar passa pela mesma conferência da alteração
+
+A criação de conteúdo SHALL aceitar só os campos da lista fechada da coleção, com os mesmos tipos e tamanhos da alteração, conferidos no servidor
+antes de qualquer pedido ao banco. Faltando um campo obrigatório, a criação inteira SHALL ser recusada. O identificador, a autoria e as datas de
+criação e de alteração SHALL ser do banco, e o identificador da foto, do servidor: nunca do pedido. A falha SHALL dizer um motivo da mesma lista
+fechada, com cada campo recusado.
+
+#### Scenario: Os campos dentro da lista
+
+- **WHEN** alguém da diretoria cria uma notícia com título, categoria, resumo e data, dentro dos tamanhos
+- **THEN** ela é gravada, não publicada e não arquivada, com a autoria da conta que a criou
+
+#### Scenario: Um campo obrigatório falta
+
+- **WHEN** a criação chega sem título ou sem categoria
+- **THEN** nada é gravado, o banco não recebe pedido, e o resultado diz os campos que faltam
+
+#### Scenario: Um campo que é do banco
+
+- **WHEN** a criação traz o identificador, a autoria ou a data de criação
+- **THEN** nada é gravado, e o banco não recebe pedido
+
+#### Scenario: Uma notícia que já nasceria publicada
+
+- **WHEN** a criação de uma notícia traz a marca de publicada
+- **THEN** nada é gravado, e o banco não recebe pedido
+
+#### Scenario: O pedido escolhe a foto de outra notícia
+
+- **WHEN** alguém com sessão manda direto o pedido de criar ou de editar com o identificador de uma foto que já existe
+- **THEN** esse valor não é usado, e nenhuma notícia passa a apontar para ela por esse pedido
+
+#### Scenario: Uma coleção sem contrato
+
+- **WHEN** alguém tenta criar um item numa coleção que ainda não tem lista
+- **THEN** a criação é recusada, e o banco não recebe pedido
+
+#### Scenario: Uma conta sem papel
+
+- **WHEN** uma conta sem papel da diretoria tenta criar direto no banco
+- **THEN** o banco recusa, e nada é gravado
+
+### Requirement: A ação que grava conteúdo recusa o pedido que não diz de onde veio
+
+Toda ação do painel que grava conteúdo SHALL conferir, depois da sessão e antes de qualquer pedido de escrita, se o pedido traz a origem. Sem ela,
+NÃO SHALL gravar nada, e a tela SHALL dizer que não foi possível salvar. Entrar, sair, pedir o link e trocar a senha NÃO SHALL mudar por esta regra.
+
+#### Scenario: O pedido sem origem
+
+- **WHEN** alguém com sessão manda direto o pedido de criar ou de editar uma notícia sem o cabeçalho de origem
+- **THEN** nada é gravado
+- **AND** o que foi digitado volta na resposta, com um aviso, sem detalhe técnico
+
+#### Scenario: O pedido de outra origem
+
+- **WHEN** uma página em outro endereço do mesmo domínio, como o `www`, envia o formulário de criar ou de editar, com a sessão aberta
+- **THEN** nada é gravado, e a sessão continua como estava
+
+#### Scenario: O pedido da própria tela
+
+- **WHEN** a pessoa salva pela tela do painel, com ou sem JavaScript
+- **THEN** o pedido traz a origem, e a notícia é gravada
+
+#### Scenario: Uma ação nova que grava
+
+- **WHEN** os testes mandam sem origem o pedido de cada ação do painel que grava conteúdo
+- **THEN** nenhuma grava, e a saída diz quantas ações conferiu
+
+### Requirement: Mudar a situação da notícia confere a versão e a situação de partida
+
+Publicar, tirar do ar, arquivar e restaurar uma notícia SHALL conferir, no mesmo comando que grava, a versão que a pessoa viu e a situação de partida
+da ação. Se uma das duas não bater, nada SHALL ser gravado, e o motivo SHALL ser "conflito". Arquivar e restaurar SHALL deixar a notícia não
+publicada. Nenhum outro campo SHALL mudar.
+
+#### Scenario: Cada ação com cada situação
+
+- **WHEN** os testes pedem as quatro ações sobre um rascunho, uma publicada e uma arquivada, com a versão certa
+- **THEN** só acontecem publicar o rascunho, tirar do ar a publicada, arquivar as duas e restaurar a arquivada
+- **AND** nas outras sete combinações, o motivo é "conflito", e a notícia fica como estava
+
+#### Scenario: A versão antiga
+
+- **WHEN** a ação chega com a versão de antes de outra mudança
+- **THEN** nada é gravado, e o motivo é "conflito"
+
+#### Scenario: Uma conta sem papel
+
+- **WHEN** uma conta sem papel da diretoria, ou ninguém com sessão, tenta mudar a situação direto no banco
+- **THEN** a notícia fica como estava
