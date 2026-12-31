@@ -3,7 +3,7 @@ import {
   caminhoDeDentro,
   ehAEntradaDoPainel,
   avisoDoEndereco,
-  AVISOS_DA_LISTA_DE_NOTICIAS,
+  AVISOS_DA_LISTA_DO_PAINEL,
   ehAPortaDaFoto,
   ehDaRecuperacao,
   enderecoDaConfirmacao,
@@ -11,6 +11,7 @@ import {
   enderecoDaListaComAviso,
   enderecoDaNoticia,
   enderecoDoPainel,
+  enderecoDoPasso,
   enderecosDaSecao,
   enderecosDoPainel,
   painelNoAr,
@@ -159,8 +160,8 @@ describe('o interruptor do painel', () => {
   })
 
   it('a lista com cada aviso, por lado', () => {
-    expect(AVISOS_DA_LISTA_DE_NOTICIAS).toHaveLength(9)
-    for (const aviso of AVISOS_DA_LISTA_DE_NOTICIAS) {
+    expect(AVISOS_DA_LISTA_DO_PAINEL).toHaveLength(9)
+    for (const aviso of AVISOS_DA_LISTA_DO_PAINEL) {
       expect(aviso).toMatch(/^[a-z-]+$/)
       expect(enderecoDaListaComAviso('painel', 'noticias', aviso)).toBe(`/noticias?aviso=${aviso}`)
       expect(enderecoDaListaComAviso('junto', 'noticias', aviso)).toBe(
@@ -170,7 +171,7 @@ describe('o interruptor do painel', () => {
   })
 
   /* Change painel-de-eventos, D2 e D3. */
-  it('os eventos: a lista, o novo, a edição e só os dois avisos de depois de salvar', () => {
+  it('os eventos: a lista, o novo, a edição, a confirmação e os mesmos nove avisos', () => {
     const id = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
     for (const [lado, lista] of [
       ['painel', '/eventos'],
@@ -184,11 +185,17 @@ describe('o interruptor do painel', () => {
       })
       expect(enderecoDaEdicao(lado, 'eventos', id)).toBe(`${lista}/${id}`)
       expect(enderecoDaEdicao(lado, 'eventos', '../entrar')).toBe(lista)
+      for (const passo of PASSOS_COM_CONFIRMACAO) {
+        expect(enderecoDoPasso(lado, 'eventos', id, passo)).toBe(`${lista}/${id}/${passo}`)
+        expect(enderecoDoPasso(lado, 'eventos', '../entrar', passo)).toBe(lista)
+      }
+      for (const outro of ['restaurar', 'excluir', '../../entrar', ''])
+        expect(enderecoDoPasso(lado, 'eventos', id, outro as PassoComConfirmacao)).toBe(lista)
+      expect(enderecoDaListaComAviso(lado, 'eventos', 'publicada')).toBe(`${lista}?aviso=publicada`)
     }
-    const pedidos = [...AVISOS_DA_LISTA_DE_NOTICIAS, 'outro', '', undefined]
+    const pedidos = [...AVISOS_DA_LISTA_DO_PAINEL, 'outro', '', undefined]
     expect(pedidos.filter((aviso) => avisoDoEndereco('eventos', aviso))).toEqual([
-      'rascunho-salvo',
-      'alteracoes-salvas',
+      ...AVISOS_DA_LISTA_DO_PAINEL,
     ])
   })
 

@@ -1,16 +1,17 @@
 /*
- * O PEDIDO QUE FAZ CADA AÇÃO DAS NOTÍCIAS AGIR, SEM A TELA (changes painel-de-noticias, 4.1, e
- * publicar-noticias, 4.1). Não é teste: usam-no pedidos-das-noticias.painel.ts e
- * acoes-da-situacao.painel.ts.
+ * O PEDIDO QUE FAZ CADA AÇÃO DAS NOTÍCIAS E DOS EVENTOS AGIR, SEM A TELA (changes painel-de-noticias, publicar-noticias e
+ * publicar-eventos, 4.1). Não é teste: usam-no pedidos-das-noticias.painel.ts, pedidos-dos-eventos.painel.ts e
+ * acoes-da-situacao.painel.ts, entre outros.
  *
  * CADA AÇÃO PARTE DE UMA SITUAÇÃO: publicar uma arquivada não faz nada, e um teste que esquecesse disso
- * ficaria verde sem ter provado nada. Por isso a tabela diz de onde ela parte e como a notícia fica.
+ * ficaria verde sem ter provado nada. Por isso a tabela diz de onde ela parte e como o conteúdo fica.
  */
 import { NO_AR } from '../../playwright.painel.config'
 import type { AvisoDaListaDeNoticias } from '../../src/lib/utils/painel-publicado'
 import {
   acoesDoBuild,
   CAMPOS_DAS_NOTICIAS,
+  CAMPOS_DOS_EVENTOS,
   chamarAcao,
   DA_SITUACAO,
   DOS_EVENTOS,
@@ -19,27 +20,35 @@ import {
 } from '../acoes-do-painel'
 import type { Pedinte, Resposta } from '../pedido-fora-do-navegador'
 import {
+  EVENTO_NOVO,
+  EVENTOS,
   expect,
   NOTICIA_NOVA,
   NOTICIAS,
   PASTA_DO_SITE,
   type Cenario,
   type Conta,
+  type EventoNoBanco,
   type NoticiaNoBanco,
 } from './apoio'
 
 const RASCUNHO = { publicado: false, arquivado: false }
 const PUBLICADA = { publicado: true, arquivado: false }
 const ARQUIVADA = { publicado: false, arquivado: true }
+/** As marcas de cada situação, no banco. */
+export const MARCAS = { rascunho: RASCUNHO, publicada: PUBLICADA, arquivada: ARQUIVADA } as const
+
+/** Uma notícia ou um evento, como está no banco. */
+export type Conteudo = NoticiaNoBanco | EventoNoBanco
 
 type OQueFaz = {
-  /** As marcas da notícia antes, no banco. */
+  /** As marcas do conteúdo antes, no banco. */
   readonly parte: typeof RASCUNHO
   /** E depois. */
   readonly fica: typeof RASCUNHO
   /** O nome do aviso com que se chega à lista: sucesso e falha terminam na mesma. */
   readonly aviso: AvisoDaListaDeNoticias
-  /** A tela que a conhece, depois de `/noticias/<identificador>`. `null` é a própria lista. */
+  /** A tela que a conhece, depois de `/noticias/<identificador>` ou `/eventos/<identificador>`. `null` é a própria lista. */
   readonly fim: string | null
 }
 
@@ -50,6 +59,12 @@ export const O_QUE_FAZ: Readonly<Record<string, OQueFaz>> = {
   tirarNoticiaDoAr: { parte: PUBLICADA, fica: RASCUNHO, aviso: 'fora-do-ar', fim: '/tirar-do-ar' },
   arquivarNoticia: { parte: RASCUNHO, fica: ARQUIVADA, aviso: 'arquivada', fim: '/arquivar' },
   restaurarNoticia: { parte: ARQUIVADA, fica: RASCUNHO, aviso: 'restaurada', fim: null },
+  criarEvento: { parte: RASCUNHO, fica: RASCUNHO, aviso: 'rascunho-salvo', fim: null },
+  salvarEvento: { parte: RASCUNHO, fica: RASCUNHO, aviso: 'alteracoes-salvas', fim: '' },
+  publicarEvento: { parte: RASCUNHO, fica: PUBLICADA, aviso: 'publicada', fim: '/publicar' },
+  tirarEventoDoAr: { parte: PUBLICADA, fica: RASCUNHO, aviso: 'fora-do-ar', fim: '/tirar-do-ar' },
+  arquivarEvento: { parte: RASCUNHO, fica: ARQUIVADA, aviso: 'arquivada', fim: '/arquivar' },
+  restaurarEvento: { parte: ARQUIVADA, fica: RASCUNHO, aviso: 'restaurada', fim: null },
 }
 
 /** A linha da tabela, ou falha: ação nova precisa de alguém que diga o que a faz agir. */
@@ -59,43 +74,56 @@ export function oQueFaz(nome: string): OQueFaz {
   return faz
 }
 
-/**
- * As que gravam notícias são as do build que não são da entrada nem dos eventos: ação nova cai aqui sozinha. As duas dos
- * eventos estão em pedidos-dos-eventos.painel.ts, com os campos delas.
- */
-const DE_OUTROS = ['entrar', 'sair', 'pedirLink', 'trocarSenha', ...DOS_EVENTOS]
+/** A lista da seção de uma ação. */
+export const listaDe = (nome: string): string => (DOS_EVENTOS.includes(nome) ? EVENTOS : NOTICIAS)
+
+/** As da entrada: não gravam notícia nem evento. */
+const SEM_CONTEUDO = ['entrar', 'sair', 'pedirLink', 'trocarSenha']
+/** As que gravam notícias são as do build que não são da entrada nem dos eventos: ação nova cai aqui sozinha. */
+const DE_OUTROS = [...SEM_CONTEUDO, ...DOS_EVENTOS]
 export const QUE_GRAVAM = acoesDoBuild(PASTA_DO_SITE).filter(
   ({ nome }) => !DE_OUTROS.includes(nome)
 )
-/** As dos eventos que estão no build (change painel-de-eventos, D3). */
+/** As dos eventos que estão no build (changes painel-de-eventos e publicar-eventos, D3). */
 export const QUE_GRAVAM_EVENTOS = acoesDoBuild(PASTA_DO_SITE).filter(({ nome }) =>
   DOS_EVENTOS.includes(nome)
 )
-/** As que põem uma notícia publicada no banco, antes ou depois: só rodam no banco local. */
-const poePublicada = ({ nome }: Acao) => {
+/** As que põem um conteúdo publicado no banco, antes ou depois: só rodam no banco local. As de SEM_CONTEUDO não mexem em
+    conteúdo; qualquer outra fora da tabela falha aqui, para não rodar no projeto de teste sem ninguém ver. */
+export const poePublicada = ({ nome }: Pick<Acao, 'nome'>) => {
+  if (SEM_CONTEUDO.includes(nome)) return false
   const { parte, fica } = oQueFaz(nome)
   return parte.publicado || fica.publicado
 }
 export const QUE_PUBLICAM = QUE_GRAVAM.filter(poePublicada)
 export const SEM_PUBLICAR = QUE_GRAVAM.filter((acao) => !poePublicada(acao))
-export const ehDaSituacao = (nome: string) => (DA_SITUACAO as readonly string[]).includes(nome)
+export const ehDaSituacao = (nome: string) => DA_SITUACAO.includes(nome)
+/** Nos eventos, as duas do formulário, que recusam campo a mais, e as quatro da situação, que não o leem. */
+export const DO_FORMULARIO_DO_EVENTO = QUE_GRAVAM_EVENTOS.filter(({ nome }) => !ehDaSituacao(nome))
+export const DA_SITUACAO_DO_EVENTO = QUE_GRAVAM_EVENTOS.filter(({ nome }) => ehDaSituacao(nome))
 
 export type Campos = Record<string, string>
 /** O pedido certo de cada ação: a tela que a conhece e os campos. */
-export function pedidoCerto(nome: string, noticia: NoticiaNoBanco, titulo: string) {
+export function pedidoCerto(
+  nome: string,
+  conteudo: Pick<Conteudo, 'id' | 'alterado_em'>,
+  titulo: string
+) {
+  const doEvento = DOS_EVENTOS.includes(nome)
   const campos: Campos = {
-    ...CAMPOS_DAS_NOTICIAS,
+    ...(doEvento ? CAMPOS_DOS_EVENTOS : CAMPOS_DAS_NOTICIAS),
     titulo,
-    id: noticia.id,
-    versao: noticia.alterado_em,
+    id: conteudo.id,
+    versao: conteudo.alterado_em,
   }
-  if (nome === 'criarNoticia') {
+  if (nome.startsWith('criar')) {
     delete campos.id
     delete campos.versao
-    return { tela: NOTICIA_NOVA, campos }
+    return { tela: doEvento ? EVENTO_NOVO : NOTICIA_NOVA, campos }
   }
   const { fim } = oQueFaz(nome)
-  return { tela: fim === null ? NOTICIAS : `${NOTICIAS}/${noticia.id}${fim}`, campos }
+  const lista = listaDe(nome)
+  return { tela: fim === null ? lista : `${lista}/${conteudo.id}${fim}`, campos }
 }
 
 /** O que a resposta diz que aconteceu: para onde foi, com o aviso, ou o aviso e os campos com erro. */
@@ -124,12 +152,25 @@ export async function oQueAconteceu(resposta: Resposta) {
 export const naListaCom = (aviso: AvisoDaListaDeNoticias, lista: string = NOTICIAS) =>
   `foi para ${lista}?aviso=${aviso}`
 /** O que se lê quando a ação aconteceu. */
-export const FEZ = (nome: string, lista: string = NOTICIAS) =>
+export const FEZ = (nome: string, lista: string = listaDe(nome)) =>
   naListaCom(oQueFaz(nome).aviso, lista)
 
-/** Uma notícia nova na situação de que a ação parte. */
+/** Um conteúdo novo, da seção da ação, com as marcas dadas. */
+export const novoPara = (
+  cenario: Cenario,
+  conta: Conta,
+  nome: string,
+  marcas: typeof RASCUNHO
+): Promise<Conteudo> =>
+  DOS_EVENTOS.includes(nome)
+    ? cenario.novoEvento(conta, marcas)
+    : cenario.novaNoticia(conta, marcas)
+/** O mesmo, na situação de que a ação parte. */
 export const naPartida = (cenario: Cenario, conta: Conta, nome: string) =>
-  cenario.novaNoticia(conta, oQueFaz(nome).parte)
+  novoPara(cenario, conta, nome, oQueFaz(nome).parte)
+/** Tudo o que este teste tem no banco na seção da ação. */
+export const conteudosDe = (cenario: Cenario, nome: string): Promise<Conteudo[]> =>
+  DOS_EVENTOS.includes(nome) ? cenario.eventos() : cenario.noticias()
 
 /** A linha de uma notícia, no banco. */
 export async function linhaNoBanco(cenario: Cenario, { id }: Pick<NoticiaNoBanco, 'id'>) {
@@ -137,15 +178,31 @@ export async function linhaNoBanco(cenario: Cenario, { id }: Pick<NoticiaNoBanco
   if (!linha) throw new Error('a notícia não está no banco')
   return linha
 }
+/** A do conteúdo em que uma ação age. */
+export async function linhaDaAcao(
+  cenario: Cenario,
+  nome: string,
+  { id }: Pick<Conteudo, 'id'>
+): Promise<Conteudo> {
+  const linha = (await conteudosDe(cenario, nome)).find((conteudo) => conteudo.id === id)
+  if (!linha) throw new Error('o conteúdo não está no banco')
+  return linha
+}
+
+/** Outra pessoa muda o conteúdo, e a situação continua a mesma: só a versão passa a ser outra. */
+export const mudarPorFora = (cenario: Cenario, nome: string, conteudo: Conteudo) =>
+  'local' in conteudo
+    ? cenario.mudarEvento(conteudo, { local: `Mudado por outra pessoa, antes de ${nome}` })
+    : cenario.mudarNoticia(conteudo, { resumo: 'Mudado por outra pessoa.' })
 
 /** Confere, no banco, que a ação da situação mudou só as duas marcas e a versão. */
 export async function conferirQueAgiu(
   cenario: Cenario,
   nome: string,
-  antes: NoticiaNoBanco,
+  antes: Conteudo,
   onde: string
 ) {
-  const depois = await linhaNoBanco(cenario, antes)
+  const depois = await linhaDaAcao(cenario, nome, antes)
   expect(depois, `${onde}: a linha no banco`).toEqual({
     ...antes,
     ...oQueFaz(nome).fica,
@@ -174,6 +231,6 @@ export async function agir(
   const onde = `a testemunha ${nome}, ${forma}`
   expect(await oQueAconteceu(resposta), onde).toBe(FEZ(nome))
   if (ehDaSituacao(nome)) return conferirQueAgiu(cenario, nome, antes, onde)
-  const titulos = (await cenario.noticias()).map(({ titulo }) => titulo)
+  const titulos = (await conteudosDe(cenario, nome)).map(({ titulo }) => titulo)
   expect(titulos, onde).toContain(campos.titulo)
 }

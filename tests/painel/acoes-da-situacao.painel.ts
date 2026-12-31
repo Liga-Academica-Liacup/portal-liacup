@@ -9,10 +9,16 @@ import {
   TEXTOS_DA_CONFIRMACAO,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import type { SituacaoDaNoticia } from '../../src/features/noticias/tipos'
-import type { AcaoSobreANoticia } from '../../src/lib/supabase/ciclo-de-vida'
+import type { AcaoSobreANoticia, SituacaoDaNoticia } from '../../src/features/noticias/tipos'
 import type { PassoComConfirmacao } from '../../src/lib/utils/painel-publicado'
-import { acaoDoBuild, chamarAcao, FORMAS_DE_CHAMAR, ID_INVENTADO } from '../acoes-do-painel'
+import {
+  acaoDoBuild,
+  chamarAcao,
+  DA_SITUACAO_DOS_EVENTOS,
+  DOS_EVENTOS,
+  FORMAS_DE_CHAMAR,
+  ID_INVENTADO,
+} from '../acoes-do-painel'
 import { TITULO_DA_404 } from '../e2e/nao-encontrada'
 import type { Pedinte } from '../pedido-fora-do-navegador'
 import {
@@ -20,6 +26,8 @@ import {
   entrar,
   ENTRADA,
   esperarOJavaScript,
+  EVENTO_NOVO,
+  EVENTOS,
   expect,
   NA_PREVIA,
   NOTICIA_NOVA,
@@ -49,9 +57,14 @@ import {
 import {
   conferirQueAgiu,
   FEZ,
+  linhaDaAcao,
   linhaNoBanco,
+  listaDe,
+  MARCAS,
+  mudarPorFora,
   naListaCom,
   naPartida,
+  novoPara,
   oQueAconteceu,
   pedidoCerto,
   type Campos,
@@ -64,14 +77,11 @@ import {
  *
  * TESTE QUE PÕE NOTÍCIA PUBLICADA NO BANCO SÓ RODA NO BANCO LOCAL (Q15 da painel-de-noticias): o projeto de
  * teste também serve às prévias, e ela apareceria lá.
+ *
+ * AS QUATRO DOS EVENTOS (change publicar-eventos, 4.1) passam pelos mesmos pedidos diretos, num caso só para as quatro,
+ * por isso sempre no banco local. Pela tela, elas estão em acoes-do-evento.painel.ts.
  */
 type DoCaso = Pick<DoTeste, 'cenario' | 'pedinte' | 'pedinteDaPagina'> & { page: Page }
-
-const MARCAS: Readonly<Record<SituacaoDaNoticia, Partial<NoticiaNoBanco>>> = {
-  rascunho: { publicado: false, arquivado: false },
-  publicada: { publicado: true, arquivado: false },
-  arquivada: { publicado: false, arquivado: true },
-}
 
 /* ---------- PEDIDOS DIRETOS ---------------------------------------------------------------- */
 
@@ -93,9 +103,9 @@ const malformadoOuAntigo = (nomes: readonly string[], chamadasCertas: number) =>
     let chamadas = 0
     for (const nome of nomes) {
       const aberta = await naPartida(cenario, conta, nome)
-      /* Outra pessoa muda a notícia, e a situação continua a de partida: só a versão não bate. */
-      await cenario.mudarNoticia(aberta, { resumo: 'Mudado por outra pessoa.' })
-      const atual = await linhaNoBanco(cenario, aberta)
+      /* A situação continua a de partida: só a versão não bate. */
+      await mudarPorFora(cenario, nome, aberta)
+      const atual = await linhaDaAcao(cenario, nome, aberta)
       const { tela, campos } = pedidoCerto(nome, atual, atual.titulo)
       const { id: _id, ...semId } = campos
       const { versao: _versao, ...semVersao } = campos
@@ -115,8 +125,8 @@ const malformadoOuAntigo = (nomes: readonly string[], chamadasCertas: number) =>
           const acao = acaoDoBuild(PASTA_DO_SITE, nome)
           const url = NO_AR.origem + tela
           const resposta = await chamarAcao(pedinteDaPagina, url, acao, forma, enviados)
-          expect(await oQueAconteceu(resposta), onde).toBe(naListaCom(aviso))
-          expect(await linhaNoBanco(cenario, atual), `${onde}: mudou`).toEqual(atual)
+          expect(await oQueAconteceu(resposta), onde).toBe(naListaCom(aviso, listaDe(nome)))
+          expect(await linhaDaAcao(cenario, nome, atual), `${onde}: mudou`).toEqual(atual)
           chamadas += 1
         }
       /* O que daria um falso 0: com o identificador e a versão certos, o mesmo pedido age. */
@@ -144,6 +154,10 @@ soNoBancoLocal(
   'publicar e tirar do ar com o pedido malformado ou a versão antiga: nada muda, das duas formas (só no banco local)',
   malformadoOuAntigo(['publicarNoticia', 'tirarNoticiaDoAr'], 48)
 )
+soNoBancoLocal(
+  'as quatro do evento com o pedido malformado ou a versão antiga: nada muda, das duas formas (só no banco local)',
+  malformadoOuAntigo(DA_SITUACAO_DOS_EVENTOS, 96)
+)
 
 /** Toda situação de que a ação não parte. A versão é a certa: só a situação não bate. */
 const foraDaPartida = (casos: readonly [string, SituacaoDaNoticia][]) =>
@@ -152,15 +166,15 @@ const foraDaPartida = (casos: readonly [string, SituacaoDaNoticia][]) =>
     await entrar(page, conta)
     let chamadas = 0
     for (const [nome, situacao] of casos) {
-      const noticia = await cenario.novaNoticia(conta, MARCAS[situacao])
-      const { tela, campos } = pedidoCerto(nome, noticia, noticia.titulo)
+      const conteudo = await novoPara(cenario, conta, nome, MARCAS[situacao])
+      const { tela, campos } = pedidoCerto(nome, conteudo, conteudo.titulo)
       for (const forma of FORMAS_DE_CHAMAR) {
         const onde = `${nome} de uma ${situacao}, ${forma}`
         const acao = acaoDoBuild(PASTA_DO_SITE, nome)
         const url = NO_AR.origem + tela
         const resposta = await chamarAcao(pedinteDaPagina, url, acao, forma, campos)
-        expect(await linhaNoBanco(cenario, noticia), `${onde}: mudou`).toEqual(noticia)
-        expect(await oQueAconteceu(resposta), onde).toBe(naListaCom('mudou-antes'))
+        expect(await linhaDaAcao(cenario, nome, conteudo), `${onde}: mudou`).toEqual(conteudo)
+        expect(await oQueAconteceu(resposta), onde).toBe(naListaCom('mudou-antes', listaDe(nome)))
         chamadas += 1
       }
     }
@@ -187,6 +201,18 @@ soNoBancoLocal(
     ['restaurarNoticia', 'publicada'],
   ])
 )
+soNoBancoLocal(
+  'as quatro do evento fora da situação de partida, com a versão certa: nada muda (só no banco local)',
+  foraDaPartida([
+    ['publicarEvento', 'publicada'],
+    ['publicarEvento', 'arquivada'],
+    ['tirarEventoDoAr', 'rascunho'],
+    ['tirarEventoDoAr', 'arquivada'],
+    ['arquivarEvento', 'arquivada'],
+    ['restaurarEvento', 'rascunho'],
+    ['restaurarEvento', 'publicada'],
+  ])
+)
 
 /*
  * UMA AÇÃO ENVIADA A UMA TELA QUE NÃO A CONHECE. A lista e as confirmações conhecem as quatro. No endereço
@@ -194,10 +220,11 @@ soNoBancoLocal(
  * roda inteira: só com a sessão e a origem certas. As outras duas mensagens de vermelho estão no
  * pedidos-das-noticias.painel.ts, antes de "sair" na prévia.
  */
-const telasQueNaoConhecem = (id: string) => [
+const telasQueNaoConhecem = (nome: string, id: string) => [
   PAINEL,
-  NOTICIA_NOVA,
-  `${NOTICIAS}/${id}`,
+  ...(DOS_EVENTOS.includes(nome)
+    ? [EVENTO_NOVO, `${EVENTOS}/${id}`, NOTICIAS]
+    : [NOTICIA_NOVA, `${NOTICIAS}/${id}`]),
   ENTRADA,
   PEDIDO,
 ]
@@ -208,26 +235,25 @@ const emTelaErrada = (nomes: readonly string[], chamadasCertas: number) =>
     let chamadas = 0
     const vistos = new Set<string>()
     for (const nome of nomes) {
-      const noticia = await naPartida(cenario, conta, nome)
-      const { campos } = pedidoCerto(nome, noticia, noticia.titulo)
+      const conteudo = await naPartida(cenario, conta, nome)
+      const { tela: daAcao, campos } = pedidoCerto(nome, conteudo, conteudo.titulo)
       const acao = acaoDoBuild(PASTA_DO_SITE, nome)
-      for (const tela of telasQueNaoConhecem(noticia.id))
+      for (const tela of telasQueNaoConhecem(nome, conteudo.id))
         for (const forma of FORMAS_DE_CHAMAR) {
           const url = NO_AR.origem + tela
           const resposta = await chamarAcao(pedinteDaPagina, url, acao, forma, campos)
           const onde = `${nome} em ${tela}, ${forma}`
-          expect(await linhaNoBanco(cenario, noticia), `${onde}: mudou`).toEqual(noticia)
+          expect(await linhaDaAcao(cenario, nome, conteudo), `${onde}: mudou`).toEqual(conteudo)
           const aconteceu = await oQueAconteceu(resposta)
           expect(aconteceu, onde).not.toContain('aviso=')
           vistos.add(aconteceu)
           chamadas += 1
         }
       /* O que daria um falso 0: na tela que a conhece, o mesmo pedido age. */
-      const { tela } = pedidoCerto(nome, noticia, noticia.titulo)
-      const url = NO_AR.origem + tela
+      const url = NO_AR.origem + daAcao
       const certa = await chamarAcao(pedinteDaPagina, url, acao, 'com JavaScript', campos)
       expect(await oQueAconteceu(certa), `a testemunha de ${nome}`).toBe(FEZ(nome))
-      await conferirQueAgiu(cenario, nome, noticia, `a testemunha de ${nome}`)
+      await conferirQueAgiu(cenario, nome, conteudo, `a testemunha de ${nome}`)
     }
     expect(await cookiesDaSessao(page), 'a sessão').not.toEqual([])
     console.log(
@@ -240,21 +266,19 @@ const emTelaErradaNaPrevia = (nomes: readonly string[]) =>
   async function ({ page, pedinte, pedinteDaPagina, cenario }: DoCaso) {
     const conta = await cenario.novaConta('editor')
     await entrar(page, conta, PREVIA.origem)
-    const casos: [string, Pedinte, Record<string, string | undefined>, string | RegExp][] = [
-      ['sem sessão', pedinte, {}, `foi para ${NA_PREVIA.entrada}`],
-      [
-        'sem Origin',
-        pedinteDaPagina,
-        { Origin: undefined },
-        naListaCom('nao-feito', NA_PREVIA.noticias),
-      ],
-      ['de outra origem', pedinteDaPagina, { Origin: 'https://exemplo.org' }, /^HTTP [45]\d\d$/],
-    ]
     const contagem = { recusadas: 0, agiram: 0 }
-    for (const nome of nomes)
-      for (const tela of [NA_PREVIA.nova, '/sobre']) {
-        const noticia = await naPartida(cenario, conta, nome)
-        const { campos } = pedidoCerto(nome, noticia, noticia.titulo)
+    for (const nome of nomes) {
+      const [lista, nova] = DOS_EVENTOS.includes(nome)
+        ? [NA_PREVIA.eventos, NA_PREVIA.eventoNovo]
+        : [NA_PREVIA.noticias, NA_PREVIA.nova]
+      const casos: [string, Pedinte, Record<string, string | undefined>, string | RegExp][] = [
+        ['sem sessão', pedinte, {}, `foi para ${NA_PREVIA.entrada}`],
+        ['sem Origin', pedinteDaPagina, { Origin: undefined }, naListaCom('nao-feito', lista)],
+        ['de outra origem', pedinteDaPagina, { Origin: 'https://exemplo.org' }, /^HTTP [45]\d\d$/],
+      ]
+      for (const tela of [nova, '/sobre']) {
+        const conteudo = await naPartida(cenario, conta, nome)
+        const { campos } = pedidoCerto(nome, conteudo, conteudo.titulo)
         const chamar = (quem: Pedinte, headers = {}) =>
           chamarAcao(
             quem,
@@ -269,32 +293,41 @@ const emTelaErradaNaPrevia = (nomes: readonly string[]) =>
           const aconteceu = await chamar(quem, headers)
           if (typeof esperado === 'string') expect(aconteceu, onde).toBe(esperado)
           else expect(aconteceu, onde).toMatch(esperado)
-          expect(await linhaNoBanco(cenario, noticia), `${onde}: mudou`).toEqual(noticia)
+          expect(await linhaDaAcao(cenario, nome, conteudo), `${onde}: mudou`).toEqual(conteudo)
           contagem.recusadas += 1
         }
         const onde = `${nome} em ${tela}, completa`
-        expect(await chamar(pedinteDaPagina), onde).toBe(FEZ(nome, NA_PREVIA.noticias))
-        await conferirQueAgiu(cenario, nome, noticia, onde)
+        expect(await chamar(pedinteDaPagina), onde).toBe(FEZ(nome, lista))
+        await conferirQueAgiu(cenario, nome, conteudo, onde)
         contagem.agiram += 1
       }
+    }
     console.log(
       `ação em tela que não a conhece, na prévia: recusadas ${contagem.recusadas} · mudaram 0 · ` +
         `completas ${contagem.agiram}, e agiram`
     )
     expect(contagem).toEqual({ recusadas: nomes.length * 6, agiram: nomes.length * 2 })
   }
-for (const [nomes, deQuem, testar, fim] of [
-  [['arquivarNoticia', 'restaurarNoticia'], 'arquivar e restaurar', test, ''],
+for (const [nomes, deQuem, testar, fim, chamadas] of [
+  [['arquivarNoticia', 'restaurarNoticia'], 'arquivar e restaurar', test, '', 20],
   [
     ['publicarNoticia', 'tirarNoticiaDoAr'],
     'publicar e tirar do ar',
     soNoBancoLocal,
     ' (só no banco local)',
+    20,
+  ],
+  [
+    DA_SITUACAO_DOS_EVENTOS,
+    'as quatro do evento, os pedidos',
+    soNoBancoLocal,
+    ' (só no banco local)',
+    48,
   ],
 ] as const) {
   testar(
     `${deQuem} enviados a uma tela que não os conhece, no endereço do painel: nada acontece${fim}`,
-    emTelaErrada(nomes, 20)
+    emTelaErrada(nomes, chamadas)
   )
   testar(
     `na prévia, ${deQuem} enviados a uma tela que não os conhece: só agem com a sessão e a origem certas${fim}`,

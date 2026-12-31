@@ -4,7 +4,7 @@ import { soNoBancoLocal } from './apoio-da-recuperacao'
 import { botaoDeSalvar } from './apoio-das-noticias'
 import { esperarALista, preencher } from './apoio-dos-eventos'
 import { JANELAS, Medicao } from './medir-tela'
-import { conferirSalvarDoEvento, TELAS_DOS_EVENTOS } from './telas-dos-eventos'
+import { conferirSalvarDoEvento, medirConfirmacoes, TELAS_DOS_EVENTOS } from './telas-dos-eventos'
 
 /* AS TELAS DOS EVENTOS, MEDIDAS NO CHROMIUM (change painel-de-eventos, 4.2). O que se mede: telas-dos-eventos.ts. */
 for (const [nome, medir] of Object.entries(TELAS_DOS_EVENTOS))
@@ -16,9 +16,21 @@ for (const [nome, medir] of Object.entries(TELAS_DOS_EVENTOS))
 test('"Salvar" do evento inteiro na primeira tela, em 1280 por 720', ({ page, cenario }) =>
   conferirSalvarDoEvento(page, cenario))
 
+soNoBancoLocal(
+  'a confirmação de tirar do ar e de arquivar um publicado, e a de publicar o que já está no site (só no banco local)',
+  ({ page, cenario }) => {
+    test.slow()
+    return medirConfirmacoes([
+      ['tirar-do-ar', 'publicada', 'proximos'],
+      ['arquivar', 'publicada', 'anteriores'],
+      ['publicar', 'publicada', 'proximos'],
+    ])(page, cenario)
+  }
+)
+
 /* No projeto de teste, um evento publicado apareceria nas prévias enquanto o teste o mede. */
 soNoBancoLocal(
-  'a edição de um publicado, que diz que ele está no site e que a mudança pode demorar (só no banco local)',
+  'a edição de um publicado, que diz que ele está no site e que a mudança vai para lá (só no banco local)',
   async ({ page, cenario }) => {
     const medicao = new Medicao(page, 'edição do evento publicado')
     const conta = await cenario.novaConta('editor')

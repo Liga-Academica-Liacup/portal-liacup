@@ -1,7 +1,8 @@
 // @vitest-environment node
 /*
  * CRIAR E SALVAR UM EVENTO (change painel-de-eventos, D3, D4, D6 e D7), com as bibliotecas de verdade e a rede falsa. O
- * banco de verdade está em tests/banco/eventos-do-painel.test.ts.
+ * banco de verdade está em tests/banco/eventos-do-painel.test.ts. O destino "Revisar e publicar", o aceito e os recusados,
+ * está em acoes-de-revisar.test.ts.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -24,18 +25,19 @@ vi.mock('next/headers', async () => {
     cookies: () => falso.cabecalhosDoNext.cookies(),
   }
 })
-/* Tudo o que se pedir ao cache do Next: nestas ações, nada (D6). */
-const doCache = vi.hoisted(() => ({ pedidos: [] as string[] }))
+/* Tudo o que se pedir ao cache do Next, com a etiqueta. */
+const doCache = vi.hoisted(() => ({ pedidos: [] as unknown[][] }))
 vi.mock('next/cache', () => ({
   unstable_cache: <T>(funcao: T) => funcao,
-  updateTag: () => void doCache.pedidos.push('updateTag'),
-  revalidateTag: () => void doCache.pedidos.push('revalidateTag'),
-  revalidatePath: () => void doCache.pedidos.push('revalidatePath'),
+  updateTag: (...pedido: unknown[]) => void doCache.pedidos.push(['updateTag', ...pedido]),
+  revalidateTag: (...pedido: unknown[]) => void doCache.pedidos.push(['revalidateTag', ...pedido]),
+  revalidatePath: (...pedido: unknown[]) =>
+    void doCache.pedidos.push(['revalidatePath', ...pedido]),
 }))
 vi.mock('next/server', async (original) => ({
   ...(await original<typeof import('next/server')>()),
   connection: async () => {},
-  after: () => void doCache.pedidos.push('after'),
+  after: () => void doCache.pedidos.push(['after']),
 }))
 
 const ID = '0b9f6a52-7a0e-4c57-9f0e-1d2c3b4a5f60'
@@ -79,6 +81,11 @@ const FRASE_SEM_INICIO =
 const FRASE_SEM_LEITURA =
   'Há um fim gravado que esta tela não consegue mostrar. Informe a hora de fim ou marque a caixa para apagar.'
 
+/* O aviso ao site, só dos eventos: o de uma gravação confirmada, na hora e depois, e o de uma sem confirmação, por trás. */
+const NA_HORA = [['updateTag', 'eventos'], ['after']]
+const POR_TRAS = [['revalidateTag', 'eventos:sem-confirmacao', 'max'], ['after']]
+const NENHUM: unknown[][] = []
+
 const CRIAR = {
   nome: 'criar',
   acao: criarEvento,
@@ -87,6 +94,8 @@ const CRIAR = {
   metodo: 'POST',
   aviso: 'rascunho-salvo',
   semResposta: 'sem-confirmacao',
+  confirmada: NENHUM,
+  semConfirmacao: NENHUM,
 }
 const SALVAR = {
   nome: 'salvar',
@@ -96,6 +105,8 @@ const SALVAR = {
   metodo: 'PATCH',
   aviso: 'alteracoes-salvas',
   semResposta: 'indisponivel',
+  confirmada: NA_HORA as unknown[][],
+  semConfirmacao: POR_TRAS as unknown[][],
 }
 const ACOES = [CRIAR, SALVAR]
 
@@ -103,6 +114,8 @@ type Resposta = () => Promise<Response>
 let painel: ReturnType<typeof montarPainelFalso>
 let naLeitura: Resposta
 let naGravacao: Resposta
+/** O que o caso espera que o site receba. Quem não diz nada espera nenhum aviso. */
+let aoSite: unknown[][]
 let barrados = 0
 let semLeitura = 0
 
@@ -130,6 +143,7 @@ const nadaSeGravou = () => {
 
 beforeEach(() => {
   doCache.pedidos = []
+  aoSite = NENHUM
   painel = montarPainelFalso()
   painel.entrar()
   guardado(COMUM)
@@ -137,11 +151,11 @@ beforeEach(() => {
   painel.bancoResponde(() => (painel.pedidos.at(-1)?.metodo === 'GET' ? naLeitura() : naGravacao()))
 })
 afterEach(() => {
-  /* Em todo caso: só com a sessão, só nos eventos, sem expirar nada do site, e sem nada escapar ao registro. */
+  /* Em todo caso: só com a sessão, só nos eventos, só com o aviso ao site que o caso disse, e sem nada escapar ao registro. */
   expect(
     painel.pedidos.filter(({ quem, tabela }) => quem !== 'sessao' || tabela !== 'eventos')
   ).toEqual([])
-  expect(doCache.pedidos).toEqual([])
+  expect(doCache.pedidos, 'o aviso ao site').toEqual(aoSite)
   const registro = painel.registro.join('\n')
   expect(registro).not.toMatch(SEGREDOS)
   expect(registro).not.toContain(MENSAGEM_DO_BANCO)
@@ -155,10 +169,11 @@ afterAll(() => {
 })
 
 describe.each(ACOES)('$nome', (qual) => {
-  const { metodo, versao, aviso, semResposta } = qual
+  const { metodo, versao, aviso, semResposta, confirmada, semConfirmacao } = qual
   const devolvido = { valores: CERTO, versao, erros: SEM_ERRO, fimGravado: null }
 
   it('grava só os campos do evento e leva à lista, com o aviso', async () => {
+    aoSite = confirmada
     expect(await enviar(qual)).toBe(`/eventos?aviso=${aviso}`)
     expect(gravacoes()).toMatchObject([{ metodo }])
     expect(gravacoes()[0]?.corpo).toEqual(GRAVADO)
@@ -166,12 +181,14 @@ describe.each(ACOES)('$nome', (qual) => {
   })
 
   it('na prévia, a lista é a de /painel', async () => {
+    aoSite = confirmada
     vi.stubEnv('VERCEL_ENV', 'preview')
     aparelho.cabecalhos = { host: 'previa.vercel.app', origin: 'https://previa.vercel.app' }
     expect(await enviar(qual)).toBe(`/painel/eventos?aviso=${aviso}`)
   })
 
   it('só com o título e a data: os outros são nulos, às 00h00', async () => {
+    aoSite = confirmada
     const vazios = { tipo: ' ', descricao: '', local: '', inicio: '', fim: '' }
     expect(await enviar(qual, vazios)).toBe(`/eventos?aviso=${aviso}`)
     expect(gravacoes()[0]?.corpo).toEqual({
@@ -194,13 +211,13 @@ describe.each(ACOES)('$nome', (qual) => {
     ['alterado_em', VERSAO],
     ['data_evento', '2031-08-22T22:00:00Z'],
     ['data_fim', ''],
-    ['destino', 'revisar-e-publicar'],
   ])('com %s no pedido: recusada, e nada vai ao banco', async (campo, valor) => {
     expect(await enviar(qual, { [campo]: valor })).toEqual({ ...devolvido, aviso: 'recusada' })
     nadaFoiAoBanco()
   })
 
   it('o que o Next põe no pedido sem JavaScript não é campo a mais', async () => {
+    aoSite = confirmada
     expect(await enviar(qual, { $ACTION_REF_1: '', '$ACTION_1:0': '{}', $ACTION_KEY: 'k' })).toBe(
       `/eventos?aviso=${aviso}`
     )
@@ -235,6 +252,8 @@ describe.each(ACOES)('$nome', (qual) => {
     nadaFoiAoBanco()
     expect([...aparelho.cookies]).toEqual(antes)
     expect(aparelho.gravacoes).toBe(0)
+    expect(doCache.pedidos, 'sem gravar, o site não é avisado').toEqual([])
+    aoSite = confirmada
     painel.servico.consertar()
     aparelho.cabecalhos.origin = 'https://painel.liacup.com.br'
     expect(await enviar(qual)).toBe(`/eventos?aviso=${aviso}`)
@@ -303,6 +322,8 @@ describe.each(ACOES)('$nome', (qual) => {
     ['sem rede', async () => Promise.reject(new TypeError(MENSAGEM_DO_BANCO)), semResposta],
   ])('%s ao gravar: o aviso, sem o detalhe do banco', async (_caso, resposta, esperado) => {
     naGravacao = resposta
+    /* A recusa garante que nada mudou. */
+    aoSite = esperado === 'recusada' ? NENHUM : semConfirmacao
     expect(await enviar(qual)).toEqual({ ...devolvido, aviso: esperado })
     expect(gravacoes()).toHaveLength(1)
   })
@@ -310,6 +331,7 @@ describe.each(ACOES)('$nome', (qual) => {
   it('o banco que não responde ao gravar: para em 5 segundos, com o que foi digitado', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     naGravacao = () => new Promise(() => {})
+    aoSite = semConfirmacao
     let visto: unknown = 'esperando'
     void enviar(qual).then((resultado) => (visto = resultado))
     await vi.waitUntil(() => gravacoes().length === 1)
@@ -339,6 +361,7 @@ describe('só ao salvar', () => {
   const devolvido = { valores: CERTO, versao: VERSAO, erros: SEM_ERRO, fimGravado: null }
 
   it('lê o fim e grava com o identificador, a versão aberta e fora do arquivo', async () => {
+    aoSite = NA_HORA
     await enviar(SALVAR)
     expect(painel.pedidos.map(({ metodo }) => metodo)).toEqual(['GET', 'PATCH'])
     for (const { busca } of painel.pedidos) {
@@ -403,6 +426,7 @@ describe('só ao salvar', () => {
   })
 
   it('no evento comum, o fim em branco apaga o gravado', async () => {
+    aoSite = NA_HORA
     guardado({ ...COMUM, data_fim: '2031-08-23T00:00:00+00:00' })
     expect(await enviar(SALVAR, { fim: '' })).toBe('/eventos?aviso=alteracoes-salvas')
     expect(gravacoes()[0]?.corpo).toMatchObject({ data_fim: null })
@@ -436,6 +460,8 @@ describe('o fim gravado que o formulário não sabe mostrar', () => {
     ['sem hora de início', SEM_INICIO],
   ])('%s: a caixa apaga, e uma hora de fim substitui', async (_caso, quando) => {
     guardado(quando)
+    /* Dois envios. */
+    aoSite = [...NA_HORA, ...NA_HORA]
     expect(await enviar(SALVAR, { ...MARCADA, fim: '' })).toBe('/eventos?aviso=alteracoes-salvas')
     expect(await enviar(SALVAR, NA_TELA)).toBe('/eventos?aviso=alteracoes-salvas')
     expect(gravacoes().map(({ corpo }) => corpo)).toEqual([{ ...GRAVADO, data_fim: null }, GRAVADO])
@@ -498,6 +524,7 @@ describe('o fim gravado que o formulário não sabe mostrar', () => {
   )
 
   it('sem resposta ao gravar, a caixa continua como veio', async () => {
+    aoSite = POR_TRAS
     guardado(FIM_NO_DIA_23)
     naGravacao = erroDoBanco('PGRST002', 503)
     expect(await enviar(SALVAR, { ...MARCADA, fim: '' })).toMatchObject({

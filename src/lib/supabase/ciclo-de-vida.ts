@@ -2,9 +2,9 @@
  * T050, T052 e T053 — arquivar, restaurar e edicao concorrente (FR-028 a FR-032). E criar, desde
  * a change painel-de-noticias (D3).
  *
- * AS NOTICIAS MUDAM DE SITUACAO POR UMA FUNCAO SO DELAS, no fim do arquivo (change
- * publicar-noticias, D1). `arquivar` e `restaurar` continuam para as outras dez colecoes e recusam
- * `noticias`: por eles, a publicada arquivada voltaria sozinha ao site.
+ * AS NOTICIAS E OS EVENTOS MUDAM DE SITUACAO POR UMA FUNCAO SO DELES, no fim do arquivo (changes
+ * publicar-noticias, D1, e publicar-eventos, D2). `arquivar` e `restaurar` continuam para as outras nove
+ * colecoes e recusam as duas: por eles, o publicado arquivado voltaria sozinho ao site.
  *
  * Mora em `lib/supabase/` porque as regras aqui valem para TODAS as colecoes de
  * conteudo, e nao para um dominio. Quem chama e `features/<dominio>/dados.ts`,
@@ -20,6 +20,7 @@
  * mensagem do banco (change seguranca-do-painel, D5 e D6; LB-32, LB-33).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { AcaoDaSituacao } from '@/lib/utils/acoes-da-situacao'
 import { conferirAlteracao, conferirCriacao, ehColecaoDeConteudo } from './contrato-de-escrita'
 import { esperarNoMaximo } from './pedido-ao-banco'
 
@@ -205,7 +206,7 @@ async function gravar<T>(
 
 type Arquivamento = { arquivado: boolean }
 
-/** Vale em dez das onze colecoes, com ou sem contrato, porque so escreve `arquivado`. */
+/** Vale em nove das onze colecoes, porque so escreve `arquivado`. */
 async function mudarArquivado(
   cliente: Cliente,
   colecao: string,
@@ -213,15 +214,15 @@ async function mudarArquivado(
   versaoQueAbriu: string,
   arquivado: boolean
 ): Promise<ResultadoDeEscrita<Arquivamento>> {
-  /* As noticias tem a funcao delas, abaixo. */
-  if (!ehColecaoDeConteudo(colecao) || colecao === 'noticias') {
+  /* As noticias e os eventos tem a funcao deles, abaixo. */
+  if (!ehColecaoDeConteudo(colecao) || ehColecaoComSituacao(colecao)) {
     return falhar(colecao, { ok: false, motivo: 'invalida', campo: null })
   }
   return gravar(cliente, colecao, id, versaoQueAbriu, { arquivado }, { arquivado })
 }
 
 /**
- * Arquiva, nas colecoes que nao sao a das noticias. NAO remove — e a diferenca inteira do FR-028.
+ * Arquiva, nas colecoes que nao sao a das noticias nem a dos eventos. NAO remove — e a diferenca inteira do FR-028.
  *
  * Nao existe funcao de remover neste arquivo, e a ausencia e deliberada: no
  * banco a remocao definitiva ja e recusada por falta de politica E de concessao
@@ -247,36 +248,45 @@ export async function restaurar(
   return mudarArquivado(cliente, colecao, id, versaoQueAbriu, false)
 }
 
-/* ---------- A SITUACAO DAS NOTICIAS (change publicar-noticias, D1) ------------------------ */
+/* ---------- A SITUACAO DAS NOTICIAS E DOS EVENTOS (changes publicar-noticias, D1, e publicar-eventos, D2) ---------- */
+
+const COLECOES_COM_SITUACAO = ['noticias', 'eventos'] as const
+
+/** As colecoes que se publicam. */
+export type ColecaoComSituacao = (typeof COLECOES_COM_SITUACAO)[number]
+
+const ehColecaoComSituacao = (colecao: string): colecao is ColecaoComSituacao =>
+  (COLECOES_COM_SITUACAO as readonly string[]).includes(colecao)
 
 type MudancaDeSituacao = Readonly<{ de: Partida; grava: Partida }>
 
 /**
- * De onde cada acao parte e o que ela grava. Arquivar tira a marca de publicada, e restaurar tambem:
- * assim a noticia restaurada nunca volta sozinha ao site, nem a que foi arquivada antes desta regra.
+ * De onde cada acao parte e o que ela grava. Arquivar tira a marca de publicado, e restaurar tambem:
+ * assim o que se restaura nunca volta sozinho ao site, nem o que foi arquivado antes desta regra.
  */
 const MUDANCAS = {
   publicar: { de: { arquivado: false, publicado: false }, grava: { publicado: true } },
   'tirar-do-ar': { de: { arquivado: false, publicado: true }, grava: { publicado: false } },
   arquivar: { de: { arquivado: false }, grava: { arquivado: true, publicado: false } },
   restaurar: { de: { arquivado: true }, grava: { arquivado: false, publicado: false } },
-} as const satisfies Record<string, MudancaDeSituacao>
-
-export type AcaoSobreANoticia = keyof typeof MUDANCAS
+} as const satisfies Record<AcaoDaSituacao, MudancaDeSituacao>
 
 /**
- * Publica, tira do ar, arquiva ou restaura uma noticia. Nenhum outro campo muda. E a unica funcao que
- * grava `publicado` em `noticias` (change imagem-das-noticias, D10).
+ * Publica, tira do ar, arquiva ou restaura uma noticia ou um evento. Nenhum outro campo muda. E a unica funcao que
+ * grava `publicado` (change imagem-das-noticias, D10). Outra colecao e recusada, tambem em execucao, sem pedido ao banco.
  *
  * A versao e a situacao de partida vao no mesmo comando que grava. Se uma das duas nao bate, nada e
  * escrito, e o motivo e `conflito`: o banco nao diz qual das duas foi.
  */
-export async function mudarSituacaoDaNoticia(
+export async function mudarSituacaoDoConteudo(
   cliente: Cliente,
-  acao: AcaoSobreANoticia,
+  colecao: ColecaoComSituacao,
+  acao: AcaoDaSituacao,
   id: string,
   versaoQueAbriu: string
 ): Promise<ResultadoDeEscrita<Partida>> {
+  if (!ehColecaoComSituacao(colecao))
+    return falhar(colecao, { ok: false, motivo: 'invalida', campo: null })
   const { de, grava } = MUDANCAS[acao]
-  return gravar<Partida>(cliente, 'noticias', id, versaoQueAbriu, grava, grava, de)
+  return gravar<Partida>(cliente, colecao, id, versaoQueAbriu, grava, grava, de)
 }

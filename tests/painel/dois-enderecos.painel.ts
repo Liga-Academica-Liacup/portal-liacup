@@ -110,13 +110,20 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   [`${NOTICIAS}/${ID_INVENTADO}/restaurar`, '404'],
   [`${NOTICIAS}/${ID_INVENTADO}/publicar/abaixo`, '404'],
   ['/noticias/nova/abaixo', '404'],
-  /* As telas dos eventos (painel-de-eventos, D2 e D10), que respondem do mesmo jeito. Elas não têm confirmação. */
+  /* As telas dos eventos (painel-de-eventos, D2, e publicar-eventos, D4), que respondem do mesmo jeito. */
   [EVENTOS, '307 /entrar'],
   [`${EVENTOS}?aba=anteriores`, '307 /entrar'],
   ...ABAIXO_DE_EVENTOS.map((endereco): [string, string] => [endereco, '307 /entrar']),
   ['/eventos/malformado', '307 /entrar'],
-  [`${EVENTOS}/${ID_INVENTADO}/publicar`, '404'],
-  [`${EVENTOS}/${ID_INVENTADO}/arquivar`, '404'],
+  /* As três confirmações sem conta levam à entrada (Q4 e Q7): com um código, em ABAIXO_DE_EVENTOS; malformado, aqui. */
+  ...['publicar', 'tirar-do-ar', 'arquivar'].map((passo): [string, string] => [
+    `/eventos/malformado/${passo}`,
+    '307 /entrar',
+  ]),
+  [`${EVENTOS}/${ID_INVENTADO}/apagar`, '404'],
+  [`${EVENTOS}/${ID_INVENTADO}/restaurar`, '404'],
+  [`${EVENTOS}/${ID_INVENTADO}/publicar/abaixo`, '404'],
+
   ['/eventos/novo/abaixo', '404'],
   /* O Next só acha a página pelo nome escrito por extenso. */
   ['/%65ntrar', '404'],

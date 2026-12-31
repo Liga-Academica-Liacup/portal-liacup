@@ -9,10 +9,10 @@ import {
 /* A confirmação de arquivar (change publicar-noticias, D3). A guarda vem antes de tudo, nas duas. */
 export async function generateMetadata({ params }: PropsDaConfirmacao): Promise<Metadata> {
   await exigirPapelDaDiretoria()
-  return tituloDaConfirmacao((await params).id, 'arquivar')
+  return tituloDaConfirmacao('noticias', (await params).id, 'arquivar')
 }
 
 export default async function PaginaDeArquivar({ params }: PropsDaConfirmacao) {
   const { email } = await exigirPapelDaDiretoria()
-  return telaDaConfirmacao(email, (await params).id, 'arquivar')
+  return telaDaConfirmacao('noticias', email, (await params).id, 'arquivar')
 }

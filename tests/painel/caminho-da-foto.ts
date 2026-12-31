@@ -17,7 +17,7 @@ import {
   TEXTOS_DA_FOTO,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import type { AcaoSobreANoticia } from '../../src/lib/supabase/ciclo-de-vida'
+import type { AcaoSobreANoticia } from '../../src/features/noticias/tipos'
 import { dadosEscondidos, fotoComDados, lisa, VERMELHO } from '../banco/fotos-geradas'
 import { abrirPedinte } from '../pedido-fora-do-navegador'
 import {

@@ -5,10 +5,12 @@
 import type { Page } from '@playwright/test'
 import {
   AVISOS_DO_FORMULARIO,
+  ROTULO_DA_ACAO,
   TEXTOS_DA_LISTA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/eventos/conteudo'
 import { CAMPOS_DO_FORMULARIO, type AvisoDoFormulario } from '../../src/features/eventos/tipos'
+import type { AcaoDaSituacao } from '../../src/lib/utils/acoes-da-situacao'
 import { AVISO_SEM_CONTA } from '../../src/lib/utils/aviso-sem-conta'
 import { esperarOJavaScript, expect, telasEm, type EventoNoBanco } from './apoio'
 import { avisoCom, botaoDeSalvar } from './apoio-das-noticias'
@@ -31,6 +33,17 @@ export const caixaDoFim = (page: Page) =>
 /** O nome falado do ícone da linha: o título, a data por extenso e a hora, se há (spec, "Como se vê a lista"). */
 export const linkDoEvento = (page: Page, titulo: string, quando: string, acao = 'Editar') =>
   page.getByRole('link', { name: `${acao}: ${titulo}, ${quando}`, exact: true })
+/** O ícone de um passo na linha do evento: link para a confirmação, ou o botão de restaurar. */
+export const iconeDoEvento = (
+  page: Page,
+  acao: AcaoDaSituacao,
+  titulo: string,
+  quando: string = AS_19H
+) =>
+  page.getByRole(acao === 'restaurar' ? 'button' : 'link', {
+    name: `${ROTULO_DA_ACAO[acao]}: ${titulo}, ${quando}`,
+    exact: true,
+  })
 /** Como os eventos dos testes se dizem: o dia é sempre o mesmo, longe, para o ano nunca ser o corrente. */
 export const DIA = '22 de agosto de 2031'
 export const AS_19H = `${DIA}, 19h00`

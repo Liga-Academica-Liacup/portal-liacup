@@ -10,8 +10,8 @@ campos, a data e a hora do evento, e o motivo da falha dito sem repetir o texto 
 
 A alteração de notícias e de eventos SHALL aceitar só os campos de uma lista fechada por coleção, cada um com tipo e tamanho, conferidos no
 servidor antes de qualquer pedido ao banco. Campo ou coleção fora da lista SHALL recusar tudo, dizendo o campo. A marca de publicado NÃO
-SHALL mudar por aqui, e o item arquivado NÃO SHALL ser alterado. Arquivar e restaurar SHALL valer nas onze coleções e, nas notícias, seguir
-a regra de mudar a situação.
+SHALL mudar por aqui, e o item arquivado NÃO SHALL ser alterado. Arquivar e restaurar SHALL valer nas onze coleções e, nas notícias e nos
+eventos, seguir a regra de mudar a situação.
 
 #### Scenario: Todos os campos têm contrato
 
@@ -34,6 +34,7 @@ a regra de mudar a situação.
 
 - **WHEN** a alteração de um evento traz a marca de publicado junto com campos permitidos
 - **THEN** nada é gravado, e o banco não recebe pedido
+- **AND** essa marca só muda pela regra de mudar a situação
 
 #### Scenario: Um item arquivado
 
@@ -53,7 +54,7 @@ a regra de mudar a situação.
 
 #### Scenario: Arquivar numa coleção sem contrato
 
-- **WHEN** alguém da diretoria arquiva ou restaura um item de qualquer uma das outras dez coleções, que não são a das notícias
+- **WHEN** alguém da diretoria arquiva ou restaura um item de qualquer uma das outras nove coleções, que não são a das notícias nem a dos eventos
 - **THEN** o item é arquivado ou restaurado, e nenhum outro campo dele muda por esse pedido
 
 ### Requirement: A escrita que falha diz um motivo, e não a mensagem do banco
@@ -232,3 +233,24 @@ qualquer pedido ao banco, o fim igual ao início ou antes dele, o fim sem hora d
 
 - **WHEN** a diretoria edita um evento que tem fim e deixa a hora de fim em branco
 - **THEN** o evento fica sem fim, e o início não muda
+
+### Requirement: Mudar a situação do evento confere a versão e a situação de partida
+
+Publicar, tirar do ar, arquivar e restaurar um evento SHALL conferir, no mesmo comando que grava, a versão que a pessoa viu e a situação de partida da ação. Se uma das
+duas não bater, nada SHALL ser gravado, e o motivo SHALL ser "conflito". Arquivar e restaurar SHALL deixar o evento não publicado. Nenhum outro campo SHALL mudar.
+
+#### Scenario: Cada ação com cada situação do evento
+
+- **WHEN** os testes pedem as quatro ações sobre um rascunho, um publicado e um arquivado, com a versão certa
+- **THEN** só acontecem publicar o rascunho, tirar do ar o publicado, arquivar os dois e restaurar o arquivado
+- **AND** nas outras sete combinações, o motivo é "conflito", e o evento fica como estava
+
+#### Scenario: A versão antiga do evento
+
+- **WHEN** a ação chega com a versão de antes de outra mudança
+- **THEN** nada é gravado, e o motivo é "conflito"
+
+#### Scenario: Um evento mudado por uma conta sem papel
+
+- **WHEN** uma conta sem papel da diretoria, ou ninguém com sessão, tenta mudar a situação direto no banco
+- **THEN** o evento fica como estava

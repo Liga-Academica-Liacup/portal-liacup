@@ -506,7 +506,6 @@ export type Database = {
           foto_arquivo: string | null
           foto_descricao: string | null
           id: string
-          imagem_url: string | null
           link_externo: string | null
           ordem: number
           publicado: boolean
@@ -526,7 +525,6 @@ export type Database = {
           foto_arquivo?: string | null
           foto_descricao?: string | null
           id?: string
-          imagem_url?: string | null
           link_externo?: string | null
           ordem?: number
           publicado?: boolean
@@ -545,7 +543,6 @@ export type Database = {
           foto_arquivo?: string | null
           foto_descricao?: string | null
           id?: string
-          imagem_url?: string | null
           link_externo?: string | null
           ordem?: number
           publicado?: boolean

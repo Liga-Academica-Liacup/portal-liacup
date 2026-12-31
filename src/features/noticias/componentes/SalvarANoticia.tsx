@@ -6,7 +6,11 @@
 import { CartaoDeSalvar } from '@/componentes/padroes/CartaoDeSalvar'
 import { Botao } from '@/componentes/ui/Botao'
 import { useLadoDoPainel } from '@/lib/utils/LadoDoPainel'
-import { enderecoDaNoticia, enderecosDoPainel } from '@/lib/utils/painel-publicado'
+import {
+  DESTINO_DO_FORMULARIO,
+  enderecoDaNoticia,
+  enderecosDoPainel,
+} from '@/lib/utils/painel-publicado'
 import {
   AVISOS_DO_FORMULARIO,
   CONTEUDO_DAS_NOTICIAS,
@@ -14,7 +18,7 @@ import {
   TEXTOS_DA_FOTO,
   TEXTOS_DO_FORMULARIO,
 } from '../conteudo'
-import { DESTINO_DO_FORMULARIO, type AvisoDoFormulario, type SituacaoDaNoticia } from '../tipos'
+import type { AvisoDoFormulario, SituacaoDaNoticia } from '../tipos'
 
 const { criando, editando, revisar, explicacaoDeRevisar } = TEXTOS_DO_FORMULARIO
 

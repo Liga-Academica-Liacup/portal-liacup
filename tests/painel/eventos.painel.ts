@@ -269,14 +269,14 @@ for (const javaScriptEnabled of [true, false])
         console.log(`fim gravado ${caso}: recusados 2 · corrigidos 1 · apagados 1 · calados 0`)
       })
 
-    test('"Sair" na lista dos eventos, no novo e na edição: sai de todas', async ({
+    test('"Sair" na lista dos eventos, no novo, na edição e na confirmação: sai de todas', async ({
       page,
       cenario,
     }) => {
       const conta = await cenario.novaConta('editor')
       const { id } = await cenario.novoEvento(conta)
       let saidas = 0
-      for (const tela of [EVENTOS, EVENTO_NOVO, `${EVENTOS}/${id}`]) {
+      for (const tela of [EVENTOS, EVENTO_NOVO, `${EVENTOS}/${id}`, `${EVENTOS}/${id}/publicar`]) {
         await entrar(page, conta)
         await page.goto(tela)
         await expect(itemDoMenu(page, 'eventos')).toHaveAttribute('aria-current', 'page')
@@ -286,7 +286,7 @@ for (const javaScriptEnabled of [true, false])
         saidas += 1
       }
       console.log(`"Sair" nos eventos: telas ${saidas} · ficaram com sessão 0`)
-      expect(saidas).toBe(3)
+      expect(saidas).toBe(4)
     })
   })
 
@@ -434,14 +434,14 @@ test('um evento que já passou: corrigir o local grava só o local, e ele contin
   console.log(`evento de ${haUmMes}: corrigido 1 · mudou de lado 0 · mudou de situação 0`)
 })
 
-test('o aviso de depois de salvar só sai da lista fechada, e os das notícias não valem aqui', async ({
+test('o aviso da lista dos eventos só sai da lista fechada, e o que não existe em nenhuma seção não vale', async ({
   page,
   cenario,
 }) => {
   await entrar(page, await cenario.novaConta('editor'))
   await page.goto(`${EVENTOS}?aviso=alteracoes-salvas`)
   await expect(avisoCom(page, AVISOS_DA_LISTA['alteracoes-salvas'])).toBeVisible()
-  for (const aviso of ['Sua+senha+venceu', 'constructor', 'publicada', 'nao-feito']) {
+  for (const aviso of ['Sua+senha+venceu', 'constructor', 'apagada', 'PUBLICADA']) {
     await page.goto(`${EVENTOS}?aviso=${aviso}`)
     await esperarALista(page)
     await expect(page.getByRole('alert').filter({ hasText: /./ }), aviso).toHaveCount(0)
@@ -497,15 +497,23 @@ test('só pelo teclado: da lista ao evento novo, os nove campos, salvar com Ente
     if (['data', 'inicio', 'fim'].includes(nome)) await campo(page, nome).fill(digitado[nome])
     else if (nome !== 'descricao') await keyboard.type(digitado[nome])
   }
-  await keyboard.press('Tab')
-  await expect(botaoDeSalvar(page), '"Salvar" vem depois dos campos').toBeFocused()
-  await keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.cancelar })).toBeFocused()
-  await keyboard.press('Shift+Tab')
+  /* Os botões, na ordem da tela, um Tab de cada um para o seguinte. */
+  const botoes = [
+    botaoDeSalvar(page),
+    page.getByRole('button', { name: TEXTOS_DO_FORMULARIO.revisar }),
+    page.getByRole('link', { name: TEXTOS_DO_FORMULARIO.cancelar }),
+  ]
+  for (const [i, botao] of botoes.entries()) {
+    await keyboard.press('Tab')
+    await expect(botao, `o botão ${i + 1} depois dos campos`).toBeFocused()
+  }
+  /* Enter num campo é "Salvar", e não "Revisar e publicar": guarda o rascunho e vai à lista. */
+  await campo(page, 'titulo').focus()
   await keyboard.press('Enter')
   await esperarALista(page)
+  await expect(avisoCom(page, AVISOS_DA_LISTA['rascunho-salvo'])).toBeVisible()
   const [salvo] = await cenario.eventos()
-  expect(salvo).toMatchObject(noBanco({ ...digitado, descricao: '' }))
+  expect(salvo).toMatchObject({ ...noBanco({ ...digitado, descricao: '' }), publicado: false })
 
   /* O ícone tem nome para quem ouve, com a data e a hora, e a dica para quem vê. */
   const editar = linkDoEvento(page, titulo, AS_19H)
@@ -518,6 +526,8 @@ test('só pelo teclado: da lista ao evento novo, os nove campos, salvar com Ente
   ).toBeVisible()
   await keyboard.press('Enter')
   await expect(campo(page, 'titulo')).toHaveValue(titulo)
-  console.log(`evento pelo teclado: campos ${paradas.length} · fora da ordem 0`)
+  console.log(
+    `evento pelo teclado: campos ${paradas.length} · botões ${botoes.length} · fora da ordem 0`
+  )
   expect(paradas).toHaveLength(9)
 })

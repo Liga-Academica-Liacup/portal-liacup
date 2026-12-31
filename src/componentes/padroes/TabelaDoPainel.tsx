@@ -18,8 +18,11 @@
 import type { ReactNode } from 'react'
 import estilos from './TabelaDoPainel.module.css'
 
-/** `numa-linha`: texto curto, que não quebra. `destaque`: a cor de quem pede atenção. */
-export type AparenciaDaCelula = 'comum' | 'numa-linha' | 'destaque'
+/**
+ * `numa-linha`: texto curto, que não quebra. `destaque`: a cor de quem pede atenção. `palavra-comprida`: o texto que tem
+ * uma palavra maior que a coluna, como um endereço colado: ela quebra dentro da coluna, em vez de alargar a página.
+ */
+export type AparenciaDaCelula = 'comum' | 'numa-linha' | 'destaque' | 'palavra-comprida'
 
 export type ColunaDoPainel<Item> = {
   /** O título da coluna, que não se repete. */
@@ -37,6 +40,7 @@ const CLASSE_DA_APARENCIA: Readonly<Record<AparenciaDaCelula, string | undefined
   comum: undefined,
   'numa-linha': estilos.numaLinha,
   destaque: estilos.destaque,
+  'palavra-comprida': estilos.palavraComprida,
 }
 
 type PropsDaTabela<Item> = {

@@ -104,7 +104,7 @@ const COM_O_PREFIXO = [
   ...DO_PAINEL_COMO_IMAGEM,
 ]
 
-/** As telas dos eventos (change painel-de-eventos, D2), com o prefixo: %65 é "e". */
+/** As telas dos eventos (changes painel-de-eventos, D2, e publicar-eventos, D4), com o prefixo: %65 é "e", e %70, "p". */
 const EVENTOS_COM_O_PREFIXO = [
   '/painel/eventos',
   '/painel/eventos/',
@@ -115,6 +115,12 @@ const EVENTOS_COM_O_PREFIXO = [
   `/painel/eventos/${ID_INVENTADO}`,
   `/painel/eventos/${ID_INVENTADO}.rsc`,
   '/painel/eventos/malformado',
+  `/painel/eventos/${ID_INVENTADO}/publicar`,
+  `/painel/eventos/${ID_INVENTADO}/publicar.rsc`,
+  `/painel/eventos/${ID_INVENTADO}/%70ublicar`,
+  `/painel/eventos/${ID_INVENTADO}/tirar-do-ar`,
+  `/painel/eventos/${ID_INVENTADO}/arquivar`,
+  `/painel/eventos/${ID_INVENTADO}/restaurar`,
 ]
 
 /**
@@ -157,7 +163,14 @@ export const ABAIXO_DE_NOTICIAS = [
 ]
 
 /** O que o painel tem abaixo de `/eventos`, que no site também é uma página pública (change painel-de-eventos, D2). */
-export const ABAIXO_DE_EVENTOS = ['/eventos/novo', `/eventos/${ID_INVENTADO}`]
+export const ABAIXO_DE_EVENTOS = [
+  '/eventos/novo',
+  `/eventos/${ID_INVENTADO}`,
+  /* A confirmação de cada passo (change publicar-eventos, D4). */
+  `/eventos/${ID_INVENTADO}/publicar`,
+  `/eventos/${ID_INVENTADO}/tirar-do-ar`,
+  `/eventos/${ID_INVENTADO}/arquivar`,
+]
 
 /** O que se pede dos dois lados, em dois grupos, para nenhum caso de teste ficar comprido demais. */
 export const DO_PAINEL_POR_GRUPO = {

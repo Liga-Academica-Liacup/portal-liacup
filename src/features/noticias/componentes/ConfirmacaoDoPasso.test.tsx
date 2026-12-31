@@ -101,10 +101,7 @@ describe.each([
 })
 
 it('até 480 px, os botões vão um embaixo do outro, na largura toda e na ordem do código', () => {
-  const css = readFileSync(
-    'src/features/noticias/componentes/ConfirmacaoDoPasso.module.css',
-    'utf8'
-  )
+  const css = readFileSync('src/componentes/padroes/QuadroDaConfirmacao.module.css', 'utf8')
     .replace(/\/\*[^]*?\*\//g, '')
     .replace(/\s+/g, ' ')
   const [, noCelular = ''] = css.split('@media (max-width: 480px) {')

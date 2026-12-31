@@ -21,8 +21,9 @@ import {
   alterarComVersao,
   arquivar,
   criar,
-  mudarSituacaoDaNoticia,
+  mudarSituacaoDoConteudo,
   restaurar,
+  type ColecaoComSituacao,
 } from './ciclo-de-vida'
 
 const ONZE = [
@@ -189,7 +190,7 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     await recusaSemPedido('noticias', { titulo: 'T', [campo]: 'x' }, campo)
   })
 
-  /* Change imagem-das-noticias, D10: só `mudarSituacaoDaNoticia` a grava, com a situação de partida. */
+  /* Change imagem-das-noticias, D10: só `mudarSituacaoDoConteudo` a grava, com a situação de partida. */
   it.each([true, false])(
     'noticias: a marca de publicada, %j, com e sem outro campo',
     async (publicado) => {
@@ -199,7 +200,7 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
     }
   )
 
-  /* Change painel-de-eventos, D3: nenhuma tela publica um evento ainda. */
+  /* Change painel-de-eventos, D3; o mesmo das notícias. */
   it.each(['publicado', 'arquivado', 'autor_id'])(
     'eventos: %s, com e sem outro campo',
     async (campo) => {
@@ -286,8 +287,8 @@ describe('o que o contrato recusa, sem pedido ao banco', () => {
 /** A linha certa, na versão que a pessoa abriu. */
 const ACHAR = { id: `eq.${ID}`, alterado_em: `eq.${VERSAO}`, select: 'alterado_em' }
 
-describe('arquivar e restaurar nas dez coleções que não são a das notícias', () => {
-  it.each(ONZE.slice(1))('%s: o pedido só leva `arquivado`', async (colecao) => {
+describe('arquivar e restaurar nas nove coleções que não são a das notícias nem a dos eventos', () => {
+  it.each(ONZE.slice(2))('%s: o pedido só leva `arquivado`', async (colecao) => {
     expect((await arquivar(cliente, colecao, ID, VERSAO)).ok).toBe(true)
     expect((await restaurar(cliente, colecao, ID, VERSAO)).ok).toBe(true)
     expect(rede.pedidos).toEqual([
@@ -296,9 +297,9 @@ describe('arquivar e restaurar nas dez coleções que não são a das notícias'
     ])
   })
 
-  /* As notícias têm a função delas (change publicar-noticias, D1). */
-  it.each(['noticias', 'mensagens', 'constructor', 'inventada'])(
-    '%s não é uma das dez',
+  /* As notícias e os eventos têm a função deles (changes publicar-noticias, D1, e publicar-eventos, D2). */
+  it.each(['noticias', 'eventos', 'mensagens', 'constructor', 'inventada'])(
+    '%s não é uma das nove',
     async (colecao) => {
       for (const mudar of [arquivar, restaurar]) {
         expect(await mudar(cliente, colecao, ID, VERSAO)).toEqual({
@@ -312,30 +313,47 @@ describe('arquivar e restaurar nas dez coleções que não são a das notícias'
   )
 })
 
-/* Change publicar-noticias, D1. A prova com o banco está em tests/banco/ciclo-de-vida.test.ts. */
-describe('mudar a situação da notícia', () => {
+/* Changes publicar-noticias, D1, e publicar-eventos, D2. A prova com o banco está em tests/banco/ciclo-de-vida.test.ts. */
+describe.each([
+  ['da notícia', 'noticias'],
+  ['do evento', 'eventos'],
+] as const)('mudar a situação %s', (_nome, colecao) => {
   it.each([
     ['publicar', { arquivado: 'eq.false', publicado: 'eq.false' }, { publicado: true }],
     ['tirar-do-ar', { arquivado: 'eq.false', publicado: 'eq.true' }, { publicado: false }],
     ['arquivar', { arquivado: 'eq.false' }, { arquivado: true, publicado: false }],
     ['restaurar', { arquivado: 'eq.true' }, { arquivado: false, publicado: false }],
   ] as const)('%s: a versão e a situação vão no pedido que grava', async (acao, de, corpo) => {
-    expect(await mudarSituacaoDaNoticia(cliente, acao, ID, VERSAO)).toEqual({
+    expect(await mudarSituacaoDoConteudo(cliente, colecao, acao, ID, VERSAO)).toEqual({
       ok: true,
       alteradoEm: VERSAO_NOVA,
     })
-    expect(rede.pedidos).toEqual([{ metodo: 'PATCH', tabela: 'noticias', corpo }])
+    expect(rede.pedidos).toEqual([{ metodo: 'PATCH', tabela: colecao, corpo }])
     expect(rede.condicoes).toEqual([{ ...ACHAR, ...de }])
   })
 
   it('nenhuma linha bate: conflito, com uma linha fixa no registro', async () => {
     responder([])
-    expect(await mudarSituacaoDaNoticia(cliente, 'publicar', ID, VERSAO)).toMatchObject({
+    expect(await mudarSituacaoDoConteudo(cliente, colecao, 'publicar', ID, VERSAO)).toMatchObject({
       ok: false,
       motivo: 'conflito',
     })
-    expect(linhasDoRegistro()).toEqual(['[noticias] escrita nao feita: conflito'])
+    expect(linhasDoRegistro()).toEqual([`[${colecao}] escrita nao feita: conflito`])
   })
+})
+
+describe('mudar a situação, e salvar', () => {
+  /* O tipo já recusa: isto é para quem chega de fora dele. */
+  it.each([...ONZE.slice(2), 'mensagens', 'constructor', 'inventada'])(
+    '%s não se publica: recusada, sem pedido ao banco',
+    async (colecao) => {
+      for (const acao of ['publicar', 'tirar-do-ar', 'arquivar', 'restaurar'] as const)
+        expect(
+          await mudarSituacaoDoConteudo(cliente, colecao as ColecaoComSituacao, acao, ID, VERSAO)
+        ).toEqual({ ok: false, motivo: 'invalida', campo: null })
+      expect(rede.pedidos).toHaveLength(0)
+    }
+  )
 
   it('salvar uma notícia ou um evento pede que não esteja arquivado, no comando que grava', async () => {
     await alterar('noticias', { titulo: 'T' })

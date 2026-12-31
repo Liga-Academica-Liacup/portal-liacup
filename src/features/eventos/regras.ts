@@ -199,6 +199,44 @@ export function quandoDoEvento(
 }
 
 /**
+ * O fim, se ele é certo: há hora de início, e ele vem depois dela, no mesmo dia de Brasília. Senão, nulo. É a única regra
+ * do fim: o site só mostra o que passa por ela, e o formulário diz que o resto não cabe nele.
+ */
+function fimCerto({ data_evento, data_fim }: QuandoGravado): QuandoDoEvento | null {
+  if (data_fim === null) return null
+  const inicio = quandoDoEvento(data_evento)
+  const fim = quandoDoEvento(data_fim)
+  if (!inicio?.hora || fim?.dataIso !== inicio.dataIso) return null
+  return Date.parse(data_fim) > Date.parse(data_evento) ? fim : null
+}
+
+/** O fim como o banco o guarda, ou nulo se ele não é certo. */
+export function fimParaMostrar(gravado: QuandoGravado): string | null {
+  return fimCerto(gravado) && gravado.data_fim
+}
+
+/** As horas de um evento, para a tela e para o leitor de tela. */
+export type HorarioDoEvento = {
+  /** "19h00 – 21h00", ou só "19h00" quando não há fim certo. */
+  visivel: string
+  /** "das 19h00 às 21h00", no lugar do travessão, ou só "19h00". */
+  porExtenso: string
+}
+
+/** O par de `quandoDoEvento` para as horas. Sem hora de início, nulo: não há o que mostrar. */
+export function horarioDoEvento({
+  dataEvento,
+  dataFim,
+}: Pick<EventoPublico, 'dataEvento' | 'dataFim'>): HorarioDoEvento | null {
+  const inicio = quandoDoEvento(dataEvento)?.hora
+  if (!inicio) return null
+  const fim = fimCerto({ data_evento: dataEvento, data_fim: dataFim })?.hora
+  return fim
+    ? { visivel: `${inicio} – ${fim}`, porExtenso: `das ${inicio} às ${fim}` }
+    : { visivel: inicio, porExtenso: inicio }
+}
+
+/**
  * O instante a gravar em `data_evento`, a partir do dia ("2027-08-22") e da hora ("19:00") de
  * Brasília; nulo se um dos dois não existe (change seguranca-do-painel, D7). É o par de
  * `quandoDoEvento`, que lê de volta o mesmo dia e a mesma hora, em qualquer fuso do servidor.
@@ -222,11 +260,6 @@ export function dataDoEventoParaGravar(dia: string, hora: string | null): string
   return candidatos.length > 0 ? new Date(Math.min(...candidatos)).toISOString() : null
 }
 
-/** "Auditório · 19h00", ou só a parte que o evento tem. Nenhuma das duas: nulo. */
-export function linhaDoLocalEDaHora(local: string | null, hora: string | null): string | null {
-  return [local, hora].filter(Boolean).join(' · ') || null
-}
-
 /* ---------- O PAINEL (change painel-de-eventos, D4 e D5) --------------------------------- */
 
 /** De que lado da agenda o evento está agora, pela mesma fronteira do site. */
@@ -239,20 +272,21 @@ export function ladoDoEvento(dataEvento: string, agora: Date): LadoDaAgenda {
 const paraOCampo = (hora: string | null | undefined) => hora?.replace('h', ':') ?? ''
 
 /**
- * O fim gravado que o formulário não sabe mostrar, ou nulo se não há fim ou se ele cabe nos campos: no mesmo dia, com
- * hora de início. Um fim às 00h00 já é do dia seguinte.
+ * O fim gravado que o formulário não sabe mostrar, ou nulo se não há fim ou se ele cabe nos campos (`fimCerto`). Um fim
+ * às 00h00 já é do dia seguinte.
  */
 export function fimForaDoFormulario({
   data_evento,
   data_fim,
 }: QuandoGravado): FimForaDoFormulario | null {
-  if (data_fim === null) return null
+  if (data_fim === null || fimCerto({ data_evento, data_fim })) return null
   const inicio = quandoDoEvento(data_evento)
   const fim = quandoDoEvento(data_fim)
-  if (inicio?.hora && fim?.dataIso === inicio.dataIso) return null
+  /* Com hora de início e no mesmo dia, ele não vem depois dela: o banco recusa, e nenhuma frase o explica. */
+  const semFrase = !fim || (inicio?.hora && fim.dataIso === inicio.dataIso)
   return {
     motivo: inicio?.hora ? 'outro-dia' : 'sem-inicio',
-    gravado: fim && { dia: fim.porExtenso, hora: fim.hora ?? '00h00' },
+    gravado: semFrase ? null : { dia: fim.porExtenso, hora: fim.hora ?? '00h00' },
   }
 }
 

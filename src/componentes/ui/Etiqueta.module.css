@@ -6,9 +6,10 @@
   letter-spacing: var(--letter-spacing-etiqueta);
   padding: var(--padding-etiqueta-y) var(--padding-etiqueta-x);
 
-  /* Valor efetivo do .tag apos a cascata final do liacup.css.
-     O bloco declarava calc(--radius-md * 0.75); a regra final sobrescrevia. */
-  border-radius: var(--radius-pill);
+  /* Nao e --radius-pill, o valor do .tag no liacup.css: com ele, o texto de tres linhas ou
+     mais encostava na curva (Q8 (a) da publicar-eventos, gestor, 31/12/2026). A etiqueta de
+     uma linha fica igual, porque o navegador limita o canto a metade da altura. */
+  border-radius: var(--radius-md);
 
   /* Texto longo em 360px quebra linha em vez de empurrar a largura da pagina. */
   max-width: 100%;

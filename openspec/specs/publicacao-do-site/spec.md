@@ -432,9 +432,10 @@ existe.
 
 #### Scenario: As telas dos eventos
 
-- **WHEN** uma pessoa com sessão pede, no endereço do painel, `/eventos`, `/eventos/novo` e a edição de um evento, que fica em `/eventos/` seguido do identificador
+- **WHEN** uma pessoa com sessão pede, no endereço do painel, `/eventos`, `/eventos/novo`, a edição de um evento, que fica em `/eventos/` seguido do identificador, e a
+  confirmação, que é a edição seguida de `/publicar`, `/tirar-do-ar` ou `/arquivar`
 - **THEN** cada uma responde com a sua tela, sem passar por outro endereço
-- **AND** sem sessão, todas levam a `/entrar`, e a resposta não diz se o evento existe
+- **AND** sem sessão, todas levam a `/entrar`, e a resposta não diz se o evento existe nem em que situação está
 - **AND** numa prévia, elas ficam em `/painel/eventos` e abaixo dele, e `/eventos` continua a ser a página pública
 
 #### Scenario: O início do painel
@@ -445,12 +446,12 @@ existe.
 
 #### Scenario: O caminho inteiro
 
-- **WHEN** uma pessoa entra, sai, pede o link, troca a senha, cria, edita, publica, tira do ar, arquiva e restaura uma notícia, cria e edita um evento e usa cada link
-  das telas, com e sem JavaScript, no endereço do painel
+- **WHEN** uma pessoa entra, sai, pede o link, troca a senha, cria, edita, publica, tira do ar, arquiva e restaura uma notícia e um evento e usa cada link das telas, com
+  e sem JavaScript, no endereço do painel
 - **THEN** nenhum link, desvio ou envio passa por um endereço começado por `/painel`
 - **AND** depois de entrar e de trocar a senha, a página mostrada é a do painel, e não a página inicial do site
 - **AND** depois de salvar uma notícia ou de mudar a situação dela, a página mostrada é a do painel, e não a página pública de Notícias
-- **AND** depois de salvar um evento, a página mostrada é a do painel, e não a página pública de Eventos
+- **AND** depois de salvar um evento ou de mudar a situação dele, a página mostrada é a do painel, e não a página pública de Eventos
 
 #### Scenario: Um pedido que se diz do painel no endereço do site
 

@@ -1,0 +1,4 @@
+/* "19h00 – 21h00" fica sempre numa linha só (gestor, 31/12/2026). */
+.intervalo {
+  white-space: nowrap;
+}

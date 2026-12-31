@@ -75,10 +75,10 @@
   color: var(--color-neutral-700);
 }
 
-/* O erro nao depende so de cor: tem texto e icone. */
+/* O erro nao depende so de cor: tem texto e icone. O icone fica na altura da primeira linha. */
 .erro {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-1);
   margin: var(--space-1) 0 0;
   font-size: var(--font-size-rotulo);

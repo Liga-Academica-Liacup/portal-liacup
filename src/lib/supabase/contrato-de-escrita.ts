@@ -8,10 +8,9 @@
  * publicar-noticias, D10) não existem lá.
  *
  * FORA DE PROPÓSITO: `corpo`, porque o site não tem página de notícia que o mostre (change
- * painel-de-noticias, Q3), e `publicado`: quem publica ou tira do ar uma notícia é
- * `mudarSituacaoDaNoticia`, em `ciclo-de-vida.ts`, que confere a situação de partida (change
- * imagem-das-noticias, D10), e o evento nasce rascunho e ainda não se publica por aqui (change
- * painel-de-eventos, D3). O endereço de imagem antigo, `imagem_url`, ninguém mais grava: a 0023 o tirou.
+ * painel-de-noticias, Q3), e `publicado`: quem publica ou tira do ar uma notícia ou um evento é
+ * `mudarSituacaoDoConteudo`, em `ciclo-de-vida.ts`, que confere a situação de partida (changes
+ * imagem-das-noticias, D10, e publicar-eventos, D2). O endereço de imagem antigo, `imagem_url`, já não existe: a 0025 o apagou.
  *
  * `foto_arquivo` ESTÁ AQUI E NUNCA SE LÊ DO PEDIDO: quem o sorteia é o servidor. O contrato só confere a
  * forma. Que a foto e a descrição andem juntas é conferido pelo banco, porque a alteração traz só o que

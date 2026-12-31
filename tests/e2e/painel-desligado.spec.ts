@@ -193,16 +193,20 @@ test('o cabeçalho que o Next escreve ao mostrar o 404 não diz que o endereço 
  * (tests/barreiras/acoes-e-rotas-com-guarda.test.mjs).
  */
 const ACOES_CONHECIDAS = [
+  'arquivarEvento',
   'arquivarNoticia',
   'criarEvento',
   'criarNoticia',
   'entrar',
   'pedirLink',
+  'publicarEvento',
   'publicarNoticia',
+  'restaurarEvento',
   'restaurarNoticia',
   'sair',
   'salvarEvento',
   'salvarNoticia',
+  'tirarEventoDoAr',
   'tirarNoticiaDoAr',
   'trocarSenha',
 ]
@@ -210,7 +214,7 @@ const ACOES_CONHECIDAS = [
 /*
  * O QUE FARIA CADA AÇÃO AGIR, para o "com efeito 0" provar algo (painel-de-noticias, 4.1):
  *   - os campos de todas, na forma certa: errados, a ação pararia neles, sem pedir nada;
- *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as oito do conteúdo parariam na guarda sem
+ *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as doze do conteúdo parariam na guarda sem
  *     perguntar ao serviço de contas, e a contagem de pedidos seria 0 com o painel aberto;
  *   - as telas que as conhecem, entre os endereços: em outra, o Next não acha a ação.
  */

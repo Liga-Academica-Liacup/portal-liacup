@@ -32,7 +32,6 @@ export const COLUNAS_DO_PUBLICO = {
     'titulo',
     'resumo',
     'corpo',
-    'imagem_url',
     'link_externo',
     'data_noticia',
     // pagina-noticias, 0017.
@@ -70,17 +69,12 @@ export const COLECOES = Object.keys(COLUNAS_DO_PUBLICO)
  * As colunas que a diretoria grava em cada coleção, ao criar e ao alterar: as que o público
  * lê, menos as que o banco preenche (seguranca-do-painel, D3, 0018). `autor_id`, a quarta
  * coluna do banco, já não está na lista do público.
- *
- * `noticias.imagem_url` ficou sem uso: a 0023 tirou a escrita dela, e a publicar-eventos a apaga.
  */
 const DO_BANCO = ['id', 'criado_em', 'alterado_em']
-export const SEM_ESCRITA_DA_DIRETORIA = { noticias: ['imagem_url'] }
 export const COLUNAS_DA_DIRETORIA = Object.fromEntries(
   COLECOES.map((tabela) => [
     tabela,
-    COLUNAS_DO_PUBLICO[tabela].filter(
-      (coluna) => !DO_BANCO.includes(coluna) && !SEM_ESCRITA_DA_DIRETORIA[tabela]?.includes(coluna)
-    ),
+    COLUNAS_DO_PUBLICO[tabela].filter((coluna) => !DO_BANCO.includes(coluna)),
   ])
 )
 

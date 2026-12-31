@@ -12,10 +12,16 @@ import type { QuandoDoEvento } from './regras'
 export type EventoPublico = {
   id: string
   titulo: string
+  /** "Roda de conversa", em texto livre. Este e os outros opcionais: sem texto, ou só com espaços, é nulo. */
+  tipo: string | null
   descricao: string | null
   /** Instante do evento, como o banco devolve (`timestamptz`). */
   dataEvento: string
+  /** Instante do fim, só quando ele é certo: a regra está em `horarioDoEvento`, que é quem o escreve. */
+  dataFim: string | null
   local: string | null
+  /** Uma linha curta: "Aberto ao público". */
+  observacao: string | null
   inscricaoUrl: string | null
 }
 
@@ -50,6 +56,8 @@ export type EventoDaLista = {
   readonly quando: QuandoDoEvento | null
   readonly local: string | null
   readonly situacao: SituacaoDoConteudo
+  /** A marca da versão que a lista mostrou, para "Restaurar". Só se devolve como veio. */
+  readonly versao: string
 }
 
 /**
@@ -97,7 +105,10 @@ export type QuandoGravado = { readonly data_evento: string; readonly data_fim: s
  */
 export type FimForaDoFormulario = {
   readonly motivo: 'outro-dia' | 'sem-inicio'
-  /** "23 de agosto de 2027" e "12h00", para a frase. Nulo só se o fim gravado não for um instante. */
+  /**
+   * "23 de agosto de 2027" e "12h00", para a frase. Nulo se o fim gravado não for um instante, ou não vier depois do
+   * início no mesmo dia, o que o banco recusa.
+   */
   readonly gravado: { readonly dia: string; readonly hora: string } | null
 }
 
@@ -133,9 +144,17 @@ export type EventoParaEditar = {
   readonly versao: string
 }
 
-/** `nao-encontrado` vale para o identificador malformado e para o que não existe. */
+/**
+ * `nao-encontrado` vale para o identificador malformado e para o que não existe. `cartao` e `lado` são para a confirmação:
+ * o evento como o site o mostra, ou mostraria, e em que aba.
+ */
 export type LeituraDoEvento =
-  | { readonly situacao: 'encontrado'; readonly evento: EventoParaEditar }
+  | {
+      readonly situacao: 'encontrado'
+      readonly evento: EventoParaEditar
+      readonly cartao: EventoPublico
+      readonly lado: LadoDaAgenda
+    }
   | { readonly situacao: 'nao-encontrado' }
   | { readonly situacao: 'indisponivel' }
 
@@ -144,7 +163,12 @@ export type LeituraDoEvento =
  * antes dela.
  */
 export type LeituraDoQuando =
-  | { readonly situacao: 'encontrado'; readonly quando: QuandoGravado }
+  | {
+      readonly situacao: 'encontrado'
+      readonly quando: QuandoGravado
+      /** Se ele está no site: dali não se vai à confirmação de publicar. */
+      readonly publicado: boolean
+    }
   | { readonly situacao: 'mudou' }
   | { readonly situacao: 'indisponivel' }
 

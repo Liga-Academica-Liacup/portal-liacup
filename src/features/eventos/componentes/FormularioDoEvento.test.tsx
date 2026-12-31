@@ -137,10 +137,24 @@ describe('o que o formulário mostra', () => {
     })
   })
 
-  it('não oferece publicar, tirar do ar, arquivar nem restaurar: os botões são só "Salvar"', () => {
-    abrirEdicao()
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Salvar'])
-  })
+  it.each([
+    ['no novo', abrirNovo, ['Salvar', 'Revisar e publicar']],
+    ['no rascunho', () => abrirEdicao(), ['Salvar', 'Revisar e publicar']],
+    ['no publicado', () => abrirEdicao({}, 'publicada'), ['Salvar']],
+    ['sem a situação lida', () => abrirEdicao({}, null), ['Salvar']],
+  ])(
+    '%s, não oferece publicar direto, tirar do ar, arquivar nem restaurar',
+    (_, abrir, esperados) => {
+      abrir()
+      const botoes = screen.getAllByRole('button')
+      expect(botoes.map((b) => b.textContent)).toEqual(esperados)
+      expect(botoes.every((b) => b.getAttribute('type') === 'submit')).toBe(true)
+      const explica = document.body.textContent?.includes(
+        '“Revisar e publicar” salva o rascunho e mostra como ele fica no site, antes de ir ao ar.'
+      )
+      expect(explica).toBe(esperados.length === 2)
+    }
+  )
 
   it('a edição: os valores salvos, com o identificador e a versão escondidos', () => {
     abrirEdicao()
@@ -158,7 +172,7 @@ describe('o que o formulário mostra', () => {
   it.each([
     [
       'publicada',
-      'Este evento está no site. Ao salvar, a mudança vale para lá também, mas pode demorar a aparecer.',
+      'Este evento está no site. Ao salvar, a mudança vai para lá. Quem está com a página aberta só a vê depois de recarregar.',
     ],
     ['rascunho', 'Ao salvar, o evento fica como rascunho. Quem visita o site não vê.'],
     [null, null],
@@ -167,6 +181,46 @@ describe('o que o formulário mostra', () => {
     const ditas = document.body.textContent?.match(/Este evento está|Ao salvar, o evento/g) ?? []
     expect(ditas).toHaveLength(frase ? 1 : 0)
     if (frase) expect(document.body).toHaveTextContent(frase)
+  })
+})
+
+describe('"Revisar e publicar"', () => {
+  it.each([
+    ['ao criar', criarEvento, abrirNovo],
+    ['ao editar', salvarEvento, abrirEdicao],
+  ] as const)(
+    '%s, o envio diz qual botão foi usado; com "Salvar" ou Enter, nenhum',
+    async (_, acao, abrir) => {
+      responder(acao, 'recusada')
+      abrir()
+      const revisar = screen.getByRole('button', { name: 'Revisar e publicar' })
+      await act(async () => void fireEvent.click(revisar))
+      await salvar()
+      /* Enter num campo de uma linha: o navegador usa o primeiro botão de envio do formulário. */
+      const formulario = document.querySelector('form')!
+      const primeiro = formulario.querySelector<HTMLButtonElement>('button[type="submit"]')!
+      await act(async () => formulario.requestSubmit(primeiro))
+      expect(vi.mocked(acao).mock.calls.map(([, f]) => f.getAll('destino'))).toEqual([
+        ['revisar-e-publicar'],
+        [],
+        [],
+      ])
+    }
+  )
+
+  it('com um campo errado ou o serviço de contas fora, o digitado fica, como em "Salvar"', async () => {
+    for (const aviso of ['invalida', 'sem-conta'] as const) {
+      responder(criarEvento, aviso)
+      const { unmount } = abrirNovo()
+      digitar(DIGITADO)
+      const revisar = screen.getByRole('button', { name: 'Revisar e publicar' })
+      await act(async () => void fireEvent.click(revisar))
+      expect(valores()).toEqual(DIGITADO)
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        aviso === 'sem-conta' ? AVISO_SEM_CONTA : AVISOS_DO_FORMULARIO.invalida
+      )
+      unmount()
+    }
   })
 })
 

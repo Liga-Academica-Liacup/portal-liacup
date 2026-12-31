@@ -25,8 +25,7 @@ import {
   TEXTOS_DA_LISTA,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import type { SituacaoDaNoticia } from '../../src/features/noticias/tipos'
-import type { AcaoSobreANoticia } from '../../src/lib/supabase/ciclo-de-vida'
+import type { AcaoSobreANoticia, SituacaoDaNoticia } from '../../src/features/noticias/tipos'
 import type { PassoComConfirmacao } from '../../src/lib/utils/painel-publicado'
 import {
   abrirMenu,

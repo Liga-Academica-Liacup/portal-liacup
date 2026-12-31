@@ -70,9 +70,12 @@ type ResultadoDeLeitura<T> = { situacao: 'disponivel'; itens: T[] } | { situacao
 type EventoPublico = {
   id: string
   titulo: string
+  tipo: string | null
   descricao: string | null
   dataEvento: string
+  dataFim: string | null
   local: string | null
+  observacao: string | null
   inscricaoUrl: string | null
 }
 type LerEventos = (opcoes: {
@@ -164,16 +167,32 @@ const INSCRICAO = 'https://example.com/inscricao'
 const EVENTOS = [
   { id: E.vespera22h, data_evento: '2031-06-09T22:00:00-03:00', ordem: 0 },
   { id: E.hoje09h, data_evento: '2031-06-10T09:00:00-03:00', ordem: 0 },
-  { id: E.hoje20h, data_evento: '2031-06-10T20:00:00-03:00', ordem: 0 },
+  /* O fim no dia seguinte, que o banco aceita, e a leitura não deixa sair (change publicar-eventos, D1). */
+  {
+    id: E.hoje20h,
+    data_evento: '2031-06-10T20:00:00-03:00',
+    data_fim: '2031-06-11T12:00:00-03:00',
+    ordem: 0,
+  },
   { id: E.hoje22h, data_evento: '2031-06-10T22:00:00-03:00', ordem: 0 },
   { id: E.amanha0030, data_evento: '2031-06-11T00:30:00-03:00', ordem: 0 },
-  { id: E.depoisOrdem2, data_evento: '2031-06-12T10:00:00-03:00', ordem: 2 },
+  {
+    id: E.depoisOrdem2,
+    data_evento: '2031-06-12T10:00:00-03:00',
+    ordem: 2,
+    tipo: 'Roda de conversa',
+    data_fim: '2031-06-12T12:00:00-03:00',
+    observacao: 'Aberto ao público',
+  },
   { id: E.depoisOrdem1, data_evento: '2031-06-12T10:00:00-03:00', ordem: 1 },
   { id: E.rascunho, data_evento: '2031-06-11T12:00:00-03:00', ordem: 0, publicado: false },
   { id: E.arquivado, data_evento: '2031-06-11T13:00:00-03:00', ordem: 0, arquivado: true },
 ].map((linha) => ({
   publicado: true,
   arquivado: false,
+  tipo: null,
+  data_fim: null,
+  observacao: null,
   ...linha,
   titulo: `${MARCA} evento`,
   inscricao_url: { [E.amanha0030]: INSCRICAO, [E.hoje20h]: SEM_DOMINIO }[linha.id] ?? null,
@@ -394,17 +413,37 @@ describe('a leitura dos eventos, no banco, pelo dia de Brasília', () => {
     }
   })
 
-  it('cada evento sai só com os campos públicos, e a inscrição https chega inteira', async () => {
+  it('o tipo, o fim certo e a observação saem; o fim em outro dia, não', async () => {
+    const { listarProximosEventos } = await camadaDeEventos()
+    const itens = itensDe(await listarProximosEventos({ limite: 50, agora: AS_15H_DE_D }))
+    const cheio = itens.find((item) => item.id === E.depoisOrdem2)
+    expect(cheio).toMatchObject({ tipo: 'Roda de conversa', observacao: 'Aberto ao público' })
+    expect(Date.parse(cheio?.dataFim ?? '')).toBe(Date.parse('2031-06-12T12:00:00-03:00'))
+    expect(itens.find((item) => item.id === E.hoje20h)).toMatchObject({
+      tipo: null,
+      observacao: null,
+      dataFim: null,
+    })
+    recusas += 1
+  })
+
+  it('cada evento sai só com os nove campos públicos, e a inscrição https chega inteira', async () => {
     const { listarProximosEventos } = await camadaDeEventos()
     const [primeiro] = itensDe(await listarProximosEventos({ limite: 1, agora: AS_00H01_DE_D1 }))
     expect(Object.keys(primeiro ?? {}).sort()).toEqual([
       'dataEvento',
+      'dataFim',
       'descricao',
       'id',
       'inscricaoUrl',
       'local',
+      'observacao',
+      'tipo',
       'titulo',
     ])
+    /* A autoria, a situação e a versão ficam fora, com o nome do banco ou com o da camada. */
+    for (const fora of ['autor_id', 'autorId', 'publicado', 'arquivado', 'alterado_em', 'versao'])
+      expect(primeiro).not.toHaveProperty(fora)
     expect(primeiro).toMatchObject({ id: E.amanha0030, inscricaoUrl: INSCRICAO })
   })
 })

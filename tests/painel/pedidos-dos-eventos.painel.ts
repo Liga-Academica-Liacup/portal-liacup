@@ -7,13 +7,13 @@ import {
   chamarAcao,
   FORMAS_DE_CHAMAR,
   ID_INVENTADO,
+  type Acao,
   type FormaDeChamar,
 } from '../acoes-do-painel'
 import type { Pedinte } from '../pedido-fora-do-navegador'
 import {
   entrar,
   ENTRADA,
-  EVENTO_NOVO,
   EVENTOS,
   expect,
   NA_PREVIA,
@@ -27,32 +27,20 @@ import {
   type EventoNoBanco,
 } from './apoio'
 import { MAIS_DE_4_MB } from './apoio-das-noticias'
-import { oQueAconteceu, QUE_GRAVAM_EVENTOS, type Campos } from './pedidos-diretos'
+import {
+  DO_FORMULARIO_DO_EVENTO,
+  FEZ,
+  oQueAconteceu,
+  pedidoCerto,
+  type Campos,
+} from './pedidos-diretos'
 
 /*
- * AS DUAS AÇÕES DOS EVENTOS CHAMADAS SEM A TELA (change painel-de-eventos, 4.1; specs escrita-de-conteudo e
+ * AS DUAS AÇÕES DO FORMULÁRIO DO EVENTO CHAMADAS SEM A TELA (change painel-de-eventos, 4.1; specs escrita-de-conteudo e
  * painel-de-eventos). Os campos são sempre os que gravariam: em cada caso só muda uma coisa, e no fim o mesmo pedido,
- * inteiro, grava. Pelo endereço do site, com a sessão: a-servico-fora.painel.ts.
+ * inteiro, grava. Pelo endereço do site, com a sessão: a-servico-fora.painel.ts. As quatro da situação estão em
+ * pedidos-das-noticias.painel.ts e em acoes-da-situacao.painel.ts, com as das notícias.
  */
-const AVISO_DE: Record<string, string> = {
-  criarEvento: 'rascunho-salvo',
-  salvarEvento: 'alteracoes-salvas',
-}
-const FEZ = (nome: string, lista: string = EVENTOS) => `foi para ${lista}?aviso=${AVISO_DE[nome]}`
-
-/** O pedido certo de cada uma: a tela que a conhece e os campos. */
-function pedidoCerto(nome: string, evento: EventoNoBanco, titulo: string) {
-  const campos: Campos = {
-    ...CAMPOS_DOS_EVENTOS,
-    titulo,
-    id: evento.id,
-    versao: evento.alterado_em,
-  }
-  if (nome === 'salvarEvento') return { tela: `${EVENTOS}/${evento.id}`, campos }
-  delete campos.id
-  delete campos.versao
-  return { tela: EVENTO_NOVO, campos }
-}
 
 const cookieDe = async (page: Page) =>
   (await page.context().cookies(NO_AR.origem))
@@ -62,7 +50,7 @@ const cookieDe = async (page: Page) =>
 /** O que daria um falso 0: o mesmo pedido, inteiro, grava, pelas duas ações e das duas formas. */
 async function provarQueGravam(quem: Pedinte, cenario: Cenario, evento: EventoNoBanco) {
   let gravaram = 0
-  for (const acao of QUE_GRAVAM_EVENTOS)
+  for (const acao of DO_FORMULARIO_DO_EVENTO)
     for (const forma of FORMAS_DE_CHAMAR) {
       const atual = (await cenario.eventos()).find(({ id }) => id === evento.id) ?? evento
       const { tela, campos } = pedidoCerto(acao.nome, atual, cenario.tituloNovo('Testemunha'))
@@ -125,7 +113,7 @@ test('os eventos sem sessão, sem o papel, sem origem ou de outra origem: nada s
   const antes = await cenario.eventos()
   const vistos = new Set<string>()
   let chamadas = 0
-  for (const acao of QUE_GRAVAM_EVENTOS)
+  for (const acao of DO_FORMULARIO_DO_EVENTO)
     for (const { caso, quem, headers, esperado } of casos)
       for (const forma of FORMAS_DE_CHAMAR) {
         const { tela, campos } = pedidoCerto(acao.nome, evento, cenario.tituloNovo(caso))
@@ -142,7 +130,7 @@ test('os eventos sem sessão, sem o papel, sem origem ou de outra origem: nada s
       }
   const gravaram = await provarQueGravam(pedinteDaPagina, cenario, evento)
   console.log(
-    `eventos recusados: ações ${QUE_GRAVAM_EVENTOS.length} · casos ${casos.length} · chamadas ${chamadas} · ` +
+    `eventos recusados: ações ${DO_FORMULARIO_DO_EVENTO.length} · casos ${casos.length} · chamadas ${chamadas} · ` +
       `gravaram 0 · testemunhas ${gravaram} · ${[...vistos].join(' | ')}`
   )
   expect(chamadas).toBe(24)
@@ -172,7 +160,7 @@ test('os eventos com um campo a mais no pedido, como publicado: o pedido é recu
   const evento = await cenario.novoEvento(conta)
   const antes = await cenario.eventos()
   let chamadas = 0
-  for (const acao of QUE_GRAVAM_EVENTOS) {
+  for (const acao of DO_FORMULARIO_DO_EVENTO) {
     for (const [nome, valor] of Object.entries(aMais)) {
       const { tela, campos } = pedidoCerto(acao.nome, evento, cenario.tituloNovo('A mais'))
       const resposta = await chamarAcao(
@@ -200,6 +188,66 @@ test('os eventos com um campo a mais no pedido, como publicado: o pedido é recu
     })
   console.log(`eventos, campos a mais: chamadas ${chamadas} · gravaram 0 · testemunhas ${gravaram}`)
   expect(chamadas).toBe(2 * (Object.keys(aMais).length + 1))
+})
+
+/*
+ * "REVISAR E PUBLICAR" SEM A TELA (change publicar-eventos, D3; spec escrita-de-conteudo). O destino é um valor fechado:
+ * com qualquer outro, tudo é recusado, e com o certo se vai à confirmação do evento que se gravou, ainda rascunho.
+ */
+test('"Revisar e publicar" do evento com o destino inventado: recusado inteiro; com o certo, a confirmação, e nada fica publicado', async ({
+  page,
+  pedinteDaPagina,
+  cenario,
+}) => {
+  const conta = await cenario.novaConta('editor')
+  await entrar(page, conta)
+  const evento = await cenario.novoEvento(conta)
+  const noEndereco =
+    '?aviso=publicada&volta=https%3A%2F%2Fexemplo.org&destino=revisar-e-publicar&redirect=%2F%2Fexemplo.org'
+  const mandar = async (acao: Acao, forma: FormaDeChamar, destino: string, fim = '') => {
+    const atual = (await cenario.eventos()).find(({ id }) => id === evento.id) ?? evento
+    const { tela, campos } = pedidoCerto(acao.nome, atual, cenario.tituloNovo('Destino'))
+    const url = NO_AR.origem + tela + fim
+    const resposta = await chamarAcao(pedinteDaPagina, url, acao, forma, { ...campos, destino })
+    return { foi: await oQueAconteceu(resposta), titulo: campos.titulo }
+  }
+  let recusadas = 0
+  for (const acao of DO_FORMULARIO_DO_EVENTO)
+    for (const destino of [
+      'https://exemplo.org/',
+      '//exemplo.org',
+      '/sobre',
+      'publicar',
+      'REVISAR-E-PUBLICAR',
+      'revisar-e-publicar ',
+      '',
+    ])
+      for (const forma of FORMAS_DE_CHAMAR) {
+        const { foi } = await mandar(acao, forma, destino, noEndereco)
+        const onde = `${acao.nome}, destino "${destino}", ${forma}`
+        if (forma === 'com JavaScript') expect(foi, onde).toBe('recusada')
+        expect(foi, onde).not.toContain('foi para')
+        recusadas += 1
+      }
+  expect(await cenario.eventos(), 'um destino inventado gravou').toEqual([evento])
+
+  let revisadas = 0
+  for (const acao of DO_FORMULARIO_DO_EVENTO)
+    for (const forma of FORMAS_DE_CHAMAR) {
+      const { foi, titulo } = await mandar(acao, forma, 'revisar-e-publicar', noEndereco)
+      const gravado = (await cenario.eventos()).find((um) => um.titulo === titulo)
+      expect(gravado, `${acao.nome}, ${forma}: não gravou`).toMatchObject({
+        publicado: false,
+        arquivado: false,
+      })
+      expect(foi, `${acao.nome}, ${forma}`).toBe(`foi para ${EVENTOS}/${gravado?.id}/publicar`)
+      revisadas += 1
+    }
+  console.log(
+    `destino do evento: inventados, chamadas ${recusadas}, gravaram 0 · certos ${revisadas}, publicados 0`
+  )
+  expect(recusadas).toBe(28)
+  expect(revisadas).toBe(4)
 })
 
 test('os eventos fora da forma: recusados no campo certo; no limite, gravados; e um arquivado nunca muda', async ({
@@ -253,7 +301,7 @@ test('os eventos fora da forma: recusados no campo certo; no limite, gravados; e
     ['inscricao_url', 'https:///caminho'],
   ]
   let chamadas = 0
-  for (const { nome } of QUE_GRAVAM_EVENTOS)
+  for (const { nome } of DO_FORMULARIO_DO_EVENTO)
     for (const [campo, valor] of recusados) {
       const onde = `${nome}, ${campo} com ${valor.length} caracteres (${valor.slice(0, 12)})`
       expect(await chamar(nome, evento, { [campo]: valor }), onde).toBe(`invalida ${campo}`)
@@ -312,7 +360,7 @@ test('os eventos com mais de 4 MB: recusado antes da ação, das duas formas, e 
   await entrar(page, conta)
   const evento = await cenario.novoEvento(conta)
   const status: number[] = []
-  for (const acao of QUE_GRAVAM_EVENTOS) {
+  for (const acao of DO_FORMULARIO_DO_EVENTO) {
     const { tela, campos } = pedidoCerto(acao.nome, evento, cenario.tituloNovo('Enorme'))
     const mandar = (forma: FormaDeChamar, tamanho: number) =>
       chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, {
@@ -344,7 +392,7 @@ test('os eventos sem Origin, pelo formulário puro: a tela volta com o aviso e o
   const evento = await cenario.novoEvento(conta)
   await entrar(page, conta)
   let telas = 0
-  for (const acao of QUE_GRAVAM_EVENTOS) {
+  for (const acao of DO_FORMULARIO_DO_EVENTO) {
     const titulo = cenario.tituloNovo('Sem origem')
     const { tela, campos } = pedidoCerto(acao.nome, evento, titulo)
     const html = await (await pedinteDaPagina.get(NO_AR.origem + tela)).text()
@@ -388,7 +436,7 @@ test('as ações dos eventos enviadas a uma tela que não as conhece: no painel,
   let chamadas = 0
   /* A sessão vai à mão: uma resposta que a apagasse não esconderia as seguintes. */
   const cookie = await cookieDe(page)
-  for (const { nome, ...acao } of QUE_GRAVAM_EVENTOS)
+  for (const { nome, ...acao } of DO_FORMULARIO_DO_EVENTO)
     for (const tela of [PAINEL, ENTRADA, NOTICIAS, NOTICIA_NOVA, EVENTOS, '/nao-existe'])
       for (const forma of FORMAS_DE_CHAMAR) {
         const { campos } = pedidoCerto(nome, evento, cenario.tituloNovo('Outra tela'))
@@ -407,7 +455,7 @@ test('as ações dos eventos enviadas a uma tela que não as conhece: no painel,
 
   await entrar(page, conta, PREVIA_COM_R2.origem)
   let repassadas = 0
-  for (const acao of QUE_GRAVAM_EVENTOS) {
+  for (const acao of DO_FORMULARIO_DO_EVENTO) {
     const mandar = async (quem: Pedinte, headers: Record<string, string | undefined>) => {
       const { campos } = pedidoCerto(acao.nome, evento, cenario.tituloNovo('Repassada'))
       const url = `${PREVIA_COM_R2.origem}/sobre`

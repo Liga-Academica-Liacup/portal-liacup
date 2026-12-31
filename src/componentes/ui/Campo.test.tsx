@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
@@ -250,4 +251,10 @@ describe('Campo de senha', () => {
     expect(caixa()).toBeDisabled()
     expect(screen.getByRole('button')).toBeDisabled()
   })
+})
+
+/* O CSS nao roda no jsdom: a regra se confere no texto, e a medida, no navegador. */
+it('no erro de duas linhas, o icone fica na altura da primeira', () => {
+  const css = readFileSync('src/componentes/ui/Campo.module.css', 'utf8')
+  expect(css).toMatch(/\.erro \{[^}]*align-items: flex-start;/)
 })

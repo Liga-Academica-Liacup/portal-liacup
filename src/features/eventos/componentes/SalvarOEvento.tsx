@@ -1,10 +1,16 @@
 /*
- * O cartão de salvar do evento (change painel-de-eventos, D6): os textos e os endereços. O resto é do CartaoDeSalvar. Só
- * há "Salvar" e "Cancelar": publicar vem com a change publicar-eventos.
+ * O cartão de salvar do evento (changes painel-de-eventos, D6, e publicar-eventos, D3): os textos, os endereços e "Revisar
+ * e publicar", que só existe no evento novo e no rascunho, e não publica: salva e abre a confirmação. O resto é do
+ * CartaoDeSalvar.
  */
 import { CartaoDeSalvar } from '@/componentes/padroes/CartaoDeSalvar'
+import { Botao } from '@/componentes/ui/Botao'
 import { useLadoDoPainel } from '@/lib/utils/LadoDoPainel'
-import { enderecoDaEdicao, enderecosDaSecao } from '@/lib/utils/painel-publicado'
+import {
+  DESTINO_DO_FORMULARIO,
+  enderecoDaEdicao,
+  enderecosDaSecao,
+} from '@/lib/utils/painel-publicado'
 import type { SituacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
 import {
   AVISOS_DO_FORMULARIO,
@@ -14,7 +20,16 @@ import {
 } from '../conteudo'
 import type { AvisoDoFormulario } from '../tipos'
 
-const { criando, editando, salvar, salvando, cancelar, abrirVersaoSalva } = TEXTOS_DO_FORMULARIO
+const {
+  criando,
+  editando,
+  salvar,
+  salvando,
+  cancelar,
+  abrirVersaoSalva,
+  revisar,
+  explicacaoDeRevisar,
+} = TEXTOS_DO_FORMULARIO
 
 const TEXTOS = {
   salvar,
@@ -35,11 +50,15 @@ type PropsDoSalvar = {
 export function SalvarOEvento({ aviso, estaSalvando, evento }: PropsDoSalvar) {
   const lado = useLadoDoPainel()
   const situacao = evento ? evento.situacao : 'rascunho'
+  const ehRascunho = situacao === 'rascunho'
 
   return (
     <CartaoDeSalvar
       titulo={evento ? editando : criando}
-      explicacoes={situacao ? [EXPLICACAO_DA_SITUACAO[situacao]] : []}
+      explicacoes={[
+        ...(situacao ? [EXPLICACAO_DA_SITUACAO[situacao]] : []),
+        ...(ehRascunho ? [explicacaoDeRevisar] : []),
+      ]}
       aviso={aviso}
       salvando={estaSalvando}
       enderecos={{
@@ -47,6 +66,18 @@ export function SalvarOEvento({ aviso, estaSalvando, evento }: PropsDoSalvar) {
         edicao: evento ? enderecoDaEdicao(lado, 'eventos', evento.id) : null,
       }}
       textos={TEXTOS}
-    />
+    >
+      {ehRascunho ? (
+        <Botao
+          type="submit"
+          variante="secundario"
+          name={DESTINO_DO_FORMULARIO.campo}
+          value={DESTINO_DO_FORMULARIO.revisar}
+          aria-disabled={estaSalvando ? true : undefined}
+        >
+          {revisar}
+        </Botao>
+      ) : null}
+    </CartaoDeSalvar>
   )
 }

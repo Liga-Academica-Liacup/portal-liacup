@@ -1385,7 +1385,7 @@ Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cr
 - **Depois de publicar, tirar do ar ou corrigir uma publicada,** confira no site, recarregando a página. Se ainda aparecer a versão antiga,
   recarregue de novo alguns segundos depois. Quem já estava com a página aberta só vê a mudança quando recarregar.
 - **"Esta notícia mudou depois que você a abriu":** este envio não foi gravado, e o que você escreveu continua na tela. _Abrir a versão salva_ a
-  mostra em outra aba. Pode ter sido outra pessoa, ou você mesma, numa tentativa anterior que ficou sem resposta.
+  mostra em outra aba. Pode ter sido outra pessoa, ou uma tentativa sua, anterior, que ficou sem resposta.
 - **"Não recebemos a confirmação":** a mudança pode ter sido feita. Confira a lista antes de tentar de novo. Se ficarem dois rascunhos
   iguais, arquive um deles.
 - **Depois de 12 horas sem usar o painel**, salvar leva à tela de entrada, e o que estava escrito se perde. Texto longo, escreva antes
@@ -1394,9 +1394,16 @@ Em _Notícias_, a diretoria vê todas: o rascunho, a publicada e a arquivada. Cr
 ### Eventos pelo painel
 
 Em _Eventos_, a diretoria vê todos, do mais distante no futuro ao mais antigo. Cria com _Novo evento_ e altera pelo lápis. O evento novo
-**fica como rascunho**, e quem visita o site não o vê. **Publicar, tirar do ar e arquivar ainda não existem nesta tela:** entram na change
-`publicar-eventos`.
+**fica como rascunho**, e quem visita o site não o vê até alguém publicar.
 
+- **Publicar:** no formulário, _Revisar e publicar_ salva e mostra o evento como ele fica no site; ali, _Publicar_ o põe no ar. Na lista, é o ícone
+  do globo. Salvar, sozinho, nunca publica um rascunho.
+- **Publicar um evento que já passou:** pode. Ele vai para "Anteriores", sem o link de inscrição, e a tela avisa.
+- **Tirar do ar:** o evento sai do site e volta a ser rascunho. Na lista, é o ícone do globo riscado.
+- **Arquivar:** guarda o evento que não se usa mais, e o tira do site, se ele estiver lá. _Restaurar_ o traz de volta, sempre como rascunho.
+  Nada se apaga.
+- **Depois de mudar a data, confira no site:** o evento pode passar de "Próximos" para "Anteriores", ou voltar, e a tela não avisa.
+- **Tipo, hora de fim e observação** aparecem em `/eventos`. Na página inicial, só o tipo e a hora de fim.
 - **"Próximos" e "Anteriores"** saem da data, sozinhos. Ninguém escolhe, e o evento muda de lado quando o dia dele passa.
 - **Data e horas:** só a data é obrigatória. Sem hora, o site mostra só o dia. A hora de fim é no mesmo dia do início.
 - **Evento de mais de um dia,** como uma jornada: crie um evento para cada dia.
@@ -1404,7 +1411,7 @@ Em _Eventos_, a diretoria vê todos, do mais distante no futuro ao mais antigo. 
   salve.
 - **Link de inscrição:** o endereço completo, começando com `https://`. O site o mostra enquanto o evento não passa.
 - **Nome de quem vai falar,** só com a autorização da pessoa. Nunca telefone nem dado de paciente (`docs/DADOS-PESSOAIS.md`, 1.7).
-- **Num evento que já está no site,** salvar vale para lá também, mas pode demorar a aparecer.
+- **Num evento que já está no site,** salvar vale para lá também. Confira recarregando a página, como nas notícias.
 - Os avisos de quando não salvou são os das notícias, acima.
 
 **"Não foi possível conferir a sua conta agora",** nas notícias e nos eventos: nada foi salvo, e o texto continua na tela. Espere alguns minutos e salve de

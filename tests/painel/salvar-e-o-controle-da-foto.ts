@@ -10,7 +10,8 @@ import {
   TEXTOS_DA_FOTO,
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
-import { CAMPOS_DA_FOTO, DESTINO_DO_FORMULARIO } from '../../src/features/noticias/tipos'
+import { CAMPOS_DA_FOTO } from '../../src/features/noticias/tipos'
+import { DESTINO_DO_FORMULARIO } from '../../src/lib/utils/painel-publicado'
 import { lisa, SVG } from '../banco/fotos-geradas'
 import { ALVO_MINIMO } from '../e2e/apoio'
 import {

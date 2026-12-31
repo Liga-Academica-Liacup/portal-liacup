@@ -59,6 +59,9 @@
  *   POST /__modo/sem-proximos-fora   503 só na consulta de eventos
  *   POST /__modo/sem-proximos-lento  os eventos, depois de ATRASO_DO_MODO_LENTO
  *   POST /__modo/sem-proximos-mudo   a consulta de eventos nunca responde
+ *   O do tipo, do fim e da observação (change publicar-eventos, D1), que só estas linhas têm:
+ *   POST /__modo/eventos-completos   dois próximos e um anterior com os três campos
+ *   POST /__modo/eventos-no-maximo   um de cada lado sem nenhum espaço e outro com palavras, todo texto no maior tamanho
  *   O do site à parte (change banco-sempre-acordado, D7):
  *   POST /__modo/guardavel        os exemplos, com 200: a ÚNICA resposta que o site guarda. Só o
  *                                 banco-com-falha.spec.ts o usa, por último, e só com o site à
@@ -223,12 +226,55 @@ function listarEventosDeExemplo() {
       .toISOString()
       .replace('.000Z', '+00:00'),
     local: '[EXEMPLO] Local a definir',
+    /* Os três da publicar-eventos: nulos aqui, para os eventos de antes ficarem como eram. */
+    tipo: null,
+    data_fim: null,
+    observacao: null,
     inscricao_url: null,
     ordem: 1,
     publicado: true,
     arquivado: false,
     ...resto,
   })
+  const doModoCompleto = (dias, fim) => ({
+    tipo: '[EXEMPLO] Roda de conversa',
+    data_fim: new Date(hoje + dias * DIA + fim * 60 * MINUTO)
+      .toISOString()
+      .replace('.000Z', '+00:00'),
+    observacao: '[EXEMPLO] Aberto ao público',
+  })
+  if (estado.modo === 'eventos-completos')
+    return [
+      evento('420', 'Evento com tipo, fim, observação e inscrição', 7, 19, {
+        ...doModoCompleto(7, 21),
+        inscricao_url: 'https://exemplo.invalid/inscricao-de-exemplo',
+      }),
+      evento('421', 'Evento com tipo, fim e observação', 9, 14, doModoCompleto(9, 16)),
+      evento('422', 'Evento realizado, com tipo, fim e observação', -7, 19, {
+        ...doModoCompleto(-7, 21),
+        inscricao_url: 'https://exemplo.invalid/inscricao-encerrada',
+      }),
+    ]
+  if (estado.modo === 'eventos-no-maximo') {
+    const comPalavras = (n) =>
+      'Palavras de exemplo, com acentuação, até o fim. '.repeat(50).slice(0, n - 1) + '.'
+    const noMaximo = (final, dias, encher) => ({
+      ...evento(final, '', dias, 19, { inscricao_url: 'https://exemplo.invalid/inscricao' }),
+      ...doModoCompleto(dias, 21),
+      titulo: encher(200),
+      tipo: encher(60),
+      local: encher(200),
+      observacao: encher(120),
+      descricao: encher(2000),
+    })
+    const semEspaco = (n) => 'W'.repeat(n)
+    return [
+      noMaximo('430', 7, semEspaco),
+      noMaximo('431', 9, comPalavras),
+      noMaximo('432', -7, semEspaco),
+      noMaximo('433', -9, comPalavras),
+    ]
+  }
   return [
     evento('405', 'Evento de outro ano, sem descrição e sem local', 400, 9, {
       descricao: null,
@@ -288,6 +334,8 @@ const MODOS = new Set([
   'fotos-fora',
   'fotos-mudas',
   'muitas-noticias',
+  'eventos-completos',
+  'eventos-no-maximo',
 ])
 
 /* Os modos sem nenhum evento de hoje em diante. */

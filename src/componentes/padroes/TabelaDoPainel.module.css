@@ -68,6 +68,11 @@
   white-space: nowrap;
 }
 
+/* Só na célula que precisa: em todas, a coluna estreitaria, e palavra comum também se partiria. */
+.palavraComprida {
+  overflow-wrap: anywhere;
+}
+
 /* O `width` deixa a coluna só com a largura dos ícones. */
 .tabela .linha .acao {
   width: 0;

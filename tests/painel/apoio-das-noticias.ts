@@ -11,7 +11,7 @@ import {
   TEXTOS_DO_FORMULARIO,
 } from '../../src/features/noticias/conteudo'
 import type { AvisoDoFormulario } from '../../src/features/noticias/tipos'
-import type { AcaoSobreANoticia } from '../../src/lib/supabase/ciclo-de-vida'
+import type { AcaoSobreANoticia } from '../../src/features/noticias/tipos'
 import { AVISO_SEM_CONTA } from '../../src/lib/utils/aviso-sem-conta'
 import { expect, esperarOJavaScript, telasEm } from './apoio'
 

@@ -12,8 +12,8 @@
  * papel de botão.
  *
  * FIDELIDADE
- * Raio --radius-pill, que é o valor efetivo do .tag depois da cascata final do
- * liacup.css, e não o calc(--radius-md * 0.75) declarado no bloco. A variante
+ * Raio --radius-md, e não o --radius-pill do .tag, para o texto de três linhas ou
+ * mais não encostar na curva; numa linha só, o desenho é o mesmo. A variante
  * de contorno teve a cor corrigida pelo adendo da ADR-0003.
  */
 import type { ReactNode } from 'react'

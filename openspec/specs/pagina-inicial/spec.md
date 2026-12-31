@@ -450,10 +450,9 @@ aparecer. Os futuros e os anteriores SHALL vir da mesma leitura.
 
 ### Requirement: Cada evento da inicial traz a data, o local e a hora, e leva à inscrição quando há
 
-Cada evento da inicial SHALL mostrar o dia, o mês, o título, o local e a hora, pelas mesmas regras de data, ano e hora do
-cartão de `/eventos`, sem a descrição e sem o tipo. De hoje em diante e com link de inscrição, o cartão SHALL ser inteiro clicável, em outra aba,
-com a etiqueta "Inscrição prévia", da largura do texto dela, o ícone de link e os mesmos destaques do cartão de `/eventos`. Sem link, ou já realizado,
-SHALL ficar parado.
+Cada evento da inicial SHALL mostrar o dia, o mês, o título, o local, a hora de início e a de fim e, numa etiqueta, o tipo, pelas mesmas regras de data, ano e horas do
+cartão de `/eventos`, sem a descrição e sem a observação. De hoje em diante e com link de inscrição, o cartão SHALL ser inteiro clicável, em outra aba, com a etiqueta
+"Inscrição prévia", da largura do texto dela, o ícone de link e os mesmos destaques do cartão de `/eventos`. Sem link, ou já realizado, SHALL ficar parado.
 
 #### Scenario: Um evento com inscrição
 
@@ -465,6 +464,27 @@ SHALL ficar parado.
 
 - **WHEN** alguém passa o mouse no cartão de um evento sem link de inscrição
 - **THEN** o cartão não muda, o título não é link, e não aparecem "Inscrição prévia" nem o ícone
+
+#### Scenario: Tipo e inscrição juntos
+
+- **WHEN** um evento de hoje em diante tem tipo e link de inscrição
+- **THEN** as duas etiquetas aparecem, a do tipo primeiro e "Inscrição prévia" abaixo dela
+
+#### Scenario: Um tipo comprido
+
+- **WHEN** o tipo tem 60 caracteres, em 390 e em 1280 px
+- **THEN** a etiqueta quebra em mais de uma linha e mostra o tipo inteiro, sem rolagem horizontal
+- **AND** em 1280 px o título continua com a maior parte da largura do cartão
+
+#### Scenario: O intervalo ao lado de um local comprido
+
+- **WHEN** um evento com início, fim e o maior local aceito é medido nas nove janelas
+- **THEN** "19h00 – 21h00" está inteiro numa linha só, mesmo que o local quebre, sem rolagem horizontal
+
+#### Scenario: Um evento com observação
+
+- **WHEN** o evento tem observação
+- **THEN** ela não aparece na inicial, e aparece no cartão de `/eventos`
 
 #### Scenario: Sem horário ou sem local
 

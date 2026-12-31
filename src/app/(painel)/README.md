@@ -2,21 +2,22 @@
 
 As páginas do painel moram em `painel/`. O endereço que a pessoa vê depende de por onde ela chegou:
 
-| Pasta                     | Em `painel.liacup.com.br`  | Na prévia, junto do site    | O que é                                               |
-| ------------------------- | -------------------------- | --------------------------- | ----------------------------------------------------- |
-| `painel/`                 | `/`                        | `/painel`                   | o início: hoje, só de quem é a conta                  |
-| `painel/noticias/`        | `/noticias`                | `/painel/noticias`          | a lista das notícias, também as que não estão no site |
-| `painel/noticias/nova/`   | `/noticias/nova`           | `/painel/noticias/nova`     | a notícia nova, que nasce rascunho                    |
-| `painel/noticias/[id]/`   | `/noticias/<código>`       | `/painel/noticias/<código>` | a edição; a arquivada abre só para ler                |
-| `.../[id]/publicar/`      | `.../<código>/publicar`    | o mesmo, com `/painel`      | a confirmação de publicar                             |
-| `.../[id]/tirar-do-ar/`   | `.../<código>/tirar-do-ar` | o mesmo, com `/painel`      | a de tirar do ar                                      |
-| `.../[id]/arquivar/`      | `.../<código>/arquivar`    | o mesmo, com `/painel`      | a de arquivar; restaurar não pede confirmação         |
-| `painel/eventos/`         | `/eventos`                 | `/painel/eventos`           | a lista dos eventos, também os que não estão no site  |
-| `painel/eventos/novo/`    | `/eventos/novo`            | `/painel/eventos/novo`      | o evento novo, que nasce rascunho                     |
-| `painel/eventos/[id]/`    | `/eventos/<código>`        | `/painel/eventos/<código>`  | a edição; o arquivado abre só para ler                |
-| `painel/entrar/`          | `/entrar`                  | `/painel/entrar`            | a tela de entrada                                     |
-| `painel/recuperar-senha/` | `/recuperar-senha`         | `/painel/recuperar-senha`   | o pedido do link de troca                             |
-| `painel/nova-senha/`      | `/nova-senha`              | `/painel/nova-senha`        | a troca, aberta por esse link                         |
+| Pasta                       | Em `painel.liacup.com.br`   | Na prévia, junto do site    | O que é                                               |
+| --------------------------- | --------------------------- | --------------------------- | ----------------------------------------------------- |
+| `painel/`                   | `/`                         | `/painel`                   | o início: hoje, só de quem é a conta                  |
+| `painel/noticias/`          | `/noticias`                 | `/painel/noticias`          | a lista das notícias, também as que não estão no site |
+| `painel/noticias/nova/`     | `/noticias/nova`            | `/painel/noticias/nova`     | a notícia nova, que nasce rascunho                    |
+| `painel/noticias/[id]/`     | `/noticias/<código>`        | `/painel/noticias/<código>` | a edição; a arquivada abre só para ler                |
+| `.../[id]/publicar/`        | `.../<código>/publicar`     | o mesmo, com `/painel`      | a confirmação de publicar                             |
+| `.../[id]/tirar-do-ar/`     | `.../<código>/tirar-do-ar`  | o mesmo, com `/painel`      | a de tirar do ar                                      |
+| `.../[id]/arquivar/`        | `.../<código>/arquivar`     | o mesmo, com `/painel`      | a de arquivar; restaurar não pede confirmação         |
+| `painel/eventos/`           | `/eventos`                  | `/painel/eventos`           | a lista dos eventos, também os que não estão no site  |
+| `painel/eventos/novo/`      | `/eventos/novo`             | `/painel/eventos/novo`      | o evento novo, que nasce rascunho                     |
+| `painel/eventos/[id]/`      | `/eventos/<código>`         | `/painel/eventos/<código>`  | a edição; o arquivado abre só para ler                |
+| `.../eventos/[id]/<passo>/` | `/eventos/<código>/<passo>` | o mesmo, com `/painel`      | as três confirmações, como as das notícias            |
+| `painel/entrar/`            | `/entrar`                   | `/painel/entrar`            | a tela de entrada                                     |
+| `painel/recuperar-senha/`   | `/recuperar-senha`          | `/painel/recuperar-senha`   | o pedido do link de troca                             |
+| `painel/nova-senha/`        | `/nova-senha`               | `/painel/nova-senha`        | a troca, aberta por esse link                         |
 
 Quem liga o endereço curto à pasta é o `src/proxy.ts`. Com o painel no ar, `/painel/...` em
 `painel.liacup.com.br` é página não encontrada. O painel fica fora do ar enquanto a variável
@@ -36,14 +37,13 @@ começam por `await exigirPainelNoAr()`.
 - `TelaDoPainel.tsx` é a moldura de quem já entrou: o menu, a conta, "Voltar ao site" e "Sair". Cada
   página a usa **depois** da própria guarda, com a conta que ela devolveu. Tela nova entra na lista de
   destinos dali, e o menu só tem tela que existe.
-- `telaDaConfirmacao.tsx` é o que as três telas de confirmação têm em comum. Cada `page.tsx` delas chama a guarda
+- `telaDaConfirmacao.tsx` é o que as telas de confirmação têm em comum, nas duas seções. Cada `page.tsx` delas chama a guarda
   primeiro, na página e no título da aba. Passo novo é pasta nova, e entra em `PASSOS_COM_CONFIRMACAO`
   (`src/lib/utils/painel-publicado.ts`): um teste compara as duas listas.
 - **Toda ação que grava conteúdo** chama `pedidoTrazAOrigem()` (`src/lib/utils/origem-do-pedido.ts`) logo
   depois da guarda, e só então confere os campos e escreve. Os exemplos são `acoes.ts`, em
-  `features/noticias` e em `features/eventos`, e `acoes-da-situacao.ts`. Quando o que muda pode estar no site, o `dados.ts` da feature chama
-  também `expirarRespostas` (`src/lib/supabase/resposta-guardada.ts`), ou `renovarRespostasPorTras` se o
-  banco não confirmou.
+  `features/noticias` e em `features/eventos`, e `acoes-da-situacao.ts`. Quando o que muda pode estar no site, a função da
+  feature que grava chama também `avisarOSite` (`src/lib/supabase/resposta-guardada.ts`).
 - **Criar e salvar** chamam a guarda com `'semConta'`: sem resposta do serviço de contas, ela devolve `null`, e a instrução
   seguinte devolve o formulário com o texto. Só as quatro ações de `tests/acoes-sem-conta.mjs` podem, e nenhuma página.
 - **As peças das telas** estão em `src/componentes/padroes/`, e os textos iguais entre as seções, em

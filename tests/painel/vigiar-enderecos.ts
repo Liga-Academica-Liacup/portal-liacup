@@ -1,7 +1,8 @@
 /*
  * O QUE UM CAMINHO PELO PAINEL ANOTA (changes enderecos-do-painel, 4.2, e painel-de-noticias, 4.1): cada
  * endereço pedido, cada desvio e cada link escrito, e o que neles tem a forma do outro lado. Não é teste:
- * usam-no caminho-inteiro.ts, caminho-das-noticias.ts, caminho-dos-eventos.ts e caminho-da-publicacao.ts.
+ * usam-no caminho-inteiro.ts, caminho-das-noticias.ts, caminho-dos-eventos.ts, caminho-da-publicacao.ts e
+ * caminho-da-publicacao-dos-eventos.ts.
  */
 import type { Page } from '@playwright/test'
 import { TEXTOS_DA_ENTRADA } from '../../src/features/entrada/conteudo'
@@ -10,12 +11,12 @@ import { esperarNoCaminho } from './apoio-da-recuperacao'
 
 const COM_O_PREFIXO = /^\/painel(?![\w-])/
 /**
- * A edição de uma notícia e, embaixo dela, a confirmação de cada passo (change publicar-noticias, D3); e a de um evento,
- * que não tem passos (change painel-de-eventos, D2).
+ * A edição de uma notícia ou de um evento e, embaixo dela, a confirmação de cada passo (changes publicar-noticias, D3, e
+ * publicar-eventos, D4).
  */
 const UM = String.raw`[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}`
 const DE_UM_CONTEUDO = new RegExp(
-  String.raw`^(/painel)?/(noticias/${UM}(/(publicar|tirar-do-ar|arquivar))?|eventos/${UM})$`
+  String.raw`^(/painel)?/(noticias|eventos)/${UM}(/(publicar|tirar-do-ar|arquivar))?$`
 )
 
 /*

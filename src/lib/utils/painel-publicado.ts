@@ -30,15 +30,15 @@ const CAMINHO_DAS_FOTOS = '/painel/noticias/foto/'
 export const AVISO_DOS_OUTROS_APARELHOS = 'outros-aparelhos'
 
 /**
- * Os avisos da lista das notícias, pelo nome (changes painel-de-noticias, D6, e publicar-noticias, D2):
- * os dois de depois de salvar, os quatro de quando a situação mudou e os três de quando não. A frase é da
- * tela, e nunca vem do endereço.
+ * Os avisos da lista de uma seção, pelo nome (changes painel-de-noticias, D6, e publicar-noticias, D2): os dois de depois
+ * de salvar, os quatro de quando a situação mudou e os três de quando não. São os mesmos nas duas seções (change
+ * publicar-eventos, D7). A frase é de cada tela, e nunca vem do endereço.
  *
  * - `sem-confirmacao`: o banco não respondeu, e a situação PODE ter mudado.
- * - `mudou-antes`: a notícia já não era a que a pessoa viu. Nada foi feito.
+ * - `mudou-antes`: o conteúdo já não era o que a pessoa viu. Nada foi feito.
  * - `nao-feito`: nada foi feito, com certeza.
  */
-export const AVISOS_DA_LISTA_DE_NOTICIAS = [
+export const AVISOS_DA_LISTA_DO_PAINEL = [
   'rascunho-salvo',
   'alteracoes-salvas',
   'publicada',
@@ -50,20 +50,20 @@ export const AVISOS_DA_LISTA_DE_NOTICIAS = [
   'nao-feito',
 ] as const
 
-export type AvisoDaListaDeNoticias = (typeof AVISOS_DA_LISTA_DE_NOTICIAS)[number]
+export type AvisoDaLista = (typeof AVISOS_DA_LISTA_DO_PAINEL)[number]
 
 /**
  * As seções do painel que guardam conteúdo (change painel-de-eventos, D2). Seção nova é uma linha aqui, com a pasta
- * dela, o fim do endereço do formulário vazio e os avisos da lista. Todas têm os dois avisos de depois de salvar.
+ * dela, o fim do endereço do formulário vazio e os avisos da lista.
  */
 const SECOES = {
-  noticias: { pasta: 'noticias', novo: 'nova', avisos: AVISOS_DA_LISTA_DE_NOTICIAS },
-  /* Publicar e arquivar eventos ficam na `publicar-eventos`: por ora, só os dois de depois de salvar. */
-  eventos: { pasta: 'eventos', novo: 'novo', avisos: ['rascunho-salvo', 'alteracoes-salvas'] },
+  noticias: { pasta: 'noticias', novo: 'nova', avisos: AVISOS_DA_LISTA_DO_PAINEL },
+  eventos: { pasta: 'eventos', novo: 'novo', avisos: AVISOS_DA_LISTA_DO_PAINEL },
 } as const
 
 export type SecaoDoPainel = keyof typeof SECOES
 export type AvisoDaSecao<Secao extends SecaoDoPainel> = (typeof SECOES)[Secao]['avisos'][number]
+export type AvisoDaListaDeNoticias = AvisoDaSecao<'noticias'>
 
 const comAviso = (endereco: string, aviso: AvisoDaSecao<SecaoDoPainel>) =>
   `${endereco}?aviso=${aviso}`
@@ -167,7 +167,7 @@ export function avisoDoEndereco<Secao extends SecaoDoPainel>(
 
 /**
  * Os passos que pedem confirmação, como aparecem no fim do endereço (change publicar-noticias, D3): cada um
- * é uma pasta em src/app/(painel)/painel/noticias/[id]. Restaurar não pede.
+ * é uma pasta em src/app/(painel)/painel/<seção>/[id]. Restaurar não pede.
  */
 export const PASSOS_COM_CONFIRMACAO = ['publicar', 'tirar-do-ar', 'arquivar'] as const
 
@@ -177,11 +177,27 @@ export type PassoComConfirmacao = (typeof PASSOS_COM_CONFIRMACAO)[number]
  * O endereço da confirmação de um passo. O identificador é conferido como o da edição, e o passo só entra
  * se for um dos três: qualquer outra coisa leva à lista (AS-05).
  */
-export function enderecoDaConfirmacao(lado: Lado, id: string, passo: PassoComConfirmacao): string {
+export function enderecoDoPasso(
+  lado: Lado,
+  secao: SecaoDoPainel,
+  id: string,
+  passo: PassoComConfirmacao
+): string {
   if (!ehIdentificador(id) || !PASSOS_COM_CONFIRMACAO.includes(passo))
-    return enderecosDoPainel(lado).noticias
-  return `${enderecoDaNoticia(lado, id)}/${passo}`
+    return enderecosDaSecao(lado, secao).lista
+  return `${enderecoDaEdicao(lado, secao, id)}/${passo}`
 }
+
+/** O endereço da confirmação de um passo de uma notícia. */
+export function enderecoDaConfirmacao(lado: Lado, id: string, passo: PassoComConfirmacao): string {
+  return enderecoDoPasso(lado, 'noticias', id, passo)
+}
+
+/**
+ * O campo que leva o formulário à confirmação de publicar, em vez da lista (change publicar-noticias, D4): o `name` e o
+ * `value` do botão "Revisar e publicar". O que outro valor faz é de cada seção.
+ */
+export const DESTINO_DO_FORMULARIO = { campo: 'destino', revisar: 'revisar-e-publicar' } as const
 
 /** O caminho de dentro do que foi pedido em painel.liacup.com.br: `/entrar` é `/painel/entrar`. */
 export function caminhoDeDentro(pedido: string): string {

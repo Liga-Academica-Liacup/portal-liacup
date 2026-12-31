@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { conferirAlteracao } from '@/lib/supabase/contrato-de-escrita'
-import { AVISOS_DA_LISTA_DE_NOTICIAS } from '@/lib/utils/painel-publicado'
+import { avisoDaMudanca } from '@/lib/utils/acoes-da-situacao'
+import { AVISOS_DA_LISTA_DO_PAINEL } from '@/lib/utils/painel-publicado'
 import { AVISOS_DA_LISTA, AVISOS_DO_FORMULARIO } from './conteudo'
 import {
   ROTULO_DA_CATEGORIA,
   avisoDaLista,
-  avisoDaMudanca,
   categoriaDaBusca,
   conferirFormulario,
   contagemDaLista,
@@ -264,7 +264,7 @@ it('o começo do formulário: vazio, com a data de hoje; ou com a notícia abert
 })
 
 it('o aviso da lista vem de uma lista fechada', () => {
-  for (const aviso of AVISOS_DA_LISTA_DE_NOTICIAS) expect(avisoDaLista(aviso)).toBe(aviso)
+  for (const aviso of AVISOS_DA_LISTA_DO_PAINEL) expect(avisoDaLista(aviso)).toBe(aviso)
   for (const outro of [
     '',
     'Rascunho-salvo',

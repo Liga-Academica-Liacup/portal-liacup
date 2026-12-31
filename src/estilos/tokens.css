@@ -703,4 +703,8 @@
   --altura-da-previa-da-foto: 150px; /* protótipo: a imagem do cartão "Imagem" */
   --radius-da-previa-da-foto: 18px; /* protótipo: radius da imagem do cartão "Imagem" */
   --espera-da-descricao-da-foto: 1s; /* design, ajuste 4 do gestor: a descrição só aparece no lugar da foto se ela demora ou falha; antes disso, piscaria em toda visita */
+
+  /* ── Token da change publicar-eventos (R3, 31/12/2026) ──────────────────────
+     Nenhum token existente foi alterado. */
+  --largura-maxima-das-etiquetas-da-agenda: 180px; /* Q2 (a) da change, gestor: o tipo de 60 caracteres quebra em três linhas, ou em cinco com as letras mais largas, e o título fica com a maior parte da linha em 1280 px */
 }

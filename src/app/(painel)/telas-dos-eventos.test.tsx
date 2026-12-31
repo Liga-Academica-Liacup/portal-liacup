@@ -6,6 +6,7 @@
  * Ele só a entrega se o formulário estiver no mesmo lugar da árvore: por isso cada caso abre a tela primeiro, e devolve a
  * chave que o React escreveu nela, como em edicao-depois-do-envio.test.tsx.
  */
+import { globSync } from 'node:fs'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { renderToReadableStream } from 'react-dom/server'
@@ -21,7 +22,11 @@ import type {
 } from '@/features/eventos/tipos'
 import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
+import { PASSOS_COM_CONFIRMACAO } from '@/lib/utils/painel-publicado'
+import * as deArquivar from './painel/eventos/[id]/arquivar/page'
 import PaginaDaEdicao, { generateMetadata } from './painel/eventos/[id]/page'
+import * as dePublicar from './painel/eventos/[id]/publicar/page'
+import * as deTirarDoAr from './painel/eventos/[id]/tirar-do-ar/page'
 import PaginaDoEventoNovo, { metadata as doNovo } from './painel/eventos/novo/page'
 import PaginaDosEventos, { metadata as daLista } from './painel/eventos/page'
 
@@ -35,6 +40,12 @@ const { acao } = vi.hoisted(() => {
   return { acao }
 })
 vi.mock('@/features/eventos/acoes', () => ({ criarEvento: acao, salvarEvento: acao }))
+vi.mock('@/features/eventos/acoes-da-situacao', () => ({
+  publicarEvento: acao,
+  tirarEventoDoAr: acao,
+  arquivarEvento: acao,
+  restaurarEvento: acao,
+}))
 vi.mock('@/features/entrada/acoes', () => ({ entrar: vi.fn(), sair: vi.fn() }))
 vi.mock('@/features/eventos/dados-do-painel', () => ({
   listarEventosDoPainel: vi.fn(),
@@ -71,6 +82,18 @@ const encontrado = (resto: Partial<EventoParaEditar> = {}): LeituraDoEvento => (
     versao: ABERTA,
     ...resto,
   },
+  cartao: {
+    id: ID,
+    titulo: 'O título salvo',
+    tipo: null,
+    descricao: 'A descrição',
+    dataEvento: '2027-08-22T22:00:00+00:00',
+    dataFim: '2027-08-23T00:00:00+00:00',
+    local: null,
+    observacao: null,
+    inscricaoUrl: null,
+  },
+  lado: 'proximos',
 })
 const FORA: LeituraDoEvento = { situacao: 'indisponivel' }
 const doEvento = { params: Promise.resolve({ id: ID }) }
@@ -140,7 +163,7 @@ describe('a lista', () => {
     const { unmount } = render(await lista({ aviso: 'rascunho-salvo' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Rascunho salvo.')
     unmount()
-    for (const aviso of ['publicada', '<b>oi</b>', ['rascunho-salvo', 'x']])
+    for (const aviso of ['excluida', '<b>oi</b>', ['rascunho-salvo', 'x']])
       render(await lista({ aviso }))
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.body).not.toHaveTextContent('oi</b>')
@@ -227,6 +250,71 @@ describe('o arquivado', () => {
       'Hora de fim',
       'Há um fim gravado que esta tela não consegue mostrar.',
     ])
+  })
+})
+
+describe('a confirmação', () => {
+  const PAGINAS = { publicar: dePublicar, 'tirar-do-ar': deTirarDoAr, arquivar: deArquivar }
+
+  it.each([
+    ['publicar', 'rascunho', 'Publicar este evento?', 'Publicar'],
+    ['tirar-do-ar', 'publicada', 'Tirar este evento do ar?', 'Tirar do ar'],
+    ['arquivar', 'publicada', 'Arquivar este evento?', 'Arquivar'],
+  ] as const)(
+    'de %s: a pergunta, na tela e na aba, o cartão e o botão',
+    async (passo, situacao, pergunta, botao) => {
+      vi.mocked(lerEventoDoPainel).mockResolvedValue(encontrado({ situacao }))
+      render(await PAGINAS[passo].default(doEvento))
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(pergunta)
+      const principal = within(screen.getByRole('main'))
+      expect(principal.getByRole('article')).toHaveTextContent('A descrição')
+      expect(principal.getByRole('button', { name: botao })).toBeVisible()
+      expect(principal.getByRole('link', { name: 'Cancelar' })).toHaveAttribute('href', '/eventos')
+      expect(await PAGINAS[passo].generateMetadata(doEvento)).toEqual({
+        title: `${pergunta} · LIACUP`,
+      })
+      /* Só o identificador: com uma data, a página e a aba fariam dois pedidos. */
+      expect(vi.mocked(lerEventoDoPainel).mock.calls).toEqual([[ID], [ID]])
+    }
+  )
+
+  it('embaixo de um evento, só os passos com confirmação são rota: outro nome é página não encontrada', () => {
+    const embaixo = globSync('src/app/(painel)/painel/eventos/*/**/{page,route}.{ts,tsx}')
+      .map((arquivo) => arquivo.replaceAll('\\', '/').split('/eventos/')[1] ?? '')
+      .filter((caminho) => caminho.split('/').length > 2)
+    expect(embaixo.sort()).toEqual(
+      PASSOS_COM_CONFIRMACAO.map((passo) => `[id]/${passo}/page.tsx`).sort()
+    )
+  })
+
+  it.each(PASSOS_COM_CONFIRMACAO)(
+    'de %s, do que não existe, é a página de não encontrada',
+    async (passo) => {
+      vi.mocked(lerEventoDoPainel).mockResolvedValue({ situacao: 'nao-encontrado' })
+      await expect(PAGINAS[passo].default(doEvento)).rejects.toMatchObject({
+        digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+      })
+      expect(await PAGINAS[passo].generateMetadata(doEvento)).toEqual({})
+    }
+  )
+
+  it.each(PASSOS_COM_CONFIRMACAO)('de %s, o título da aba para na guarda', async (passo) => {
+    const recusa = new Error('a guarda interrompeu o pedido')
+    vi.mocked(exigirPapelDaDiretoria).mockRejectedValue(recusa)
+    await expect(PAGINAS[passo].generateMetadata(doEvento)).rejects.toBe(recusa)
+    expect(lerEventoDoPainel).not.toHaveBeenCalled()
+  })
+
+  it('com o banco fora diz isso, sem botão, e tenta de novo no mesmo passo', async () => {
+    vi.mocked(lerEventoDoPainel).mockResolvedValue(FORA)
+    lado = 'junto'
+    render(await deTirarDoAr.default(doEvento))
+    expect(screen.getByRole('status')).toHaveTextContent('Não conseguimos carregar os eventos')
+    expect(screen.getByRole('main').querySelector('form')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Tentar de novo' })).toHaveAttribute(
+      'href',
+      `/painel/eventos/${ID}/tirar-do-ar`
+    )
   })
 })
 

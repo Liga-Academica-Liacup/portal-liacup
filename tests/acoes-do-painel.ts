@@ -18,6 +18,7 @@ import {
   TEXTOS_DA_FOTO,
 } from '../src/features/noticias/conteudo'
 import {
+  AVISOS_DA_LISTA as AVISOS_DA_LISTA_DOS_EVENTOS,
   AVISOS_DO_FORMULARIO as AVISOS_DO_FORMULARIO_DO_EVENTO,
   ERROS_DOS_CAMPOS as ERROS_DO_EVENTO,
 } from '../src/features/eventos/conteudo'
@@ -91,10 +92,21 @@ export const CAMPOS_DAS_NOTICIAS = {
 }
 
 /**
- * O mesmo, para as duas dos eventos (change painel-de-eventos, D3): os nove campos e os dois escondidos. ELAS RECUSAM UM
- * CAMPO QUE NÃO SEJA DA TELA DELAS: com o e-mail, a senha ou o resumo junto, parariam aí.
+ * O mesmo, para as seis dos eventos (changes painel-de-eventos, D3, e publicar-eventos, D3): os nove campos e os dois
+ * escondidos. AS DUAS DO FORMULÁRIO RECUSAM UM CAMPO QUE NÃO SEJA DA TELA DELAS: com o e-mail, a senha ou o resumo junto,
+ * parariam aí. As quatro da situação só leem os dois escondidos.
  */
-export const DOS_EVENTOS: readonly string[] = ['criarEvento', 'salvarEvento']
+export const DO_FORMULARIO_DOS_EVENTOS: readonly string[] = ['criarEvento', 'salvarEvento']
+export const DA_SITUACAO_DOS_EVENTOS: readonly string[] = [
+  'publicarEvento',
+  'tirarEventoDoAr',
+  'arquivarEvento',
+  'restaurarEvento',
+]
+export const DOS_EVENTOS: readonly string[] = [
+  ...DO_FORMULARIO_DOS_EVENTOS,
+  ...DA_SITUACAO_DOS_EVENTOS,
+]
 export const CAMPOS_DOS_EVENTOS = {
   titulo: '[EXEMPLO] Evento mandado direto',
   data: '2031-08-22',
@@ -153,6 +165,8 @@ export const FRASES_DAS_ACOES: readonly string[] = [
   ERROS_DO_EVENTO.hora,
   ERROS_DO_EVENTO.fimAntes,
   ERROS_DO_EVENTO.fimSemInicio,
+  /* E as das quatro que mudam a situação deles (change publicar-eventos, D9). */
+  ...Object.values(AVISOS_DA_LISTA_DOS_EVENTOS),
 ]
 
 /** As duas formas em que o navegador chama uma ação: com JavaScript e pelo formulário puro. */
@@ -161,18 +175,19 @@ export type FormaDeChamar = (typeof FORMAS_DE_CHAMAR)[number]
 
 const ESTADO_VAZIO = { email: '', erros: { email: null, senha: null }, aviso: null }
 
-/** As quatro que mudam a situação de uma notícia (change publicar-noticias, D2). */
-export const DA_SITUACAO = [
+/** As que mudam a situação: quatro de uma notícia (change publicar-noticias, D2) e quatro de um evento. */
+export const DA_SITUACAO: readonly string[] = [
   'publicarNoticia',
   'tirarNoticiaDoAr',
   'arquivarNoticia',
   'restaurarNoticia',
-] as const
+  ...DA_SITUACAO_DOS_EVENTOS,
+]
 /**
  * As que recebem SÓ o formulário. As outras recebem antes o estado da tela, e com ele no lugar do
  * formulário estas parariam num erro: "não aconteceu nada" não provaria nada.
  */
-const SO_O_FORMULARIO: readonly string[] = DA_SITUACAO
+const SO_O_FORMULARIO = DA_SITUACAO
 
 /**
  * Chama a ação em `endereco`, com os campos dados, sem seguir redirecionamento. `headers` vence: quem

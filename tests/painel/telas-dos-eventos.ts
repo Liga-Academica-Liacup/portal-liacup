@@ -4,8 +4,18 @@
  * nos dois motores. Não é teste: usam-no telas-dos-eventos.painel.ts, no Chromium, e navegadores.painel.ts, no motor do
  * iPhone. Os estados que dependem de um serviço fora estão em eventos-com-o-servico-fora.ts, só no Chromium.
  */
-import type { Page } from '@playwright/test'
-import { EXPLICACAO_DA_SITUACAO, TEXTOS_DA_LISTA } from '../../src/features/eventos/conteudo'
+import type { Page, Route } from '@playwright/test'
+import {
+  AVISOS_DA_LISTA,
+  EFEITO_DO_PASSO,
+  EXPLICACAO_DA_SITUACAO,
+  PASSO_QUE_NAO_VALE,
+  PUBLICAR_O_QUE_JA_PASSOU,
+  TEXTOS_DA_LISTA,
+} from '../../src/features/eventos/conteudo'
+import type { PassoComConfirmacao } from '../../src/lib/utils/painel-publicado'
+import type { SituacaoDoConteudo } from '../../src/lib/utils/situacao-do-conteudo'
+import { medirPartes, SEM_ESPACO } from '../partes-do-evento'
 import {
   entrar,
   esperarOJavaScript,
@@ -15,7 +25,7 @@ import {
   NA_HOSPEDAGEM,
   type Cenario,
 } from './apoio'
-import { botaoDeSalvar } from './apoio-das-noticias'
+import { avisoCom, botaoDaAcao, botaoDeSalvar } from './apoio-das-noticias'
 import {
   caixaDoFim,
   campo,
@@ -26,6 +36,7 @@ import {
   preencher,
 } from './apoio-dos-eventos'
 import { JANELAS, Medicao } from './medir-tela'
+import { MARCAS } from './pedidos-diretos'
 import { lerSalvar } from './salvar-e-o-controle-da-foto'
 
 const COMPRIDA = 'anticonstitucionalissimamente-'
@@ -54,6 +65,83 @@ function medidorDe(page: Page, nome: string) {
 }
 
 type Medir = (page: Page, cenario: Cenario) => Promise<void>
+
+/** O título no maior tamanho, 200, com o pedaço que não se repete no começo e nenhum espaço depois dele. */
+const tituloSemEspaco = (cenario: Cenario) => cenario.tituloNovo('Sem-espaço').padEnd(200, 'W')
+/** O dia de daqui a tantos dias, às 19h00 e às 21h00 de Brasília. */
+const das19As21 = (dias: number) => {
+  const dia = new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
+  return { data_evento: `${dia}T19:00:00-03:00`, data_fim: `${dia}T21:00:00-03:00` }
+}
+
+type CasoDaConfirmacao = readonly [
+  passo: PassoComConfirmacao,
+  situacao: SituacaoDoConteudo,
+  lado: 'proximos' | 'anteriores',
+]
+/**
+ * A CONFIRMAÇÃO DE CADA PASSO DO EVENTO (change publicar-eventos, 4.2), com o cartão mais cheio: todo campo no maior
+ * tamanho, sem nenhum espaço, e o link de inscrição. A de arquivar também com o aviso de quando o envio não chega.
+ */
+export const medirConfirmacoes =
+  (casos: readonly CasoDaConfirmacao[]): Medir =>
+  async (page, cenario) => {
+    const { nasJanelas, terminar } = medidorDe(page, 'confirmação do evento')
+    const conta = await cenario.novaConta('editor')
+    await entrar(page, conta)
+    const falhas: string[] = []
+    const contrastes = new Set<string>()
+    let cartoes = 0
+    let avisos = 0
+    for (const [passo, situacao, lado] of casos) {
+      const { id } = await cenario.novoEvento(conta, {
+        ...MARCAS[situacao],
+        ...SEM_ESPACO,
+        titulo: tituloSemEspaco(cenario),
+        ...das19As21(lado === 'proximos' ? 30 : -30),
+        inscricao_url: 'https://exemplo.org.br/inscricao',
+      })
+      await page.goto(`${EVENTOS}/${id}/${passo}`)
+      const efeito = EFEITO_DO_PASSO[passo][situacao]
+      await expect(page.getByText(efeito ?? PASSO_QUE_NAO_VALE)).toBeVisible()
+      await expect(botaoDaAcao(page, passo)).toHaveCount(efeito ? 1 : 0)
+      const jaPassou = efeito && passo === 'publicar' && lado === 'anteriores' ? 1 : 0
+      for (const frase of Object.values(PUBLICAR_O_QUE_JA_PASSOU))
+        await expect(page.getByText(frase)).toHaveCount(jaPassou)
+      const estado = `${passo} de ${situacao}, em ${lado}`
+      await nasJanelas(estado)
+      if (!efeito) continue
+      for (const janela of JANELAS) {
+        await page.setViewportSize(janela)
+        const lido = await medirPartes(
+          page.getByRole('main').getByRole('article'),
+          `${estado} em ${janela.width}`,
+          { intervalo: '19h00 – 21h00', textos: [SEM_ESPACO.tipo, SEM_ESPACO.observacao] }
+        )
+        falhas.push(...lido.falhas)
+        for (const contraste of lido.contrastes) contrastes.add(contraste)
+        cartoes += 1
+      }
+      if (passo !== 'arquivar') continue
+      await esperarOJavaScript(botaoDaAcao(page, passo))
+      /* O envio se perde no caminho. Por aqui, e não por `setOffline`: no WebKit, ele não vale para a própria máquina. */
+      const perder = (rota: Route) =>
+        rota.request().method() === 'POST' ? rota.abort() : rota.fallback()
+      await page.route('**/*', perder)
+      await botaoDaAcao(page, passo).click()
+      await expect(avisoCom(page, AVISOS_DA_LISTA['sem-confirmacao'])).toBeVisible()
+      await nasJanelas(`${estado}, com o aviso`)
+      await page.unroute('**/*', perder)
+      avisos += 1
+    }
+    console.log(
+      `cartão da confirmação: medidos ${cartoes} · intervalos partidos ou para fora ${falhas.length} · ` +
+        `tipo e observação: ${[...contrastes].join(' · ')}`
+    )
+    expect(falhas, falhas.join('\n')).toEqual([])
+    expect(cartoes).toBeGreaterThan(0)
+    terminar(casos.length + avisos)
+  }
 
 export const TELAS_DOS_EVENTOS: Readonly<Record<string, Medir>> = {
   'o evento novo, vazio e com o erro em todos os campos que o têm': async (page, cenario) => {
@@ -94,9 +182,9 @@ export const TELAS_DOS_EVENTOS: Readonly<Record<string, Medir>> = {
     await nasJanelas('conflito')
 
     const arquivado = await cenario.novoEvento(conta, {
-      titulo: cenario.tituloNovo('Arquivado').padEnd(200, 'x'),
+      ...SEM_ESPACO,
+      titulo: tituloSemEspaco(cenario),
       arquivado: true,
-      descricao: COMPRIDA.repeat(20),
       inscricao_url: 'https://exemplo.org.br/'.padEnd(400, 'comprido'),
     })
     await page.goto(`${EVENTOS}/${arquivado.id}`)
@@ -104,6 +192,14 @@ export const TELAS_DOS_EVENTOS: Readonly<Record<string, Medir>> = {
     await nasJanelas('arquivado')
     terminar(3)
   },
+
+  'a confirmação de publicar, a do que já passou, a de arquivar e a do passo que não vale':
+    medirConfirmacoes([
+      ['publicar', 'rascunho', 'proximos'],
+      ['publicar', 'rascunho', 'anteriores'],
+      ['arquivar', 'rascunho', 'proximos'],
+      ['publicar', 'arquivada', 'anteriores'],
+    ]),
 
   'a lista com eventos, e sem resultado': async (page, cenario) => {
     const { nasJanelas, terminar } = medidorDe(page, 'lista dos eventos')
@@ -121,12 +217,20 @@ export const TELAS_DOS_EVENTOS: Readonly<Record<string, Medir>> = {
     await esperarALista(page)
     await expect(page.getByText(TEXTOS_DA_LISTA.encontradas(2), { exact: true })).toBeVisible()
     await nasJanelas('com dois')
+    /* O título e o local no maior tamanho, sem espaço nenhum (Q5). */
+    await cenario.novoEvento(conta, {
+      titulo: tituloSemEspaco(cenario),
+      local: SEM_ESPACO.local,
+    })
+    await page.reload()
+    await expect(page.getByText(TEXTOS_DA_LISTA.encontradas(3), { exact: true })).toBeVisible()
+    await nasJanelas('com um sem nenhum espaço')
     await page.goto(`${EVENTOS}?busca=nada-tem-este-titulo`)
     await expect(
       page.getByRole('heading', { name: TEXTOS_DA_LISTA.semResultado.titulo })
     ).toBeVisible()
     await nasJanelas('sem resultado')
-    terminar(2)
+    terminar(3)
   },
 }
 

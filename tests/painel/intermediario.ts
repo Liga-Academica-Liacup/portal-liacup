@@ -31,6 +31,8 @@ export type EventoInventado = {
   local: string | null
   publicado: boolean
   arquivado: boolean
+  /** A versão que a lista lê para "Restaurar" (change publicar-eventos, D3). */
+  alterado_em: string
 }
 
 export type LinhaInventada = {

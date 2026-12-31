@@ -13,7 +13,8 @@ só o tipo do resultado e as constantes da leitura.
 | `leitura.ts`             | A leitura pública: o `ResultadoDeLeitura`, o teto de 50 itens e a espera de quem chama            |
 | `pedido-ao-banco.ts`     | As três regras do pedido, abaixo, e a linha que a falha deixa no registro                         |
 | `resposta-guardada.ts`   | O que se guarda da resposta, por 5 minutos, e como se expira. É o único que usa o cache do Next   |
-| `ciclo-de-vida.ts`       | Criar, alterar, arquivar e restaurar, a edição concorrente, e a situação de uma notícia           |
+| `ciclo-de-vida.ts`       | Criar, alterar, arquivar e restaurar, a edição concorrente, e a situação de notícias e de eventos |
+| `mudar-pelo-pedido.ts`   | Publicar, tirar do ar, arquivar e restaurar a partir do formulário, depois da guarda              |
 | `banco-da-sessao.ts`     | O cliente do painel, com a sessão de quem pede, abaixo                                            |
 | `conteudo-do-painel.ts`  | Ler e abrir para gravar com a sessão da pessoa, igual em todas as seções do painel                |
 | `contrato-de-escrita.ts` | Os campos que a diretoria grava em cada coleção, com tipo e tamanho                               |
@@ -77,7 +78,7 @@ resposta, para a visita seguinte já ter os dados.
 `criar` e `alterarComVersao` só gravam os campos do contrato, hoje de notícias e de eventos. Campo fora dele,
 valor fora do tipo ou do tamanho, alteração vazia e, ao criar, campo obrigatório que falta recusam tudo, sem
 pedido ao banco. `criar` devolve o código que o banco deu, e a linha nasce rascunho. Os dois recusam
-`publicado`: nas notícias, só `mudarSituacaoDaNoticia` o grava; nos eventos, por ora, nada. O item
+`publicado`: só `mudarSituacaoDoConteudo` o grava, nas notícias e nos eventos. O item
 arquivado não se altera: `alterarComVersao` devolve `conflito`.
 
 O endereço de um link precisa de domínio com ponto, e sem usuário nem senha antes dele: `https://a`, `https://...`
@@ -87,9 +88,9 @@ A regra é de `src/lib/utils/endereco-seguro.ts`.
 A foto de uma notícia são dois campos, `foto_arquivo` e `foto_descricao`. O contrato confere a forma de cada um; que andem juntos, e que
 a mesma foto não sirva a duas notícias, é o banco que recusa, com `invalida`. **`foto_arquivo` nunca se lê do pedido:** quem o sorteia é o servidor.
 
-`arquivar` e `restaurar` valem em dez das onze coleções e só escrevem `arquivado`. **As notícias têm função
-própria**, `mudarSituacaoDaNoticia`: publicar, tirar do ar, arquivar e restaurar, cada uma só da situação de
-onde pode sair e só na versão que a pessoa viu. A restaurada volta como rascunho. A arquivada não se altera.
+`arquivar` e `restaurar` valem em nove das onze coleções e só escrevem `arquivado`. **As notícias e os eventos têm função
+própria**, `mudarSituacaoDoConteudo`: publicar, tirar do ar, arquivar e restaurar, cada uma só da situação de
+onde pode sair e só na versão que a pessoa viu. O que se restaura volta como rascunho. O arquivado não se altera.
 
 A escrita que não acontece devolve um motivo, e nunca a mensagem do banco:
 
@@ -127,9 +128,9 @@ As regras ficam na memória do servidor. A Vercel pode ter mais de um, e cada um
 - Na atualização que falha depois da resposta, o próprio Next escreve no registro o nome da lista, o
   texto da função e a categoria da falha. É por isso que o erro da camada não leva mais nada.
 
-**Quando a diretoria muda uma notícia que já existe, o site não espera os 5 minutos.** Quem grava chama uma
-destas duas, antes do `redirect`. Cada uma tem a própria etiqueta na resposta guardada, a do domínio
-(`noticias`) e a `noticias:sem-confirmacao`, porque com uma só a segunda desfaria a expiração da primeira:
+**Quando a diretoria muda uma notícia ou um evento que já existe, o site não espera os 5 minutos.** Quem grava chama
+`avisarOSite`, antes do `redirect`, e ela escolhe entre estas duas pelo que o banco respondeu. Cada uma tem a própria
+etiqueta na resposta guardada, a do domínio (`noticias`) e a `noticias:sem-confirmacao`, porque com uma só a segunda desfaria a expiração da primeira:
 
 - **`expirarRespostas`**, com a mudança confirmada: a visita seguinte espera a versão nova. Seis segundos
   depois ela expira de novo, para sair o que uma leitura já em curso guardou. Até lá, uma visita ainda pode

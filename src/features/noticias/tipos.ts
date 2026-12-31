@@ -1,4 +1,5 @@
 /** Tipos do dominio. Uma feature nunca importa os tipos de outra. */
+import type { AcaoDaSituacao } from '@/lib/utils/acoes-da-situacao'
 import type { SituacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
 
 /**
@@ -33,6 +34,9 @@ export type NoticiaPublica = {
 
 /** Onde a noticia esta. So `publicada` aparece no site. */
 export type SituacaoDaNoticia = SituacaoDoConteudo
+
+/** O que se faz com ela. */
+export type AcaoSobreANoticia = AcaoDaSituacao
 
 /** Uma linha da lista do painel. */
 export type NoticiaDaLista = {
@@ -191,12 +195,6 @@ export type AvisoDoFormulario =
   | 'indisponivel'
   | 'sem-confirmacao'
   | 'recusada'
-
-/**
- * O campo que leva o formulario a confirmacao de publicar, em vez da lista (change publicar-noticias,
- * D4): o `name` e o `value` do botao "Revisar e publicar". Outro valor, ou nenhum, leva a lista.
- */
-export const DESTINO_DO_FORMULARIO = { campo: 'destino', revisar: 'revisar-e-publicar' } as const
 
 /**
  * O estado do formulario, para `useActionState`. As duas acoes so o devolvem quando NAO salvaram: no

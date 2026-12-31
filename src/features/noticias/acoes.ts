@@ -24,19 +24,22 @@ import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import { ehIdentificador } from '@/lib/utils/identificador'
 import { ladoDestePedido } from '@/lib/utils/lado-do-pedido'
 import { pedidoTrazAOrigem } from '@/lib/utils/origem-do-pedido'
-import { enderecoDaConfirmacao, enderecosDoPainel } from '@/lib/utils/painel-publicado'
+import {
+  DESTINO_DO_FORMULARIO,
+  enderecoDaConfirmacao,
+  enderecosDoPainel,
+} from '@/lib/utils/painel-publicado'
 import { tratarFoto } from '@/lib/utils/tratar-foto'
 import { ehVersao } from '@/lib/utils/versao-do-conteudo'
 import { criarComFoto, fotoDaVersao, salvarComFoto } from './dados-da-foto'
 import { conferirFormulario, estadoDaNoticiaNova, valoresDigitados } from './regras'
 import { conferirFoto, dependeDaGuardada, estadoDoPedido, pedidoDaFoto } from './regras-da-foto'
-import {
-  DESTINO_DO_FORMULARIO,
-  type AvisoDoFormulario,
-  type ConteudoDaNoticia,
-  type EstadoDaFoto,
-  type EstadoDoFormulario,
-  type MudancaDaFoto,
+import type {
+  AvisoDoFormulario,
+  ConteudoDaNoticia,
+  EstadoDaFoto,
+  EstadoDoFormulario,
+  MudancaDaFoto,
 } from './tipos'
 
 type RestoDoEstado = Partial<Pick<EstadoDoFormulario, 'erros' | 'versao'>> & {

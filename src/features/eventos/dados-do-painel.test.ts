@@ -32,7 +32,7 @@ const INDISPONIVEL = { situacao: 'indisponivel' }
 /* 23h00 de 10/06/2031 em Brasília. */
 const AGORA = new Date('2031-06-11T02:00:00Z')
 const DA_LISTA = {
-  select: 'id,titulo,data_evento,local,publicado,arquivado',
+  select: 'id,titulo,data_evento,local,publicado,arquivado,alterado_em',
   order: 'data_evento.desc,criado_em.desc,id.asc',
   limit: '100',
 }
@@ -92,12 +92,24 @@ describe('a lista', () => {
     expect(painel.pedidos[0]!.cabecalhos.get('prefer')).toContain('count=exact')
   })
 
-  it('as três situações, os dois lados e a data, e só o que a tela mostra', async () => {
+  it('as três situações, os dois lados, a data e a versão de cada um, e só o que a tela usa', async () => {
+    const versao = (n: number) => `2031-06-0${n}T12:00:00.12345${n}+00:00`
     responder([
-      linha({ id: 'a', autor_id: 'x', data_evento: '2032-01-05T03:00:00+00:00' }),
-      linha({ id: 'b', publicado: true, local: 'Auditório' }),
-      linha({ id: 'c', arquivado: true, publicado: true, data_evento: '2031-06-10T02:59:00Z' }),
-      linha({ id: 'd', data_evento: 'infinity' }),
+      linha({
+        id: 'a',
+        autor_id: 'x',
+        data_evento: '2032-01-05T03:00:00+00:00',
+        alterado_em: versao(1),
+      }),
+      linha({ id: 'b', publicado: true, local: 'Auditório', alterado_em: versao(2) }),
+      linha({
+        id: 'c',
+        arquivado: true,
+        publicado: true,
+        data_evento: '2031-06-10T02:59:00Z',
+        alterado_em: versao(3),
+      }),
+      linha({ id: 'd', data_evento: 'infinity', alterado_em: versao(4) }),
     ])
     const lista = await listarEventosDoPainel(undefined, AGORA)
     if (lista.situacao !== 'disponivel') throw new Error('indisponível')
@@ -107,7 +119,7 @@ describe('a lista', () => {
         ...item,
         quando: quando && [quando.dia, quando.mes, quando.hora],
       }))
-    ).toEqual([
+    ).toStrictEqual([
       {
         id: 'a',
         titulo: 'Título',
@@ -115,6 +127,7 @@ describe('a lista', () => {
         quando: ['05', 'JAN 2032', null],
         local: null,
         situacao: 'rascunho',
+        versao: versao(1),
       },
       {
         id: 'b',
@@ -123,6 +136,7 @@ describe('a lista', () => {
         quando: ['10', 'JUN', '19h00'],
         local: 'Auditório',
         situacao: 'publicada',
+        versao: versao(2),
       },
       {
         id: 'c',
@@ -131,6 +145,7 @@ describe('a lista', () => {
         quando: ['09', 'JUN', '23h59'],
         local: null,
         situacao: 'arquivada',
+        versao: versao(3),
       },
       {
         id: 'd',
@@ -139,6 +154,7 @@ describe('a lista', () => {
         quando: null,
         local: null,
         situacao: 'rascunho',
+        versao: versao(4),
       },
     ])
   })
@@ -192,8 +208,21 @@ describe('um evento', () => {
         autor_id: 'x',
       }),
     ])
-    expect(await lerEventoDoPainel(ID)).toEqual({
+    /* Estrito: no cartão, nem a versão, nem a situação, nem a autoria. */
+    expect(await lerEventoDoPainel(ID, AGORA)).toStrictEqual({
       situacao: 'encontrado',
+      lado: 'proximos',
+      cartao: {
+        id: ID,
+        titulo: 'Título',
+        tipo: 'Roda',
+        descricao: 'D',
+        dataEvento: '2031-06-10T22:00:00+00:00',
+        dataFim: '2031-06-11T00:00:00+00:00',
+        local: 'L',
+        observacao: 'O',
+        inscricaoUrl: 'https://exemplo.org/',
+      },
       evento: {
         id: ID,
         valores: {
@@ -246,6 +275,29 @@ describe('um evento', () => {
     })
   })
 
+  it('o cartão da confirmação passa pelas mesmas conferências do site', async () => {
+    responder([
+      linha({
+        tipo: ' ',
+        observacao: ' ',
+        data_fim: '2031-06-12T15:00:00+00:00',
+        inscricao_url: 'https://conhecido@outro.example/',
+      }),
+    ])
+    expect(await lerEventoDoPainel(ID)).toMatchObject({
+      cartao: { tipo: null, observacao: null, dataFim: null, inscricaoUrl: null },
+    })
+  })
+
+  it.each([
+    ['2031-06-10T03:00:00+00:00', 'proximos'],
+    ['2031-06-10T02:59:59+00:00', 'anteriores'],
+    ['2031-06-11T03:00:00+00:00', 'proximos'],
+  ])('às 23h00 de 10/06 em Brasília, o de %s está em %s', async (data_evento, lado) => {
+    responder([linha({ data_evento })])
+    expect(await lerEventoDoPainel(ID, AGORA)).toMatchObject({ lado })
+  })
+
   it('o que não existe', async () => {
     responder([])
     expect(await lerEventoDoPainel(ID)).toEqual({ situacao: 'nao-encontrado' })
@@ -263,18 +315,25 @@ describe('um evento', () => {
 })
 
 describe('o início e o fim da versão aberta', () => {
-  it('o pedido leva a versão e pede que não esteja arquivado', async () => {
-    const quando = { data_evento: '2031-06-10T22:00:00+00:00', data_fim: null }
-    responder([quando])
-    expect(await lerQuandoDaVersao(ID, VERSAO)).toEqual({ situacao: 'encontrado', quando })
-    expect(pedido()).toEqual({
-      select: 'data_evento,data_fim',
-      id: `eq.${ID}`,
-      alterado_em: `eq.${VERSAO}`,
-      arquivado: 'eq.false',
-      limit: '1',
-    })
-  })
+  it.each([true, false])(
+    'com publicado %s: o pedido leva a versão, e a resposta diz se está no site',
+    async (publicado) => {
+      const quando = { data_evento: '2031-06-10T22:00:00+00:00', data_fim: null }
+      responder([{ ...quando, publicado }])
+      expect(await lerQuandoDaVersao(ID, VERSAO)).toStrictEqual({
+        situacao: 'encontrado',
+        quando,
+        publicado,
+      })
+      expect(pedido()).toEqual({
+        select: 'data_evento,data_fim,publicado',
+        id: `eq.${ID}`,
+        alterado_em: `eq.${VERSAO}`,
+        arquivado: 'eq.false',
+        limit: '1',
+      })
+    }
+  )
 
   it('nenhuma linha naquela versão: mudou', async () => {
     responder([])

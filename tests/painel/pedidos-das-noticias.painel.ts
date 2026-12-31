@@ -9,6 +9,7 @@ import {
   CAMPOS_DAS_NOTICIAS,
   camposDaAcao,
   chamarAcao,
+  DOS_EVENTOS,
   FORMAS_DE_CHAMAR,
   ID_INVENTADO,
   type Acao,
@@ -44,14 +45,18 @@ import { MAIS_DE_4_MB } from './apoio-das-noticias'
 import {
   agir,
   conferirQueAgiu,
+  conteudosDe,
+  DA_SITUACAO_DO_EVENTO,
   ehDaSituacao,
   FEZ,
   linhaNoBanco,
+  listaDe,
   naListaCom,
   naPartida,
   O_QUE_FAZ,
   oQueAconteceu,
   pedidoCerto,
+  poePublicada,
   QUE_GRAVAM,
   QUE_GRAVAM_EVENTOS,
   QUE_PUBLICAM,
@@ -67,15 +72,24 @@ import {
  * sessão: a-servico-fora.painel.ts.
  *
  * AS QUATRO QUE MUDAM A SITUAÇÃO (change publicar-noticias, 4.1) passam pelos mesmos casos. O que só elas
- * têm, como a situação de partida, está em acoes-da-situacao.painel.ts.
+ * têm, como a situação de partida, está em acoes-da-situacao.painel.ts. AS QUATRO DOS EVENTOS (change
+ * publicar-eventos, 4.1) também passam por aqui, com os mesmos casos: elas leem do pedido o mesmo que as das notícias. As
+ * duas do formulário do evento, que recusam campo a mais, estão em pedidos-dos-eventos.painel.ts.
  */
 
 type DoCaso = Pick<DoTeste, 'cenario' | 'pedinte' | 'pedinteDaPagina' | 'abrirOutro'> & {
   page: Page
 }
 
-test('as ações do build que gravam conteúdo são oito, seis delas das notícias, e a tabela dos pedidos diz o que faz cada uma agir', () => {
-  expect(QUE_GRAVAM_EVENTOS.map(({ nome }) => nome).sort()).toEqual(['criarEvento', 'salvarEvento'])
+test('as ações do build que gravam conteúdo são doze, seis das notícias e seis dos eventos, e a tabela dos pedidos diz o que faz cada uma agir', () => {
+  expect(QUE_GRAVAM_EVENTOS.map(({ nome }) => nome).sort()).toEqual([
+    'arquivarEvento',
+    'criarEvento',
+    'publicarEvento',
+    'restaurarEvento',
+    'salvarEvento',
+    'tirarEventoDoAr',
+  ])
   expect(QUE_GRAVAM.map(({ nome }) => nome).sort()).toEqual([
     'arquivarNoticia',
     'criarNoticia',
@@ -143,21 +157,23 @@ const nadaSeGrava = (acoes: readonly Acao[], chamadasCertas: number) =>
     for (const acao of acoes) {
       const { nome } = acao
       /* Na situação de que ela parte, e na versão certa: só falta o que o caso tira. */
-      const noticia = await naPartida(cenario, conta, nome)
-      const antes = await cenario.noticias()
+      const conteudo = await naPartida(cenario, conta, nome)
+      const antes = await conteudosDe(cenario, nome)
       for (const { caso, quem, headers, esperado } of casos)
         for (const forma of FORMAS_DE_CHAMAR) {
-          const { tela, campos } = pedidoCerto(nome, noticia, cenario.tituloNovo(caso))
+          const { tela, campos } = pedidoCerto(nome, conteudo, cenario.tituloNovo(caso))
           const resposta = await chamarAcao(quem, NO_AR.origem + tela, acao, forma, campos, headers)
           const aconteceu = await oQueAconteceu(resposta)
           const onde = `${nome}, ${caso}, ${forma}`
           const certo =
-            ehDaSituacao(nome) && esperado === 'sem-origem' ? naListaCom('nao-feito') : esperado
+            ehDaSituacao(nome) && esperado === 'sem-origem'
+              ? naListaCom('nao-feito', listaDe(nome))
+              : esperado
           if (forma === 'com JavaScript' || ehDaSituacao(nome))
             if (typeof certo === 'string') expect(aconteceu, onde).toBe(certo)
             else expect(aconteceu, onde).toMatch(certo)
           expect(aconteceu, onde).not.toBe(FEZ(nome))
-          expect(await cenario.noticias(), `${onde}: gravou`).toEqual(antes)
+          expect(await conteudosDe(cenario, nome), `${onde}: gravou`).toEqual(antes)
           vistos.add(`${caso}: ${aconteceu}`)
           chamadas += 1
         }
@@ -181,6 +197,11 @@ soNoBancoLocal(
   'publicar e tirar do ar sem sessão, sem o papel, sem origem ou de outra origem: nada muda, das duas formas (só no banco local)',
   nadaSeGrava(QUE_PUBLICAM, 24)
 )
+/* As quatro num caso só: duas delas põem um evento publicado no banco. */
+soNoBancoLocal(
+  'as quatro da situação do evento sem sessão, sem o papel, sem origem ou de outra origem: nada muda, das duas formas (só no banco local)',
+  nadaSeGrava(DA_SITUACAO_DO_EVENTO, 48)
+)
 
 /*
  * A EDIÇÃO TERMINADA COMO IMAGEM, COM O PAINEL LIGADO (Q12 (a); spec publicacao-do-site, "Um endereço do
@@ -199,6 +220,8 @@ const DO_QUE_NAO_EXISTE: Record<FormaDeChamar, number> = {
   /* Sem achar a ação, ele responde uma frase só, e não a página. */
   'pelo formulário': 409,
 }
+/** As ações que leem do pedido o e-mail, a senha ou o código do link. */
+const DA_ENTRADA = ['entrar', 'pedirLink', 'trocarSenha']
 /** O estado que o pedido do link e a troca da senha devolvem à tela. */
 const ESTADO_DEVOLVIDO = /"situacao":"([a-z-]+)",[^{}]*"erro":/
 
@@ -213,12 +236,10 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
   /** Os pedidos do link que agiram, em cada endereço. */
   const links = { noPainel: 0, naPrevia: 0 }
   /* No projeto de teste, nenhuma notícia fica publicada: ele também serve às prévias. */
-  const acoes = acoesDoBuild(PASTA_DO_SITE).filter(
-    ({ nome }) => !NA_HOSPEDAGEM || !QUE_PUBLICAM.some((acao) => acao.nome === nome)
-  )
+  const acoes = acoesDoBuild(PASTA_DO_SITE).filter((acao) => !NA_HOSPEDAGEM || !poePublicada(acao))
   const autora = await cenario.novaConta('editor')
   const noticia = await cenario.novaNoticia(autora)
-  /* O alvo de "salvar" dos eventos, que na prévia também chega por aqui, repassado. */
+  /* O alvo das ações dos eventos, que na prévia também chegam por aqui, repassadas. */
   const evento = await cenario.novoEvento(autora)
   const eventoAgora = async () => {
     const todos = await cenario.eventos()
@@ -257,10 +278,16 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
         for (const forma of FORMAS_DE_CHAMAR) {
           const lidos: string[] = []
           for (const endereco of enderecos) {
-            const conta = await cenario.novaConta('editor')
+            /* Uma conta nova só para as que usam o e-mail ou a senha: as outras nem os leem. Com uma por chamada, seriam
+               256, e a leitura do banco, que as cita uma a uma no endereço, passaria do tamanho máximo. */
+            const conta = DA_ENTRADA.includes(acao.nome)
+              ? await cenario.novaConta('editor')
+              : autora
             /* Na situação de que a ação parte: a chamada de antes pode tê-la mudado. */
             const { parte } = O_QUE_FAZ[acao.nome] ?? { parte: {} }
-            await cenario.mudarNoticia(noticia, { ...noticia, ...parte })
+            if (DOS_EVENTOS.includes(acao.nome))
+              await cenario.mudarEvento(evento, { ...evento, ...parte })
+            else await cenario.mudarNoticia(noticia, { ...noticia, ...parte })
             const atual = await linhaNoBanco(cenario, noticia)
             const quantas = (await cenario.noticias()).length
             const eventoAntes = await eventoAgora()
@@ -307,7 +334,7 @@ test('a edição terminada como imagem, no painel e na prévia: os mesmos cabeç
                   `mudou no banco: publicado ${depois.publicado}, arquivado ${depois.arquivado}`,
                 criadas !== 0 && `criou ${criadas} no banco`,
                 eventoDepois.atual.alterado_em !== eventoAntes.atual.alterado_em &&
-                  'mudou o evento no banco',
+                  `mudou o evento no banco: publicado ${eventoDepois.atual.publicado}, arquivado ${eventoDepois.atual.arquivado}`,
                 criados !== 0 && `criou ${criados} evento no banco`,
                 'x-nextjs-action-not-found' in cabecalhos && 'ação não encontrada',
               ]
@@ -389,7 +416,6 @@ const comCamposAMais = (acoes: readonly Acao[], gravadasCertas: number) =>
           autor_id: conta.id,
           ordem: 0,
           corpo: null,
-          imagem_url: null,
         })
         expect(nova.id, onde).not.toBe(ID_INVENTADO)
         expect(new Date(nova.alterado_em).getFullYear(), onde).toBeGreaterThan(2025)
@@ -407,6 +433,10 @@ test(
 soNoBancoLocal(
   'publicar e tirar do ar com campos a mais, como publicado e arquivado: só muda o que a ação muda (só no banco local)',
   comCamposAMais(QUE_PUBLICAM, 4)
+)
+soNoBancoLocal(
+  'as quatro da situação do evento com campos a mais, como publicado e arquivado: só muda o que a ação muda (só no banco local)',
+  comCamposAMais(DA_SITUACAO_DO_EVENTO, 8)
 )
 
 /** As duas que recebem os seis campos. */
@@ -505,17 +535,19 @@ const comMaisDeQuatroMegas = (acoes: readonly Acao[], pedidosCertos: number) =>
     await entrar(page, conta)
     const status: number[] = []
     for (const acao of acoes) {
-      const noticia = await naPartida(cenario, conta, acao.nome)
-      const antes = await cenario.noticias()
+      const conteudo = await naPartida(cenario, conta, acao.nome)
+      const antes = await conteudosDe(cenario, acao.nome)
       for (const forma of FORMAS_DE_CHAMAR) {
-        const { tela, campos } = pedidoCerto(acao.nome, noticia, cenario.tituloNovo('Enorme'))
+        const { tela, campos } = pedidoCerto(acao.nome, conteudo, cenario.tituloNovo('Enorme'))
         /* Num campo que a ação não lê: menor, este pedido gravaria. */
         const resposta = await chamarAcao(pedinteDaPagina, NO_AR.origem + tela, acao, forma, {
           ...campos,
           enchimento: 'x'.repeat(MAIS_DE_4_MB),
         })
         expect(resposta.status(), `${acao.nome}, ${forma}`).toBeGreaterThanOrEqual(400)
-        expect(await cenario.noticias(), `${acao.nome}, ${forma}: gravou`).toEqual(antes)
+        expect(await conteudosDe(cenario, acao.nome), `${acao.nome}, ${forma}: gravou`).toEqual(
+          antes
+        )
         status.push(resposta.status())
       }
     }
@@ -538,6 +570,10 @@ test(
 soNoBancoLocal(
   'publicar e tirar do ar com mais de 4 MB: recusado antes da ação, das duas formas, e nada muda (só no banco local)',
   comMaisDeQuatroMegas(QUE_PUBLICAM, 4)
+)
+soNoBancoLocal(
+  'as quatro da situação do evento com mais de 4 MB: recusado antes da ação, das duas formas, e nada muda (só no banco local)',
+  comMaisDeQuatroMegas(DA_SITUACAO_DO_EVENTO, 8)
 )
 
 /* Sem JavaScript, a frase vem no HTML da mesma tela, e a chave do formulário diz em qual. */

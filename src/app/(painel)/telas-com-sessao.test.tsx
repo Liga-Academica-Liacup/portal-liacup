@@ -16,7 +16,10 @@ import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import { PASSOS_COM_CONFIRMACAO, type PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import LayoutDoPainel from './layout'
+import * as deArquivarEvento from './painel/eventos/[id]/arquivar/page'
 import PaginaDoEvento from './painel/eventos/[id]/page'
+import * as dePublicarEvento from './painel/eventos/[id]/publicar/page'
+import * as deTirarEventoDoAr from './painel/eventos/[id]/tirar-do-ar/page'
 import PaginaDoEventoNovo from './painel/eventos/novo/page'
 import PaginaDosEventos from './painel/eventos/page'
 import * as deArquivar from './painel/noticias/[id]/arquivar/page'
@@ -98,6 +101,11 @@ const CONFIRMACOES: Readonly<Record<PassoComConfirmacao, typeof dePublicar>> = {
   'tirar-do-ar': deTirarDoAr,
   arquivar: deArquivar,
 }
+const DOS_EVENTOS: typeof CONFIRMACOES = {
+  publicar: dePublicarEvento,
+  'tirar-do-ar': deTirarEventoDoAr,
+  arquivar: deArquivarEvento,
+}
 const confirmacao = (passo: PassoComConfirmacao) => CONFIRMACOES[passo].default(daNoticia)
 const daConfirmacao = (passo: PassoComConfirmacao) =>
   CONFIRMACOES[passo].generateMetadata(daNoticia)
@@ -114,6 +122,11 @@ const TELAS: [string, () => Promise<ReactNode>, 'Início' | 'Notícias' | 'Event
   ['a lista dos eventos', () => PaginaDosEventos({ searchParams: Promise.resolve({}) }), 'Eventos'],
   ['o evento novo', () => PaginaDoEventoNovo(), 'Eventos'],
   ['a edição de um evento', () => PaginaDoEvento(daNoticia), 'Eventos'],
+  ...PASSOS_COM_CONFIRMACAO.map((passo): (typeof TELAS)[number] => [
+    `a confirmação de ${passo} um evento`,
+    () => DOS_EVENTOS[passo].default(daNoticia),
+    'Eventos',
+  ]),
 ]
 const abrir = async (pagina: ReactNode) => render(await LayoutDoPainel({ children: pagina }))
 

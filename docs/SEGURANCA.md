@@ -1,6 +1,7 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.32 · 31 de dezembro de 2026** · change `painel-de-eventos`: na §3, criar e salvar eventos, o destino da guarda que devolve o formulário e os limites; na §6, a busca
+**Versão 3.33 · 31 de dezembro de 2026** · change `publicar-eventos`: na §3, as quatro ações que mudam a situação do evento, "Revisar e publicar", o tipo, o fim e a observação no site, a saída da
+coluna `imagem_url` e os limites. A versão 3.32, do mesmo dia, veio da change `painel-de-eventos`: na §3, criar e salvar eventos, o destino da guarda que devolve o formulário e os limites; na §6, a busca
 dos eventos, à espera do Gabriel. A versão 3.31, de 30 de dezembro, veio da change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
 o tamanho do pedido, a oitava exceção da guarda e os limites; na §6, o texto da busca no endereço, aceito pelo Gabriel até a `aceite-da-r3`; na §7, os prints da change. A versão 3.30, do mesmo dia, veio da change `publicar-noticias`: na §3, as quatro ações que mudam a situação da notícia, o site logo depois
 delas, a busca e os limites; na §7, os prints da change. A versão 3.29, do mesmo dia, veio da change `painel-de-noticias`: na §3, as primeiras ações que gravam conteúdo, a recusa do pedido sem
@@ -490,14 +491,30 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
     pedido saem os nove campos do formulário (AS-03). O evento novo nasce rascunho, e editar não muda a situação. **Um campo a mais, como `publicado`, recusa
     o pedido inteiro,** sem ir ao banco. O link de inscrição só entra com `https`;
   - **três colunas novas em `eventos`** (migração `0024`): `tipo`, `data_fim` e `observacao`. Só a diretoria as grava, pelas políticas que já valiam para a tabela. O
-    visitante lê as três nos eventos publicados, e o site ainda não as mostra. O banco limita os tamanhos e exige o fim depois do início. O verificador passou a 487 fatos;
+    visitante lê as três nos eventos publicados, e o site as mostra desde a `publicar-eventos`. O banco limita os tamanhos e exige o fim depois do início. O verificador passou a 487 fatos;
   - **um fim gravado por fora do painel não se apaga calado:** se é em outro dia, ou se falta a hora de início, a tela o diz, e só salva quando a pessoa informa a
     hora ou marca "Apagar o fim gravado";
-  - **salvar não expira a resposta guardada do site.** Num evento publicado, a mudança demora a aparecer lá, e a tela avisa. Publicar e tirar do ar são da `publicar-eventos`;
+  - salvar um evento publicado ainda não expirava a resposta guardada do site. Desde a `publicar-eventos`, expira;
   - **o serviço de contas sem resposta não apaga mais o texto de quem salva** (AS-12). Em quatro ações, criar e salvar notícia e criar e salvar evento, a guarda
     devolve "sem conta" no lugar de levar à entrada. A ação para na instrução seguinte e devolve o formulário: nada se lê, nada se grava, e o cookie fica. Vale só
     para a falta de resposta, e para o limite de pedidos (429) e a chave errada (401) na renovação. Quem saiu, perdeu o papel, foi banido ou nunca entrou continua indo
     à entrada. A barreira da AS-11 traz os quatro nomes escritos, exige a devolução na instrução seguinte e reprova qualquer outro uso.
+
+  Desde a `publicar-eventos` (31/12/2026), também fora do ar, a diretoria publica, tira do ar, arquiva e restaura um evento:
+  - **quatro ações, pela mesma peça das notícias** (AS-11). A ordem é a guarda, que leva à entrada, a origem, a forma do identificador e da versão, e o banco, com a sessão da
+    pessoa. Só esses dois valores saem do pedido (AS-03), e um campo a mais não é usado. A coleção é um argumento fechado, `noticias` ou `eventos`. Nenhuma das quatro usa a
+    saída "sem conta": não há texto a perder;
+  - **a situação de partida e a versão vão no comando que grava,** como nas notícias. **Restaurar grava as duas marcas:** o evento arquivado antes desta regra, ainda marcado
+    como publicado, também volta como rascunho, e nunca ao site. O `arquivar` e o `restaurar` antigos passaram a recusar `eventos`;
+  - **"Revisar e publicar"** salva e leva à confirmação (AS-05). O campo `destino` só vale com o valor exato do botão; outro valor recusa o pedido inteiro. O identificador vem do
+    banco ou já foi conferido. Num publicado, o botão não existe, e o destino não vale;
+  - **a confirmação** mostra o cartão como o site o mostra, na aba certa, com uma leitura só do banco. Sem sessão, leva à entrada, exista o evento ou não;
+  - **o site mostra três campos a mais** (AS-04): `/eventos`, o tipo, a hora de fim e a observação; a inicial, o tipo e o fim. São texto, e nunca HTML. O fim só aparece quando é
+    certo: depois do início e no mesmo dia;
+  - **o site logo depois:** gravação confirmada, de situação ou de texto, num evento que já existia expira a resposta guardada dos eventos na hora e de novo 6 segundos depois.
+    Criar não expira nada;
+  - **a coluna `noticias.imagem_url` sai do banco** (migração `0025`), com a leitura do público que ela tinha. A migração para, sem apagar nada, se houver algum valor, e diz só
+    a contagem. O verificador passou a 486 fatos. **Em produção, a `0024` e a `0025` entram nesta ordem, as duas antes do merge, e nunca só a `0025`.**
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -540,6 +557,15 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - se o banco não responde à leitura do fim gravado, a tela diz que a mudança pode ter sido salva, e ela não foi;
   - o texto da busca dos eventos fica no endereço, como o das notícias, nos mesmos lugares e pelos mesmos prazos. O aceite do Gabriel fala da busca das notícias, e a
     pergunta sobre esta vai a ele no fim do grupo (Q9 (a), gestor, 31/12/2026; §6).
+- **Limites declarados de publicar e tirar um evento do ar** (`publicar-eventos`). Valem os das notícias, acima, no que é comum, e:
+  - a situação de partida, a versão e a confirmação valem para o que passa pelo portal. Para quem é da diretoria e fala direto com o banco, a trava é só o papel;
+  - com o banco fora logo depois de uma mudança confirmada, `/eventos` e a inicial dizem que a agenda está indisponível, em vez de mostrar a versão antiga;
+  - sem a confirmação do banco, a mudança pode levar até a segunda visita para aparecer;
+  - **mudar a data de um evento publicado pode levá-lo a "Anteriores", ou de volta a "Próximos", sem aviso.** Quem corrige não passa pela confirmação. O README manda conferir no site;
+  - o evento cujo dia vira com a confirmação aberta é publicado do mesmo jeito, e vai para "Anteriores";
+  - **o nome de quem fala continua no site depois do evento,** em "Anteriores", até alguém corrigir ou tirar do ar (`DADOS-PESSOAIS.md`, 1.7);
+  - quem está com a página aberta, e as cópias já feitas por outros, não mudam;
+  - "Este evento mudou" não diz quem mudou, e pode ser a própria pessoa.
 - **Limites declarados da foto das notícias** (`imagem-das-noticias`):
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, só com o tipo WebP declarado, ou apontar a notícia para um arquivo
     que não existe. O balde continua exigindo o tipo e o tamanho;

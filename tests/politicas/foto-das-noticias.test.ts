@@ -30,6 +30,7 @@ import {
   clienteAnonimo,
   clienteDeServico,
   criarConta,
+  semTipos,
   type Cliente,
 } from './clientes'
 import { MARCA } from './colecoes'
@@ -388,6 +389,43 @@ describe('as duas colunas da notícia', () => {
       .update({ foto_descricao: 'outra' })
       .eq('id', id)
     recusouCom(escrita, '42501', 'visitante grava a descricao')
+  })
+
+  /*
+   * O endereço de imagem antigo, que a 0025 apagou (change publicar-eventos, D6). A testemunha é o mesmo pedido com uma
+   * coluna que existe: sem ela, uma recusa por outro motivo passaria por "não existe".
+   */
+  it('a coluna antiga não existe: quem visita não a lê, e a diretoria não grava nela', async () => {
+    const NAO_EXISTE = { ler: '42703', gravar: 'PGRST204' }
+    const ENDERECO = 'https://example.com/a.png'
+    const titulo = `${MARCA} endereço antigo`
+    const id = await noticiaCom(nomeDeTeste(), PUBLICADA)
+    const ler = (coluna: string) =>
+      semTipos(quem.visitante).from('noticias').select(`id, ${coluna}`).eq('id', id)
+    const criarCom = (coluna: string) =>
+      semTipos(quem.diretoria)
+        .from('noticias')
+        .insert({ titulo, categoria: 'liga', [coluna]: ENDERECO })
+    const mudarCom = (coluna: string) =>
+      semTipos(quem.diretoria)
+        .from('noticias')
+        .update({ titulo, [coluna]: ENDERECO })
+        .eq('id', id)
+    const comOTitulo = async () => {
+      const { data, error } = await servico.from('noticias').select('id').eq('titulo', titulo)
+      expect(error).toBeNull()
+      return data?.length
+    }
+
+    recusouCom(await ler('imagem_url'), NAO_EXISTE.ler, 'visitante le o endereco antigo')
+    recusouCom(await criarCom('imagem_url'), NAO_EXISTE.gravar, 'diretoria cria com o antigo')
+    recusouCom(await mudarCom('imagem_url'), NAO_EXISTE.gravar, 'diretoria grava o antigo')
+    expect(await comOTitulo(), 'algo foi gravado').toBe(0)
+
+    permitiu(await ler('link_externo'), 'visitante le o link')
+    permitiu(await criarCom('link_externo'), 'diretoria cria com o link')
+    permitiu(await mudarCom('link_externo'), 'diretoria grava o link')
+    expect(await comOTitulo()).toBe(2)
   })
 })
 

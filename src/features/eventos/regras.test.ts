@@ -4,6 +4,8 @@ import {
   dataDoEventoParaGravar,
   enderecoDoLado,
   fimForaDoFormulario,
+  fimParaMostrar,
+  horarioDoEvento,
   inicioDoDiaEmBrasilia,
   ladoDaBusca,
   ladoDoEvento,
@@ -90,7 +92,10 @@ describe('separarPeloDia', () => {
     titulo: id,
     descricao: null,
     dataEvento,
+    tipo: null,
+    dataFim: null,
     local: null,
+    observacao: null,
     inscricaoUrl: null,
   })
   const separar = (...datas: string[]) => {
@@ -215,6 +220,68 @@ describe('a data e a hora do cartão, em Brasília', () => {
   })
 })
 
+/* O início e o fim no cartão (change publicar-eventos, D1): o fim só aparece quando é certo. */
+describe('as horas do cartão, em Brasília', () => {
+  const FUSOS = ['America/Sao_Paulo', 'UTC', 'Asia/Tokyo']
+  let conferidos = 0
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+  afterAll(() => {
+    process.stdout.write(`Horas do cartão, em ${FUSOS.length} fusos do servidor: ${conferidos}\n`)
+  })
+
+  const INICIO = '2027-08-22T22:00:00+00:00'
+  const SEM_HORA = '2027-08-22T03:00:00+00:00'
+  const SO_O_INICIO = { visivel: '19h00', porExtenso: '19h00' }
+
+  describe.each(FUSOS)('com o servidor em %s', (fuso) => {
+    it.each([
+      /* Às 21h00 de Brasília já é o dia seguinte em UTC, e continua a ser o mesmo dia. */
+      ['no mesmo dia', INICIO, '2027-08-23T00:00:00+00:00', '19h00', '21h00'],
+      ['no último minuto do dia', INICIO, '2027-08-23T02:59:00+00:00', '19h00', '23h59'],
+      /* Dezembro de 2018, UTC−2: com −3 fixo, seriam 18h00 e 22h30. */
+      ['no horário de verão', '2018-12-01T21:00:00Z', '2018-12-02T01:30:00Z', '19h00', '23h30'],
+      /* No dia em que ele começou, 24h00 foi 01h00. */
+      ['no dia sem meia-noite', '2018-11-04T03:00:00Z', '2018-11-04T04:00:00Z', '01h00', '02h00'],
+    ])('o fim %s aparece', (_caso, dataEvento, dataFim, inicio, fim) => {
+      vi.stubEnv('TZ', fuso)
+      expect(horarioDoEvento({ dataEvento, dataFim })).toEqual({
+        visivel: `${inicio} – ${fim}`,
+        porExtenso: `das ${inicio} às ${fim}`,
+      })
+      expect(fimParaMostrar({ data_evento: dataEvento, data_fim: dataFim })).toBe(dataFim)
+      conferidos += 1
+    })
+
+    it.each([
+      ['que não há', INICIO, null, SO_O_INICIO],
+      ['no dia seguinte', INICIO, '2027-08-23T15:00:00+00:00', SO_O_INICIO],
+      ['à meia-noite, que já é o dia seguinte', INICIO, '2027-08-23T03:00:00+00:00', SO_O_INICIO],
+      ['igual ao início', INICIO, INICIO, SO_O_INICIO],
+      ['antes do início', INICIO, '2027-08-22T21:00:00+00:00', SO_O_INICIO],
+      ['que não é um instante', INICIO, 'infinity', SO_O_INICIO],
+      ['num evento sem hora de início', SEM_HORA, '2027-08-23T00:00:00+00:00', null],
+      /* Depois de 00h00 no horário de verão, que em UTC−3 seriam 23h00 da véspera. */
+      ['sem início, no horário de verão', '2018-12-01T02:00:00Z', '2018-12-01T21:00:00Z', null],
+      ['num evento sem data', 'infinity', '2027-08-23T00:00:00+00:00', null],
+    ])('o fim %s não aparece', (_caso, dataEvento, dataFim, esperado) => {
+      vi.stubEnv('TZ', fuso)
+      expect(horarioDoEvento({ dataEvento, dataFim })).toEqual(esperado)
+      expect(fimParaMostrar({ data_evento: dataEvento, data_fim: dataFim })).toBeNull()
+      /* A mesma regra diz, no formulário, que ele não cabe. */
+      if (dataFim)
+        expect(fimForaDoFormulario({ data_evento: dataEvento, data_fim: dataFim })).not.toBeNull()
+      conferidos += 1
+    })
+  })
+
+  it('o fim que não vem depois do início, no mesmo dia, não leva a frase de outro dia', () => {
+    const gravado = { data_evento: INICIO, data_fim: '2027-08-22T21:00:00+00:00' }
+    expect(fimForaDoFormulario(gravado)).toEqual({ motivo: 'outro-dia', gravado: null })
+  })
+})
+
 /* A data a gravar (change seguranca-do-painel, D7), lida de volta por `quandoDoEvento`. */
 describe('a data do evento a gravar', () => {
   let idasEVoltas = 0
@@ -293,7 +360,10 @@ describe('de que lado da agenda o evento está', () => {
     titulo: '',
     descricao: null,
     dataEvento,
+    tipo: null,
+    dataFim: null,
     local: null,
+    observacao: null,
     inscricaoUrl: null,
   })
 

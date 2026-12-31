@@ -1,15 +1,20 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
-import type { AvisoDaSecao } from '@/lib/utils/painel-publicado'
+import type { AcaoDaSituacao } from '@/lib/utils/acoes-da-situacao'
+import type { AvisoDaSecao, PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import type { SituacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
 import {
   ACOES_COMUNS_DA_LISTA,
   AVISOS_COMUNS_DO_FORMULARIO,
+  AVISO_DE_NAO_FEITO,
   AVISOS_DE_SALVO,
   CONTAGEM_COMUM_DA_LISTA,
   ERROS_COMUNS_DOS_CAMPOS,
+  ROTULO_COMUM_DA_ACAO,
   ROTULO_DE_SITUACAO,
   TEXTOS_COMUNS_DA_BUSCA,
+  TEXTOS_COMUNS_DE_REVISAR,
   TEXTOS_COMUNS_DO_FORMULARIO,
+  VOCE_VAI,
 } from '@/lib/utils/textos-do-painel'
 import type { AvisoDoFormulario, CampoDoFormulario, FimForaDoFormulario } from './tipos'
 
@@ -112,7 +117,20 @@ export const AVISOS_DO_FORMULARIO: Readonly<
     'Não recebemos a confirmação. Olhe a lista antes de tentar de novo: o evento pode ter sido salvo.',
 }
 
-export const AVISOS_DA_LISTA: Readonly<Record<AvisoDaSecao<'eventos'>, string>> = AVISOS_DE_SALVO
+/** O aviso de depois de salvar ou de mudar a situação (change publicar-eventos, D9). O endereço só traz o nome dele. */
+export const AVISOS_DA_LISTA: Readonly<Record<AvisoDaSecao<'eventos'>, string>> = {
+  ...AVISOS_DE_SALVO,
+  publicada: 'Evento publicado. Confira no site, recarregando a página.',
+  'fora-do-ar':
+    'Evento fora do ar: ele voltou a ser rascunho. Confira no site, recarregando a página.',
+  arquivada: 'Evento arquivado. Ele não aparece no site.',
+  restaurada: 'Evento restaurado como rascunho.',
+  'sem-confirmacao':
+    'Não recebemos a confirmação. Confira a situação do evento antes de tentar de novo.',
+  'mudou-antes':
+    'Este evento mudou depois que você o abriu, e este pedido não fez nada. Confira a situação dele antes de tentar de novo.',
+  'nao-feito': AVISO_DE_NAO_FEITO,
+}
 
 /** O banco não respondeu, nas telas de eventos do painel: as frases do site. */
 export const FORA_DO_AR = {
@@ -159,12 +177,54 @@ export const ROTULO_DA_SITUACAO: Readonly<Record<SituacaoDoConteudo, string>> = 
   arquivada: 'Arquivado',
 }
 
+/** O nome de cada ação, na dica, no nome falado do ícone e no botão da confirmação. */
+export const ROTULO_DA_ACAO: Readonly<Record<AcaoDaSituacao, string>> = ROTULO_COMUM_DA_ACAO
+
+/** Na confirmação: a pergunta, que é o título da tela e o da aba, e o que vem antes do título do evento. */
+export const TEXTOS_DA_CONFIRMACAO: Readonly<
+  Record<PassoComConfirmacao, { readonly pergunta: string; readonly voceVai: string }>
+> = {
+  publicar: { pergunta: 'Publicar este evento?', voceVai: VOCE_VAI.publicar },
+  'tirar-do-ar': { pergunta: 'Tirar este evento do ar?', voceVai: VOCE_VAI['tirar-do-ar'] },
+  arquivar: { pergunta: 'Arquivar este evento?', voceVai: VOCE_VAI.arquivar },
+}
+
+/**
+ * O que acontece em cada passo, por situação de partida. ONDE NÃO HÁ FRASE, O PASSO NÃO VALE, e a confirmação não oferece
+ * o botão. Quem decide de verdade é o banco, com a condição do ciclo-de-vida.ts.
+ */
+export const EFEITO_DO_PASSO: Readonly<
+  Record<PassoComConfirmacao, Readonly<Partial<Record<SituacaoDoConteudo, string>>>>
+> = {
+  publicar: {
+    rascunho:
+      'Ele passa a aparecer no site, para qualquer pessoa, como neste cartão. Depois, dá para tirar do ar.',
+  },
+  'tirar-do-ar': {
+    publicada:
+      'Ele sai do site e volta a ser rascunho. Quem está com a página aberta ainda o vê até recarregar, e cópias já feitas, como as de buscadores, não mudam.',
+  },
+  arquivar: {
+    publicada:
+      'Ele sai do site e fica guardado nos arquivados. Quem está com a página aberta ainda o vê até recarregar. Dá para restaurar, e ele volta como rascunho.',
+    rascunho: 'Ele fica guardado nos arquivados. Dá para restaurar, e ele volta como rascunho.',
+  },
+}
+
+/** Depois do efeito de publicar, se o dia do evento já passou. A segunda, só se há link de inscrição gravado. */
+export const PUBLICAR_O_QUE_JA_PASSOU = {
+  ondeAparece: 'O dia deste evento já passou. No site, ele aparece em “Anteriores”.',
+  semInscricao: 'O link de inscrição não aparece lá.',
+} as const
+
+/** Fora da situação de partida, antes da situação de agora. */
+export const PASSO_QUE_NAO_VALE = 'Este passo não vale para ele agora. A situação deste evento é:'
+
 /** O que o cartão ao lado dos campos diz de cada situação. */
 export const EXPLICACAO_DA_SITUACAO: Readonly<Record<SituacaoDoConteudo, string>> = {
   rascunho: 'Ao salvar, o evento fica como rascunho. Quem visita o site não vê.',
-  /* Sem prazo: salvar não expira a resposta guardada do site (D6). */
   publicada:
-    'Este evento está no site. Ao salvar, a mudança vale para lá também, mas pode demorar a aparecer.',
+    'Este evento está no site. Ao salvar, a mudança vai para lá. Quem está com a página aberta só a vê depois de recarregar.',
   arquivada: 'Este evento está arquivado. Aqui, ele só pode ser lido.',
 }
 
@@ -184,6 +244,7 @@ const ROTULO_DO_CAMPO: Readonly<Record<CampoDoFormulario, string>> = {
 
 export const TEXTOS_DO_FORMULARIO = {
   ...TEXTOS_COMUNS_DO_FORMULARIO,
+  ...TEXTOS_COMUNS_DE_REVISAR,
   tituloDoNovo: 'Novo item · Eventos',
   tituloDaEdicao: 'Editar Eventos',
   tituloDoArquivado: 'Evento arquivado',

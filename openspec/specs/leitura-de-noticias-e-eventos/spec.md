@@ -61,7 +61,13 @@ identificador e descrição, e nunca como endereço.
 #### Scenario: O pedido ao banco
 
 - **WHEN** a leitura consulta o banco
-- **THEN** o pedido não inclui a coluna de autoria, o texto completo da notícia nem o endereço de imagem antigo
+- **THEN** o pedido não inclui a coluna de autoria nem o texto completo da notícia
+
+#### Scenario: O tipo, o fim e a observação de um evento
+
+- **WHEN** a leitura recebe um evento publicado com tipo, fim e observação
+- **THEN** o item traz os três
+- **AND** o que falta, ou o texto só com espaços, sai vazio, e a leitura não falha por isso
 
 #### Scenario: Um endereço fora do padrão num evento
 
@@ -304,8 +310,8 @@ quando a falha acontece depois da resposta da página.
 
 #### Scenario: O banco cai logo depois de uma mudança no painel
 
-- **WHEN** uma mudança foi confirmada no painel, e o banco cai antes da visita seguinte
-- **THEN** a leitura das notícias devolve "indisponível", e não a versão de antes da mudança
+- **WHEN** uma mudança numa notícia ou num evento foi confirmada no painel, e o banco cai antes da visita seguinte
+- **THEN** a leitura do que mudou, notícias ou eventos, devolve "indisponível", e não a versão de antes da mudança
 
 #### Scenario: O banco sempre acima do tempo limite
 
@@ -353,8 +359,8 @@ mais próximos não aparecem, e com mais de 50, "anteriores" pode trazer menos q
 
 ### Requirement: A mudança feita no painel não espera a validade da resposta guardada
 
-Depois de uma mudança confirmada pelo banco numa notícia que já existia, a resposta guardada das notícias SHALL deixar de valer, e a visita seguinte
-SHALL perguntar ao banco. Ela SHALL deixar de valer de novo depois do tempo máximo de uma leitura, para uma leitura começada antes da mudança não ficar
+Depois de uma mudança confirmada pelo banco numa notícia ou num evento que já existia, a resposta guardada das notícias, ou a dos eventos, SHALL deixar de valer, e a
+visita seguinte SHALL perguntar ao banco. Ela SHALL deixar de valer de novo depois do tempo máximo de uma leitura, para uma leitura começada antes da mudança não ficar
 guardada. A pessoa que fez a mudança NÃO SHALL esperar por isso. Se essa segunda vez falhar, o registro do servidor SHALL dizer.
 
 #### Scenario: Publicar
@@ -377,6 +383,22 @@ guardada. A pessoa que fez a mudança NÃO SHALL esperar por isso. Se essa segun
 - **WHEN** a pessoa troca ou tira a foto de uma notícia publicada, e alguém abre o site em seguida
 - **THEN** o cartão mostra a foto nova, ou nenhuma
 
+#### Scenario: Publicar ou corrigir um evento
+
+- **WHEN** a pessoa publica um evento, ou salva um que já está no site, e alguém abre em seguida a inicial e a página de Eventos, com a R2 ligada
+- **THEN** o evento de hoje em diante está em "Próximos" e nos próximos da inicial, e o que já passou, em "Anteriores", com o que foi salvo
+- **AND** o que já passou está também nos últimos da inicial quando não há nenhum de hoje em diante
+
+#### Scenario: Tirar do ar ou arquivar um evento
+
+- **WHEN** a pessoa tira do ar ou arquiva um evento publicado, e alguém abre o site em seguida
+- **THEN** ele não aparece em "Próximos", em "Anteriores", nos próximos da inicial nem nos últimos da inicial, com outro evento à vista em cada um
+
+#### Scenario: Restaurar um evento
+
+- **WHEN** a pessoa restaura um evento arquivado, e alguém abre o site em seguida
+- **THEN** ele não aparece em nenhum dos quatro lugares
+
 #### Scenario: Uma leitura que já tinha começado
 
 - **WHEN** uma leitura lenta começa antes da mudança e termina depois dela
@@ -396,5 +418,5 @@ guardada. A pessoa que fez a mudança NÃO SHALL esperar por isso. Se essa segun
 
 #### Scenario: Os eventos
 
-- **WHEN** uma notícia muda no painel
-- **THEN** a resposta guardada dos eventos continua valendo
+- **WHEN** uma notícia muda no painel, ou um evento muda
+- **THEN** a resposta guardada do outro assunto continua valendo

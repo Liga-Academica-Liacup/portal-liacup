@@ -5,7 +5,7 @@
    --color-neutral-700 #645c50, 5,53:1. O cartão de dentro é o do site, na mesma superfície de lá. */
 
 /* Protótipo: 460 px de largura, 34 px em volta e a sombra grande; aqui, a largura do cartão da entrada, que
-   deixa o cartão da notícia do tamanho que ele tem no site, e 35,2 px, no degrau. */
+   deixa o cartão de dentro do tamanho que ele tem no site, e 35,2 px, no degrau. */
 .quadro {
   display: flex;
   flex-direction: column;
@@ -15,6 +15,16 @@
   background: var(--color-bg);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
+}
+
+/* O cartão de evento ocupa no site a largura toda da página, em três colunas: aqui também. */
+.largo {
+  max-width: var(--largura-conteudo-da-pagina);
+}
+
+/* As frases não acompanham: linha comprida demais cansa. */
+.largo > .efeito {
+  max-width: var(--largura-da-resposta);
 }
 
 .frase,

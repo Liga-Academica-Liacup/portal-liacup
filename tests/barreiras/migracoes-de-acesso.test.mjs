@@ -15,7 +15,7 @@ import {
   COLUNAS_DO_PUBLICO,
   LISTA_NOMINAL,
 } from '../../scripts/verificar-rls/lista-nominal.mjs'
-import { concessoesPorColuna } from './concessoes-por-coluna'
+import { colunasQueSaem, concessoesPorColuna } from './concessoes-por-coluna'
 
 const PASTA = new URL('../../supabase/migrations/', import.meta.url)
 const ler = (nome) =>
@@ -26,7 +26,10 @@ const TODAS = readdirSync(PASTA)
   .map(ler)
   .join('\n')
 
-// As colunas de cada tabela, pelo `create table` e pelo `alter table … add column`.
+/*
+ * As colunas de cada tabela, pelo `create table` e pelo `alter table … add column`, na ordem das migrações, menos as que
+ * um `drop column` apagou (change publicar-eventos, D6).
+ */
 function colunasDasTabelas(sql) {
   const tabelas = {}
   for (const [, tabela, corpo] of sql.matchAll(/create table public\.(\w+) \(\n([\s\S]*?)\n\);/g)) {
@@ -36,6 +39,8 @@ function colunasDasTabelas(sql) {
     for (const [, coluna] of resto.matchAll(/add column (?:if not exists )?(\w+)/g)) {
       tabelas[tabela].push(coluna)
     }
+    const saem = colunasQueSaem(resto)
+    tabelas[tabela] = tabelas[tabela].filter((coluna) => !saem.includes(coluna))
   }
   return tabelas
 }
@@ -45,15 +50,7 @@ describe('as concessões por coluna, da 0016 em diante', () => {
   // A 0016 tira tudo (`revoke all`) e concede coluna a coluna; as seguintes acrescentam
   // (0017: noticias.categoria e noticias.fonte). Nenhuma migração antes da 0016 concede
   // por coluna.
-  const concedidas = {}
-  for (const [, colunas, tabela] of TODAS.matchAll(
-    /grant select\s*\(([^)]+)\)\s*on public\.(\w+) to anon;/g
-  )) {
-    concedidas[tabela] = [
-      ...(concedidas[tabela] ?? []),
-      ...colunas.split(',').map((coluna) => coluna.trim()),
-    ]
-  }
+  const doPublico = concessoesPorColuna(TODAS, 'anon')
 
   it('são 14 tabelas, e as 11 coleções são as que têm autor_id', () => {
     expect(Object.keys(TABELAS)).toHaveLength(14)
@@ -64,7 +61,8 @@ describe('as concessões por coluna, da 0016 em diante', () => {
   for (const tabela of COLECOES) {
     it(`${tabela}: o público lê todas as colunas menos autor_id, na migração e na lista`, () => {
       const esperadas = TABELAS[tabela].filter((coluna) => coluna !== 'autor_id').sort()
-      expect([...concedidas[tabela]].sort()).toEqual(esperadas)
+      expect(doPublico[tabela].select.inteira).toBe(false)
+      expect([...doPublico[tabela].select.colunas].sort()).toEqual(esperadas)
       expect([...COLUNAS_DO_PUBLICO[tabela]].sort()).toEqual(esperadas)
     })
   }
@@ -74,9 +72,6 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
   // A 0018 tira o INSERT e o UPDATE da tabela e concede coluna a coluna; as seguintes acrescentam
   // e retiram. As quatro colunas do banco não são concedidas em tabela nenhuma.
   const DO_BANCO = ['id', 'criado_em', 'alterado_em', 'autor_id']
-  // A 0023 retirou a escrita de `noticias.imagem_url`: a foto passou a ser um arquivo no balde, e
-  // nada mais grava o endereço antigo (change imagem-das-noticias, D1 e D11).
-  const RETIRADAS = { noticias: ['imagem_url'] }
   const desdeA0018 = readdirSync(PASTA)
     .filter((nome) => nome.endsWith('.sql') && nome >= '0018')
     .sort()
@@ -95,17 +90,9 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
     expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens'].sort())
   })
   for (const tabela of COLECOES) {
-    const retiradas = RETIRADAS[tabela] ?? []
-    const menos = ['as quatro do banco', ...retiradas].join(' e ')
-    it(`${tabela}: a diretoria grava todas as colunas menos ${menos}`, () => {
-      const semEscrita = [...DO_BANCO, ...retiradas]
-      const esperadas = TABELAS[tabela].filter((coluna) => !semEscrita.includes(coluna)).sort()
-      expect(TABELAS[tabela]).toHaveLength(esperadas.length + semEscrita.length)
-      for (const coluna of retiradas) {
-        expect(gravadas[tabela].insert.colunas).not.toContain(coluna)
-        expect(gravadas[tabela].update.colunas).not.toContain(coluna)
-        expect(COLUNAS_DA_DIRETORIA[tabela]).not.toContain(coluna)
-      }
+    it(`${tabela}: a diretoria grava todas as colunas menos as quatro do banco`, () => {
+      const esperadas = TABELAS[tabela].filter((coluna) => !DO_BANCO.includes(coluna)).sort()
+      expect(TABELAS[tabela]).toHaveLength(esperadas.length + DO_BANCO.length)
       expect(gravadas[tabela].insert.colunas.sort()).toEqual(esperadas)
       expect(gravadas[tabela].update.colunas.sort()).toEqual(esperadas)
       expect([...COLUNAS_DA_DIRETORIA[tabela]].sort()).toEqual(esperadas)
@@ -142,6 +129,11 @@ describe('a soma das concessões desconta o que foi retirado, como o Postgres', 
       ['revoke update (b) on public.x from authenticated;', GRANT],
       'a b',
     ],
+    ['a coluna que saiu', [GRANT, 'alter table public.x drop column b;'], 'a'],
+    ['a que saiu dentro de um `do`', [GRANT, 'do $$ begin\n  alter table public.x\n    drop column a,\n    drop column if exists b;\nend $$;'], ''], // prettier-ignore
+    ['a que saiu e voltou nasce sem concessão', [GRANT, 'alter table public.x drop column b;', 'alter table public.x add column b text;'], 'a'], // prettier-ignore
+    ['a que saiu de outra tabela, não', [GRANT, 'alter table public.y drop column b;'], 'a b'],
+    ['outra mudança na tabela, não', [GRANT, 'alter table public.x alter column b drop default;'], 'a b'], // prettier-ignore
   ])('%s', (_nome, comandos, colunas) => {
     expect(de(...comandos)).toEqual({ inteira: false, colunas: colunas.split(' ').filter(Boolean) })
   })
@@ -150,21 +142,39 @@ describe('a soma das concessões desconta o que foi retirado, como o Postgres', 
   })
 })
 
+describe('as colunas de cada tabela', () => {
+  const CRIADA = 'create table public.x (\n  a text,\n  b text\n);'
+  it('a que entra, a que sai e a que sai e volta', () => {
+    expect(colunasDasTabelas(`${CRIADA}\nalter table public.x add column c text;`).x).toEqual([
+      'a',
+      'b',
+      'c',
+    ])
+    const saiu = `${CRIADA}\nalter table public.x drop column a;`
+    expect(colunasDasTabelas(saiu).x).toEqual(['b'])
+    expect(colunasDasTabelas(`${saiu}\nalter table public.x add column a text;`).x).toEqual([
+      'b',
+      'a',
+    ])
+  })
+})
+
 describe('a 0015, os endereços', () => {
-  it('toda coluna de endereço das coleções só aceita https, e são 10', () => {
+  it('toda coluna de endereço que existe só aceita https, e são 9', () => {
     const deEndereco = COLECOES.flatMap((tabela) =>
       TABELAS[tabela]
         .filter((coluna) => /(^|_)(url|link)(_|$)/.test(coluna))
         .map((coluna) => `${tabela}.${coluna}`)
     )
+    /* A restrição sai com a coluna (0025). */
     const restritas = [
       ...TODAS.matchAll(/alter table public\.(\w+)\s+(add constraint [^;]*);/g),
     ].flatMap(([, tabela, regras]) =>
-      [...regras.matchAll(/check \((\w+) ~ '\^https:\/\/'\)/g)].map(
-        ([, coluna]) => `${tabela}.${coluna}`
-      )
+      [...regras.matchAll(/check \((\w+) ~ '\^https:\/\/'\)/g)]
+        .filter(([, coluna]) => TABELAS[tabela].includes(coluna))
+        .map(([, coluna]) => `${tabela}.${coluna}`)
     )
-    expect(restritas).toHaveLength(10)
+    expect(restritas).toHaveLength(9)
     expect(restritas.sort()).toEqual(deEndereco.sort())
   })
 })
@@ -327,6 +337,31 @@ describe('a 0023, a foto das notícias', () => {
       expect(regra).toMatch(/'object\.get_authenticated', 'object\.get_authenticated_info'/)
     }
     expect(foto).not.toMatch(/for (?:update|all)\b|object\.sign/)
+  })
+})
+
+/* A recusa com um valor plantado foi provada no banco local, no relatório da change publicar-eventos. */
+describe('a 0025, o endereço de imagem antigo', () => {
+  const retirada = ler('0025_sem_imagem_url_nas_noticias.sql')
+
+  it('num comando só: trava a tabela, conta, se recusa com a contagem e só então apaga', () => {
+    expect(retirada.trim()).toMatch(/^do \$retirada\$[\s\S]*\$retirada\$;$/)
+    const passos = [
+      'lock table public.noticias in access exclusive mode;',
+      'select count(*) into com_valor from public.noticias where imagem_url is not null;',
+      'if com_valor > 0 then',
+      'raise exception',
+      'alter table public.noticias drop column imagem_url;',
+    ].map((trecho) => retirada.indexOf(trecho))
+    expect(passos).not.toContain(-1)
+    expect(passos).toEqual([...passos].sort((a, b) => a - b))
+  })
+  it('a mensagem só leva a contagem, e nada mais muda no banco', () => {
+    expect(/raise exception '[^']*',([^;]*);/.exec(retirada)?.[1]?.trim()).toBe('com_valor')
+    expect(retirada.match(/\b(alter|drop|create|grant|revoke|update|delete|insert)\b/g)).toEqual([
+      'alter',
+      'drop',
+    ])
   })
 })
 

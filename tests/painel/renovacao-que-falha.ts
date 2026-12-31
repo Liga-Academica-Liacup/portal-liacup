@@ -132,8 +132,9 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
       const publicada = await nova({ publicado: true })
       const arquivada = await nova({ arquivado: true })
       const noticias = [rascunho, publicada, arquivada]
-      /* Os eventos (change painel-de-eventos, 4.1): um que se edita, onde "salvar" agiria, e um que só se lê. */
+      /* Os eventos, pela mesma razão (changes painel-de-eventos e publicar-eventos, 4.1). */
       const evento = await cenario.novoEvento(conta, { local: cenario.tituloNovo('Local') })
+      const eventoPublicado = await cenario.novoEvento(conta, { publicado: true })
       const eventoArquivado = await cenario.novoEvento(conta, { arquivado: true })
       const conteudo = [
         ...noticias.flatMap(({ titulo, resumo, foto_descricao }) => [
@@ -143,13 +144,18 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
         ]),
         evento.titulo,
         evento.local ?? evento.titulo,
+        eventoPublicado.titulo,
         eventoArquivado.titulo,
       ]
       const trazConteudo = (corpo: string) =>
         [conta.email, ...conteudo].some((texto) => corpo.includes(texto))
-      /** A notícia em que cada ação agiria. As que salvam, no rascunho. */
+      /** A notícia ou o evento em que cada ação agiria. As que salvam e as que publicam, no rascunho. */
       const ALVOS: Record<string, { id: string; alterado_em: string }> = {
         salvarEvento: evento,
+        publicarEvento: evento,
+        tirarEventoDoAr: eventoPublicado,
+        arquivarEvento: eventoPublicado,
+        restaurarEvento: eventoArquivado,
         tirarNoticiaDoAr: publicada,
         arquivarNoticia: publicada,
         restaurarNoticia: arquivada,
@@ -164,7 +170,9 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
         const pedaco = /\[[^/]+/.exec(endereco)?.[0]
         if (!pedaco) return [endereco.slice('/painel'.length) || PAINEL]
         const doEvento = endereco.startsWith('/painel/eventos/') && pedaco === '[id]'
-        const valores = doEvento ? [evento.id, eventoArquivado.id] : trocas[pedaco]
+        const valores = doEvento
+          ? [evento.id, eventoPublicado.id, eventoArquivado.id]
+          : trocas[pedaco]
         if (!valores) throw new Error(`o teste não sabe pôr um valor em ${endereco}`)
         return valores.flatMap((valor) => preencher(endereco.replace(pedaco, valor)))
       }
@@ -272,8 +280,8 @@ export function aRenovacaoQueFalha(pegar: () => Servico) {
           const pedeConta = !ACOES_SEM_CONTA.includes(acao.nome)
           const { id, alterado_em: versao } = ALVOS[acao.nome] ?? rascunho
           const deSalvar = ACOES_SEM_CONTA_DEVOLVEM.find((s) => s.acao === acao.nome)
-          /** O que a guarda fez nesta ação, à parte: levou à entrada, ou devolveu o formulário. */
           const dela = camposDaAcao(acao.nome, { ...campos, id, versao }, { id, versao })
+          /** O que a guarda fez nesta ação, à parte: levou à entrada, ou devolveu o formulário. */
           const [naEntrada, devolvidas]: [string[], string[]] = [[], []]
           for (const { endereco, url } of pedeConta
             ? paginas.map(({ endereco, urls }) => ({

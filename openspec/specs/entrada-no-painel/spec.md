@@ -129,7 +129,7 @@ sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro 
 
 #### Scenario: Sair de qualquer tela
 
-- **WHEN** a pessoa escolhe sair no início, na lista, no formulário novo ou na edição, das notícias ou dos eventos, ou na confirmação de uma notícia, com e sem JavaScript
+- **WHEN** a pessoa escolhe sair no início, na lista, no formulário novo, na edição ou na confirmação, das notícias ou dos eventos, com e sem JavaScript
 - **THEN** o resultado é o mesmo em todas
 
 #### Scenario: Sair enviado a uma tela que não o oferece
@@ -145,7 +145,8 @@ sair SHALL estar em toda tela do painel que exige sessão, e no celular, dentro 
 
 #### Scenario: Uma ação dos eventos enviada a uma tela que não a oferece
 
-- **WHEN** alguém com sessão manda direto, no endereço do painel, o pedido de criar ou de salvar um evento a uma tela que não o oferece, como a lista de notícias
+- **WHEN** alguém com sessão manda direto, no endereço do painel, o pedido de criar, salvar, publicar, tirar do ar, arquivar ou restaurar um evento a uma tela que não o
+  oferece, como a lista de notícias
 - **THEN** a ação não acontece, e nenhum evento é criado nem alterado
 
 #### Scenario: Uma ação enviada a outra tela, na prévia

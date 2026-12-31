@@ -6,7 +6,11 @@ import { conferirCriacao, tamanhoMaximo } from '@/lib/supabase/contrato-de-escri
 import type { FiltroDaLista } from '@/lib/utils/busca-da-lista'
 import { contarALista } from '@/lib/utils/contagem-da-lista'
 import { enderecoSeguro } from '@/lib/utils/endereco-seguro'
-import { avisoDoEndereco, type AvisoDaSecao } from '@/lib/utils/painel-publicado'
+import {
+  avisoDoEndereco,
+  DESTINO_DO_FORMULARIO,
+  type AvisoDaSecao,
+} from '@/lib/utils/painel-publicado'
 import { ERROS_DOS_CAMPOS, fraseDoFimGravado, TEXTOS_DA_LISTA } from './conteudo'
 import { fimForaDoFormulario, quandoParaGravar, quandoParaSalvar } from './regras'
 import {
@@ -23,7 +27,7 @@ import {
   type ValoresDoFormulario,
 } from './tipos'
 
-/** O aviso da lista que o endereço pede (`?aviso=`), se for um dos dois; senão, nenhum. */
+/** O aviso da lista que o endereço pede (`?aviso=`), se for um dos nossos; senão, nenhum. */
 export function avisoDaLista(valor: unknown): AvisoDaSecao<'eventos'> | null {
   return avisoDoEndereco('eventos', valor)
 }
@@ -73,13 +77,19 @@ export const pedeParaApagarOFim = (formulario: FormData) => formulario.get(apaga
 
 const CONHECIDOS = new Set<string>([...CAMPOS_DO_FORMULARIO, ha, apagar, 'id', 'versao'])
 
+const { campo: DESTINO, revisar: REVISAR } = DESTINO_DO_FORMULARIO
+
+/** O botão usado foi "Revisar e publicar". Outro valor nem chega aqui: `temCampoAMais` recusa o pedido. */
+export const pedeParaRevisar = (formulario: FormData) => formulario.get(DESTINO) === REVISAR
+
 /**
  * O pedido traz um campo que o formulário não tem, como `publicado` ou `arquivado`: não veio da nossa tela, e nada dele se
- * grava. Os que o Next põe para chamar a ação sem JavaScript não contam.
+ * grava. O destino só é conhecido com o valor exato do botão "Revisar e publicar". Os que o Next põe para chamar a ação sem
+ * JavaScript não contam.
  */
 export function temCampoAMais(formulario: FormData): boolean {
-  return [...formulario.keys()].some(
-    (nome) => !CONHECIDOS.has(nome) && !nome.startsWith('$ACTION_')
+  return [...formulario].some(([nome, valor]) =>
+    nome === DESTINO ? valor !== REVISAR : !CONHECIDOS.has(nome) && !nome.startsWith('$ACTION_')
   )
 }
 

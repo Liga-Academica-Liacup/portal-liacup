@@ -526,10 +526,15 @@ export class Cenario {
 
 /*
  * OS EVENTOS QUE O SITE LÊ DURANTE A SUÍTE INTEIRA (change painel-de-eventos, 4.1). O site guarda a lista dos eventos por
- * cinco minutos, para todos os servidores, e nenhuma ação do painel a manda largar ainda: um teste que pusesse os dele
- * leria a lista guardada por outro, e o "não aparece" ficaria verde sem provar nada. Por isso eles entram antes do
- * primeiro teste de cada processo, e OS QUE NÃO PODEM APARECER ENTRAM PRIMEIRO: a lista que tem o publicado foi lida
- * com os outros dois já no banco. Só no banco local: o projeto de teste também serve às prévias.
+ * cinco minutos, para todos os servidores, e só a larga quando uma ação do painel muda um evento que já existia (change
+ * publicar-eventos, D5): um teste que pusesse os dele direto no banco poderia ler a lista guardada por outro, e o "não
+ * aparece" ficaria verde sem provar nada. Por isso eles entram antes do primeiro teste de cada processo, e OS QUE NÃO
+ * PODEM APARECER ENTRAM PRIMEIRO: a lista que tem o publicado foi lida com os outros dois já no banco. Só no banco local:
+ * o projeto de teste também serve às prévias.
+ *
+ * O PUBLICADO É DE AMANHÃ, e por isso a inicial mostra os próximos, e nunca os últimos. Quem prova os últimos muda a
+ * data dele, e a devolve (evento-fixo.ts). Evento que outro teste publica fica com a data DEPOIS da dele, para não o
+ * empurrar para fora dos três da inicial.
  *
  * O `id` É FIXO, e quem chega depois não escreve de novo (`ignoreDuplicates`): são vários processos na mesma execução, com o
  * mesmo título. Linha de uma execução interrompida não chega aqui: antes de subir o banco, `conferir`, em

@@ -45,7 +45,7 @@
 }
 
 /* O .tag do protótipo, fundo creme e texto do cartão; margem de baixo 14 px no
-   degrau --space-3. O raio é o efetivo do .tag (ver a Etiqueta da ui). */
+   degrau --space-3. O raio é o efetivo do .tag do protótipo. */
 .selo {
   display: inline-flex;
   align-items: center;

@@ -1,18 +1,21 @@
 import { CONTATO_DA_LIGA } from '@/componentes/padroes/contato-da-liga'
-import type { AcaoSobreANoticia } from '@/lib/supabase/ciclo-de-vida'
 import type { AvisoDaListaDeNoticias, PassoComConfirmacao } from '@/lib/utils/painel-publicado'
 import {
   ACOES_COMUNS_DA_LISTA,
+  AVISO_DE_NAO_FEITO,
   AVISOS_COMUNS_DO_FORMULARIO,
   AVISOS_DE_SALVO,
   CONTAGEM_COMUM_DA_LISTA,
   ERROS_COMUNS_DOS_CAMPOS,
+  ROTULO_COMUM_DA_ACAO,
   ROTULO_DE_SITUACAO,
   TEXTOS_COMUNS_DA_BUSCA,
+  TEXTOS_COMUNS_DE_REVISAR,
   TEXTOS_COMUNS_DO_FORMULARIO,
+  VOCE_VAI,
 } from '@/lib/utils/textos-do-painel'
 import type { RecusaDaFoto } from '@/lib/utils/tratar-foto'
-import type { AvisoDoFormulario, SituacaoDaNoticia } from './tipos'
+import type { AcaoSobreANoticia, AvisoDoFormulario, SituacaoDaNoticia } from './tipos'
 
 /*
  * Os textos da página de Notícias, do bloco das notícias na inicial e das telas de notícias do painel.
@@ -140,15 +143,11 @@ export const TEXTOS_DA_LISTA = {
   /* Novos. */
   vazia: 'Nenhuma notícia ainda.',
   soAsMaisNovas: 'Mostrando as 100 mais novas.',
+  escrevaMais: 'Escreva mais do título para achar as outras.',
 } as const
 
 /** O nome de cada ação, na dica, no nome falado do ícone e no botão da confirmação. Novos. */
-export const ROTULO_DA_ACAO: Readonly<Record<AcaoSobreANoticia, string>> = {
-  publicar: 'Publicar',
-  'tirar-do-ar': 'Tirar do ar',
-  arquivar: 'Arquivar',
-  restaurar: 'Restaurar',
-}
+export const ROTULO_DA_ACAO: Readonly<Record<AcaoSobreANoticia, string>> = ROTULO_COMUM_DA_ACAO
 
 /** A busca e o filtro da lista. "Situação", "Todas" e "Ver todas as notícias" já existiam, acima. */
 export const TEXTOS_DA_BUSCA = {
@@ -163,9 +162,9 @@ export const TEXTOS_DA_BUSCA = {
 export const TEXTOS_DA_CONFIRMACAO: Readonly<
   Record<PassoComConfirmacao, { readonly pergunta: string; readonly voceVai: string }>
 > = {
-  publicar: { pergunta: 'Publicar esta notícia?', voceVai: 'Você vai publicar' },
-  'tirar-do-ar': { pergunta: 'Tirar esta notícia do ar?', voceVai: 'Você vai tirar do ar' },
-  arquivar: { pergunta: 'Arquivar esta notícia?', voceVai: 'Você vai arquivar' },
+  publicar: { pergunta: 'Publicar esta notícia?', voceVai: VOCE_VAI.publicar },
+  'tirar-do-ar': { pergunta: 'Tirar esta notícia do ar?', voceVai: VOCE_VAI['tirar-do-ar'] },
+  arquivar: { pergunta: 'Arquivar esta notícia?', voceVai: VOCE_VAI.arquivar },
 }
 
 /**
@@ -212,7 +211,7 @@ export const AVISOS_DA_LISTA: Readonly<Record<AvisoDaListaDeNoticias, string>> =
     'Não recebemos a confirmação. Confira a situação da notícia antes de tentar de novo.',
   'mudou-antes':
     'Esta notícia mudou depois que você a abriu, e este pedido não fez nada. Confira a situação dela antes de tentar de novo.',
-  'nao-feito': 'Não foi possível fazer isso agora. Tente de novo em alguns minutos.',
+  'nao-feito': AVISO_DE_NAO_FEITO,
 }
 
 export const TEXTOS_DO_FORMULARIO = {
@@ -231,9 +230,7 @@ export const TEXTOS_DO_FORMULARIO = {
   ajudaDoLink: 'Se preenchido, o card leva direto para este endereço.',
   /* Novos. */
   ajudaDaFonte: 'Setor ou veículo, como Comunicação da UnB. Nunca o nome de uma pessoa.',
-  revisar: 'Revisar e publicar',
-  explicacaoDeRevisar:
-    '“Revisar e publicar” salva o rascunho e mostra como ele fica no site, antes de ir ao ar.',
+  ...TEXTOS_COMUNS_DE_REVISAR,
   /* Propostos com os prints, à espera do aval do Gabriel. */
   semCategoria: 'Escolha',
   tituloDaArquivada: 'Notícia arquivada',

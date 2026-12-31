@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { filtroDaLista } from '@/lib/utils/busca-da-lista'
+import { AVISOS_DA_LISTA_DO_PAINEL } from '@/lib/utils/painel-publicado'
 import {
   avisoDaLista,
   conferirFormulario,
@@ -138,10 +139,10 @@ describe('a conferência', () => {
 })
 
 describe('a lista', () => {
-  it('o aviso do endereço é um dos dois, ou nenhum', () => {
-    expect(avisoDaLista('rascunho-salvo')).toBe('rascunho-salvo')
-    expect(avisoDaLista('alteracoes-salvas')).toBe('alteracoes-salvas')
-    for (const outro of ['publicada', '', undefined, ['rascunho-salvo']])
+  it('o aviso do endereço é um dos nove, ou nenhum', () => {
+    expect(AVISOS_DA_LISTA_DO_PAINEL).toHaveLength(9)
+    for (const aviso of AVISOS_DA_LISTA_DO_PAINEL) expect(avisoDaLista(aviso)).toBe(aviso)
+    for (const outro of ['excluida', '', undefined, ['rascunho-salvo']])
       expect(avisoDaLista(outro)).toBeNull()
   })
 

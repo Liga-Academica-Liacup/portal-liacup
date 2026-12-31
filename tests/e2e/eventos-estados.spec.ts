@@ -7,6 +7,8 @@ import {
   ORIGEM_PUBLICADO,
   ORIGEM_R2_LIGADA,
 } from '../../playwright.config'
+import { JANELAS, Medicao } from '../painel/medir-tela'
+import { medirCurvas, medirPartes, SEM_ESPACO } from '../partes-do-evento'
 import { contarPedidos, primeiraLinha } from './apoio'
 import { ATRASO_DO_MODO_LENTO, TEXTO_DO_BANCO } from './banco-falso/constantes.mjs'
 import { declararEstadosDaInicial } from './inicial-estados'
@@ -173,6 +175,124 @@ for (const estado of ESTADOS) {
     expect(larguras).toBe(LARGURAS.length)
   })
 }
+
+/* O tipo, o fim e a observação (change publicar-eventos, D1): no cartão, os três; na linha da inicial, sem a observação. */
+test(`o tipo, o fim e a observação do evento, em /eventos, nos anteriores e na inicial, nas ${LARGURAS.length} larguras`, async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  const TIPO = '[EXEMPLO] Roda de conversa'
+  const OBSERVACAO = '[EXEMPLO] Aberto ao público'
+  const LUGARES = [
+    { endereco: '/eventos', observacao: true, horas: ['19h00 – 21h00', '14h00 – 16h00'] },
+    { endereco: ANTERIORES, observacao: true, horas: ['19h00 – 21h00'] },
+    { endereco: '/', observacao: false, horas: ['19h00 – 21h00', '14h00 – 16h00'] },
+  ] as const
+  await trocarModo('eventos-completos')
+  const falhas: string[] = []
+  const contagem = { paginas: 0, eventos: 0, alvos: 0 }
+  for (const largura of LARGURAS) {
+    await page.setViewportSize({ width: largura, height: 900 })
+    for (const { endereco, observacao, horas } of LUGARES) {
+      const onde = `${largura} px, ${endereco}`
+      await page.goto(ORIGEM_R2_LIGADA + endereco, { waitUntil: 'networkidle' })
+      const cartoes = page.getByRole('article').filter({ hasText: '[EXEMPLO] Evento' })
+      await expect(cartoes, onde).toHaveCount(horas.length)
+      for (const [indice, hora] of horas.entries()) {
+        const cartao = cartoes.nth(indice)
+        const [de, ate] = hora.split(' – ')
+        await expect(cartao.getByText(TIPO, { exact: true }), `${onde}: o tipo`).toBeVisible()
+        await expect(cartao.getByText(hora, { exact: true }), `${onde}: as horas`).toBeVisible()
+        await expect(
+          cartao.getByText(`das ${de} às ${ate}`),
+          `${onde}: as horas por extenso`
+        ).toHaveCount(1)
+        await expect(
+          cartao.getByText(OBSERVACAO, { exact: true }),
+          `${onde}: a observação`
+        ).toHaveCount(observacao ? 1 : 0)
+        contagem.eventos += 1
+      }
+      const rolagem = await rolagemHorizontal(page)
+      if (rolagem.rola) falhas.push(`${onde}: rolagem horizontal: ${rolagem.texto}`)
+      falhas.push(...(await violacoesDoAxe(page)).map((violacao) => `${onde}: axe: ${violacao}`))
+      const medida = await medirAlvos(page)
+      falhas.push(...medida.abaixo.map((alvo) => `${onde}: ${alvo}`))
+      contagem.alvos += medida.medidos
+      contagem.paginas += 1
+    }
+  }
+  console.log(
+    `[tipo, fim e observação] páginas ${contagem.paginas} · eventos conferidos ${contagem.eventos} · ` +
+      `alvos medidos ${contagem.alvos} · falhas ${falhas.length}`
+  )
+  expect(falhas, falhas.join('\n')).toEqual([])
+  expect(contagem).toMatchObject({ paginas: LARGURAS.length * 3, eventos: LARGURAS.length * 5 })
+})
+
+/*
+ * TODO TEXTO NO MAIOR TAMANHO, sem nenhum espaço e com palavras, nas nove janelas e nos dois motores (Q5 e 4.2 da
+ * publicar-eventos). O do iPhone é aberto aqui porque só este spec troca o modo do banco falso.
+ */
+for (const motor of ['chromium', 'webkit'] as const)
+  test(`os textos do evento no maior tamanho, no ${motor}: /eventos, os anteriores e a inicial, nas ${JANELAS.length} janelas`, async ({
+    playwright,
+  }) => {
+    test.setTimeout(240_000)
+    await trocarModo('eventos-no-maximo')
+    const navegador = await playwright[motor].launch()
+    try {
+      const page = await (await navegador.newContext()).newPage()
+      const medicao = new Medicao(page, `eventos no maior tamanho, ${motor}`)
+      const contrastes = new Set<string>()
+      const falhas: string[] = []
+      let cartoes = 0
+      let etiquetas = 0
+      const quebradas = { largas: 0, palavras: 0 }
+      for (const [endereco, observacao] of [
+        ['/eventos', true],
+        [ANTERIORES, true],
+        ['/', false],
+      ] as const)
+        for (const janela of JANELAS) {
+          await page.setViewportSize(janela)
+          await page.goto(ORIGEM_R2_LIGADA + endereco, { waitUntil: 'networkidle' })
+          const onde = `${endereco} em ${janela.width}`
+          await medicao.tela(onde)
+          const doEvento = page.getByRole('article').filter({ hasText: '19h00 – 21h00' })
+          await expect(doEvento, onde).toHaveCount(2)
+          for (const cartao of await doEvento.all()) {
+            const semEspaco = ((await cartao.textContent()) ?? '').includes(SEM_ESPACO.tipo)
+            const textos = semEspaco
+              ? [SEM_ESPACO.tipo, ...(observacao ? [SEM_ESPACO.observacao] : [])]
+              : []
+            const lido = await medirPartes(cartao, onde, { intervalo: '19h00 – 21h00', textos })
+            falhas.push(...lido.falhas)
+            for (const contraste of lido.contrastes) contrastes.add(contraste)
+            const curvas = await medirCurvas(cartao, onde)
+            falhas.push(...curvas.falhas)
+            etiquetas += curvas.medidas
+            quebradas[semEspaco ? 'largas' : 'palavras'] += curvas.quebradas
+            cartoes += 1
+          }
+        }
+      console.log(
+        `${medicao.registro()}\n  cartões ${cartoes} · etiquetas ${etiquetas}, em duas linhas ou mais ` +
+          `${quebradas.palavras} com palavras e ${quebradas.largas} com letras largas · falhas nos cartões ${falhas.length} · ` +
+          `tipo e observação: ${[...contrastes].join(' · ')}`
+      )
+      falhas.push(...medicao.falhas)
+      expect(falhas, falhas.join('\n')).toEqual([])
+      expect(medicao.estados).toHaveLength(3 * JANELAS.length)
+      expect(cartoes).toBe(2 * 3 * JANELAS.length)
+      /* Em /eventos, só o tipo; na inicial, também "Inscrição prévia". E alguma tem de quebrar, de cada texto. */
+      expect(etiquetas).toBe(2 * (1 + 1 + 2) * JANELAS.length)
+      expect(quebradas.palavras, 'nenhuma etiqueta com palavras quebrou').toBeGreaterThan(0)
+      expect(quebradas.largas, 'nenhuma etiqueta com letras largas quebrou').toBeGreaterThan(0)
+    } finally {
+      await navegador.close()
+    }
+  })
 
 test(`/eventos com o banco lento chega pronta, nas ${LARGURAS.length} larguras, depois do atraso e com uma consulta`, async ({
   page,

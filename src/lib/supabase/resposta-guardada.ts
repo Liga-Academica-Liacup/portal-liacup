@@ -113,6 +113,19 @@ export function renovarRespostasPorTras(dominio: string): void {
   })
 }
 
+/**
+ * O site não espera os 5 minutos da resposta guardada depois de uma gravação no painel. Vale para todo item que já existia,
+ * esteja ele no site ou não. Criar não entra: o item nasce rascunho. `dominio` é `noticias` ou `eventos`.
+ */
+export function avisarOSite(
+  dominio: string,
+  resultado: { readonly ok: true } | { readonly ok: false; readonly motivo: string }
+): void {
+  if (resultado.ok) return expirarRespostas(dominio)
+  /* Sem resposta, a mudança pode ter acontecido. Nos outros motivos, nada mudou. */
+  if (resultado.motivo === 'indisponivel') renovarRespostasPorTras(dominio)
+}
+
 /** Roda depois da resposta, sem segurar quem fez a mudança. A falha daqui tem a linha dela no registro. */
 function repetirDepois(dominio: string, avisar: () => void): void {
   after(async () => {

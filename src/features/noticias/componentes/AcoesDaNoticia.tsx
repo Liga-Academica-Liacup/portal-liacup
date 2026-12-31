@@ -1,26 +1,17 @@
 /*
- * As ações de uma notícia na lista do painel, em ícones (change publicar-noticias, D8): só as que valem para
- * a situação dela. Quem decide de verdade é o banco: um pedido fora de hora não muda nada.
- *
- * Publicar, tirar do ar e arquivar levam à confirmação. Restaurar acontece daqui: nada aparece no site, e
- * arquivar de novo desfaz.
+ * As ações de uma notícia na lista do painel, em ícones (change publicar-noticias, D8): o AcoesDaSituacao com os
+ * rótulos e o "Restaurar" das notícias.
  */
-import { AcaoDaLinha } from '@/componentes/padroes/AcaoDaLinha'
-import { AcoesDaLinha } from '@/componentes/padroes/AcoesDaLinha'
+import { AcoesDaSituacao } from '@/componentes/padroes/AcoesDaSituacao'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
-import {
-  enderecoDaConfirmacao,
-  enderecoDaNoticia,
-  type PassoComConfirmacao,
-} from '@/lib/utils/painel-publicado'
 import { ROTULO_DA_ACAO, TEXTOS_DA_LISTA } from '../conteudo'
-import type { NoticiaDaLista, SituacaoDaNoticia } from '../tipos'
+import type { NoticiaDaLista } from '../tipos'
 import { FormularioDaAcao } from './FormularioDaAcao'
 
-const PASSOS: Readonly<Record<SituacaoDaNoticia, readonly PassoComConfirmacao[]>> = {
-  rascunho: ['publicar', 'arquivar'],
-  publicada: ['tirar-do-ar', 'arquivar'],
-  arquivada: [],
+const ROTULOS = {
+  ...ROTULO_DA_ACAO,
+  editar: TEXTOS_DA_LISTA.editar,
+  abrir: TEXTOS_DA_LISTA.abrir,
 }
 
 type PropsDasAcoes = {
@@ -29,26 +20,13 @@ type PropsDasAcoes = {
 }
 
 export function AcoesDaNoticia({ noticia, lado }: PropsDasAcoes) {
-  const { id, titulo, situacao } = noticia
-  const arquivada = situacao === 'arquivada'
   return (
-    <AcoesDaLinha>
-      <AcaoDaLinha
-        icone={arquivada ? 'olho' : 'lapis'}
-        rotulo={arquivada ? TEXTOS_DA_LISTA.abrir : TEXTOS_DA_LISTA.editar}
-        titulo={titulo}
-        endereco={enderecoDaNoticia(lado, id)}
-      />
-      {PASSOS[situacao].map((passo) => (
-        <AcaoDaLinha
-          key={passo}
-          icone={passo}
-          rotulo={ROTULO_DA_ACAO[passo]}
-          titulo={titulo}
-          endereco={enderecoDaConfirmacao(lado, id, passo)}
-        />
-      ))}
-      {arquivada ? <FormularioDaAcao acao="restaurar" noticia={noticia} forma="icone" /> : null}
-    </AcoesDaLinha>
+    <AcoesDaSituacao
+      secao="noticias"
+      lado={lado}
+      item={noticia}
+      rotulos={ROTULOS}
+      restaurar={<FormularioDaAcao acao="restaurar" noticia={noticia} forma="icone" />}
+    />
   )
 }

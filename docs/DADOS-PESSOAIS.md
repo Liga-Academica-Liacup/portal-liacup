@@ -135,9 +135,12 @@ pessoal, que vai ao site quando o evento é publicado. O portal não tem como sa
 **A regra abaixo é proposta, sem revisão jurídica:** a liga pede a autorização da pessoa antes de escrever o nome dela. Telefone, e-mail pessoal e dado de
 paciente nunca entram. A tela avisa do telefone e do dado de paciente, no campo da descrição.
 
-**Se a pessoa pedir para sair:** abra o evento no painel, tire o nome e salve. No evento que já está no site, a mudança pode demorar a aparecer. Por
-enquanto o painel não tem o botão de tirar um evento do ar: ele vem na change `publicar-eventos`, antes de o painel ir ao ar. O evento que já aconteceu
-continua no site, em "Anteriores", com o nome, até alguém o tirar. O portal não alcança quem já copiou nem os buscadores.
+**Se a pessoa pedir para sair:** abra o evento no painel, tire o nome e salve, ou tire o evento do ar pelo globo riscado da lista. Num evento arquivado,
+restaure antes: ele volta como rascunho, sem ir ao site. Depois confira no site, recarregando a página, em `/eventos`, nas abas "Próximos" e "Anteriores", e na
+página inicial. Se o nome ainda aparecer, recarregue de novo alguns segundos depois.
+
+**O evento que já aconteceu continua no site,** em "Anteriores", com o nome, até alguém o tirar. Nada sai dali sozinho. Tirar do ar ou arquivar tira o nome do
+site, e não do banco: para sair dali também, corrija o texto. O portal não alcança quem já copiou nem os buscadores.
 
 O painel ainda não está no ar, e por ele nenhum nome entrou em produção.
 

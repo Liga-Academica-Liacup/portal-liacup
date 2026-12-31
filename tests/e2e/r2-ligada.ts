@@ -37,6 +37,8 @@ export type ModoDoBancoFalso =
   | 'sem-proximos-mudo'
   | 'guardavel'
   | 'muitas-noticias'
+  | 'eventos-completos'
+  | 'eventos-no-maximo'
 
 type PorTabela = { noticias: number; eventos: number }
 

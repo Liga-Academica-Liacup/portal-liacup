@@ -3,12 +3,13 @@
 
    Sobre --color-surface #ebddc5 (RP-09): título --color-accent-800 #4e3260, 8,05:1;
    título pressionado --color-accent-700 #683f74, 6,15:1; descrição, local e hora
-   --color-neutral-700 #645c50, 4,92:1; "Inscrição prévia" --color-accent-700, 6,15:1.
+   --color-neutral-700 #645c50, 4,92:1; observação e "Inscrição prévia" --color-accent-700,
+   6,15:1. A etiqueta do tipo, --color-accent-800 sobre --color-accent-100 #f8f1fb, 9,73:1.
 
    Sobre o fundo do destaque --color-fundo-do-cartao-em-destaque (rgb 240 227,5 206,5):
    título --color-accent-800, 8,54:1; título pressionado --color-accent-700, 6,52:1;
-   descrição, local e hora --color-neutral-800 #474238, 7,91:1; "Inscrição prévia"
-   --color-accent-800, 8,54:1. */
+   descrição, local e hora --color-neutral-800 #474238, 7,91:1; observação e "Inscrição
+   prévia" --color-accent-800, 8,54:1. */
 
 /* 24 px 28 px no protótipo: --space-2 + --space-3 (22 px) e --space-6 (26,4 px); 28 px de
    vão, no degrau --space-6. Sem sombra em repouso. */
@@ -67,6 +68,12 @@
 .texto {
   grid-column: 2;
   min-width: 0;
+}
+
+/* A etiqueta tem a largura do texto dela, acima do título. */
+.tipo {
+  display: flex;
+  margin: 0 0 var(--space-2);
 }
 
 .titulo {
@@ -148,9 +155,16 @@
 }
 
 /* 8 px acima no protótipo, no degrau --space-2 (8,8 px). */
+.observacao,
 .inscricao {
   margin: var(--space-2) 0 0;
   color: var(--cor-da-inscricao);
+}
+
+/* As duas juntas são um bloco só, e a observação sozinha na coluna não tem o que separar. */
+.observacao:first-child,
+.observacao + .inscricao {
+  margin-top: 0;
 }
 
 /* O corte do protótipo: [data-linha], em uma coluna, com 14 px de vão (--space-3). */

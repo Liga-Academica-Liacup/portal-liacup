@@ -6,6 +6,9 @@
  * SOMA O `grant` E DESCONTA O `revoke`, como o Postgres: retirar da tabela tira também das colunas, e
  * retirar da coluna não muda nada para quem tem a tabela inteira. Só lê o SQL escrito: o `grant`
  * montado dentro de um `do` não aparece. O da 0012, o único, a 0016 apaga com tudo o mais.
+ *
+ * A COLUNA QUE SAI LEVA AS CONCESSÕES DELA (change publicar-eventos, D6), como no Postgres: criada de novo
+ * com o mesmo nome, nasce sem nenhuma. Quem tem a tabela inteira continua a alcançar a coluna nova.
  */
 export const OPERACOES = ['select', 'insert', 'update'] as const
 type Operacao = (typeof OPERACOES)[number]
@@ -20,7 +23,12 @@ const nenhuma = (): ConcessoesDaTabela => ({
   update: { inteira: false, colunas: [] },
 })
 
-const COMANDO = /^(grant|revoke)\s+([^;]+?)\s+on\s+([^;]+?)\s+(?:to|from)\s+([^;]+);/gm
+const COMANDO =
+  /^(grant|revoke)\s+([^;]+?)\s+on\s+([^;]+?)\s+(?:to|from)\s+([^;]+);|^\s*alter table public\.(\w+)([^;]*);/gm
+
+/** As colunas que um `alter table` apaga, também de dentro de um `do`, como o da 0025. */
+export const colunasQueSaem = (alteracao: string): string[] =>
+  [...alteracao.matchAll(/\bdrop column (?:if exists )?(\w+)/g)].map(([, coluna = '']) => coluna)
 
 /** As operações do comando, com as colunas de cada uma, ou `null` quando é a tabela inteira. */
 function operacoesDe(texto: string): [Operacao, string[] | null][] {
@@ -39,7 +47,14 @@ export function concessoesPorColuna(
   papel: 'anon' | 'authenticated'
 ): Record<string, ConcessoesDaTabela> {
   const tabelas: Record<string, ConcessoesDaTabela> = {}
-  for (const [, comando, oQue = '', alvo = '', papeis = ''] of sql.matchAll(COMANDO)) {
+  for (const achado of sql.matchAll(COMANDO)) {
+    const [, comando, oQue = '', alvo = '', papeis = '', alterada = '', alteracao = ''] = achado
+    if (comando === undefined) {
+      const saem = colunasQueSaem(alteracao)
+      for (const concessao of Object.values(tabelas[alterada] ?? {}))
+        concessao.colunas = concessao.colunas.filter((coluna) => !saem.includes(coluna))
+      continue
+    }
     if (/^(?:function|schema)\b/.test(alvo)) continue
     if (!papeis.split(',').some((um) => um.trim() === papel)) continue
     const alvos = /^all tables\b/.test(alvo)

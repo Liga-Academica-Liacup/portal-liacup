@@ -6,7 +6,6 @@
  * documento de solicitação de insumos. Trocar um rótulo é trocar uma linha aqui; o banco
  * guarda só o código.
  */
-import type { AcaoSobreANoticia, FalhaDeEscrita } from '@/lib/supabase/ciclo-de-vida'
 import { conferirCriacao, tamanhoMaximo } from '@/lib/supabase/contrato-de-escrita'
 import type { FiltroDaLista } from '@/lib/utils/busca-da-lista'
 import { contarALista } from '@/lib/utils/contagem-da-lista'
@@ -83,26 +82,6 @@ export function linhaDaDataEFonte(data: string, fonte: string | null): string {
 }
 
 /* ---------- O PAINEL (change painel-de-noticias, D3) ------------------------------------ */
-
-const AVISO_DE_FEITO: Readonly<Record<AcaoSobreANoticia, AvisoDaListaDeNoticias>> = {
-  publicar: 'publicada',
-  'tirar-do-ar': 'fora-do-ar',
-  arquivar: 'arquivada',
-  restaurar: 'restaurada',
-}
-
-/**
- * O aviso de depois de uma das quatro ações (change publicar-noticias, D2 e D6). Sem resposta do banco, a
- * mudança pode ter acontecido, e o aviso não diz que não aconteceu.
- */
-export function avisoDaMudanca(
-  acao: AcaoSobreANoticia,
-  resultado: { readonly ok: true } | Pick<FalhaDeEscrita<unknown>, 'ok' | 'motivo'>
-): AvisoDaListaDeNoticias {
-  if (resultado.ok) return AVISO_DE_FEITO[acao]
-  if (resultado.motivo === 'indisponivel') return 'sem-confirmacao'
-  return resultado.motivo === 'conflito' ? 'mudou-antes' : 'nao-feito'
-}
 
 /** O aviso da lista que o endereço pede (`?aviso=`), se for um dos nossos; senão, nenhum. */
 export function avisoDaLista(valor: unknown): AvisoDaListaDeNoticias | null {

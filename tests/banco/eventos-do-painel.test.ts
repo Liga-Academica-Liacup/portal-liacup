@@ -27,10 +27,17 @@ import { contagem, permitiu } from '../politicas/matriz'
 import { limpar, semear, type Semeadura } from '../politicas/preparo'
 import { cookiesPara } from '../servico-de-contas-falso'
 
+const doCache = vi.hoisted(() => ({ expiradas: [] as string[] }))
+vi.mock('next/cache', () => ({
+  unstable_cache: <T>(funcao: T) => funcao,
+  updateTag: (etiqueta: string) => void doCache.expiradas.push(etiqueta),
+  revalidateTag: () => {},
+}))
 vi.mock('next/headers', async () => (await import('./navegador-falso')).cabecalhosDoNext)
 vi.mock('next/server', async (original) => ({
   ...(await original<typeof import('next/server')>()),
   connection: async () => {},
+  after: () => {},
 }))
 
 let camada: typeof import('@/features/eventos/dados-do-painel')
@@ -61,6 +68,11 @@ const abrir = async (id: string) => {
   const lido = await camada.lerEventoDoPainel(id)
   if (lido.situacao !== 'encontrado') throw new Error(`o evento veio ${lido.situacao}`)
   return lido.evento
+}
+const noBanco = async (id: string) => {
+  const { data, error } = await semTipos(servico).from('eventos').select('*').eq('id', id).single()
+  if (error) throw new Error(`leitura falhou (${error.code})`)
+  return data as Record<string, unknown>
 }
 
 beforeAll(async () => {
@@ -198,15 +210,6 @@ describe('criar e salvar', () => {
     if (!conferencia.aceito) throw new Error(`recusou ${JSON.stringify(conferencia.erros)}`)
     return conferencia.conteudo
   }
-  const noBanco = async (id: string) => {
-    const { data, error } = await semTipos(servico)
-      .from('eventos')
-      .select('*')
-      .eq('id', id)
-      .single()
-    if (error) throw new Error(`leitura falhou (${error.code})`)
-    return data as Record<string, unknown>
-  }
 
   it('no maior tamanho que o formulário aceita, o banco também aceita, e o evento nasce rascunho', async () => {
     usar('diretoria')
@@ -279,6 +282,87 @@ describe('criar e salvar', () => {
       .select('id', { count: 'exact', head: true })
       .eq('titulo', conteudo.titulo)
     expect(count).toBe(0)
+  })
+})
+
+/* As 12 combinações estão em ciclo-de-vida.test.ts. Aqui, a camada que as ações chamam, com a sessão do portal. */
+describe('as quatro ações pela camada do painel', () => {
+  const novo = async (situacao: Record<string, unknown>) => {
+    const [evento] = await inserir([
+      {
+        titulo: `${MARCA} ${randomUUID()}`,
+        data_evento: '2031-08-22T22:00:00Z',
+        data_fim: '2031-08-23T00:00:00Z',
+        tipo: 'Roda',
+        observacao: 'Aberto',
+        ...situacao,
+      },
+    ])
+    return evento!.id
+  }
+  const QUATRO = [
+    ['publicar', { publicado: false, arquivado: false }, { publicado: true, arquivado: false }],
+    ['tirar-do-ar', { publicado: true, arquivado: false }, { publicado: false, arquivado: false }],
+    ['arquivar', { publicado: true, arquivado: false }, { publicado: false, arquivado: true }],
+    /* O arquivado antes desta regra, ainda marcado como publicado. */
+    ['restaurar', { publicado: true, arquivado: true }, { publicado: false, arquivado: false }],
+  ] as const
+
+  it.each(QUATRO)(
+    '%s, da versão da lista, só muda a situação, e o site é avisado',
+    async (acao, de, para) => {
+      const id = await novo(de)
+      usar('diretoria')
+      const antes = await noBanco(id)
+      const { versao } = itensDe(await camada.listarEventosDoPainel()).find(
+        (item) => item.id === id
+      )!
+      doCache.expiradas = []
+      expect(await camada.mudarSituacao(acao, id, versao)).toMatchObject({ ok: true })
+      contagem.permissoes += 1
+      expect(doCache.expiradas).toEqual(['eventos'])
+      const depois = await noBanco(id)
+      expect(depois).toEqual({ ...antes, ...para, alterado_em: depois.alterado_em })
+
+      /* A versão de antes já não vale, para nenhuma das quatro. */
+      doCache.expiradas = []
+      for (const [outra] of QUATRO)
+        expect(await camada.mudarSituacao(outra, id, versao)).toMatchObject({ motivo: 'conflito' })
+      expect(doCache.expiradas).toEqual([])
+    }
+  )
+
+  it.each(['semPapel', 'semSessao'] as const)(
+    '%s não muda nada, em nenhuma das quatro',
+    async (quem) => {
+      for (const [acao, de] of QUATRO) {
+        const id = await novo(de)
+        usar('diretoria')
+        const { versao } = await abrir(id)
+        const antes = await noBanco(id)
+        usar(quem)
+        doCache.expiradas = []
+        expect(await camada.mudarSituacao(acao, id, versao)).toMatchObject({ ok: false })
+        contagem.recusas += 1
+        expect(await noBanco(id)).toEqual(antes)
+        expect(doCache.expiradas).toEqual([])
+      }
+    }
+  )
+
+  it('o cartão e o lado vêm da mesma leitura, e a versão aberta diz se ele está no site', async () => {
+    const id = await novo({ publicado: true })
+    usar('diretoria')
+    const lido = await camada.lerEventoDoPainel(id, new Date('2031-08-23T12:00:00-03:00'))
+    if (lido.situacao !== 'encontrado') throw new Error(`o evento veio ${lido.situacao}`)
+    expect(lido).toMatchObject({
+      lado: 'anteriores',
+      cartao: { tipo: 'Roda', observacao: 'Aberto' },
+    })
+    expect(Date.parse(lido.cartao.dataFim ?? '')).toBe(Date.parse('2031-08-23T00:00:00Z'))
+    expect(await camada.lerQuandoDaVersao(id, lido.evento.versao)).toMatchObject({
+      publicado: true,
+    })
   })
 })
 

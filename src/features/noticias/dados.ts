@@ -16,8 +16,7 @@ import { cache } from 'react'
 import {
   alterarComVersao,
   criar,
-  mudarSituacaoDaNoticia,
-  type AcaoSobreANoticia,
+  mudarSituacaoDoConteudo,
   type ResultadoDaCriacao,
   type ResultadoDeEscrita,
 } from '@/lib/supabase/ciclo-de-vida'
@@ -28,7 +27,7 @@ import {
   TETO_DE_ITENS,
   type ResultadoDeLeitura,
 } from '@/lib/supabase/leitura'
-import { expirarRespostas, renovarRespostasPorTras } from '@/lib/supabase/resposta-guardada'
+import { avisarOSite } from '@/lib/supabase/resposta-guardada'
 import { criarClienteDeLeituraPublica } from '@/lib/supabase/servidor'
 import type { FiltroDaLista } from '@/lib/utils/busca-da-lista'
 import { TETO_DA_LISTA_DO_PAINEL } from '@/lib/utils/contagem-da-lista'
@@ -37,6 +36,7 @@ import { ehIdentificador } from '@/lib/utils/identificador'
 import { situacaoDoConteudo } from '@/lib/utils/situacao-do-conteudo'
 import { ehCategoriaDaNoticia } from './regras'
 import type {
+  AcaoSobreANoticia,
   CategoriaDaNoticia,
   ConteudoDaNoticia,
   FotoGuardada,
@@ -49,7 +49,7 @@ import type {
  * Só as colunas do cartão (Seção 4 dos padrões). Não vão `corpo`, que nenhuma página
  * mostra ainda, nem `autor_id`, que o público nem pode ler (migração 0016). A categoria e a
  * fonte entraram na change pagina-noticias (migração 0017, D4), e a foto e a descrição dela, na
- * imagem-das-noticias (migração 0023), no lugar de `imagem_url`, que ninguém mais lê.
+ * imagem-das-noticias (migração 0023), no lugar de `imagem_url`, que a 0025 apagou.
  */
 const COLUNAS =
   'id, titulo, resumo, foto_arquivo, foto_descricao, link_externo, data_noticia, categoria, fonte'
@@ -257,16 +257,6 @@ export const lerNoticiaDoPainel = cache(async (id: string): Promise<LeituraDaNot
 })
 
 /**
- * O site não espera os 5 minutos da resposta guardada (change publicar-noticias, D5). Vale para toda
- * gravação numa notícia que já existia, esteja ela no site ou não. Criar não entra: ela nasce rascunho.
- */
-function avisarOSite(resultado: ResultadoDeEscrita<unknown>): void {
-  if (resultado.ok) return expirarRespostas(DOMINIO)
-  /* Sem resposta, a mudança pode ter acontecido. Nos outros motivos, nada mudou. */
-  if (resultado.motivo === 'indisponivel') renovarRespostasPorTras(DOMINIO)
-}
-
-/**
  * Guarda uma notícia nova, como rascunho: a situação, a autoria e o identificador são do banco. Só numa
  * ação, depois da guarda. `recusada` garante que nada foi gravado; `indisponivel`, não. Nunca lança.
  */
@@ -287,7 +277,7 @@ export async function guardarAlteracoes(
   const banco = await bancoParaGravar(DOMINIO)
   if (!banco) return { ok: false, motivo: 'recusada' }
   const resultado = await alterarComVersao(banco, 'noticias', id, versao, conteudo)
-  avisarOSite(resultado)
+  avisarOSite(DOMINIO, resultado)
   return resultado
 }
 
@@ -303,7 +293,7 @@ export async function mudarSituacao(
 ): Promise<ResultadoDeEscrita<unknown>> {
   const banco = await bancoParaGravar(DOMINIO)
   if (!banco) return { ok: false, motivo: 'recusada' }
-  const resultado = await mudarSituacaoDaNoticia(banco, acao, id, versao)
-  avisarOSite(resultado)
+  const resultado = await mudarSituacaoDoConteudo(banco, 'noticias', acao, id, versao)
+  avisarOSite(DOMINIO, resultado)
   return resultado
 }

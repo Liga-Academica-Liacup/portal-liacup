@@ -9,7 +9,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
-vi.mock('next/cache', () => ({ unstable_cache: <T>(funcao: T) => funcao }))
+/** O nome de cada lista que se guardou. */
+const guardadas = vi.hoisted(() => ({ nomes: [] as string[][] }))
+vi.mock('next/cache', () => ({
+  unstable_cache: <T>(funcao: T, nome: string[]) => {
+    guardadas.nomes.push(nome)
+    return funcao
+  },
+}))
 
 type Resposta = { data: unknown; error: unknown; status: number }
 
@@ -55,9 +62,12 @@ const chamadasDe = (metodo: string) =>
 const linha = (inscricao: string | null, extra: Record<string, unknown> = {}) => ({
   id: 'e',
   titulo: 'Evento',
+  tipo: null,
   descricao: null,
   data_evento: '2031-06-11T03:30:00+00:00',
+  data_fim: null,
   local: 'Auditório',
+  observacao: null,
   inscricao_url: inscricao,
   ...extra,
 })
@@ -84,6 +94,7 @@ beforeEach(async () => {
   dados = await import('./dados')
   responder([])
   banco.chamadas = []
+  guardadas.nomes = []
   banco.sinal = null
   banco.semConfiguracao = false
   registro = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -191,7 +202,7 @@ describe.each([
     await ler()
     expect(chamadasDe('from')).toEqual([['eventos']])
     expect(chamadasDe('select')).toEqual([
-      ['id, titulo, descricao, data_evento, local, inscricao_url'],
+      ['id, titulo, tipo, descricao, data_evento, data_fim, local, observacao, inscricao_url'],
     ])
     expect(chamadasDe('eq')).toEqual([
       ['publicado', true],
@@ -205,20 +216,78 @@ describe.each([
   })
 
   it('coluna a mais não sai, e a inscrição https chega inteira', async () => {
-    responder([linha('https://example.com/i', { autor_id: 'x', ordem: 1, publicado: true })])
+    responder([
+      linha('https://example.com/i', {
+        autor_id: 'x',
+        ordem: 1,
+        publicado: true,
+        alterado_em: '2031-06-01T12:00:00+00:00',
+      }),
+    ])
     expect(await ler()).toEqual({
       situacao: 'disponivel',
       itens: [
         {
           id: 'e',
           titulo: 'Evento',
+          tipo: null,
           descricao: null,
           dataEvento: '2031-06-11T03:30:00+00:00',
+          dataFim: null,
           local: 'Auditório',
+          observacao: null,
           inscricaoUrl: 'https://example.com/i',
         },
       ],
     })
+  })
+
+  it('o tipo, o fim e a observação saem', async () => {
+    responder([
+      linha(null, {
+        tipo: 'Roda de conversa',
+        data_fim: '2031-06-11T05:00:00+00:00',
+        observacao: 'Aberto ao público',
+      }),
+    ])
+    expect(await ler()).toMatchObject({
+      itens: [
+        {
+          tipo: 'Roda de conversa',
+          dataFim: '2031-06-11T05:00:00+00:00',
+          observacao: 'Aberto ao público',
+        },
+      ],
+    })
+  })
+
+  it.each(['', '   ', '\n\t', '\u00a0'])(
+    'o texto %j vale como vazio em cada parte',
+    async (texto) => {
+      responder([linha(null, { tipo: texto, descricao: texto, local: texto, observacao: texto })])
+      expect(await ler()).toMatchObject({
+        itens: [{ tipo: null, descricao: null, local: null, observacao: null }],
+      })
+    }
+  )
+
+  it.each([
+    ['em outro dia', { data_fim: '2031-06-12T12:00:00+00:00' }],
+    [
+      'sem hora de início',
+      { data_evento: '2031-06-11T03:00:00+00:00', data_fim: '2031-06-11T12:00:00+00:00' },
+    ],
+    ['igual ao início', { data_fim: '2031-06-11T03:30:00+00:00' }],
+    ['que não é um instante', { data_fim: 'infinity' }],
+  ])('o fim %s não sai, e o evento, sim', async (_caso, quando) => {
+    responder([linha(null, quando)])
+    expect(await ler()).toMatchObject({ itens: [{ id: 'e', dataFim: null }] })
+  })
+
+  /* Com o nome de antes, `eventos`, o código novo leria a resposta que o anterior guardou, sem os três campos. */
+  it('a lista guardada tem o nome novo, e um só', async () => {
+    await ler()
+    expect(guardadas.nomes).toEqual([['eventos-com-tipo-fim-e-observacao']])
   })
 
   it.each([
