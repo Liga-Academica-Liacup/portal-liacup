@@ -2,7 +2,7 @@
  * O que se lê antes de publicar, tirar do ar ou descartar o edital (change edital-como-arquivo, D8), no quadro comum do
  * painel. O passo que não vale para o estado de agora não tem botão, só a volta.
  *
- * AO PUBLICAR, a amostra é o botão e a linha do site, com o que está à espera, e o arquivo vem pela porta do painel: a do
+ * AO PUBLICAR, a tela diz como estão as inscrições, que vêm da rota (change estado-das-inscricoes, D7). A amostra é o botão e a linha do site, com o que está à espera, e o arquivo vem pela porta do painel: a do
  * site só abre o que está lá. Com outro no site, ele é apagado, e o link junto da frase é a última chance de guardá-lo.
  *
  * A versão que o botão leva é a desta leitura: se alguém mudar o edital com a tela aberta, nada acontece, e a tela diz isso.
@@ -26,14 +26,17 @@ import {
 } from '../conteudo'
 import { enderecoDoEditalNoPainel } from '../enderecos'
 import { editalDoPasso, type PassoDoEdital } from '../regras'
-import type { Edital, LeituraDoPainel } from '../tipos'
+import type { Edital, InscricoesAgora, LeituraDoPainel } from '../tipos'
 import { BotaoDoPasso } from './BotaoDoPasso'
 import estilos from './ConfirmacaoDoEdital.module.css'
 import { DownloadDoEdital } from './DownloadDoEdital'
 
-type PropsDaConfirmacao = { passo: PassoDoEdital; leitura: LeituraDoPainel; lado: Lado }
+type PropsDaConfirmacao = { leitura: LeituraDoPainel; lado: Lado } & (
+  { passo: 'publicar'; inscricoes: InscricoesAgora } | { passo: Exclude<PassoDoEdital, 'publicar'> }
+)
 
-export function ConfirmacaoDoEdital({ passo, leitura, lado }: PropsDaConfirmacao) {
+export function ConfirmacaoDoEdital(props: PropsDaConfirmacao) {
+  const { passo, leitura, lado } = props
   const enderecos = enderecosDoProcessoSeletivo(lado)
   if (leitura.situacao === 'indisponivel')
     return <ForaDoAr endereco={enderecos[passo]} textos={FORA_DO_AR} />
@@ -68,8 +71,14 @@ export function ConfirmacaoDoEdital({ passo, leitura, lado }: PropsDaConfirmacao
       }
     >
       <Efeito>{TEXTOS_DA_CONFIRMACAO[passo].efeito}</Efeito>
-      {passo === 'publicar' ? (
-        <AoPublicar edital={edital} endereco={baixar} queSai={leitura.noSite} lado={lado} />
+      {props.passo === 'publicar' ? (
+        <AoPublicar
+          edital={edital}
+          endereco={baixar}
+          queSai={leitura.noSite}
+          inscricoes={props.inscricoes}
+          lado={lado}
+        />
       ) : null}
       {passo === 'tirar-do-ar' ? <Efeito>{TEXTOS_DA_CONFIRMACAO[passo].limite}</Efeito> : null}
     </MolduraDaConfirmacao>
@@ -82,15 +91,20 @@ type PropsDoPublicar = {
   endereco: string
   /** O que está no site, ou `null`. */
   queSai: Edital | null
+  inscricoes: InscricoesAgora
   lado: Lado
 }
 
-function AoPublicar({ edital, endereco, queSai, lado }: PropsDoPublicar) {
+function AoPublicar({ edital, endereco, queSai, inscricoes, lado }: PropsDoPublicar) {
   const textos = TEXTOS_DA_CONFIRMACAO.publicar
   return (
     <>
       <div className={estilos.amostra}>
-        <DownloadDoEdital edital={edital} endereco={endereco} />
+        <DownloadDoEdital
+          edital={edital}
+          endereco={endereco}
+          momento={inscricoes.estado === 'aberto' ? 'inscricoes-abertas' : 'para-consulta'}
+        />
       </div>
       {queSai ? (
         <div className={estilos.queSai}>
@@ -103,7 +117,7 @@ function AoPublicar({ edital, endereco, queSai, lado }: PropsDoPublicar) {
           </a>
         </div>
       ) : null}
-      <Efeito>{textos.inscricoes}</Efeito>
+      <Efeito>{textos.inscricoes(inscricoes)}</Efeito>
     </>
   )
 }

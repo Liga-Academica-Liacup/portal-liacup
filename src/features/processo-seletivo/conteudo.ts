@@ -23,7 +23,8 @@
  *   - perguntas e respostas: seção 6, sem a nota de fonte em itálico do fim
  *     de cada resposta (decisão do Gabriel, Q4 (a));
  *   - títulos e sobretítulos das seções: rótulos do protótipo, com
- *     "Cronograma" trocado por "Etapas" (REFERENCIA-VISUAL.md, seção 7; Q3 (a));
+ *     "Cronograma" trocado por "Etapas" (REFERENCIA-VISUAL.md, seção 7; Q3 (a)).
+ *     Com datas à vista, "Cronograma" volta (change estado-das-inscricoes, Q1 (b));
  *   - nome acessível do link: o mesmo rótulo do link do Instagram no rodapé.
  *   - rótulo do botão da faixa da página inicial: "Quero participar", o do
  *     botão do hero, na REFERENCIA-VISUAL.md, seção 7 (Q3 (a) do Gabriel na
@@ -35,7 +36,7 @@
  * cinco deixam `npm test`
  * vermelho, nomeando o item.
  */
-import type { ConteudoDoProcessoSeletivo } from './tipos'
+import type { ConteudoDoProcessoSeletivo, TextoComLink } from './tipos'
 
 export const CONTEUDO_DO_PROCESSO_SELETIVO: ConteudoDoProcessoSeletivo = {
   titulo: 'Processo seletivo',
@@ -54,19 +55,24 @@ export const CONTEUDO_DO_PROCESSO_SELETIVO: ConteudoDoProcessoSeletivo = {
   },
   secoes: {
     etapas: { sobretitulo: 'Etapas', titulo: 'Como funciona' },
+    etapasComDatas: { sobretitulo: 'Cronograma', titulo: 'Como funciona' },
     requisitos: { sobretitulo: 'Requisitos', titulo: 'Quem pode se inscrever' },
     perguntas: { sobretitulo: 'FAQ', titulo: 'Perguntas que sempre chegam' },
   },
   chamadaDaInicial: { rotuloDoBotao: 'Quero participar' },
   etapas: [
-    { nome: 'Inscrição por formulário', carater: 'Etapa eliminatória.' },
+    { nome: 'Inscrição por formulário', carater: 'Etapa eliminatória.', marco: 'inscricoes' },
     {
       nome: 'Análise do produto',
       carater:
         'Etapa eliminatória. Produto é a produção subjetiva e individual de um material que nós solicitamos durante a etapa de inscrição.',
     },
-    { nome: 'Entrevista online via Meet', carater: 'Etapa classificatória, para os convocados.' },
-    { nome: 'Resultado', carater: 'Divulgação no Instagram da Liga.' },
+    {
+      nome: 'Entrevista online via Meet',
+      carater: 'Etapa classificatória, para os convocados.',
+      marco: 'entrevistas',
+    },
+    { nome: 'Resultado', carater: 'Divulgação no Instagram da Liga.', marco: 'resultado' },
     { nome: 'Integração', carater: 'Encontro de boas-vindas.' },
   ],
   quemPodeSeInscrever: [
@@ -113,3 +119,37 @@ export const CONTEUDO_DO_PROCESSO_SELETIVO: ConteudoDoProcessoSeletivo = {
     },
   ],
 }
+
+const { textoDoLink, endereco, nomeAcessivelDoLink } =
+  CONTEUDO_DO_PROCESSO_SELETIVO.inscricoes.aviso
+
+/** A frase, se houver, e o convite a acompanhar a liga, com o mesmo link do aviso de sempre. */
+const comConvite = (frase: string): TextoComLink => ({
+  antesDoLink: `${frase}Acompanhe a Liga no Instagram `,
+  textoDoLink,
+  depoisDoLink: '.',
+  endereco,
+  nomeAcessivelDoLink,
+})
+
+/**
+ * O que as duas páginas dizem quando as inscrições não estão simplesmente fechadas (change estado-das-inscricoes, D9). Quem
+ * escolhe é textos-das-inscricoes.ts. PROVISÓRIOS, à espera do aval do Gabriel, menos os selos de abertas, a frase da
+ * inicial e "Fazer inscrição", que são do protótipo. Cada dia e cada hora chegam já escritos como se leem.
+ */
+export const TEXTOS_DAS_INSCRICOES = {
+  naPagina: {
+    seloAberto: (fim: string) => `Inscrições abertas até ${fim}`,
+    botao: 'Fazer inscrição',
+    /** Contém o texto visível do botão (WCAG 2.5.3). */
+    nomeAcessivelDoBotao: 'Fazer inscrição: formulário do Google (abre em nova aba)',
+    semSaber: comConvite('Não foi possível conferir agora se as inscrições estão abertas. '),
+  },
+  naInicial: {
+    seloAberto: 'Inscrições abertas',
+    aberto: (fim: string) => `Aberto a estudantes de graduação da UnB. Inscrições até ${fim}.`,
+    semSaber: comConvite(''),
+  },
+  abrem: (dia: string) => comConvite(`As inscrições abrem em ${dia}. `),
+  terminaram: (dia: string) => comConvite(`As inscrições terminaram em ${dia}. `),
+} as const

@@ -20,9 +20,8 @@ import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
 import { arquivoEscolhido } from '@/lib/utils/arquivo-escolhido'
 import { conferirPdf } from '@/lib/utils/conferir-pdf'
 import { ladoDestePedido } from '@/lib/utils/lado-do-pedido'
-import { pedidoTrazAOrigem } from '@/lib/utils/origem-do-pedido'
+import { versaoDoPedido } from '@/lib/utils/origem-do-pedido'
 import { enderecosDoProcessoSeletivo } from '@/lib/utils/painel-publicado'
-import { ehVersao } from '@/lib/utils/versao-do-conteudo'
 import { ERRO_DO_NUMERO, ERROS_DO_ARQUIVO } from './conteudo'
 import { guardarAEspera, mudarOEdital } from './dados-da-mudanca'
 import { enderecoComAviso } from './enderecos'
@@ -48,12 +47,6 @@ async function irParaATela(aviso: AvisoDoEdital): Promise<never> {
   redirect(endereco)
 }
 
-/** A versão que veio no pedido, ou `null` se ele não traz a origem ou não veio da nossa tela. */
-async function versaoDoPedido(formulario: FormData): Promise<string | null> {
-  const versao = formulario.get(CAMPOS_DO_ENVIO.versao)
-  return (await pedidoTrazAOrigem()) && ehVersao(versao) ? versao : null
-}
-
 const FEITO = {
   publicar: { apagou: 'publicado', sobrou: 'publicado-sem-apagar' },
   'tirar-do-ar': { apagou: 'fora-do-ar', sobrou: 'fora-do-ar-sem-apagar' },
@@ -62,7 +55,7 @@ const FEITO = {
 
 /** O que as três confirmações fazem depois da guarda. */
 async function fazer(passo: PassoDoEdital, formulario: FormData): Promise<never> {
-  const versao = await versaoDoPedido(formulario)
+  const versao = await versaoDoPedido(formulario, CAMPOS_DO_ENVIO.versao)
   if (!versao) return irParaATela('nao-feito')
   const resultado = await mudarOEdital(passo, versao)
   if (!resultado.ok) return irParaATela(resultado.motivo)
@@ -82,7 +75,7 @@ export async function enviarEdital(
   await exigirPapelDaDiretoria()
   const digitado = formulario.get(CAMPOS_DO_ENVIO.numero)
   const numero = typeof digitado === 'string' ? digitado.trim() : ''
-  const versao = await versaoDoPedido(formulario)
+  const versao = await versaoDoPedido(formulario, CAMPOS_DO_ENVIO.versao)
   const estado: EstadoDoEnvio = { ...estadoInicialDoEnvio(versao ?? ''), numero }
   if (!versao) return { ...estado, aviso: 'recusada' }
 

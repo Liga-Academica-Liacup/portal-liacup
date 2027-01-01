@@ -154,7 +154,7 @@ async function esperarAVezDoEdital() {
     }
 }
 
-async function entrarComoDiretoria(cenario: Cenario): Promise<SupabaseClient> {
+export async function entrarComoDiretoria(cenario: Cenario): Promise<SupabaseClient> {
   const { email, senha } = await cenario.novaConta('editor')
   const cliente = createClient(exigir('SUPABASE_TESTE_URL'), exigir('SUPABASE_TESTE_ANON_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -211,6 +211,9 @@ export const campoDoNumero = (page: Page) => page.getByLabel(enviar.numero)
 export const campoDoPdf = (page: Page) => page.getByLabel(enviar.arquivo)
 export const botaoDeEnviar = (page: Page) =>
   page.getByRole('button', { name: enviar.botao, exact: true })
+/** O formulário do envio. A tela tem outro, o das inscrições (change estado-das-inscricoes, D7). */
+export const formularioDoEdital = (page: Page) =>
+  page.locator('main form').filter({ has: campoDoNumero(page) })
 /** Um dos cartões ao lado do formulário, pelo título. */
 export const cartao = (page: Page, qual: 'noSite' | 'aEspera') =>
   page
@@ -245,7 +248,7 @@ export async function mandarOEdital(
   comJavaScript: boolean,
   nome = 'nome-do-aparelho.pdf'
 ) {
-  if (comJavaScript) await esperarOJavaScript(page.locator('main form'))
+  if (comJavaScript) await esperarOJavaScript(formularioDoEdital(page))
   await campoDoNumero(page).fill(numero)
   await campoDoPdf(page).setInputFiles({ name: nome, mimeType: 'application/pdf', buffer: bytes })
   await botaoDeEnviar(page).click()

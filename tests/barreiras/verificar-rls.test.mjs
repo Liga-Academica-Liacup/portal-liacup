@@ -115,7 +115,7 @@ describe('a comparação com a lista nominal', () => {
     expect(codigo).toBe(0)
     expect(saida).toContain(`VERIFICADO — TESTE — projeto ${TESTE}`)
     expect(saida).toMatch(
-      /tabelas: 15 · visoes: 0 · funcoes: 5 · politicas: 50 · privilegios: \d{3}\b/
+      /tabelas: 16 · visoes: 0 · funcoes: 5 · politicas: 53 · privilegios: \d{3}\b/
     )
     expect(saida).toContain(`lista nominal: ${LISTA_NOMINAL.length} · sobram: 0 · faltam: 0`)
   })

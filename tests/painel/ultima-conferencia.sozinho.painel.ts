@@ -12,6 +12,7 @@ import {
   servico,
 } from './apoio'
 import { soNoBancoLocal } from './apoio-da-recuperacao'
+import { lugaresCom } from './apoio-das-inscricoes'
 
 /*
  * NENHUM E-MAIL PEDIDO PARA FORA (change recuperar-a-senha; spec fundacao-e-ci, "No projeto de
@@ -141,5 +142,22 @@ soNoBancoLocal(
     expect(comATestemunha.length, 'a contagem não vê a testemunha').toBe(sobraram.length + 1)
     expect(sobraram).toEqual([])
     expect(await nomesNoBalde(servico, '', EDITAIS), 'a testemunha ficou').toEqual([])
+  }
+)
+
+/* As inscrições também são uma linha só, que cada teste devolve vazia (change estado-das-inscricoes, 5.2). Sem linha, ou sem
+   resposta, a comparação falha: não há falso vazio. Nem o serviço a altera, e por isso não há testemunha. */
+soNoBancoLocal(
+  'no fim da suíte: as inscrições estão vazias, no site e no rascunho (só no banco local)',
+  async () => {
+    const { data, error } = await servico.from('inscricoes').select('*')
+    const vazios = lugaresCom(null, null)
+    const campos = Object.keys(vazios) as (keyof typeof vazios)[]
+    const cheios = (data ?? []).flatMap((linha) => campos.filter((campo) => linha[campo] !== null))
+    console.log(
+      `inscrições da suíte que ficaram: linhas ${data?.length} · campos lidos ${campos.length} · preenchidos ${cheios.length}`
+    )
+    expect(error, 'ler as inscrições').toBeNull()
+    expect(data).toEqual([{ id: 1, alterado_em: expect.any(String), ...vazios }])
   }
 )

@@ -14,10 +14,11 @@
  *
  * O ARQUIVO SEM DONO sai na limpeza, pedida depois de toda mudança gravada, nos quatro passos.
  */
+import { AVISO_DA_GRAVACAO, gravarNaVersao } from '@/lib/supabase/linha-unica'
 import { avisarOSite } from '@/lib/supabase/resposta-guardada'
 import { DOMINIO } from './dados'
 import { apagarPdf, guardarPdf, limparDepoisDaResposta } from './dados-do-arquivo'
-import { gravarNaVersao, lerNaVersao, type Gravacao } from './dados-do-painel'
+import { lerNaVersao } from './dados-do-painel'
 import { editalDoPasso, type AvisoDoEdital, type PassoDoEdital } from './regras'
 import type { EditalNoPainel } from './tipos'
 
@@ -33,13 +34,6 @@ export type ResultadoDaMudanca =
   { readonly ok: true; readonly apagou: boolean } | NaoMudou
 
 const naoMudou = (motivo: NaoMudou['motivo']): NaoMudou => ({ ok: false, motivo })
-
-const MOTIVO_DA_GRAVACAO = {
-  conflito: 'mudou-antes',
-  recusada: 'nao-feito',
-  invalida: 'nao-feito',
-  indisponivel: 'sem-confirmacao',
-} as const satisfies Record<Extract<Gravacao, { ok: false }>['motivo'], NaoMudou['motivo']>
 
 const apagarSeHa = async (arquivo: string | undefined) =>
   arquivo === undefined ? true : apagarPdf(arquivo)
@@ -58,14 +52,14 @@ export async function guardarAEspera(
 
   const arquivo = await guardarPdf(bytes)
   if (!arquivo) return naoMudou('nao-feito')
-  const gravacao = await gravarNaVersao(versao, {
+  const gravacao = await gravarNaVersao('edital', versao, {
     espera_numero: numero,
     espera_arquivo: arquivo,
     espera_tamanho: bytes.length,
   })
   if (!gravacao.ok) {
     if (gravacao.motivo !== 'indisponivel') await apagarPdf(arquivo)
-    return naoMudou(MOTIVO_DA_GRAVACAO[gravacao.motivo])
+    return naoMudou(AVISO_DA_GRAVACAO[gravacao.motivo])
   }
   limparDepoisDaResposta()
   return { ok: true, apagou: await apagarSeHa(linha.aEspera?.arquivo) }
@@ -89,10 +83,10 @@ export async function mudarOEdital(
   if (!editalDoPasso(passo, linha)) return naoMudou('nao-vale')
 
   const { campos, sai } = mudancaDo(passo, linha)
-  const gravacao = await gravarNaVersao(versao, campos)
+  const gravacao = await gravarNaVersao('edital', versao, campos)
   /* Antes de apagar, que pode demorar ou falhar: a visita seguinte já tem de ver a mudança. */
   if (passo !== 'descartar') avisarOSite(DOMINIO, gravacao)
-  if (!gravacao.ok) return naoMudou(MOTIVO_DA_GRAVACAO[gravacao.motivo])
+  if (!gravacao.ok) return naoMudou(AVISO_DA_GRAVACAO[gravacao.motivo])
   limparDepoisDaResposta()
   return { ok: true, apagou: await apagarSeHa(sai?.arquivo) }
 }

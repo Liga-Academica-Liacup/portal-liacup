@@ -90,6 +90,24 @@ export const COLUNAS_DO_EDITAL = [
 ]
 
 /*
+ * As inscrições (estado-das-inscricoes, D1, migração 0027): a mesma forma do edital, com sete campos
+ * em cada lugar. O público não lê nenhum do rascunho.
+ */
+export const COLUNAS_DAS_INSCRICOES_NO_SITE = [
+  'inicio',
+  'fim',
+  'fim_hora',
+  'entrevistas_inicio',
+  'entrevistas_fim',
+  'resultado',
+  'formulario',
+]
+export const COLUNAS_DAS_INSCRICOES = [
+  ...COLUNAS_DAS_INSCRICOES_NO_SITE,
+  ...COLUNAS_DAS_INSCRICOES_NO_SITE.map((coluna) => `rascunho_${coluna}`),
+]
+
+/*
  * Tabela sem política precisa estar aqui, com o motivo. Sem esta lista, o verificador
  * teria de aceitar qualquer tabela sem política.
  */
@@ -164,9 +182,16 @@ const TUDO = [
   'TRIGGER',
   'MAINTAIN',
 ]
-const TABELAS = [...COLECOES, 'mensagens', 'controle_de_origem', 'prova_da_contagem', 'edital']
+const TABELAS = [
+  ...COLECOES,
+  'mensagens',
+  'controle_de_origem',
+  'prova_da_contagem',
+  'edital',
+  'inscricoes',
+]
 // As que nasceram depois da 0016, com o mínimo para a chave de serviço.
-const COM_O_MINIMO = ['prova_da_contagem', 'edital']
+const COM_O_MINIMO = ['prova_da_contagem', 'edital', 'inscricoes']
 const FUNCOES_DE_GATILHO = [
   'public.tocar_alterado_em()',
   'public.descer_arquivamento_para_as_fotos()',
@@ -319,6 +344,10 @@ export const LISTA_NOMINAL = [
   politica('edital', 'anon', 'SELECT', 'true', '-'),
   politica('edital', 'authenticated', 'SELECT', ABRE_O_BANCO, '-'),
   politica('edital', 'authenticated', 'UPDATE', ABRE_O_BANCO, ABRE_O_BANCO),
+  // O mesmo nas inscrições, com o rascunho.
+  politica('inscricoes', 'anon', 'SELECT', 'true', '-'),
+  politica('inscricoes', 'authenticated', 'SELECT', ABRE_O_BANCO, '-'),
+  politica('inscricoes', 'authenticated', 'UPDATE', ABRE_O_BANCO, ABRE_O_BANCO),
 
   ...COLECOES.flatMap((tabela) =>
     COLUNAS_DO_PUBLICO[tabela].flatMap((coluna) =>
@@ -328,8 +357,11 @@ export const LISTA_NOMINAL = [
   ...COLUNAS_DO_EDITAL_NO_SITE.flatMap((coluna) =>
     privilegios(`public.edital.${coluna}`, 'anon', ['SELECT'])
   ),
+  ...COLUNAS_DAS_INSCRICOES_NO_SITE.flatMap((coluna) =>
+    privilegios(`public.inscricoes.${coluna}`, 'anon', ['SELECT'])
+  ),
   ...privilegios('public.mensagens', 'anon', ['INSERT']),
-  ...[...COLECOES, 'mensagens', 'edital'].flatMap((tabela) =>
+  ...[...COLECOES, 'mensagens', 'edital', 'inscricoes'].flatMap((tabela) =>
     privilegios(`public.${tabela}`, 'authenticated', ['SELECT'])
   ),
   ...COLECOES.flatMap((tabela) =>
@@ -342,13 +374,17 @@ export const LISTA_NOMINAL = [
   ...COLUNAS_DO_EDITAL.flatMap((coluna) =>
     privilegios(`public.edital.${coluna}`, 'authenticated', ['UPDATE'])
   ),
+  ...COLUNAS_DAS_INSCRICOES.flatMap((coluna) =>
+    privilegios(`public.inscricoes.${coluna}`, 'authenticated', ['UPDATE'])
+  ),
   ...TABELAS.filter((tabela) => !COM_O_MINIMO.includes(tabela)).flatMap((tabela) =>
     privilegios(`public.${tabela}`, 'service_role', TUDO)
   ),
   // A da prova nasceu com o mínimo: o script lê, registra e apaga, e nunca altera.
   ...privilegios('public.prova_da_contagem', 'service_role', ['SELECT', 'INSERT', 'DELETE']),
-  // A do edital também: a contagem só lê.
+  // A do edital e a das inscrições também: a contagem só lê.
   ...privilegios('public.edital', 'service_role', ['SELECT']),
+  ...privilegios('public.inscricoes', 'service_role', ['SELECT']),
 
   ...privilegios('esquema privado', 'authenticated', ['USAGE']),
   ...privilegios('privado.abre_o_banco()', 'authenticated', ['EXECUTE']),

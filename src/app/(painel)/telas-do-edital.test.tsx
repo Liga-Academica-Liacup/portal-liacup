@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lerEditalDoPainel } from '@/features/edital/dados-do-painel'
 import { NOMES_DOS_AVISOS, PASSOS_DO_EDITAL } from '@/features/edital/regras'
 import type { EstadoDoEnvio, LeituraDoPainel } from '@/features/edital/tipos'
+import { PASSOS_DAS_INSCRICOES } from '@/features/processo-seletivo/regras-do-painel'
 import * as deDescartar from './painel/processo-seletivo/descartar/page'
 import * as daTela from './painel/processo-seletivo/page'
 import * as dePublicar from './painel/processo-seletivo/publicar/page'
@@ -33,6 +34,18 @@ vi.mock('@/features/edital/acoes', () => ({
   publicarEdital: acao,
   tirarEditalDoAr: acao,
   descartarEdital: acao,
+}))
+/* As inscrições, embaixo do edital, estão em telas-das-inscricoes.test.tsx. */
+vi.mock('@/features/processo-seletivo/acoes', () => ({
+  salvarInscricoes: acao,
+  publicarInscricoes: acao,
+  tirarInscricoesDoAr: acao,
+}))
+vi.mock('@/features/processo-seletivo/dados-do-painel', () => ({
+  lerInscricoesDoPainel: async () => ({
+    ...{ situacao: 'disponivel', noSite: null, rascunho: null },
+    versao: '2031-06-10T12:00:00+00:00',
+  }),
 }))
 vi.mock('@/features/entrada/acoes', () => ({ entrar: vi.fn(), sair: vi.fn() }))
 vi.mock('@/features/edital/dados-do-painel', () => ({ lerEditalDoPainel: vi.fn() }))
@@ -69,7 +82,9 @@ beforeEach(() => {
 it('a tela tem o título e a linha dela, e o título da aba é o mesmo', async () => {
   render(await tela())
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Processo seletivo')
-  expect(screen.getByText('O edital que o site oferece para baixar.')).toBeVisible()
+  expect(
+    screen.getByText('O edital, o cronograma e as inscrições que o site mostra.')
+  ).toBeVisible()
   expect(daTela.metadata).toEqual({ title: 'Processo seletivo · LIACUP' })
 })
 
@@ -98,7 +113,7 @@ it.each([
   expect(CONFIRMACOES[passo].metadata).toEqual({ title: `${pergunta} · LIACUP` })
 })
 
-it('embaixo da tela, só os três passos e a porta do arquivo são rota', () => {
+it('embaixo da tela, só os três passos, a porta do arquivo e os dois das inscrições são rota', () => {
   const embaixo = globSync('src/app/(painel)/painel/processo-seletivo/**/{page,route}.{ts,tsx}')
   expect(
     embaixo.map((um) => um.replaceAll('\\', '/').split('/processo-seletivo/')[1]).sort()
@@ -107,6 +122,7 @@ it('embaixo da tela, só os três passos e a porta do arquivo são rota', () => 
       'page.tsx',
       'arquivo/[arquivo]/route.ts',
       ...PASSOS_DO_EDITAL.map((p) => `${p}/page.tsx`),
+      ...PASSOS_DAS_INSCRICOES.map((p) => `inscricoes/${p}/page.tsx`),
     ].sort()
   )
   /* No endereço do site, nenhum passo existe. */

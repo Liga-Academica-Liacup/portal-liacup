@@ -32,6 +32,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T>(funcao: T) => funcao,
   updateTag: (etiqueta: string) => void doCache.expiradas.push(etiqueta),
   revalidateTag: () => {},
+  refresh: () => {},
 }))
 vi.mock('next/headers', async () => (await import('./navegador-falso')).cabecalhosDoNext)
 vi.mock('next/server', async (original) => ({

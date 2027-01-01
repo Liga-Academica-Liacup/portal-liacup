@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Lado } from '@/lib/utils/lado-do-pedido'
 import * as acoes from '../acoes'
 import type { PassoDoEdital } from '../regras'
-import type { Edital } from '../tipos'
+import type { Edital, InscricoesAgora } from '../tipos'
 import { ConfirmacaoDoEdital } from './ConfirmacaoDoEdital'
 import { EditalNaFaixa } from './EditalNaFaixa'
 
@@ -18,15 +18,19 @@ vi.mock('../acoes', () => ({
 const VERSAO = '2031-06-10T12:00:00.123456+00:00'
 const NO_SITE = { numero: '02/2026', arquivo: 'aaaa', tamanho: 1_258_291 }
 const A_ESPERA = { numero: '03/2026', arquivo: 'bbbb', tamanho: 921_600 }
+/** Só a de publicar recebe como estão as inscrições. */
+const daRota = (passo: PassoDoEdital, inscricoes: InscricoesAgora = { estado: 'fechado' }) =>
+  passo === 'publicar' ? { passo, inscricoes } : { passo }
 const abrir = (
   passo: PassoDoEdital,
   noSite: Edital | null,
   aEspera: Edital | null,
-  lado: Lado = 'painel'
+  lado: Lado = 'painel',
+  inscricoes?: InscricoesAgora
 ) =>
   render(
     <ConfirmacaoDoEdital
-      passo={passo}
+      {...daRota(passo, inscricoes)}
       lado={lado}
       leitura={{ situacao: 'disponivel', noSite, aEspera, versao: VERSAO }}
     />
@@ -66,6 +70,30 @@ describe('publicar', () => {
       ['Publicar', null],
     ])
   })
+
+  const datas = { inicio: '2026-08-14', fim: '2026-08-21' }
+  it.each([
+    [{ estado: 'fechado' }, 'A página continua dizendo que as inscrições estão fechadas.'],
+    [{ estado: 'marcado', datas }, 'As inscrições abrem sozinhas em 14/08/2026.'],
+    [{ estado: 'aberto', datas }, 'A página está com as inscrições abertas até 21/08/2026.'],
+    [{ estado: 'encerrado', datas }, 'As inscrições terminaram em 21/08/2026.'],
+    [{ estado: 'indisponivel' }, 'Não foi possível conferir agora como estão as inscrições.'],
+  ] satisfies [InscricoesAgora, string][])(
+    'com as inscrições em %j: diz só isso, deixa publicar, e a amostra é a do momento',
+    (inscricoes, frase) => {
+      const { container } = abrir('publicar', null, A_ESPERA, 'painel', inscricoes)
+      expect(container).toHaveTextContent(frase)
+      expect(
+        container.textContent?.match(/inscrições (?=estão fech|abrem|abertas|terminaram)/g) ?? []
+      ).toHaveLength(inscricoes.estado === 'indisponivel' ? 0 : 1)
+      expect(screen.getByRole('button', { name: 'Publicar' })).toBeVisible()
+      expect(container).toHaveTextContent(
+        inscricoes.estado === 'aberto'
+          ? 'Edital 03/2026 · 900 KB'
+          : 'Edital 03/2026, para consulta · 900 KB'
+      )
+    }
+  )
 
   it('a amostra é o botão e a linha do site, marca por marca, menos a porta', () => {
     const doSite = render(<EditalNaFaixa leitura={{ situacao: 'com-edital', edital: A_ESPERA }} />)
@@ -117,7 +145,11 @@ it.each(['publicar', 'tirar-do-ar', 'descartar'] as const)(
   'com o banco fora, %s diz isso, sem botão, e tenta de novo no mesmo passo',
   (passo) => {
     render(
-      <ConfirmacaoDoEdital passo={passo} lado="painel" leitura={{ situacao: 'indisponivel' }} />
+      <ConfirmacaoDoEdital
+        {...daRota(passo)}
+        lado="painel"
+        leitura={{ situacao: 'indisponivel' }}
+      />
     )
     expect(screen.getByRole('status')).toHaveTextContent('Não foi possível conferir agora')
     expect(document.querySelector('form')).toBeNull()

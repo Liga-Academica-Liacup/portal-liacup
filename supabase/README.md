@@ -59,3 +59,9 @@ apagar **não dá erro**.
 - **Quem visita** lê e abre só o do site. O que está à espera não se lê nem com o nome certo. **Conta sem papel**, nada.
 - **A diretoria** altera os seis campos, envia e lista. Ninguém cria nem apaga a linha, **nem a chave de serviço, que só lê**.
 - **O banco recusa apagar um arquivo que está num dos dois lugares.** Primeiro se grava a linha, depois se apaga o arquivo.
+
+## As inscrições
+
+A tabela `inscricoes` tem uma linha só, que a migração `0027` cria vazia: o cronograma do site e o rascunho, com os mesmos sete campos. Cada lugar está inteiro
+ou vazio. Quem visita lê só os campos do site, e a diretoria lê e altera tudo. O estado das inscrições não fica no banco: o portal faz a conta a cada visita, com a hora
+de Brasília.

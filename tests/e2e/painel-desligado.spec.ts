@@ -53,6 +53,7 @@ import { lerBancoFalso } from './r2-ligada'
  * As duas telas e as duas ações da recuperação da senha entraram na change recuperar-a-senha, 4.3, as
  * telas e as duas ações das notícias, na painel-de-noticias, 4.1, e as quatro que mudam a situação, com a
  * confirmação, na publicar-noticias, 4.1. As telas, a porta e as quatro ações do edital, na edital-como-arquivo, 4.1.
+ * As duas confirmações e as três ações das inscrições, na estado-das-inscricoes, 4.1.
  */
 
 const SERVIDORES = [
@@ -79,17 +80,16 @@ const pedinte = abrirPedinte()
 
 /** As páginas do painel, no endereço exato: a resposta de cada uma é fixada, e não só comparada. */
 const PAGINA_DO_PAINEL =
-  /^\/(painel|painel\/noticias|(painel\/)?(entrar|recuperar-senha|nova-senha|noticias\/(nova|[\da-f-]{36}(\/(publicar|tirar-do-ar|arquivar))?))|painel\/(noticias\/)?x\.(png|woff2)|(painel\/)?processo-seletivo\/(publicar|tirar-do-ar|descartar|arquivo\/[\da-f-]{36})|painel\/processo-seletivo|processo-seletivo\/edital\/[\da-f-]{36})(\?.*)?$/
+  /^\/(painel|painel\/noticias|(painel\/)?(entrar|recuperar-senha|nova-senha|noticias\/(nova|[\da-f-]{36}(\/(publicar|tirar-do-ar|arquivar))?))|painel\/(noticias\/)?x\.(png|woff2)|(painel\/)?processo-seletivo\/(publicar|tirar-do-ar|descartar|arquivo\/[\da-f-]{36}|inscricoes\/(publicar|tirar-do-ar))|painel\/processo-seletivo|processo-seletivo\/edital\/[\da-f-]{36})(\?.*)?$/
 
-test('cada endereço do painel responde como um que não existe, nos quatro servidores', async ({
-  request,
-}) => {
-  const falhas: string[] = []
-  const porStatus: Record<string, number> = {}
-  let comparadas = 0
-  let fixadas = 0
-  let bytes = 0
-  for (const { nome, origem, publicado } of SERVIDORES)
+/* Um caso por servidor: junto com o outro arquivo, os quatro chegaram a 25 dos 30 segundos de um caso. */
+for (const { nome, origem, publicado } of SERVIDORES)
+  test(`cada endereço do painel responde como um que não existe, ${nome}`, async ({ request }) => {
+    const falhas: string[] = []
+    const porStatus: Record<string, number> = {}
+    let comparadas = 0
+    let fixadas = 0
+    let bytes = 0
     for (const endereco of ENDERECOS)
       for (const forma of FORMAS) {
         const onde = `${nome} · ${endereco} · ${forma.nome}`
@@ -110,14 +110,14 @@ test('cada endereço do painel responde como um que não existe, nos quatro serv
           if (lido !== esperado) falhas.push(`${onde}: ${lido}, e não ${esperado}`)
         }
       }
-  console.log(
-    `painel desligado: servidores ${SERVIDORES.length} · endereços ${ENDERECOS.length} · formas ` +
-      `${FORMAS.length} · respostas comparadas ${comparadas}, ${fixadas} com o status fixado · status ${JSON.stringify(porStatus)} · ` +
-      `bytes ${bytes} · diferentes ${falhas.length}`
-  )
-  expect(falhas, falhas.join('\n')).toEqual([])
-  expect(comparadas).toBe(SERVIDORES.length * ENDERECOS.length * FORMAS.length)
-})
+    console.log(
+      `painel desligado, ${nome}: endereços ${ENDERECOS.length} · formas ` +
+        `${FORMAS.length} · respostas comparadas ${comparadas}, ${fixadas} com o status fixado · status ${JSON.stringify(porStatus)} · ` +
+        `bytes ${bytes} · diferentes ${falhas.length}`
+    )
+    expect(falhas, falhas.join('\n')).toEqual([])
+    expect(comparadas).toBe(ENDERECOS.length * FORMAS.length)
+  })
 
 test('um endereço do painel terminado como imagem responde como os outros dele, e nada o cita', async ({
   request,
@@ -232,14 +232,17 @@ const ACOES_CONHECIDAS = [
   'pedirLink',
   'publicarEdital',
   'publicarEvento',
+  'publicarInscricoes',
   'publicarNoticia',
   'restaurarEvento',
   'restaurarNoticia',
   'sair',
   'salvarEvento',
+  'salvarInscricoes',
   'salvarNoticia',
   'tirarEditalDoAr',
   'tirarEventoDoAr',
+  'tirarInscricoesDoAr',
   'tirarNoticiaDoAr',
   'trocarSenha',
 ]
@@ -247,7 +250,7 @@ const ACOES_CONHECIDAS = [
 /*
  * O QUE FARIA CADA AÇÃO AGIR, para o "com efeito 0" provar algo (painel-de-noticias, 4.1):
  *   - os campos de todas, na forma certa: errados, a ação pararia neles, sem pedir nada;
- *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as dezesseis do conteúdo parariam na guarda sem
+ *   - um cookie com a forma de uma sessão: sem ele, "Sair" e as dezenove do conteúdo parariam na guarda sem
  *     perguntar ao serviço de contas, e a contagem de pedidos seria 0 com o painel aberto;
  *   - as telas que as conhecem, entre os endereços: em outra, o Next não acha a ação.
  */
@@ -275,19 +278,20 @@ const TELAS_COM_ACAO = [
   ...DO_PAINEL_COMO_IMAGEM,
 ]
 
-test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servidores', async ({
-  request,
-}) => {
-  const acoes = acoesDoBuild(process.cwd())
-  const nomes = acoes.map(({ nome }) => nome)
-  const enderecos = ['/', '/sobre', ...TELAS_COM_ACAO, ...ENDERECOS_SEM_INTERRUPTOR]
-  const { contas: antes } = await lerBancoFalso()
-  const falhas: string[] = []
-  let chamadas = 0
-  for (const { nome, origem } of SERVIDORES)
-    for (const acao of acoes)
-      for (const endereco of enderecos)
-        for (const forma of FORMAS_DE_CHAMAR) {
+/* Um caso por servidor e por forma de chamar: com as três ações das inscrições, os quatro juntos passavam do tempo de um caso. */
+for (const { nome, origem } of SERVIDORES)
+  for (const forma of FORMAS_DE_CHAMAR)
+    test(`nenhuma ação do painel acontece, em endereço nenhum, ${nome}, ${forma}`, async ({
+      request,
+    }) => {
+      const acoes = acoesDoBuild(process.cwd())
+      const nomes = acoes.map(({ nome }) => nome)
+      const enderecos = ['/', '/sobre', ...TELAS_COM_ACAO, ...ENDERECOS_SEM_INTERRUPTOR]
+      const { contas: antes } = await lerBancoFalso()
+      const falhas: string[] = []
+      let chamadas = 0
+      for (const acao of acoes)
+        for (const endereco of enderecos) {
           const onde = `${nome} · ${acao.nome} em ${endereco}, ${forma}`
           const url = origem + endereco
           const campos = camposDaAcao(acao.nome, CAMPOS)
@@ -304,24 +308,24 @@ test('nenhuma ação do painel acontece, em endereço nenhum, nos quatro servido
           if (/"(situacao|erros?|aviso)":/.test(corpo) || FRASES.some((f) => corpo.includes(f)))
             falhas.push(`${onde}: a ação respondeu`)
         }
-  /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
-  await new Promise((pronto) => setTimeout(pronto, 1000))
-  const { contas: depois } = await lerBancoFalso()
-  console.log(
-    `painel desligado: servidores ${SERVIDORES.length} · ações ${acoes.length} (${nomes.join(', ')}) · ` +
-      `endereços ${enderecos.length} · formas ${FORMAS_DE_CHAMAR.length} · chamadas ${chamadas} · ` +
-      `pedidos ao serviço de contas ${depois - antes} · com efeito ${falhas.length}`
-  )
-  expect(falhas, falhas.join('\n')).toEqual([])
-  expect(depois - antes, 'pedidos ao serviço de contas').toBe(0)
-  /* Ação nova reprova aqui até alguém conferir que os campos de cima a fariam agir. */
-  expect([...nomes].sort(), 'as ações do build').toEqual(ACOES_CONHECIDAS)
+      /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
+      await new Promise((pronto) => setTimeout(pronto, 1000))
+      const { contas: depois } = await lerBancoFalso()
+      console.log(
+        `painel desligado, ${nome}, ${forma}: ações ${acoes.length} (${nomes.join(', ')}) · ` +
+          `endereços ${enderecos.length} · chamadas ${chamadas} · ` +
+          `pedidos ao serviço de contas ${depois - antes} · com efeito ${falhas.length}`
+      )
+      expect(falhas, falhas.join('\n')).toEqual([])
+      expect(depois - antes, 'pedidos ao serviço de contas').toBe(0)
+      /* Ação nova reprova aqui até alguém conferir que os campos de cima a fariam agir. */
+      expect([...nomes].sort(), 'as ações do build').toEqual(ACOES_CONHECIDAS)
 
-  /* O que daria um falso 0: um pedido ao serviço de contas aparece na contagem. */
-  await fetch(`${ORIGEM_DO_BANCO_FALSO}/auth/v1/token`, { method: 'POST' })
-  await fetch(`${ORIGEM_DO_BANCO_FALSO}/rest/v1/rpc/contar_tentativa`, { method: 'POST' })
-  expect((await lerBancoFalso()).contas - depois, 'a testemunha não conta').toBe(2)
-})
+      /* O que daria um falso 0: um pedido ao serviço de contas aparece na contagem. */
+      await fetch(`${ORIGEM_DO_BANCO_FALSO}/auth/v1/token`, { method: 'POST' })
+      await fetch(`${ORIGEM_DO_BANCO_FALSO}/rest/v1/rpc/contar_tentativa`, { method: 'POST' })
+      expect((await lerBancoFalso()).contas - depois, 'a testemunha não conta').toBe(2)
+    })
 
 test('nenhuma página pública, nem o robots.txt nem o sitemap.xml, cita o painel', async ({
   request,
@@ -350,25 +354,25 @@ test('nenhuma página pública, nem o robots.txt nem o sitemap.xml, cita o paine
 })
 
 /* Mora aqui, e não com os outros do endereço do painel, porque o contador do banco falso é um só. Um caso por
-   servidor: com as telas e as ações do edital, os quatro juntos passavam do tempo de um caso. */
+   servidor e por nome do painel: com as telas e as ações do edital e das inscrições, juntos eles encostavam no tempo de um caso. */
 for (const { nome, origem } of SERVIDORES)
-  test(`no endereço do painel, outro método recebe 404 sem corpo, e nenhuma ação acontece, ${nome}`, async () => {
-    const acoes = acoesDoBuild(process.cwd())
-    const enderecos = ['/', '/sobre', ...TELAS_COM_ACAO]
-    const { contas: antes } = await lerBancoFalso()
-    const falhas: string[] = []
-    let chamadas = 0
-    let outros = 0
-    const conferir = async (onde: string, resposta: Awaited<ReturnType<typeof pedinte.get>>) => {
-      const corpo = await resposta.body()
-      if (resposta.status() !== 404) falhas.push(`${onde}: ${resposta.status()}`)
-      if (corpo.length > 0) falhas.push(`${onde}: ${corpo.length} bytes de corpo`)
-      for (const nome of ['location', 'x-action-redirect', 'set-cookie'])
-        if (nome in resposta.headers()) falhas.push(`${onde}: trouxe ${nome}`)
-      if (/painel/i.test(await tudoDe(resposta))) falhas.push(`${onde}: fala de painel`)
-      for (const problema of problemasDosCabecalhos(resposta)) falhas.push(`${onde}: ${problema}`)
-    }
-    for (const host of NOMES.painel(new URL(origem).port))
+  for (const host of NOMES.painel(new URL(origem).port))
+    test(`no endereço do painel, outro método recebe 404 sem corpo, e nenhuma ação acontece, ${nome}, ${host}`, async () => {
+      const acoes = acoesDoBuild(process.cwd())
+      const enderecos = ['/', '/sobre', ...TELAS_COM_ACAO]
+      const { contas: antes } = await lerBancoFalso()
+      const falhas: string[] = []
+      let chamadas = 0
+      let outros = 0
+      const conferir = async (onde: string, resposta: Awaited<ReturnType<typeof pedinte.get>>) => {
+        const corpo = await resposta.body()
+        if (resposta.status() !== 404) falhas.push(`${onde}: ${resposta.status()}`)
+        if (corpo.length > 0) falhas.push(`${onde}: ${corpo.length} bytes de corpo`)
+        for (const nome of ['location', 'x-action-redirect', 'set-cookie'])
+          if (nome in resposta.headers()) falhas.push(`${onde}: trouxe ${nome}`)
+        if (/painel/i.test(await tudoDe(resposta))) falhas.push(`${onde}: fala de painel`)
+        for (const problema of problemasDosCabecalhos(resposta)) falhas.push(`${onde}: ${problema}`)
+      }
       for (const endereco of enderecos) {
         for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) {
           const resposta = await pedinte.fetch(origem + endereco, { method, headers: { host } })
@@ -392,17 +396,17 @@ for (const { nome, origem } of SERVIDORES)
             chamadas += 1
           }
       }
-    /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
-    await new Promise((pronto) => setTimeout(pronto, 1000))
-    const { contas: depois } = await lerBancoFalso()
-    console.log(
-      `painel desligado, no endereço dele, ${nome}: ações ${acoes.length} · chamadas ${chamadas} · outros ` +
-        `pedidos ${outros} · pedidos ao serviço de contas ${depois - antes} · falhas ${falhas.length}`
-    )
-    expect(falhas, falhas.join('\n')).toEqual([])
-    expect(depois - antes, 'pedidos ao serviço de contas').toBe(0)
-    expect(acoes.length).toBeGreaterThanOrEqual(4)
-  })
+      /* O e-mail do link sai depois da resposta: a folga é para um pedido atrasado ser contado. */
+      await new Promise((pronto) => setTimeout(pronto, 1000))
+      const { contas: depois } = await lerBancoFalso()
+      console.log(
+        `painel desligado, no endereço dele, ${nome}, ${host}: ações ${acoes.length} · chamadas ${chamadas} · outros ` +
+          `pedidos ${outros} · pedidos ao serviço de contas ${depois - antes} · falhas ${falhas.length}`
+      )
+      expect(falhas, falhas.join('\n')).toEqual([])
+      expect(depois - antes, 'pedidos ao serviço de contas').toBe(0)
+      expect(acoes.length).toBeGreaterThanOrEqual(4)
+    })
 
 /*
  * O mesmo endereço do painel, onde o interruptor não roda. Aqui a resposta é a página não encontrada, e

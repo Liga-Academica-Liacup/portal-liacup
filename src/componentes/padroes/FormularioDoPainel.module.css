@@ -14,6 +14,19 @@
   align-items: start;
 }
 
+/* A mesma divisão do TelaDoEdital.module.css: três colunas para duas, com o vão dentro da conta. */
+.tresParaDuas {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.tresParaDuas > .cartao {
+  grid-column: span 3;
+}
+
+.tresParaDuas > .coluna {
+  grid-column: span 2;
+}
+
 /* Os cartões ao lado dos campos, com o mesmo vão do formulário. */
 .coluna {
   display: grid;
@@ -102,6 +115,11 @@
   .formulario {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
+  }
+
+  .tresParaDuas > .cartao,
+  .tresParaDuas > .coluna {
+    grid-column: 1 / -1;
   }
 
   /* Numa coluna, a ordem que se vê é a do HTML. */

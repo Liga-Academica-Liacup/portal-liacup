@@ -93,7 +93,8 @@ npm run test:painel:local -- --arquivo=a-edital.painel.ts --arquivo=foto.sozinho
 
 A conferência de que nada ficou no banco roda por último, se os testes que rodam juntos passarem. Nome errado ou repetido, `--parte` junto e o `--arquivo` no
 `npm run test:painel` são recusados, com código 2, antes de qualquer coisa rodar. **Verde aqui não é verde da suíte:** a última linha diz que foi só uma parte, e quem
-roda tudo é o GitHub, no pedido de mudança. Enquanto ela roda, não rode o `npm run verificar`, que leria a cópia do site que ela apaga.
+roda tudo é o GitHub, no pedido de mudança. Nesse modo, ninguém cobra os links de senha: se o arquivo pedido é um que pede links, como o
+`recuperar.painel.ts`, e nenhum link foi pedido, a conferência escreve "não conferido" e aceita. Enquanto ela roda, não rode o `npm run verificar`, que leria a cópia do site que ela apaga.
 
 Cada execução do `npm run test:painel:local` sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
 apaga tudo no fim. `npm run test:painel` faz o mesmo no projeto de **teste**, com as chaves de teste do `.env`; entre duas
@@ -1290,7 +1291,7 @@ novo antes de 12 horas, quem estava dentro continua.
 | **Preview** da `release/1.0.0` | `false`                                 | não precisa                                    |
 
 Quem põe os valores é o Gabriel, no fim do grupo de changes. Onde o painel estiver ligado, o mesmo ambiente precisa também das
-duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0026` e da
+duas variáveis do banco (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`), e o banco, das migrações até a `0027` e da
 [prova registrada](#sal_do_resumo_de_origem-o-segredo-do-limite-de-tentativas). **Mudar
 a variável só vale depois de uma nova implantação.**
 
@@ -1442,7 +1443,7 @@ Em _Processo seletivo_, a diretoria põe o edital no site, em PDF. Há um de cad
 - **Tirar do ar:** o edital sai do site, e o arquivo é apagado. Não há volta.
 - **Descartar:** apaga o que está à espera. O site não muda.
 - **O endereço antigo** ainda pode abrir o arquivo por cerca de 2 minutos. Quem já baixou continua com a cópia.
-- **"Inscrições fechadas" continua na página,** mesmo com o edital de um processo novo no ar. Publicar o edital não abre inscrição. Se for um processo novo, avise quem cuida do portal antes de publicar.
+- **Publicar o edital não abre inscrição.** Quem abre são as datas do cronograma, na parte de baixo da mesma tela.
 - **Antes de enviar, confira o que o arquivo traz.** Nunca telefone, e-mail pessoal, CPF nem lista de pessoas inscritas (`docs/DADOS-PESSOAIS.md`, 1.8).
 - **Para tirar o nome de quem escreveu, no Word:** em _Arquivo › Informações_, _Verificar se há Problemas › Inspecionar Documento_, remova _Propriedades do Documento e Informações Pessoais_, e só então salve
   como PDF. **No Google Docs:** baixe em _Arquivo › Fazer download › Documento PDF_, e abra as propriedades do PDF para conferir se há nome ali.
@@ -1467,6 +1468,20 @@ Em _Processo seletivo_, a diretoria põe o edital no site, em PDF. Há um de cad
   4. onde vier _true_, abra _Storage_, entre em `editais` e ache o arquivo com aquele nome. **Compare o código inteiro antes de apagar:** ali nada impede apagar o edital que está no site. Não mude nenhuma configuração do
      balde;
   5. rode a consulta de novo, para ver que ele sumiu.
+
+### Inscrições pelo painel
+
+Em _Processo seletivo_, abaixo do edital, a diretoria escreve as datas e o link do formulário. **O site abre e fecha as inscrições sozinho,** pelo horário de Brasília. Não há botão de abrir.
+
+- **Abrir:** preencha as sete linhas e toque em _Salvar e revisar_. Nada vai ao site ainda. A tela seguinte mostra como as datas aparecem: abra o formulário por ali, em _Fazer inscrição_ ou _Testar o formulário_, confira se é o certo e se ele aceita respostas, e
+  toque em _Publicar_. Se o início é hoje ou já passou, as inscrições abrem na hora; se não, abrem sozinhas no dia.
+- **O link:** no Google Formulários, toque em _Enviar_, escolha o link e copie. O da barra do navegador, enquanto você edita, não serve, e a tela avisa.
+- **Prorrogar:** mude o fim das inscrições, salve, revise e publique. Confira se as entrevistas e o resultado continuam depois do novo fim.
+- **Encerrar antes:** mude o fim para uma data ou hora que já passou, salve, revise e publique. As datas continuam na página.
+- **Tirar do ar:** as datas e o link saem do site, e não há volta: para usá-los de novo, é preciso preencher outra vez.
+- **No fim do prazo, feche também o formulário no Google.** O portal não faz isso, e quem já tem o link ainda consegue enviar.
+- **Depois do dia do resultado,** a página volta sozinha ao normal, sem as datas.
+- **"Não recebemos a confirmação":** a mudança pode ter valido ou não. Abra a tela de novo e o site, e confira antes de repetir. Espere alguns minutos e confira outra vez, principalmente se você encurtou o prazo.
 
 ### Quem esqueceu a senha do painel
 

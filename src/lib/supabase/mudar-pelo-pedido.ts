@@ -5,6 +5,7 @@
  * NÃO CONFERE QUEM PEDE. Cada ação chama antes a guarda, na primeira instrução dela
  * (tests/barreiras/acoes-e-rotas-com-guarda.test.mjs).
  */
+import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { avisoDaMudanca, type AcaoDaSituacao } from '@/lib/utils/acoes-da-situacao'
 import { ehIdentificador } from '@/lib/utils/identificador'
@@ -39,7 +40,12 @@ async function fazer(
   return avisoDaMudanca(acao, await mudar(acao, id, versao))
 }
 
-/** Faz a mudança e leva à lista inteira da seção, com o aviso, no lado por onde a pessoa chegou. */
+/**
+ * Faz a mudança e leva à lista inteira da seção, com o aviso, no lado por onde a pessoa chegou.
+ *
+ * O `refresh` é para quem já está nela, com o mesmo aviso de antes: sem ele, o Next acha que nada mudou e fica com a tela
+ * velha. Como no edital (src/features/edital/acoes.ts).
+ */
 export async function mudarPeloPedido(
   secao: SecaoDoPainel,
   acao: AcaoDaSituacao,
@@ -47,5 +53,7 @@ export async function mudarPeloPedido(
   mudar: Mudar
 ): Promise<never> {
   const aviso = await fazer(acao, formulario, mudar)
-  redirect(enderecoDaListaComAviso(await ladoDestePedido(), secao, aviso))
+  const endereco = enderecoDaListaComAviso(await ladoDestePedido(), secao, aviso)
+  refresh()
+  redirect(endereco)
 }

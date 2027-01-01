@@ -15,7 +15,12 @@ import {
 /* A tabela do D9 da change edital-como-arquivo, escrita aqui de novo: os textos esperam o aval do Gabriel. */
 it('no site e no download', () => {
   expect(TEXTOS_NO_SITE.botao).toBe('Baixar o edital (PDF)')
-  expect(TEXTOS_NO_SITE.linha('02/2026', '1,2 MB')).toBe('Edital 02/2026, para consulta · 1,2 MB')
+  expect(TEXTOS_NO_SITE.linha('02/2026', '1,2 MB', 'para-consulta')).toBe(
+    'Edital 02/2026, para consulta · 1,2 MB'
+  )
+  expect(TEXTOS_NO_SITE.linha('02/2026', '1,2 MB', 'inscricoes-abertas')).toBe(
+    'Edital 02/2026 · 1,2 MB'
+  )
   expect(TEXTOS_NO_SITE.nomeAcessivel('02/2026', '1,2 MB')).toBe(
     'Baixar o edital (PDF): Edital 02/2026, 1,2 MB'
   )
@@ -31,7 +36,7 @@ it('na tela do painel', () => {
   const { enviar, noSite, aEspera, ...comuns } = TEXTOS_DA_TELA
   expect(comuns).toEqual({
     titulo: 'Processo seletivo',
-    subtitulo: 'O edital que o site oferece para baixar.',
+    subtitulo: 'O edital, o cronograma e as inscrições que o site mostra.',
     baixar: 'Baixar o PDF',
   })
   expect(enviar).toEqual({
@@ -66,6 +71,7 @@ it('nas três confirmações', () => {
     ...publicar,
     noLugarDe: publicar.noLugarDe('02/2026'),
     baixarOQueSai: publicar.baixarOQueSai('02/2026'),
+    inscricoes: publicar.inscricoes({ estado: 'fechado' }),
   }).toEqual({
     pergunta: 'Publicar este edital?',
     voceVai: 'Você vai publicar',
@@ -130,6 +136,23 @@ it('nos avisos e nos erros', () => {
     'com-programa':
       'Este PDF tem um programa, um formulário ou um arquivo dentro. Salve uma cópia simples, só com as páginas, e envie outra vez.',
   })
+})
+
+/* A tabela do D9 da change estado-das-inscricoes. */
+it('como estão as inscrições, na confirmação de publicar', () => {
+  const { inscricoes } = TEXTOS_DA_CONFIRMACAO.publicar
+  const ate = { fim: '2026-08-21' }
+  expect([
+    inscricoes({ estado: 'marcado', datas: { inicio: '2026-08-14' } }),
+    inscricoes({ estado: 'aberto', datas: ate }),
+    inscricoes({ estado: 'encerrado', datas: ate }),
+    inscricoes({ estado: 'indisponivel' }),
+  ]).toEqual([
+    'As inscrições abrem sozinhas em 14/08/2026. Este passo não muda isso.',
+    'A página está com as inscrições abertas até 21/08/2026. Este passo não muda isso.',
+    'As inscrições terminaram em 21/08/2026. Este passo não abre inscrição.',
+    'Não foi possível conferir agora como estão as inscrições. Este passo não muda isso.',
+  ])
 })
 
 /* Frases que o painel e o site já usam. Só a de `invalida` é desta tela. */

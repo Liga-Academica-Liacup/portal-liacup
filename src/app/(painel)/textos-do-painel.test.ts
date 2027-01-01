@@ -177,6 +177,7 @@ it('nenhuma tela do painel escreve frase solta no HTML', () => {
     'src/features/noticias/componentes/*.tsx',
     'src/features/eventos/componentes/*.tsx',
     'src/features/edital/componentes/*.tsx',
+    'src/features/processo-seletivo/componentes/*.tsx',
   ]
     .flatMap((onde) => globSync(onde))
     .filter((arquivo) => !arquivo.endsWith('.test.tsx'))

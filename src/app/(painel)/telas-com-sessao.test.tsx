@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lerEditalDoPainel } from '@/features/edital/dados-do-painel'
 import { lerEventoDoPainel, listarEventosDoPainel } from '@/features/eventos/dados-do-painel'
 import { lerNoticiaDoPainel, listarNoticiasDoPainel } from '@/features/noticias/dados'
+import { lerInscricoesDoPainel } from '@/features/processo-seletivo/dados-do-painel'
 import { hojeEmBrasilia } from '@/lib/utils/hoje-em-brasilia'
 import type { NoticiaPublica, SituacaoDaNoticia } from '@/features/noticias/tipos'
 import { exigirPapelDaDiretoria } from '@/lib/supabase/guarda-do-painel'
@@ -31,6 +32,8 @@ import PaginaDaNoticiaNova, { metadata as daNova } from './painel/noticias/nova/
 import PaginaDasNoticias, { metadata as daLista } from './painel/noticias/page'
 import PaginaDoPainel, { metadata as doInicio } from './painel/page'
 import PaginaDeDescartarOEdital from './painel/processo-seletivo/descartar/page'
+import PaginaDePublicarAsInscricoes from './painel/processo-seletivo/inscricoes/publicar/page'
+import PaginaDeTirarAsInscricoesDoAr from './painel/processo-seletivo/inscricoes/tirar-do-ar/page'
 import PaginaDoEdital from './painel/processo-seletivo/page'
 import PaginaDePublicarOEdital from './painel/processo-seletivo/publicar/page'
 import PaginaDeTirarOEditalDoAr from './painel/processo-seletivo/tirar-do-ar/page'
@@ -47,6 +50,12 @@ vi.mock('@/features/edital/acoes', () => ({
   descartarEdital: vi.fn(),
 }))
 vi.mock('@/features/edital/dados-do-painel', () => ({ lerEditalDoPainel: vi.fn() }))
+vi.mock('@/features/processo-seletivo/acoes', () => ({
+  salvarInscricoes: vi.fn(),
+  publicarInscricoes: vi.fn(),
+  tirarInscricoesDoAr: vi.fn(),
+}))
+vi.mock('@/features/processo-seletivo/dados-do-painel', () => ({ lerInscricoesDoPainel: vi.fn() }))
 vi.mock('@/features/eventos/acoes', () => ({ criarEvento: vi.fn(), salvarEvento: vi.fn() }))
 vi.mock('@/features/eventos/dados-do-painel', () => ({
   listarEventosDoPainel: vi.fn(),
@@ -144,6 +153,8 @@ const TELAS: [string, () => Promise<ReactNode>, Destino][] = [
   ['a confirmação de publicar o edital', () => PaginaDePublicarOEdital(), 'Processo seletivo'],
   ['a de tirar o edital do ar', () => PaginaDeTirarOEditalDoAr(), 'Processo seletivo'],
   ['a de descartar o edital', () => PaginaDeDescartarOEdital(), 'Processo seletivo'],
+  ['a de publicar as inscrições', () => PaginaDePublicarAsInscricoes(), 'Processo seletivo'],
+  ['a de tirar as inscrições do ar', () => PaginaDeTirarAsInscricoesDoAr(), 'Processo seletivo'],
 ]
 const abrir = async (pagina: ReactNode) => render(await LayoutDoPainel({ children: pagina }))
 
@@ -161,6 +172,7 @@ beforeEach(() => {
     .mockResolvedValue({ situacao: 'disponivel', itens: [], total: 0 })
   vi.mocked(lerEventoDoPainel).mockReset().mockResolvedValue({ situacao: 'indisponivel' })
   vi.mocked(lerEditalDoPainel).mockReset().mockResolvedValue({ situacao: 'indisponivel' })
+  vi.mocked(lerInscricoesDoPainel).mockReset().mockResolvedValue({ situacao: 'indisponivel' })
   noBanco('rascunho')
 })
 
@@ -173,6 +185,7 @@ describe.each(TELAS)('%s', (_, tela, atual) => {
     expect(listarEventosDoPainel).not.toHaveBeenCalled()
     expect(lerEventoDoPainel).not.toHaveBeenCalled()
     expect(lerEditalDoPainel).not.toHaveBeenCalled()
+    expect(lerInscricoesDoPainel).not.toHaveBeenCalled()
   })
 
   it('tem um <main> e um <h1>, e no menu a conta, "Voltar ao site" e "Sair"', async () => {

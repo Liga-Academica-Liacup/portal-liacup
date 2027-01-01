@@ -7,6 +7,17 @@
   margin-top: calc(var(--space-1) + var(--space-4));
 }
 
+/* Sem caixa própria: quem dispõe é a fila dos botões da faixa. */
+.naFila,
+.naFila > div {
+  display: contents;
+}
+
+/* A frase vem embaixo do botão, e não espremida ao lado dele. */
+.naFila > .indisponivel {
+  flex-basis: 100%;
+}
+
 .indisponivel {
   margin: 0;
   max-width: var(--largura-texto-da-faixa);

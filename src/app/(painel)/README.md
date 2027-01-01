@@ -2,24 +2,25 @@
 
 As páginas do painel moram em `painel/`. O endereço que a pessoa vê depende de por onde ela chegou:
 
-| Pasta                            | Em `painel.liacup.com.br`    | Na prévia, junto do site    | O que é                                                      |
-| -------------------------------- | ---------------------------- | --------------------------- | ------------------------------------------------------------ |
-| `painel/`                        | `/`                          | `/painel`                   | o início: hoje, só de quem é a conta                         |
-| `painel/noticias/`               | `/noticias`                  | `/painel/noticias`          | a lista das notícias, também as que não estão no site        |
-| `painel/noticias/nova/`          | `/noticias/nova`             | `/painel/noticias/nova`     | a notícia nova, que nasce rascunho                           |
-| `painel/noticias/[id]/`          | `/noticias/<código>`         | `/painel/noticias/<código>` | a edição; a arquivada abre só para ler                       |
-| `.../[id]/publicar/`             | `.../<código>/publicar`      | o mesmo, com `/painel`      | a confirmação de publicar                                    |
-| `.../[id]/tirar-do-ar/`          | `.../<código>/tirar-do-ar`   | o mesmo, com `/painel`      | a de tirar do ar                                             |
-| `.../[id]/arquivar/`             | `.../<código>/arquivar`      | o mesmo, com `/painel`      | a de arquivar; restaurar não pede confirmação                |
-| `painel/eventos/`                | `/eventos`                   | `/painel/eventos`           | a lista dos eventos, também os que não estão no site         |
-| `painel/eventos/novo/`           | `/eventos/novo`              | `/painel/eventos/novo`      | o evento novo, que nasce rascunho                            |
-| `painel/eventos/[id]/`           | `/eventos/<código>`          | `/painel/eventos/<código>`  | a edição; o arquivado abre só para ler                       |
-| `.../eventos/[id]/<passo>/`      | `/eventos/<código>/<passo>`  | o mesmo, com `/painel`      | as três confirmações, como as das notícias                   |
-| `painel/processo-seletivo/`      | `/processo-seletivo`         | `/painel/processo-seletivo` | o edital: o que está no site, o que espera e o envio         |
-| `.../processo-seletivo/<passo>/` | `/processo-seletivo/<passo>` | o mesmo, com `/painel`      | as três confirmações dele: publicar, tirar do ar e descartar |
-| `painel/entrar/`                 | `/entrar`                    | `/painel/entrar`            | a tela de entrada                                            |
-| `painel/recuperar-senha/`        | `/recuperar-senha`           | `/painel/recuperar-senha`   | o pedido do link de troca                                    |
-| `painel/nova-senha/`             | `/nova-senha`                | `/painel/nova-senha`        | a troca, aberta por esse link                                |
+| Pasta                                       | Em `painel.liacup.com.br`               | Na prévia, junto do site    | O que é                                                           |
+| ------------------------------------------- | --------------------------------------- | --------------------------- | ----------------------------------------------------------------- |
+| `painel/`                                   | `/`                                     | `/painel`                   | o início: hoje, só de quem é a conta                              |
+| `painel/noticias/`                          | `/noticias`                             | `/painel/noticias`          | a lista das notícias, também as que não estão no site             |
+| `painel/noticias/nova/`                     | `/noticias/nova`                        | `/painel/noticias/nova`     | a notícia nova, que nasce rascunho                                |
+| `painel/noticias/[id]/`                     | `/noticias/<código>`                    | `/painel/noticias/<código>` | a edição; a arquivada abre só para ler                            |
+| `.../[id]/publicar/`                        | `.../<código>/publicar`                 | o mesmo, com `/painel`      | a confirmação de publicar                                         |
+| `.../[id]/tirar-do-ar/`                     | `.../<código>/tirar-do-ar`              | o mesmo, com `/painel`      | a de tirar do ar                                                  |
+| `.../[id]/arquivar/`                        | `.../<código>/arquivar`                 | o mesmo, com `/painel`      | a de arquivar; restaurar não pede confirmação                     |
+| `painel/eventos/`                           | `/eventos`                              | `/painel/eventos`           | a lista dos eventos, também os que não estão no site              |
+| `painel/eventos/novo/`                      | `/eventos/novo`                         | `/painel/eventos/novo`      | o evento novo, que nasce rascunho                                 |
+| `painel/eventos/[id]/`                      | `/eventos/<código>`                     | `/painel/eventos/<código>`  | a edição; o arquivado abre só para ler                            |
+| `.../eventos/[id]/<passo>/`                 | `/eventos/<código>/<passo>`             | o mesmo, com `/painel`      | as três confirmações, como as das notícias                        |
+| `painel/processo-seletivo/`                 | `/processo-seletivo`                    | `/painel/processo-seletivo` | o edital e, embaixo, o cronograma e as inscrições                 |
+| `.../processo-seletivo/<passo>/`            | `/processo-seletivo/<passo>`            | o mesmo, com `/painel`      | as três confirmações do edital: publicar, tirar do ar e descartar |
+| `.../processo-seletivo/inscricoes/<passo>/` | `/processo-seletivo/inscricoes/<passo>` | o mesmo, com `/painel`      | as duas das inscrições: publicar e tirar do ar                    |
+| `painel/entrar/`                            | `/entrar`                               | `/painel/entrar`            | a tela de entrada                                                 |
+| `painel/recuperar-senha/`                   | `/recuperar-senha`                      | `/painel/recuperar-senha`   | o pedido do link de troca                                         |
+| `painel/nova-senha/`                        | `/nova-senha`                           | `/painel/nova-senha`        | a troca, aberta por esse link                                     |
 
 Quem liga o endereço curto à pasta é o `src/proxy.ts`. Com o painel no ar, `/painel/...` em
 `painel.liacup.com.br` é página não encontrada. O painel fica fora do ar enquanto a variável
@@ -43,7 +44,8 @@ começam por `await exigirPainelNoAr()`.
   primeiro, na página e no título da aba. Passo novo é pasta nova, e entra em `PASSOS_COM_CONFIRMACAO`
   (`src/lib/utils/painel-publicado.ts`): um teste compara as duas listas.
 - **O edital** não é uma lista de itens, e por isso não usa a `telaDaConfirmacao`: tem uma tela e três confirmações, sem
-  identificador, com os endereços de `enderecosDoProcessoSeletivo(lado)`.
+  identificador, com os endereços de `enderecosDoProcessoSeletivo(lado)`. **As inscrições** moram na mesma tela e seguem a
+  mesma forma, com `enderecosDasInscricoes(lado)`. São duas features, e quem as junta é a página.
 - **Toda ação que grava conteúdo** chama `pedidoTrazAOrigem()` (`src/lib/utils/origem-do-pedido.ts`) logo
   depois da guarda, e só então confere os campos e escreve. Os exemplos são `acoes.ts`, em
   `features/noticias` e em `features/eventos`, e `acoes-da-situacao.ts`. Quando o que muda pode estar no site, a função da

@@ -28,6 +28,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T>(funcao: T) => funcao,
   updateTag: (...pedido: unknown[]) => void doCache.pedidos.push(['updateTag', ...pedido]),
   revalidateTag: (...pedido: unknown[]) => void doCache.pedidos.push(['revalidateTag', ...pedido]),
+  refresh: () => {},
 }))
 vi.mock('next/server', async (original) => ({
   ...(await original<typeof import('next/server')>()),

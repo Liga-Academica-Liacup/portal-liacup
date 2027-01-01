@@ -1,8 +1,9 @@
 /*
- * A SUÍTE DO PAINEL EM DUAS PARTES, SÓ NO CI (Q29 (a) da imagem-das-noticias).
+ * A SUÍTE DO PAINEL EM DUAS PARTES (Q29 (a) da imagem-das-noticias).
  *
  * Para quem não programa: inteira, a suíte não cabe nos 10 minutos do CI. Lá, duas máquinas fazem uma
- * parte cada uma, ao mesmo tempo. Aqui, no computador de quem desenvolve, ela roda inteira, como sempre.
+ * parte cada uma, ao mesmo tempo. No computador de quem desenvolve, roda uma parte de cada vez, ou só alguns
+ * arquivos, com `--arquivo`.
  *
  * `juntos` roda vários testes ao mesmo tempo. `em-serie` são os que precisam da máquina e do banco só
  * para si. Cada projeto do playwright.painel.config.ts está em exatamente uma parte, e cada parte em

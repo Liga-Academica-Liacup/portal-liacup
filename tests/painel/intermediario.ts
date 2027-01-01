@@ -63,7 +63,7 @@ export async function abrirIntermediario() {
   const destino = exigir('SUPABASE_TESTE_URL')
   let proibido: RegExp | null = null
   let mudo: RegExp | null = null
-  let recusado: { quais: RegExp; status: number } | null = null
+  let recusado: { quais: RegExp; status: number; codigo: number | string } | null = null
   let edital: { linha: LinhaDoEditalInventada } | null = null
   let lista: { linhas: readonly unknown[]; total: number; secao: Secao } | null = null
   let barrados = 0
@@ -80,7 +80,7 @@ export async function abrirIntermediario() {
       barrados += 1
       resposta
         .writeHead(recusado.status, { 'content-type': 'application/json; charset=utf-8' })
-        .end(JSON.stringify({ code: recusado.status, msg: 'recusado pelo teste' }))
+        .end(JSON.stringify({ code: recusado.codigo, msg: 'recusado pelo teste' }))
       return
     }
     if (lista && DA_LISTA[lista.secao].test(qual)) {
@@ -137,9 +137,9 @@ export async function abrirIntermediario() {
       mudo = quais
       barrados = 0
     },
-    /** Responde com este status, sem perguntar ao Supabase. `null` volta a repassar. */
-    responder: (quais: RegExp | null, status = 429) => {
-      recusado = quais && { quais, status }
+    /** Responde com este status e este código, sem perguntar ao Supabase. `null` volta a repassar. */
+    responder: (quais: RegExp | null, status = 429, codigo: number | string = status) => {
+      recusado = quais && { quais, status, codigo }
       barrados = 0
     },
     /** Responde estas linhas a quem pede a lista do painel. `null` volta a perguntar ao banco. */

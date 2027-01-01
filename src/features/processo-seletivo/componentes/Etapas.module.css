@@ -42,6 +42,11 @@
   color: var(--color-accent-800);
 }
 
+/* A fonte dos títulos não tem o "·": a do protótipo para ele é a do aparelho. */
+.ponto {
+  font-family: var(--font-ponto-do-titulo-do-painel);
+}
+
 /* --color-neutral-700 #645c50 sobre --color-bg: 5,53:1 (ADR-0003). */
 .carater {
   margin: 0;

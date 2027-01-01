@@ -1,0 +1,27 @@
+/* A amostra da página e o teste do formulário, na confirmação de publicar as inscrições. Nenhum valor escrito à mão: tudo
+   vem de src/estilos/tokens.css. As cores e o contraste do que está na amostra estão no FaixaDoTopo.module.css. */
+
+/* O roxo da faixa do site, com 22 px em volta, como na amostra do edital. */
+.faixa {
+  padding: calc(var(--space-1) + var(--space-4));
+  background: var(--color-accent-800);
+  border-radius: var(--radius-lg);
+}
+
+/* 20 px em toda largura: abaixo do título da tela, de 30 px, e de 22 px até 1024 px. Na página do site não muda. */
+.etapas h2 {
+  font-size: var(--font-size-h4);
+}
+
+/* A frase fica junto do link, com a largura dele. */
+.teste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* No celular o texto do botão ocupa duas linhas. */
+.teste > a {
+  text-align: center;
+}

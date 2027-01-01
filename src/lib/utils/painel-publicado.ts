@@ -144,6 +144,16 @@ export function enderecosDoProcessoSeletivo(lado: Lado) {
   } as const
 }
 
+/** As das inscrições (change estado-das-inscricoes, D7): a mesma tela do edital, e duas confirmações só delas. */
+export function enderecosDasInscricoes(lado: Lado) {
+  const { tela } = enderecosDoProcessoSeletivo(lado)
+  return {
+    tela,
+    publicar: `${tela}/inscricoes/publicar`,
+    'tirar-do-ar': `${tela}/inscricoes/tirar-do-ar`,
+  } as const
+}
+
 /**
  * O endereço da edição de um conteúdo. O identificador é conferido, porque ele pode ter vindo do
  * endereço ou de um formulário: o que não tem a forma do que o banco cria leva à lista, e nunca entra

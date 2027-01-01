@@ -1,6 +1,6 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.35 · 31 de dezembro de 2026** · change `encurtar-os-testes`: na §3 e na §6, três acertos nos textos do edital; e, nas listas de ambiente, o `--arquivo` da suíte do painel, que só existe no banco local. A versão 3.34, do mesmo dia, veio da change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
+**Versão 3.36 · 1º de janeiro de 2027** · change `estado-das-inscricoes`: na §3, o cronograma e as inscrições, da tela do painel ao link do formulário no site, e os limites; sai o limite que dizia que a página continuava fechada ao lado de um edital novo. A versão 3.35, de 31 de dezembro, veio da change `encurtar-os-testes`: na §3 e na §6, três acertos nos textos do edital; e, nas listas de ambiente, o `--arquivo` da suíte do painel, que só existe no banco local. A versão 3.34, do mesmo dia, veio da change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
 e os limites; na §7, o PDF de teste. A versão 3.33, do mesmo dia, veio da change `publicar-eventos`: na §3, as quatro ações que mudam a situação do evento, "Revisar e publicar", o tipo, o fim e a observação no site, a saída da
 coluna `imagem_url` e os limites. A versão 3.32, do mesmo dia, veio da change `painel-de-eventos`: na §3, criar e salvar eventos, o destino da guarda que devolve o formulário e os limites; na §6, a busca
 dos eventos, à espera do Gabriel. A versão 3.31, de 30 de dezembro, veio da change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
@@ -536,6 +536,20 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **primeiro a gravação, depois o apagar.** Publicar, tirar do ar e descartar apagam de vez o arquivo que sai. Sem a confirmação do banco, nada se apaga, e a tela manda conferir;
   - **a página do processo seletivo passa a ler o banco,** só com o painel ligado, com espera de até 1,5 s. Desligado, é a mesma da R1, e nenhum pedido sai;
   - **em produção, a `0026` entra depois da `0024` e da `0025`, as três antes do merge.**
+
+  Desde a `estado-das-inscricoes` (01/01/2027), também fora do ar, a diretoria põe no site as datas do processo seletivo e o link do formulário, e a página abre e fecha as inscrições sozinha:
+  - **uma linha só no banco** (migração `0027`, AS-10), com dois lugares, o do site e o do rascunho, cada um com sete campos: todos preenchidos ou todos vazios. Quem visita lê só os sete do site; ninguém cria nem
+    apaga a linha; a diretoria altera só os catorze campos; a chave de serviço só lê. O banco também exige a ordem das datas e a forma do link. O verificador passou a 533 fatos, 16 tabelas e 53 políticas;
+  - **três ações** (AS-07, AS-11): salvar, publicar e tirar do ar. A ordem é a guarda, a origem, a versão, os campos e o banco, com a sessão da pessoa. Do pedido de publicar e de tirar do ar sai só a versão
+    (AS-03): o que vai ao site é o rascunho, lido do banco e conferido de novo. Se algo mudou no meio, nada se grava;
+  - **o estado é uma conta, e não um campo:** sai das datas e da hora do servidor, no horário de Brasília, a cada visita. O que se guarda por até 5 minutos é a linha do banco, com o prazo dentro, e por isso uma cópia
+    guardada não atrasa o fechamento;
+  - **o link só pode ser de um formulário do Google** (AS-04): `https://docs.google.com/forms/d/e/<código>/viewform` ou `https://forms.gle/<código>`. A mesma regra vale em três lugares, ao salvar, no banco e ao ler,
+    antes de virar link. O que vem depois do `?` ou do `#` é retirado. Ele abre em outra aba, sem acesso à página de origem nem o endereço dela;
+  - **o link só vai à página com as inscrições abertas** (AS-02): fora do prazo, ele não está nem nos dados que o servidor manda ao navegador. O rascunho nunca sai do painel;
+  - **a inicial também lê as inscrições,** só com o painel ligado, com espera de até 1,5 s. Com o banco fora e sem resposta guardada, nenhuma das duas páginas afirma que estão abertas ou fechadas; com ela, as duas seguem a conta das datas guardadas. Painel desligado: fechadas, e nenhum pedido sai;
+  - **o portal não recebe nenhum dado de quem se inscreve** (AS-16): quem recebe é o formulário da liga, no Google;
+  - **em produção, a `0027` entra depois da `0026`, e as quatro, da `0024` à `0027`, antes do merge.**
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -608,7 +622,17 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **trocar bem na hora de uma pergunta em curso** pode devolver a pessoa à página uma vez. Tocar de novo resolve;
   - com o serviço de contas fora, tocar em "Baixar o PDF" no painel leva à entrada e encerra a sessão, como abrir qualquer tela dele. Nada sai;
   - desligar o painel tira o edital do site. Com o mesmo número, a página não diz que o arquivo mudou;
-  - **a página continua dizendo "Inscrições fechadas"** ao lado do edital de um processo novo. A confirmação e o README avisam, e quem resolve é a `estado-das-inscricoes`, a quinta do mesmo grupo.
+  - o edital e as inscrições são independentes: um edital velho pode ficar ao lado de um cronograma novo. A confirmação diz qual edital está no site, e quem confere é a pessoa.
+- **Limites declarados das inscrições** (`estado-das-inscricoes`). Valem os de publicar, acima, no que é comum, e:
+  - **o portal não abre nem fecha o formulário do Google.** Com a página fechada, quem já tem o link, ou estava com a página aberta, ainda se inscreve, se a liga não fechar lá. A confirmação e o README avisam;
+  - **o portal não confere se o formulário existe, se é da liga ou se aceita respostas,** e o link curto esconde o destino. Quem confere é a pessoa, antes de publicar, pelo "Fazer inscrição" da amostra ou pelo "Testar o formulário";
+  - **o link publicado antes do início pode ser lido por quem consultar o banco direto,** com a chave pública do site. A página não o mostra;
+  - a situação de partida, a versão e a recusa de um processo já terminado valem para o que passa pelo portal. Para quem é da diretoria e fala direto com o banco, valem o papel e as regras do banco: tudo ou nada, a ordem e o link;
+  - **sem a confirmação do banco, encurtar o prazo ou tirar do ar pode não valer na visita seguinte,** só na outra. Se o banco gravar mais de 6 segundos depois de o portal desistir, a versão antiga pode ficar por 5 minutos ou mais. Mudança feita direto no banco leva até 5 minutos, e mais uma visita. A tela diz que não recebeu a confirmação e manda conferir;
+  - **publicar não se desfaz:** as datas de antes não ficam guardadas, nem quem publicou. O rascunho não tem como ser descartado: fica até outro ser salvo por cima ou até ser publicado;
+  - se a conexão cai ao salvar, ou se outra pessoa mudou o cronograma antes, a tela manda conferir, e o que foi digitado se perde;
+  - desligar o painel fecha as inscrições no site;
+  - a conta usa o calendário de fusos do servidor. Não há horário de verão hoje; se voltar, o servidor precisa estar em dia.
 - **Limites declarados da foto das notícias** (`imagem-das-noticias`):
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, só com o tipo WebP declarado, ou apontar a notícia para um arquivo
     que não existe. O balde continua exigindo o tipo e o tamanho;
@@ -1134,7 +1158,8 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores) e, desde a `painel-em-subdominio`, `src/lib/utils/lado-do-pedido.ts:33` (`VERCEL_ENV`, que a Vercel escreve, e que só diz se é uma prévia); no CI,
     `scripts/conferir-partes-do-ci.mjs:39` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:48` e `:49` (`GITHUB_OUTPUT`, o arquivo
     onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`,
-    `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI), `tests/painel/ultima-conferencia.sozinho.painel.ts` (`ARQUIVOS_DO_PAINEL`, os nomes dos arquivos pedidos com `--arquivo`)
+    `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI), `tests/painel/ultima-conferencia.sozinho.painel.ts` (`ARQUIVOS_DO_PAINEL`, os nomes dos arquivos pedidos com `--arquivo`),
+    `tests/painel/apoio-do-edital.ts:144` (`SUITE_DO_PAINEL_PASTA`, a pasta da execução, para um teste do edital por vez), `tests/painel/evento-fixo.ts:36` (`SUPABASE_TESTE_URL`, só para recusar o que não for o banco da máquina)
     e `tests/painel/iniciar-site.mjs:18`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
     `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem

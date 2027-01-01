@@ -55,7 +55,10 @@ export const EDITAL = '/processo-seletivo'
 export const PUBLICAR_O_EDITAL = '/processo-seletivo/publicar'
 export const TIRAR_O_EDITAL = '/processo-seletivo/tirar-do-ar'
 export const DESCARTAR_O_EDITAL = '/processo-seletivo/descartar'
-/** As mesmas doze telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
+/** As duas confirmações das inscrições (change estado-das-inscricoes, D7). */
+export const PUBLICAR_AS_INSCRICOES = '/processo-seletivo/inscricoes/publicar'
+export const TIRAR_AS_INSCRICOES = '/processo-seletivo/inscricoes/tirar-do-ar'
+/** As mesmas catorze telas na prévia, que não tem subdomínio. No endereço do painel, não existem. */
 export const NA_PREVIA = {
   inicio: '/painel',
   entrada: '/painel/entrar',
@@ -69,6 +72,8 @@ export const NA_PREVIA = {
   publicarOEdital: '/painel/processo-seletivo/publicar',
   tirarOEdital: '/painel/processo-seletivo/tirar-do-ar',
   descartarOEdital: '/painel/processo-seletivo/descartar',
+  publicarAsInscricoes: '/painel/processo-seletivo/inscricoes/publicar',
+  tirarAsInscricoes: '/painel/processo-seletivo/inscricoes/tirar-do-ar',
 } as const
 export type Telas = { [tela in keyof typeof NA_PREVIA]: string }
 const NO_PAINEL: Telas = {
@@ -84,6 +89,8 @@ const NO_PAINEL: Telas = {
   publicarOEdital: PUBLICAR_O_EDITAL,
   tirarOEdital: TIRAR_O_EDITAL,
   descartarOEdital: DESCARTAR_O_EDITAL,
+  publicarAsInscricoes: PUBLICAR_AS_INSCRICOES,
+  tirarAsInscricoes: TIRAR_AS_INSCRICOES,
 }
 const PREVIAS = [PREVIA.origem, PREVIA_COM_R2.origem]
 /** Os endereços das telas num servidor de teste. Sem origem, é o do painel no ar. */

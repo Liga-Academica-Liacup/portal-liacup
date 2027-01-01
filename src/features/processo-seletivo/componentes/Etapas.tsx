@@ -1,24 +1,25 @@
 /*
  * "Como funciona": a linha do tempo do protótipo, com as cinco etapas da
- * seleção e sem datas (conteudo-institucional.md, seção 5.5; o cronograma do
- * edital encerrado não vai ao ar).
+ * seleção (conteudo-institucional.md, seção 5.5). Com um cronograma à vista, três
+ * delas trazem a data antes do nome, na mesma linha, como no protótipo (change
+ * estado-das-inscricoes, D6). Quem decide é etapasDaPagina.
  *
  * Cada etapa mostra o nome, com a letra dos títulos, e abaixo o caráter dela.
  * O " · " do documento vira essa quebra de linha (design.md da change, D4). É
  * uma lista numerada, porque a ordem importa; as bolinhas da linha do tempo
- * são decorativas e não são anunciadas.
+ * são decorativas e não são anunciadas. O " · " depois da data tem letra própria,
+ * porque a fonte dos títulos não tem esse sinal (ver TituloDoPainel.tsx).
  *
- * Carregando, erro e vazio: o vazio é impossível hoje, porque o dado é
- * estático e o teste de unidade do conteúdo exige as cinco etapas. Os três
- * estados chegam na R3, com o banco (Q12 (a) do Gabriel, 21/11/2026).
+ * Carregando, erro e vazio: as etapas são fixas, e o teste de unidade do
+ * conteúdo exige as cinco. Com o banco fora, só as datas não aparecem.
  */
 import { TituloDeSecao, type TextoDoTituloDeSecao } from '@/componentes/padroes/TituloDeSecao'
-import type { Etapa } from '../tipos'
+import type { EtapaNaTela } from '../tipos'
 import estilos from './Etapas.module.css'
 
 type PropsDasEtapas = {
   titulo: TextoDoTituloDeSecao
-  etapas: readonly Etapa[]
+  etapas: readonly EtapaNaTela[]
 }
 
 export function Etapas({ titulo, etapas }: PropsDasEtapas) {
@@ -34,7 +35,14 @@ export function Etapas({ titulo, etapas }: PropsDasEtapas) {
       <ol role="list" className={estilos.linhaDoTempo}>
         {etapas.map((etapa) => (
           <li key={etapa.nome} className={estilos.etapa}>
-            <p className={estilos.nome}>{etapa.nome}</p>
+            <p className={estilos.nome}>
+              {etapa.data ? (
+                <>
+                  {etapa.data} <span className={estilos.ponto}>·</span>{' '}
+                </>
+              ) : null}
+              {etapa.nome}
+            </p>
             <p className={estilos.carater}>{etapa.carater}</p>
           </li>
         ))}

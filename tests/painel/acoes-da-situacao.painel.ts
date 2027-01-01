@@ -54,6 +54,7 @@ import {
   preencher,
   seisCampos,
 } from './apoio-das-noticias'
+import { iconeDoEvento } from './apoio-dos-eventos'
 import {
   conferirQueAgiu,
   FEZ,
@@ -683,4 +684,60 @@ for (const { origem } of [NO_AR, PREVIA])
     await expect(aviso).toHaveCount(0)
     for (const { publicado, arquivado } of await cenario.noticias())
       expect({ publicado, arquivado }).toEqual({ publicado: false, arquivado: false })
+  })
+
+/** O começo dos avisos muda com a seção; estes pedaços são os mesmos nas duas. */
+const NAO_FEZ_NADA = 'e este pedido não fez nada'
+const RESTAUROU = 'como rascunho.'
+
+/*
+ * O SEGUNDO AVISO IGUAL (change estado-das-inscricoes, 1.2). Só na prévia, onde a mesma página continua aberta. Quando a
+ * ação não faz nada, o site não é avisado, e só isso renovava a tela: no segundo aviso igual, ela ficava como estava, sem
+ * aviso e com a versão velha escondida. Nas duas seções, porque quem leva à lista é o mesmo `mudarPeloPedido`.
+ */
+for (const { nome, secao, icone } of [
+  { nome: 'restaurarNoticia', secao: 'noticias', icone: iconeDe },
+  { nome: 'restaurarEvento', secao: 'eventos', icone: iconeDoEvento },
+] as const)
+  test(`restaurar em ${secao} duas vezes seguidas sem dar certo, sem sair da lista: cada uma tem o próprio aviso, e a terceira restaura`, async ({
+    page,
+    cenario,
+  }) => {
+    const conta = await cenario.novaConta('editor')
+    const conteudo = await naPartida(cenario, conta, nome)
+    const lista = PREVIA.origem + telasEm(PREVIA.origem)[secao]
+    await entrar(page, conta, PREVIA.origem)
+    await page.goto(lista)
+    const botao = icone(page, 'restaurar', conteudo.titulo)
+    const novo = page.locator('[role="alert"]:not([data-visto])')
+    let avisos = 0
+    for (const vez of ['1ª', '2ª']) {
+      await esperarOJavaScript(botao)
+      /* Outra pessoa muda o conteúdo depois que a lista foi aberta: a versão que está nela já não vale. */
+      const antes = await linhaDaAcao(cenario, nome, conteudo)
+      await mudarPorFora(cenario, nome, conteudo)
+      const mudado = await linhaDaAcao(cenario, nome, conteudo)
+      expect(mudado.alterado_em, `${vez} vez: a versão não mudou`).not.toBe(antes.alterado_em)
+      const [resposta] = await Promise.all([
+        page.waitForResponse((uma) => uma.request().method() === 'POST'),
+        botao.click(),
+      ])
+      expect(resposta.headers()['x-action-redirect'], `${vez} vez: a resposta`).toContain(
+        'aviso=mudou-antes'
+      )
+      /* Outro elemento: só assim o leitor de tela anuncia o segundo. */
+      await expect(novo.filter({ hasText: NAO_FEZ_NADA }), `${vez} vez: o aviso`).toHaveCount(1)
+      await expect(avisoCom(page, NAO_FEZ_NADA), `${vez} vez: avisos à vista`).toHaveCount(1)
+      await expect(page).toHaveURL(lista)
+      expect(await linhaDaAcao(cenario, nome, conteudo), `${vez} vez: mudou`).toEqual(mudado)
+      await avisoCom(page, NAO_FEZ_NADA).evaluate((um) => um.setAttribute('data-visto', ''))
+      avisos += 1
+    }
+    /* Ninguém mudou mais nada: se a lista é a de agora, o mesmo botão restaura. */
+    await esperarOJavaScript(botao)
+    await botao.click()
+    await expect(avisoCom(page, RESTAUROU)).toBeVisible()
+    expect(await linhaDaAcao(cenario, nome, conteudo)).toMatchObject(MARCAS.rascunho)
+    console.log(`restaurar em ${secao} sem dar certo: avisos ${avisos} de 2 · a terceira restaurou`)
+    expect(avisos).toBe(2)
   })

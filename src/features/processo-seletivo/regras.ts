@@ -3,7 +3,7 @@
  *
  * Função pura, sem React e sem banco, para o teste poder chamá-la com o
  * conteúdo de verdade e com conteúdos inventados (PADROES-DE-CODIGO.md, 4).
- * Na R3, quando o painel gravar este conteúdo, a mesma conferência vale antes
+ * Na R5, quando o painel gravar este conteúdo, a mesma conferência vale antes
  * de gravar.
  */
 import type { ConteudoDoProcessoSeletivo } from './tipos'

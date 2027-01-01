@@ -17,6 +17,11 @@
   grid-column: span 3;
 }
 
+/* O cartão do envio tem o espaço interno do principal das inscrições, 30,8 px: os campos começam na mesma linha. */
+.tela > form > div {
+  padding: calc(var(--space-3) + var(--space-4));
+}
+
 .coluna {
   grid-column: span 2;
   display: grid;
@@ -46,8 +51,19 @@
 }
 
 @media (max-width: 1024px) {
+  /* 35,2 px entre os cartões, um embaixo do outro, como nas inscrições. */
+  .tela {
+    gap: var(--space-8);
+  }
+
   .tela > form,
   .coluna {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .tela > form > div {
+    padding: calc(var(--space-1) + var(--space-4));
   }
 }

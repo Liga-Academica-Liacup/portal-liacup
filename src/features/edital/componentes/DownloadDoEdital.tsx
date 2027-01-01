@@ -9,16 +9,19 @@
 import { aparenciaDeBotao } from '@/componentes/ui/aparencia-de-botao'
 import { TEXTOS_NO_SITE } from '../conteudo'
 import { pesoParaMostrar } from '../regras'
-import type { Edital } from '../tipos'
+import type { Edital, MomentoDoEdital } from '../tipos'
 import estilos from './DownloadDoEdital.module.css'
 
 type PropsDoDownload = {
   edital: Edital
   /** O da porta pública, no site, ou o da porta do painel, na amostra. */
   endereco: string
+  /** Padrão: `para-consulta`. */
+  momento?: MomentoDoEdital
 }
 
-export function DownloadDoEdital({ edital, endereco }: PropsDoDownload) {
+export function DownloadDoEdital(props: PropsDoDownload) {
+  const { edital, endereco, momento = 'para-consulta' } = props
   const { numero, tamanho } = edital
   const peso = pesoParaMostrar(tamanho)
   return (
@@ -30,7 +33,7 @@ export function DownloadDoEdital({ edital, endereco }: PropsDoDownload) {
       >
         {TEXTOS_NO_SITE.botao}
       </a>
-      <p className={estilos.linha}>{TEXTOS_NO_SITE.linha(numero, peso)}</p>
+      <p className={estilos.linha}>{TEXTOS_NO_SITE.linha(numero, peso, momento)}</p>
     </div>
   )
 }

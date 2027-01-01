@@ -62,22 +62,20 @@ function CartaoNoSite({ edital, lado }: { edital: Edital | null | 'nao-se-sabe';
     <CartaoLateral titulo={NO_SITE.titulo}>
       <strong>{nomeDoEdital(edital.numero)}</strong>
       <p className={estilos.dados}>{NO_SITE.dados(pesoParaMostrar(edital.tamanho))}</p>
-      <div className={estilos.botoes}>
-        {/* Um <a> comum, porque leva a um arquivo. */}
-        <a
-          href={enderecoDoEditalNoPainel(lado, edital.arquivo)}
-          className={aparenciaDeBotao('secundario')}
-        >
-          {baixar}
-        </a>
-        <Link
-          href={enderecosDoProcessoSeletivo(lado)['tirar-do-ar']}
-          prefetch={false}
-          className={aparenciaDeBotao('secundario')}
-        >
-          {NO_SITE.tirarDoAr}
-        </Link>
-      </div>
+      {/* Um <a> comum, porque leva a um arquivo. */}
+      <a
+        href={enderecoDoEditalNoPainel(lado, edital.arquivo)}
+        className={aparenciaDeBotao('secundario')}
+      >
+        {baixar}
+      </a>
+      <Link
+        href={enderecosDoProcessoSeletivo(lado)['tirar-do-ar']}
+        prefetch={false}
+        className={aparenciaDeBotao('secundario')}
+      >
+        {NO_SITE.tirarDoAr}
+      </Link>
     </CartaoLateral>
   )
 }
@@ -88,14 +86,12 @@ function CartaoAEspera({ edital, lado }: { edital: Edital; lado: Lado }) {
     <CartaoLateral titulo={A_ESPERA.titulo}>
       <strong>{nomeDoEdital(edital.numero)}</strong>
       <p className={estilos.dados}>{A_ESPERA.dados(pesoParaMostrar(edital.tamanho))}</p>
-      <div className={estilos.botoes}>
-        <Link href={publicar} prefetch={false} className={aparenciaDeBotao('primario')}>
-          {A_ESPERA.revisar}
-        </Link>
-        <Link href={descartar} prefetch={false} className={aparenciaDeBotao('secundario')}>
-          {A_ESPERA.descartar}
-        </Link>
-      </div>
+      <Link href={publicar} prefetch={false} className={aparenciaDeBotao('primario')}>
+        {A_ESPERA.revisar}
+      </Link>
+      <Link href={descartar} prefetch={false} className={aparenciaDeBotao('secundario')}>
+        {A_ESPERA.descartar}
+      </Link>
     </CartaoLateral>
   )
 }

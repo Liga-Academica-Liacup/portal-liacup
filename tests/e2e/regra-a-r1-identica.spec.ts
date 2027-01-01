@@ -8,6 +8,7 @@ import {
   ORIGEM_NAO_PUBLICADO_R2_LIGADA,
   ORIGEM_PUBLICADO,
 } from '../../playwright.config'
+import { comOAnoDoRodape } from './ano-do-rodape'
 
 /*
  * REGRA A: COM A R2 DESLIGADA, A R1 FICA IDÊNTICA (change pagina-noticias,
@@ -43,6 +44,10 @@ import {
  *   3. o /sitemap.xml e o /robots.txt (status, destino e, quando 200, o corpo);
  *   4. a árvore de acessibilidade de cada página, em texto (ariaSnapshot do
  *      Playwright), e não em pixels, para não variar entre máquina e CI.
+ *      O ANO DO RODAPÉ é o único trecho que não vem do retrato (change estado-das-inscricoes,
+ *      Q7 (a)): ele guardou "© 2026", e o site escreve o ano corrente. A comparação põe ali o
+ *      ano do relógio, e a página precisa trazer exatamente esse (ano-do-rodape.ts). Com o site
+ *      não publicado não há rodapé com "©", e a árvore se compara como foi gravada.
  *
  * As seis rotas estão escritas aqui, e não lidas da lista única: o teste
  * confere a lista, e não pode partir dela. Depois da 3.2 a lista ganha a
@@ -153,6 +158,21 @@ async function lerLinks(page: Page): Promise<Link[]> {
   return brutos.map((link) => ({ ...link, texto: normalizar(link.texto) }))
 }
 
+/*
+ * O ano que o site escreve: ele monta a página a cada visita, com o relógio e o fuso do processo dele,
+ * que o Playwright sobe nesta máquina com o ambiente deste teste. Por isso a conta é a mesma, no fuso
+ * do processo, e não em Brasília: no CI os dois estão em UTC.
+ */
+const anoDoServidor = () => new Date().getFullYear()
+
+/* Se o ano vira durante a visita, não se sabe de que lado ela caiu: visita de novo, já no ano novo. */
+async function retratarComOAno(page: Page, origem: string, rota: string) {
+  const ano = anoDoServidor()
+  const pagina = await retratarPagina(page, origem, rota)
+  if (anoDoServidor() === ano) return { pagina, ano }
+  return { pagina: await retratarPagina(page, origem, rota), ano: anoDoServidor() }
+}
+
 async function retratarPagina(page: Page, origem: string, rota: string): Promise<RetratoDaPagina> {
   await page.goto(`${origem}${rota}`, { waitUntil: 'networkidle' })
   const caminhoFinal = new URL(page.url()).pathname
@@ -236,7 +256,12 @@ for (const modo of MODOS) {
     const arquivos: Record<string, Arquivo> = {}
     for (const rota of ARQUIVOS) arquivos[rota] = await lerArquivo(request, modo.origem, rota)
     const paginas: Record<string, RetratoDaPagina> = {}
-    for (const rota of ROTAS_DA_R1) paginas[rota] = await retratarPagina(page, modo.origem, rota)
+    const anos: Record<string, number> = {}
+    for (const rota of ROTAS_DA_R1) {
+      const { pagina, ano } = await retratarComOAno(page, modo.origem, rota)
+      paginas[rota] = pagina
+      anos[rota] = ano
+    }
 
     /* --- gravação: só com motivo, só com o src/ igual ao HEAD, e nunca verde --- */
     if (motivoDaRegravacao !== undefined) {
@@ -339,6 +364,7 @@ for (const modo of MODOS) {
     let paginasVerificadas = 0
     let linksComparados = 0
     let linhasDaArvore = 0
+    let anosDoRodape = 0
     for (const rota of ROTAS_DA_R1) {
       const antes = gravado.paginas[rota]
       const agora = paginas[rota] as RetratoDaPagina
@@ -353,15 +379,21 @@ for (const modo of MODOS) {
         if (/^\/(noticias|eventos)(\/|\.|\?|#|$)/.test(link.href))
           problemas.push(`${rota}: link para página da R2: ${descreverLinks([link])[0]}`)
       problemas.push(...compararLinks(rota, antes.links, agora.links))
-      if (agora.arvore !== antes.arvore)
+      const esperada =
+        modo.nome === 'publicado'
+          ? comOAnoDoRodape(antes.arvore, anos[rota] as number)
+          : { arvore: antes.arvore }
+      if ('problema' in esperada) problemas.push(`${rota}: ${esperada.problema}`)
+      else if (agora.arvore !== esperada.arvore)
         problemas.push(
-          `${rota}: árvore de acessibilidade diferente: ${primeiraDiferenca(antes.arvore, agora.arvore)}`
+          `${rota}: árvore de acessibilidade diferente: ${primeiraDiferenca(esperada.arvore, agora.arvore)}`
         )
       if (problemas.length > 0) {
         falhas.push(...problemas)
         continue
       }
       paginasVerificadas += 1
+      if (agora.arvore.includes(`© ${anos[rota]} `)) anosDoRodape += 1
       linksComparados += agora.links.length
       linhasDaArvore += agora.arvore.split('\n').length
     }
@@ -374,7 +406,8 @@ for (const modo of MODOS) {
         `mesma página em ${mesmaPagina} de ${comPagina.length}: "${paginaInexistente}"\n` +
         `  sitemap.xml e robots.txt: ${arquivosIguais} de ${ARQUIVOS.length} iguais\n` +
         `  páginas verificadas: ${paginasVerificadas} de ${ROTAS_DA_R1.length} · ` +
-        `${linksComparados} links comparados · ${linhasDaArvore} linhas de árvore comparadas`
+        `${linksComparados} links comparados · ${linhasDaArvore} linhas de árvore comparadas · ` +
+        `ano do rodapé certo em ${anosDoRodape}`
     )
     expect(
       falhas,
@@ -387,5 +420,6 @@ for (const modo of MODOS) {
     expect(arquivosIguais).toBe(ARQUIVOS.length)
     expect(paginasVerificadas).toBe(ROTAS_DA_R1.length)
     expect(linksComparados).toBeGreaterThan(0)
+    expect(anosDoRodape).toBe(modo.nome === 'publicado' ? ROTAS_DA_R1.length : 0)
   })
 }

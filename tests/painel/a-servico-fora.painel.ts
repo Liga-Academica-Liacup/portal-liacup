@@ -18,6 +18,7 @@ import {
   acoesDoBuild,
   camposDaAcao,
   chamarAcao,
+  DAS_INSCRICOES,
   DO_EDITAL,
   DOS_EVENTOS,
   FORMAS_DE_CHAMAR,
@@ -43,6 +44,7 @@ import {
   NOTICIAS,
   PAINEL,
   PASTA_DO_SITE,
+  PUBLICAR_AS_INSCRICOES,
   PUBLICAR_O_EDITAL,
   test,
   type NoticiaNoBanco,
@@ -175,10 +177,10 @@ test('a senha muda, e o fim das outras sessões não se confirma: a pessoa entra
  * CADA AÇÃO PELO ENDEREÇO DO SITE, COM O PAINEL NO AR (change painel-em-subdominio, D3). Mora aqui
  * porque é o intermediário que conta os pedidos ao serviço de contas. A conta, a senha, o código do
  * link e a sessão são de verdade, e o `Origin` é o do próprio nome: se algo deixasse a ação começar,
- * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)), e as dos eventos e as do edital à
- * parte, para os dois primeiros não crescerem (changes painel-de-eventos e edital-como-arquivo, 4.1). Uma ação nova cai nos dois primeiros sozinha.
+ * ela aconteceria. Um caso por forma de chamar (change imagem-das-noticias, Q17 (b)), e as dos eventos, as do edital e as
+ * das inscrições à parte, para os dois primeiros não crescerem. Uma ação nova cai nos dois primeiros sozinha.
  */
-const DO_SEGUNDO_GRUPO = [...DOS_EVENTOS, ...DO_EDITAL]
+const DO_SEGUNDO_GRUPO = [...DOS_EVENTOS, ...DO_EDITAL, ...DAS_INSCRICOES]
 const EM_DOIS_GRUPOS = [
   {
     grupo: '',
@@ -186,9 +188,9 @@ const EM_DOIS_GRUPOS = [
     telas: [NOTICIAS, NOTICIA_NOVA],
   },
   {
-    grupo: ', as dos eventos e do edital',
+    grupo: ', as dos eventos, do edital e das inscrições',
     dela: (nome: string) => DO_SEGUNDO_GRUPO.includes(nome),
-    telas: [EVENTOS, EVENTO_NOVO, NOTICIA_NOVA, EDITAL, PUBLICAR_O_EDITAL],
+    telas: [EVENTOS, EVENTO_NOVO, NOTICIA_NOVA, EDITAL, PUBLICAR_O_EDITAL, PUBLICAR_AS_INSCRICOES],
   },
 ].flatMap((um) => FORMAS_DE_CHAMAR.map((forma) => ({ ...um, forma })))
 for (const { grupo, dela, telas, forma } of EM_DOIS_GRUPOS)

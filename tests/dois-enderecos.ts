@@ -138,6 +138,11 @@ const EDITAL_COM_O_PREFIXO = [
   '/painel/processo-seletivo/descartar',
   `/painel/processo-seletivo/arquivo/${ID_INVENTADO}`,
   '/painel/processo-seletivo/arquivo/malformado',
+  /* As duas confirmações das inscrições (change estado-das-inscricoes, D7). */
+  '/painel/processo-seletivo/inscricoes/publicar',
+  '/painel/processo-seletivo/inscricoes/publicar.rsc',
+  '/painel/processo-seletivo/inscricoes/%70ublicar',
+  '/painel/processo-seletivo/inscricoes/tirar-do-ar',
 ]
 
 /**
@@ -191,7 +196,7 @@ export const ABAIXO_DE_EVENTOS = [
 
 /**
  * O que o painel tem abaixo de `/processo-seletivo`, que no site é a página pública (change edital-como-arquivo, D5 e D8): as
- * três confirmações e a porta do download da diretoria.
+ * três confirmações, a porta do download da diretoria e as duas confirmações das inscrições (change estado-das-inscricoes, D7).
  */
 export const PORTA_DO_PAINEL_DO_EDITAL = `/processo-seletivo/arquivo/${ID_INVENTADO}`
 export const ABAIXO_DO_PROCESSO_SELETIVO = [
@@ -199,6 +204,8 @@ export const ABAIXO_DO_PROCESSO_SELETIVO = [
   '/processo-seletivo/tirar-do-ar',
   '/processo-seletivo/descartar',
   PORTA_DO_PAINEL_DO_EDITAL,
+  '/processo-seletivo/inscricoes/publicar',
+  '/processo-seletivo/inscricoes/tirar-do-ar',
 ]
 /** A porta do download de quem visita: só existe no endereço do site, e só com o painel no ar. */
 export const PORTA_PUBLICA_DO_EDITAL = `/processo-seletivo/edital/${ID_INVENTADO}`

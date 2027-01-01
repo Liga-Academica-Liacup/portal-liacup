@@ -95,7 +95,7 @@ describe('D4: todo esquema que a API expõe', () => {
   it('o verde cita cada esquema lido, com a contagem, e diz de onde veio a lista', () => {
     const { codigo, saida } = conferir(CATALOGO)
     expect(codigo).toBe(0)
-    expect(saida).toMatch(/public \(exposto\): tabelas 15 · visoes 0 · funcoes 3 ·/)
+    expect(saida).toMatch(/public \(exposto\): tabelas 16 · visoes 0 · funcoes 3 ·/)
     expect(saida).toMatch(/graphql_public \(exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toMatch(/privado \(nao exposto\): tabelas 0 · visoes 0 · funcoes 1 ·/)
     expect(saida).toContain('a lista da hospedagem nao fica no banco e nao foi lida')

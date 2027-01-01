@@ -23,6 +23,7 @@ import {
   campoDoNumero,
   campoDoPdf,
   EDITAIS_DE_TESTE,
+  formularioDoEdital,
   perguntaDe,
   telaDoPasso,
   type LinhaEArquivos,
@@ -37,10 +38,14 @@ export const NO_TETO: Pdf = { numero: '88/8888', bytes: comPeso(3_670_016) }
 export const NOME_COMPRIDO = `${'W'.repeat(251)}.pdf`
 const { primeiro } = EDITAIS_DE_TESTE
 
-/** Um título principal, e cada campo com nome e, se há erro, com ele na descrição. Devolve quantos campos leu. */
-export async function conferirEstrutura(page: Page, erros: readonly string[] = []) {
+/** Um título principal, e cada campo de `onde` com nome e, se há erro, com ele na descrição. Devolve quantos campos leu. */
+export async function conferirEstrutura(
+  page: Page,
+  erros: readonly string[] = [],
+  onde = page.locator('main')
+) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-  const campos = page.locator('main input:not([type="hidden"])')
+  const campos = onde.locator('input:not([type="hidden"])')
   const descricoes: string[] = []
   for (const campo of await campos.all()) {
     await expect(campo).toHaveAccessibleName(/\S/)
@@ -66,7 +71,7 @@ export async function medirOPainelDoEdital(page: Page, cenario: Cenario, edital:
   await edital.por({ noSite: primeiro, aEspera: NO_TETO })
 
   await page.goto(EDITAL)
-  await esperarOJavaScript(page.locator('main form'))
+  await esperarOJavaScript(formularioDoEdital(page))
   await campoDoNumero(page).fill('8'.repeat(200))
   await campoDoPdf(page).setInputFiles({
     name: NOME_COMPRIDO,
@@ -77,7 +82,8 @@ export async function medirOPainelDoEdital(page: Page, cenario: Cenario, edital:
   await expect(page.getByText(TEXTOS_DO_ENVIO.avisos.invalida)).toBeVisible()
   await expect(page.getByText(NOME_COMPRIDO)).toBeVisible()
   await expect(page.getByText(TEXTOS_DA_TELA.enviar.comUmAEspera)).toBeVisible()
-  expect(await conferirEstrutura(page, [ERRO_DO_NUMERO, ERROS_DO_ARQUIVO['nao-e-pdf']])).toBe(2)
+  const doEnvio = [ERRO_DO_NUMERO, ERROS_DO_ARQUIVO['nao-e-pdf']]
+  expect(await conferirEstrutura(page, doEnvio, formularioDoEdital(page))).toBe(2)
   await nasJanelas('com os dois, e os campos recusados')
 
   for (const passo of ['publicar', 'tirar-do-ar', 'descartar'] as const) {
@@ -266,8 +272,8 @@ export async function enviarPeloTeclado(page: Page, cenario: Cenario) {
   const { keyboard } = page
   await entrar(page, await cenario.novaConta('editor'))
   await page.goto(EDITAL)
-  await esperarOJavaScript(page.locator('main form'))
-  const dizendo = page.locator('main form [role="status"]')
+  await esperarOJavaScript(formularioDoEdital(page))
+  const dizendo = formularioDoEdital(page).locator('[role="status"]')
   await expect(dizendo).toBeAttached()
   await expect(dizendo).toHaveText('')
 

@@ -1,6 +1,6 @@
 /*
  * O EDITAL NA PÁGINA DO PROCESSO SELETIVO (change edital-como-arquivo, D7): a página de verdade, com a leitura de verdade e
- * o banco falso de tests/edital-falso.ts. Como o bloco fica na tela é do navegador.
+ * o banco falso de tests/edital-falso.ts. Nenhum cronograma publicado: as inscrições estão em ../inscricoes-nas-paginas.test.tsx. Como o bloco fica na tela é do navegador.
  */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -26,6 +26,7 @@ let falso: ReturnType<(typeof import('../../../../../tests/edital-falso'))['mont
 beforeEach(async () => {
   vi.resetModules()
   falso = (await import('../../../../../tests/edital-falso')).montarEditalFalso()
+  ;(await import('../../../../../tests/inscricoes-falsas')).montarInscricoesFalsas()
 })
 afterEach(desmontarPainelFalso)
 

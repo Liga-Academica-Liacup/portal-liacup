@@ -9,7 +9,10 @@
    - apresentação e aviso, --color-accent-200 #eee0f4: 8,52:1;
    - link em hover, --color-accent-300 #dcc5e8: 6,77:1;
    - sobre o círculo decorativo (o roxo com 35% de --color-accent por cima,
-     #68457b), o pior caso é o hover, --color-accent-300: 4,84:1. */
+     #68457b), o pior caso é o hover, --color-accent-300: 4,84:1;
+   - "Fazer inscrição" é a variante "claro", com as medidas no
+     Botao.module.css; o fundo dele e o anel, --color-bg: 9,05:1 sobre a
+     faixa e 6,47:1 sobre o círculo. */
 
 .faixa {
   position: relative;
@@ -130,6 +133,27 @@
     calc(-1 * (var(--focus-ring-width) + var(--focus-ring-offset)));
   border: var(--focus-ring-width) solid var(--color-bg);
   border-radius: var(--radius-sm);
+}
+
+/* "Fazer inscrição" e o botão do edital, lado a lado; sem lugar, um embaixo do
+   outro, como no protótipo. Lá são 12 px entre eles; aqui, 13,2 px, no degrau. */
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Protótipo: 12 px por 28 px e letra de 15 px; aqui, 13,2 px por 26,4 px, nos
+   degraus, como o botão do edital. */
+.acoes > .inscricao {
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--font-size-body);
+}
+
+/* O anel do site some sobre o roxo escuro: aqui ele é creme. */
+.inscricao:focus-visible {
+  outline-color: var(--color-bg);
 }
 
 /* Os cortes do protótipo: [data-pad] e .t-h1. */

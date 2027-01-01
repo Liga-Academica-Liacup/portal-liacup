@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { lerInscricoesDoSite } from '@/features/processo-seletivo/dados'
 import { ESPERA_MAXIMA_DA_INICIAL } from '@/lib/supabase/leitura'
 import PaginaInicial from './page'
 
@@ -22,6 +23,7 @@ const ler = vi.hoisted(() => (nome: string) => (opcoes: unknown) => {
 
 vi.mock('@/features/eventos/dados', () => ({ listarEventosDaInicial: ler('eventos') }))
 vi.mock('@/features/noticias/dados', () => ({ listarNoticiasPublicadas: ler('noticias') }))
+vi.mock('@/features/processo-seletivo/dados', { spy: true })
 
 const EVENTO = {
   id: 'e',
@@ -119,4 +121,14 @@ describe('a inicial com a R2 ligada', () => {
       expect(titulos()).toHaveLength(4)
     }
   )
+
+  it('só a leitura das inscrições fora: os eventos e as notícias aparecem', async () => {
+    vi.mocked(lerInscricoesDoSite).mockResolvedValueOnce({ estado: 'indisponivel' })
+    render(await PaginaInicial())
+    for (const name of ['Cine Paliativo', 'Notícia de exemplo'])
+      expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument()
+    expect(screen.queryByRole('status')).toBeNull()
+    const faixa = screen.getByRole('region', { name: 'Processo seletivo' })
+    expect(faixa).not.toHaveTextContent(/Inscrições (abertas|fechadas)/)
+  })
 })

@@ -6,7 +6,7 @@
  * a do site e a do painel, e `conferirAsPortas` confere as seis respostas de uma vez.
  */
 import type { Locator, Page } from '@playwright/test'
-import { PREVIA_COM_R2, R2_LIGADA } from '../../playwright.painel.config'
+import { PREVIA_COM_R2, QUE_CAI, R2_LIGADA } from '../../playwright.painel.config'
 import { ERROS_DA_FOTO, TEXTOS_DA_FOTO } from '../../src/features/noticias/conteudo'
 import { rodarDocker } from './rodar-docker.mjs'
 import { abrirPedinte, type Pedinte } from '../pedido-fora-do-navegador'
@@ -225,19 +225,22 @@ export function vigiarOPrazo() {
   }
 }
 
-/** Fala com tempo-e-fila-no-servidor.mjs. Só com a R2 ligada, e só num teste que roda sozinho. */
-async function mandarNoServidor(origem: string, ordem: string): Promise<{ esperando: boolean }> {
+/** Fala com tempo-e-fila-no-servidor.mjs. Só nos três servidores que o carregam, e só num teste que roda sozinho. */
+export async function mandarNoServidor(
+  origem: string,
+  ordem: string
+): Promise<{ esperando: boolean }> {
   const resposta = await abrirPedinte().get(`${origem}/__tempo-e-fila?${ordem}`)
   expect(resposta.status(), 'o servidor não deixa mexer no relógio e na fila').toBe(200)
   return JSON.parse(await resposta.text())
 }
 
 /**
- * Adianta o relógio dos DOIS servidores com a R2 ligada, sempre juntos: eles dividem as listas que o Next guarda em
- * disco. Com um só adiantado, o outro receberia listas com data do futuro, e serviria a velha.
+ * Adianta o relógio dos dois servidores com a R2 ligada e do que cai, SEMPRE JUNTOS: eles dividem as listas que o Next
+ * guarda em disco. Com um só adiantado, o outro receberia listas com data do futuro, e serviria a velha.
  */
 export async function adiantarORelogio(milissegundos: number) {
-  for (const { origem } of [R2_LIGADA, PREVIA_COM_R2])
+  for (const { origem } of [R2_LIGADA, PREVIA_COM_R2, QUE_CAI])
     await mandarNoServidor(origem, `adiantar=${Math.ceil(milissegundos)}`)
 }
 

@@ -11,6 +11,7 @@
  * conteúdo.
  */
 import { headers } from 'next/headers'
+import { ehVersao } from './versao-do-conteudo'
 
 /**
  * Diz se o pedido traz a origem. Não compara com o endereço do painel: isso o Next já fez.
@@ -20,4 +21,10 @@ import { headers } from 'next/headers'
 export async function pedidoTrazAOrigem(): Promise<boolean> {
   const origem = (await headers()).get('origin')
   return origem !== null && URL.canParse(origem) && new URL(origem).host !== ''
+}
+
+/** A versão que veio no campo escondido, ou `null` se o pedido não traz a origem ou não veio da nossa tela. */
+export async function versaoDoPedido(formulario: FormData, campo: string): Promise<string | null> {
+  const versao = formulario.get(campo)
+  return (await pedidoTrazAOrigem()) && ehVersao(versao) ? versao : null
 }

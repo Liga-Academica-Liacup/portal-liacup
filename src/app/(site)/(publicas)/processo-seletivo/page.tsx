@@ -5,6 +5,8 @@ import { FaixaDoTopo } from '@/features/processo-seletivo/componentes/FaixaDoTop
 import { PerguntasFrequentes } from '@/features/processo-seletivo/componentes/PerguntasFrequentes'
 import { QuemPodeSeInscrever } from '@/features/processo-seletivo/componentes/QuemPodeSeInscrever'
 import { CONTEUDO_DO_PROCESSO_SELETIVO } from '@/features/processo-seletivo/conteudo'
+import { lerInscricoesDoSite } from '@/features/processo-seletivo/dados'
+import { etapasDaPagina } from '@/features/processo-seletivo/textos-das-inscricoes'
 import { montarMetadados } from '@/lib/utils/metadados'
 import estilos from './page.module.css'
 
@@ -20,8 +22,10 @@ import estilos from './page.module.css'
  * no celular) e as perguntas frequentes. O texto mora em
  * src/features/processo-seletivo/conteudo.ts, e nenhum componente o guarda.
  *
- * O EDITAL (change edital-como-arquivo, D7) fica na faixa, depois do aviso. Com o
- * painel desligado, ninguém pergunta por ele ao banco. A página espera a resposta,
+ * O EDITAL (change edital-como-arquivo, D7) e AS INSCRIÇÕES (change
+ * estado-das-inscricoes, D3 e D6) são duas leituras, que correm juntas: uma não
+ * depende da outra. Com o painel desligado, ninguém pergunta nada ao banco. O
+ * endereço do formulário só chega aqui com elas abertas. A página espera a resposta,
  * guardada, por no máximo 1,5 segundo, e chega inteira: sem Suspense, nada muda de
  * lugar depois de aparecer, nem na página de quem não tem edital.
  */
@@ -31,21 +35,24 @@ export const metadata = montarMetadados('/processo-seletivo')
 
 export default async function PaginaDoProcessoSeletivo() {
   const conteudo = CONTEUDO_DO_PROCESSO_SELETIVO
-  const edital = await lerEditalDoSite()
+  const [edital, inscricoes] = await Promise.all([lerEditalDoSite(), lerInscricoesDoSite()])
 
   return (
     <>
       <FaixaDoTopo
         titulo={conteudo.titulo}
         apresentacao={conteudo.apresentacao}
-        inscricoes={conteudo.inscricoes}
+        inscricoes={inscricoes}
       >
-        <EditalNaFaixa leitura={edital} />
+        <EditalNaFaixa
+          leitura={edital}
+          momento={inscricoes.estado === 'aberto' ? 'inscricoes-abertas' : 'para-consulta'}
+        />
       </FaixaDoTopo>
 
       <div className={estilos.secaoDasColunas}>
         <div className={estilos.colunas}>
-          <Etapas titulo={conteudo.secoes.etapas} etapas={conteudo.etapas} />
+          <Etapas {...etapasDaPagina(inscricoes)} />
           <QuemPodeSeInscrever
             titulo={conteudo.secoes.requisitos}
             itens={conteudo.quemPodeSeInscrever}

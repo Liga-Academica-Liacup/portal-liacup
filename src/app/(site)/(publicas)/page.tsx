@@ -8,6 +8,7 @@ import { NumerosDaLiga } from '@/features/numeros-da-liga/componentes/NumerosDaL
 import { NUMEROS_DA_LIGA } from '@/features/numeros-da-liga/conteudo'
 import { FaixaDaInicial } from '@/features/processo-seletivo/componentes/FaixaDaInicial'
 import { CONTEUDO_DO_PROCESSO_SELETIVO } from '@/features/processo-seletivo/conteudo'
+import { lerInscricoesDoSite } from '@/features/processo-seletivo/dados'
 import { ESPERA_MAXIMA_DA_INICIAL } from '@/lib/supabase/leitura'
 import { montarMetadados } from '@/lib/utils/metadados'
 import { estaNaLista } from '@/lib/utils/paginas-publicas'
@@ -36,8 +37,9 @@ import { HeroDaInicial } from './_inicio/HeroDaInicial'
  * JavaScript ou sem. Sem evento futuro, a agenda mostra os últimos (D3b), que
  * vêm da mesma leitura (change banco-sempre-acordado, D4).
  *
- * A faixa lê o mesmo CONTEUDO_DO_PROCESSO_SELETIVO da página
- * /processo-seletivo, e não uma cópia: as duas nunca se contradizem.
+ * As inscrições (change estado-das-inscricoes, D3) são lidas junto, com a mesma
+ * espera, pela mesma função da página /processo-seletivo: as duas nunca se
+ * contradizem. Com o painel desligado, ninguém pergunta por elas ao banco.
  *
  * Antes do hero, os dados estruturados da liga (JSON-LD), só desta página
  * (preparar-lancamento, design.md, D6).
@@ -50,9 +52,10 @@ export const metadata = montarMetadados('/')
 const PEDIDO_DA_INICIAL = { limite: 3, esperaMaxima: ESPERA_MAXIMA_DA_INICIAL }
 
 export default async function PaginaInicial() {
-  const [eventos, noticias] = await Promise.all([
+  const [eventos, noticias, inscricoes] = await Promise.all([
     estaNaLista('/eventos') ? listarEventosDaInicial(PEDIDO_DA_INICIAL) : null,
     estaNaLista('/noticias') ? listarNoticiasPublicadas(PEDIDO_DA_INICIAL) : null,
+    lerInscricoesDoSite(),
   ])
 
   return (
@@ -64,7 +67,7 @@ export default async function PaginaInicial() {
       {noticias ? <NoticiasDaInicial resultado={noticias} /> : null}
       <FaixaDaInicial
         titulo={CONTEUDO_DO_PROCESSO_SELETIVO.titulo}
-        inscricoes={CONTEUDO_DO_PROCESSO_SELETIVO.inscricoes}
+        inscricoes={inscricoes}
         rotuloDoBotao={CONTEUDO_DO_PROCESSO_SELETIVO.chamadaDaInicial.rotuloDoBotao}
       />
       <ContatoDaInicial titulo={CONTEUDO_DO_CONTATO.blocoDaInicial} />

@@ -11,6 +11,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   COLECOES,
+  COLUNAS_DAS_INSCRICOES,
+  COLUNAS_DAS_INSCRICOES_NO_SITE,
   COLUNAS_DA_DIRETORIA,
   COLUNAS_DO_EDITAL,
   COLUNAS_DO_EDITAL_NO_SITE,
@@ -54,8 +56,8 @@ describe('as concessões por coluna, da 0016 em diante', () => {
   // por coluna.
   const doPublico = concessoesPorColuna(TODAS, 'anon')
 
-  it('são 15 tabelas, e as 11 coleções são as que têm autor_id', () => {
-    expect(Object.keys(TABELAS)).toHaveLength(15)
+  it('são 16 tabelas, e as 11 coleções são as que têm autor_id', () => {
+    expect(Object.keys(TABELAS)).toHaveLength(16)
     const comAutor = Object.keys(TABELAS).filter((t) => TABELAS[t].includes('autor_id'))
     expect(comAutor).toHaveLength(11)
     expect(comAutor.sort()).toEqual([...COLECOES].sort())
@@ -89,7 +91,9 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
     const tabelas = [...(retirada ?? '').matchAll(/public\.(\w+)/g)].map(([, tabela]) => tabela)
     expect(tabelas.sort()).toEqual([...COLECOES, 'mensagens'].sort())
     expect(daTabelaInteira).toEqual([])
-    expect(Object.keys(gravadas).sort()).toEqual([...COLECOES, 'mensagens', 'edital'].sort())
+    expect(Object.keys(gravadas).sort()).toEqual(
+      [...COLECOES, 'mensagens', 'edital', 'inscricoes'].sort()
+    )
   })
   for (const tabela of COLECOES) {
     it(`${tabela}: a diretoria grava todas as colunas menos as quatro do banco`, () => {
@@ -109,6 +113,14 @@ describe('as colunas que a diretoria grava, da 0018 em diante', () => {
     expect(gravadas.edital.update.colunas).toEqual(COLUNAS_DO_EDITAL)
     const doBanco = ['id', 'alterado_em']
     expect(TABELAS.edital.filter((coluna) => !doBanco.includes(coluna))).toEqual(COLUNAS_DO_EDITAL)
+  })
+  it('inscrições: os catorze campos dos dois lugares, só ao alterar', () => {
+    expect(gravadas.inscricoes.insert).toEqual({ inteira: false, colunas: [] })
+    expect(gravadas.inscricoes.update.colunas).toEqual(COLUNAS_DAS_INSCRICOES)
+    const doBanco = ['id', 'alterado_em']
+    expect(TABELAS.inscricoes.filter((coluna) => !doBanco.includes(coluna))).toEqual(
+      COLUNAS_DAS_INSCRICOES
+    )
   })
   it('a autoria das 11 coleções é a conta que cria', () => {
     const comPadrao = [
@@ -394,6 +406,39 @@ describe('a 0026, o edital', () => {
       expect(regra).toMatch(/'object\.get_authenticated', 'object\.get_authenticated_info'/)
     }
     for (const regra of regras) expect(regra).not.toMatch(/ for (?:update|all) |object\.sign/)
+  })
+})
+
+/* O que o banco recusa está em tests/politicas/inscricoes.test.ts. */
+describe('a 0027, as inscrições', () => {
+  const inscricoes = ler('0027_inscricoes.sql')
+  const comandos = inscricoes
+    .split(/;\s*$/m)
+    .map((comando) => comando.trim().replace(/\s+/g, ' '))
+    .filter(Boolean)
+
+  it('a tabela nasce com o controle por linha, e o público só lê o lugar do site', () => {
+    const [criar, ligar] = comandos
+    expect(criar).toMatch(/^create table public\.inscricoes /)
+    expect(ligar).toBe('alter table public.inscricoes enable row level security')
+    const doPublico = concessoesPorColuna(TODAS, 'anon').inscricoes
+    expect(doPublico.select).toEqual({ inteira: false, colunas: COLUNAS_DAS_INSCRICOES_NO_SITE })
+    expect([doPublico.insert.colunas, doPublico.update.colunas]).toEqual([[], []])
+  })
+  it('a linha é uma só, a migração a cria vazia, e só a versão tem padrão além dela', () => {
+    expect(inscricoes).toContain('add constraint inscricoes_uma_linha_so check (id = 1)')
+    expect(comandos).toContain('insert into public.inscricoes (id) values (1)')
+    expect(comandos[0].match(/\w+ \w+( primary key| not null)? default/g)).toHaveLength(2)
+  })
+  it('ninguém cria nem apaga linha, e nenhuma coluna diz se está aberta', () => {
+    const politicas = comandos.filter((c) => /^create policy /.test(c))
+    expect(politicas.map((c) => / for (\w+) to (\w+) /.exec(c)?.slice(1).join(' '))).toEqual([
+      'select anon',
+      'select authenticated',
+      'update authenticated',
+    ])
+    expect(inscricoes).not.toMatch(/^grant[^;]*\b(?:insert|delete|all)\b/m)
+    expect(TABELAS.inscricoes.join(' ')).not.toMatch(/abert|estado/)
   })
 })
 

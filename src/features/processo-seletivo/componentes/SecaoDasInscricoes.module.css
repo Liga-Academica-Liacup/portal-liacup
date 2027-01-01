@@ -1,0 +1,67 @@
+/* As inscrições no painel, embaixo do edital. Nenhum valor escrito à mão: tudo vem de src/estilos/tokens.css. Os cartões
+   e as colunas são do FormularioDoPainel.module.css, na forma que bate com a da tela do edital, em cima.
+
+   Sobre --color-bg #f5ead8 (RP-09): título --color-accent-800 #4e3260, 9,05:1. Sobre --color-surface #ebddc5: textos
+   --color-neutral-700 #645c50, 4,92:1; a linha acima dos campos e as datas, --color-text #201e1d, 12,40:1. */
+
+/* O vão do formulário para o edital é o de entre cartões no celular, em toda largura. */
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--font-size-titulo-do-conteudo-do-painel-celular);
+  color: var(--color-accent-800);
+}
+
+.mostra {
+  margin: 0;
+}
+
+.dados {
+  margin: 0;
+  font-size: var(--font-size-cartao-corpo);
+  color: var(--color-neutral-700);
+}
+
+/* Dois campos por linha. A linha entre os grupos é só para os olhos: quem diz o grupo é o rótulo. */
+.grupo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.grupo + .grupo {
+  padding-top: var(--space-4);
+  border-top: var(--largura-borda) solid var(--color-divider);
+}
+
+.larguraToda {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.datas {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-cartao-corpo);
+}
+
+.datas dt {
+  color: var(--color-neutral-700);
+}
+
+.datas dd {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .grupo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -52,6 +52,7 @@ import {
   NOTICIA_NOVA,
   NOTICIAS,
   PASTA_DO_SITE,
+  PUBLICAR_AS_INSCRICOES,
   PUBLICAR_O_EDITAL,
   test,
 } from './apoio'
@@ -159,6 +160,8 @@ const NO_PAINEL: [endereco: string, resposta: string][] = [
   [`/painel/eventos/${ID_INVENTADO}`, '404'],
   ['/painel/processo-seletivo', '404'],
   ['/painel/processo-seletivo/publicar', '404'],
+  ['/painel/processo-seletivo/inscricoes/publicar', '404'],
+  ['/painel/processo-seletivo/inscricoes/tirar-do-ar', '404'],
   [`/painel${PORTA_DO_PAINEL_DO_EDITAL}`, '404'],
   ...DO_PAINEL_COMO_IMAGEM.map((endereco): [string, string] => [endereco, '404']),
   /* `/noticias`, `/eventos` e `/processo-seletivo` estão nos dois lados, e a resposta daqui é a de cima. */
@@ -376,7 +379,7 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
   const enderecos = ['/', '/sobre', '/robots.txt', '/endereco-que-nao-existe']
   enderecos.push(ENTRADA, PEDIDO, TROCA, NOTICIAS, NOTICIA_NOVA, EVENTOS, EVENTO_NOVO)
   /* Sem a tela do edital: no site, ela é a página pública, que muda de tamanho quando outro teste publica um. */
-  enderecos.push(PUBLICAR_O_EDITAL, PORTA_DO_PAINEL_DO_EDITAL)
+  enderecos.push(PUBLICAR_O_EDITAL, PUBLICAR_AS_INSCRICOES, PORTA_DO_PAINEL_DO_EDITAL)
   enderecos.push(...Object.values(NA_PREVIA))
   const lados = [
     { lado: 'site', origem: NO_AR.origemDoSite, hosts: NOMES.site(String(NO_AR.porta)) },
@@ -435,6 +438,7 @@ test('a marca do painel, mandada de fora: 404 sem corpo no site, nada se abre, e
       NOTICIA_NOVA,
       EVENTO_NOVO,
       PUBLICAR_O_EDITAL,
+      PUBLICAR_AS_INSCRICOES,
     ])
       for (const forma of FORMAS_DE_CHAMAR) {
         const onde = `${acao.nome} em ${endereco}, ${forma}, com a marca`

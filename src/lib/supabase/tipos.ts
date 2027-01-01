@@ -361,6 +361,64 @@ export type Database = {
           },
         ]
       }
+      inscricoes: {
+        Row: {
+          alterado_em: string
+          entrevistas_fim: string | null
+          entrevistas_inicio: string | null
+          fim: string | null
+          fim_hora: string | null
+          formulario: string | null
+          id: number
+          inicio: string | null
+          rascunho_entrevistas_fim: string | null
+          rascunho_entrevistas_inicio: string | null
+          rascunho_fim: string | null
+          rascunho_fim_hora: string | null
+          rascunho_formulario: string | null
+          rascunho_inicio: string | null
+          rascunho_resultado: string | null
+          resultado: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          entrevistas_fim?: string | null
+          entrevistas_inicio?: string | null
+          fim?: string | null
+          fim_hora?: string | null
+          formulario?: string | null
+          id?: number
+          inicio?: string | null
+          rascunho_entrevistas_fim?: string | null
+          rascunho_entrevistas_inicio?: string | null
+          rascunho_fim?: string | null
+          rascunho_fim_hora?: string | null
+          rascunho_formulario?: string | null
+          rascunho_inicio?: string | null
+          rascunho_resultado?: string | null
+          resultado?: string | null
+        }
+        Update: {
+          alterado_em?: string
+          entrevistas_fim?: string | null
+          entrevistas_inicio?: string | null
+          fim?: string | null
+          fim_hora?: string | null
+          formulario?: string | null
+          id?: number
+          inicio?: string | null
+          rascunho_entrevistas_fim?: string | null
+          rascunho_entrevistas_inicio?: string | null
+          rascunho_fim?: string | null
+          rascunho_fim_hora?: string | null
+          rascunho_formulario?: string | null
+          rascunho_inicio?: string | null
+          rascunho_resultado?: string | null
+          resultado?: string | null
+        }
+        Relationships: []
+      }
       leituras: {
         Row: {
           alterado_em: string

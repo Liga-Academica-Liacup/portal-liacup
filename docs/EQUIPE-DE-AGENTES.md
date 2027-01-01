@@ -39,7 +39,7 @@
 
 | Quando | O que roda na máquina |
 | --- | --- |
-| Durante a change | Só os testes do que foi tocado. No painel, `npm run test:painel:local -- --arquivo=<nome>.painel.ts`, uma ou mais vezes; verde ali não é verde da suíte |
+| Durante a change | Só os testes do que foi tocado. No painel, `npm run test:painel:local -- --arquivo=<nome>.painel.ts`, com um `--arquivo` por arquivo; verde ali não é verde da suíte |
 | No fim da change, uma vez | `npm run verificar`, `npm test`, `npm run build`, `npm audit` e a validação do OpenSpec; os testes de navegador só dos arquivos novos ou tocados |
 | Também, se a change mexer em banco | `npm run test:banco:local`, e `npm run banco:rls` depois da migração no projeto de teste |
 | No PR do grupo | Nada: o CI roda tudo, como antes, e continua sendo condição do merge. Vermelho se corrige rodando o arquivo que falhou, e não a suíte |

@@ -27,6 +27,18 @@ export type EditalNoPainel = {
 export type LeituraDoPainel =
   ({ readonly situacao: 'disponivel' } & EditalNoPainel) | { readonly situacao: 'indisponivel' }
 
+/** Com as inscrições abertas, a linha do edital não diz "para consulta", e o botão fica ao lado do de inscrição. */
+export type MomentoDoEdital = 'para-consulta' | 'inscricoes-abertas'
+
+/**
+ * Como estão as inscrições, para a confirmação de publicar. Vem da rota, que as lê em processo-seletivo: uma feature não
+ * importa da outra (change estado-das-inscricoes, D7). As datas são como `2026-08-14`.
+ */
+export type InscricoesAgora =
+  | { readonly estado: 'fechado' | 'indisponivel' }
+  | { readonly estado: 'marcado'; readonly datas: { readonly inicio: string } }
+  | { readonly estado: 'aberto' | 'encerrado'; readonly datas: { readonly fim: string } }
+
 /** O arquivo, para as duas portas. `numero` é o do banco, e dele sai o nome do anexo. */
 export type LeituraDoArquivo =
   | { readonly situacao: 'aberto'; readonly bytes: Blob; readonly numero: string }

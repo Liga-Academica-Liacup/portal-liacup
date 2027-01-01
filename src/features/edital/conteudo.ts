@@ -1,4 +1,5 @@
 import type { RecusaDoPdf } from '@/lib/utils/conferir-pdf'
+import { formatarDataBrasileira } from '@/lib/utils/formatar-data'
 import {
   AVISO_DE_NAO_FEITO,
   ROTULO_COMUM_DA_ACAO,
@@ -7,6 +8,7 @@ import {
   VOCE_VAI,
 } from '@/lib/utils/textos-do-painel'
 import type { AvisoDoEdital } from './regras'
+import type { InscricoesAgora, MomentoDoEdital } from './tipos'
 
 /*
  * OS TEXTOS DO EDITAL, no site, no download e no painel (change edital-como-arquivo, D9). Todos PROVISÓRIOS, à espera do
@@ -24,7 +26,8 @@ export const nomeDoEdital = (numero: string) => `Edital ${numero}`
 /** Na página pública. A amostra da confirmação de publicar usa os mesmos. */
 export const TEXTOS_NO_SITE = {
   botao: 'Baixar o edital (PDF)',
-  linha: (numero: string, peso: string) => `${nomeDoEdital(numero)}, para consulta · ${peso}`,
+  linha: (numero: string, peso: string, momento: MomentoDoEdital) =>
+    `${nomeDoEdital(numero)}${momento === 'para-consulta' ? ', para consulta' : ''} · ${peso}`,
   /** Contém o texto visível do botão (WCAG 2.5.3). */
   nomeAcessivel: (numero: string, peso: string) =>
     `Baixar o edital (PDF): ${nomeDoEdital(numero)}, ${peso}`,
@@ -51,7 +54,7 @@ const descartar = 'Descartar'
 
 export const TEXTOS_DA_TELA = {
   titulo: 'Processo seletivo',
-  subtitulo: 'O edital que o site oferece para baixar.',
+  subtitulo: 'O edital, o cronograma e as inscrições que o site mostra.',
   baixar,
   enviar: {
     titulo: 'Enviar um edital',
@@ -79,6 +82,22 @@ export const TEXTOS_DA_TELA = {
   },
 } as const
 
+/** Na confirmação de publicar, como estão as inscrições agora. Publicar o edital nunca as muda. */
+function inscricoes(agora: InscricoesAgora): string {
+  switch (agora.estado) {
+    case 'fechado':
+      return 'A página continua dizendo que as inscrições estão fechadas. Este passo não abre inscrição.'
+    case 'marcado':
+      return `As inscrições abrem sozinhas em ${formatarDataBrasileira(agora.datas.inicio)}. Este passo não muda isso.`
+    case 'aberto':
+      return `A página está com as inscrições abertas até ${formatarDataBrasileira(agora.datas.fim)}. Este passo não muda isso.`
+    case 'encerrado':
+      return `As inscrições terminaram em ${formatarDataBrasileira(agora.datas.fim)}. Este passo não abre inscrição.`
+    case 'indisponivel':
+      return 'Não foi possível conferir agora como estão as inscrições. Este passo não muda isso.'
+  }
+}
+
 /** As três confirmações. `voceVai` vem antes do nome do edital, em destaque. */
 export const TEXTOS_DA_CONFIRMACAO = {
   publicar: {
@@ -90,8 +109,7 @@ export const TEXTOS_DA_CONFIRMACAO = {
     noLugarDe: (numero: string) =>
       `Ele entra no lugar do ${nomeDoEdital(numero)}, que é apagado do portal. Guarde uma cópia, se precisar dele.`,
     baixarOQueSai: (numero: string) => `Baixar o ${nomeDoEdital(numero)}`,
-    inscricoes:
-      'A página continua dizendo que as inscrições estão fechadas. Este passo não abre inscrição.',
+    inscricoes,
     cancelar,
     botao: ROTULO_COMUM_DA_ACAO.publicar,
   },
