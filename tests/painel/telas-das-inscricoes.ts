@@ -10,7 +10,7 @@
  * com uma frase mais curta; "fechado", que é o do e2e; e o banco fora, com uma frase só. Todos foram medidos uma vez, nos
  * dois motores, na entrega da change.
  */
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { R2_LIGADA } from '../../playwright.painel.config'
 import {
   AVISOS_AO_SALVAR,
@@ -115,22 +115,25 @@ export async function medirOSiteDasInscricoes(
           const onde = `${nome}, ${estado}, em ${janela.width}`
           await medicao.tela(onde)
           /* O círculo da faixa é outro elemento por baixo, e o axe deixa de ler estes. O selo e o botão têm fundo próprio, que o
-             cobre; a frase da inicial fica sobre o cartão, e o círculo, mais escuro, só aumenta o contraste dela. */
-          const lidos: [string, number][] = [['o selo', (await cores(selo.first())).contraste]]
+             cobre; o título e a frase da inicial ficam sobre o cartão, e o círculo, mais escuro, só aumenta o contraste deles. */
+          const lidos: [string, Locator][] = [['o selo', selo.first()]]
           if (endereco === '/') {
-            const frase = page.getByText(/^Aberto a estudantes de graduação da UnB\./)
-            lidos.push(['a frase da inicial', (await cores(frase)).contraste])
+            const faixa = page.getByRole('region', { name: 'Processo seletivo' })
+            lidos.push(['o título da inicial', faixa.getByRole('heading')])
+            lidos.push(['a frase da inicial', faixa.getByText(/^Aberto a estudantes/)])
+            lidos.push(['o botão da inicial', faixa.getByRole('link')])
           }
           for (const etapa of endereco === '/' ? [] : etapasDe(LARGO)) {
             const nome = page.getByRole('listitem').filter({ hasText: etapa }).locator('p').first()
-            lidos.push(['a etapa com data', (await cores(nome)).contraste])
+            lidos.push(['a etapa com data', nome])
           }
           if (endereco !== '/' && estado === 'abertas') {
-            lidos.push(['o botão', (await cores(botaoDeInscricao(page))).contraste])
+            lidos.push(['o botão', botaoDeInscricao(page)])
             aneis += await conferirOsAneis(page, onde)
           }
-          for (const [oQue, contraste] of lidos) {
-            contrastes.push(`${oQue} ${contraste.toFixed(2)}`)
+          for (const [oQue, alvo] of lidos) {
+            const { cor, superficie, contraste } = await cores(alvo)
+            contrastes.push(`${oQue} ${cor} sobre ${superficie} ${contraste.toFixed(2)}`)
             if (contraste < CONTRASTE_MINIMO) baixos.push(`${onde}: ${oQue}, ${contraste}`)
           }
         }
@@ -144,7 +147,7 @@ export async function medirOSiteDasInscricoes(
   expect(baixos, baixos.join('\n')).toEqual([])
   expect(medicao.estados).toHaveLength(3 * JANELAS.length)
   expect({ contrastes: contrastes.length, aneis }).toEqual({
-    contrastes: (2 + 4 + 5) * JANELAS.length,
+    contrastes: (4 + 4 + 5) * JANELAS.length,
     aneis: 2 * JANELAS.length,
   })
 }

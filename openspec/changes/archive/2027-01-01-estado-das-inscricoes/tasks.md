@@ -56,7 +56,7 @@ visto falhando antes (RP-12) e diz quanto mediu. O que pode mudar em teste exist
 
       **RP-12:** vistos vermelhos: o aviso ao site retirado; o estado calculado uma vez só; a ação aceita na tela errada. Verificar: os arquivos novos e tocados com código 0;
       o tempo deles e a conta nova das duas partes, ao lado da conta da proposta, para a entrega; **a `juntos` acima de 8 min no CI calculado para e vai ao gestor, e a `em-serie` não para** (Q6); a tabela de cada valor esperado mudado.
-- [ ] 4.2 **`qa-acessibilidade`, depois `guardiao-visual`:** as medidas, a fidelidade e os prints, só nas telas e nos estados novos. **RP-12:** vista vermelha a medida de
+- [x] 4.2 **`qa-acessibilidade`, depois `guardiao-visual`:** as medidas, a fidelidade e os prints, só nas telas e nos estados novos. **RP-12:** vista vermelha a medida de
       rolagem, com um defeito plantado. Verificar: axe 0, rolagem 0, alvos e focos nas nove janelas, com o contador; o contraste do selo, dos botões e das etapas com data, com as
       duas cores e a superfície; os prints em `pt-BR` ao lado do protótipo, em 390 e 1280; e as folhas na ponte **antes** da 5.2. Diferença fora do D6 e do D7 vira Qn.
 
@@ -69,12 +69,12 @@ visto falhando antes (RP-12) e diz quanto mediu. O que pode mudar em teste exist
 
       **RP-12:** não se aplica, porque é texto. Verificar: `npm run formatar:check` e `npm test` com código 0; cada limite do design achado no `SEGURANCA.md`;
       `git grep -n "15 tabelas" -- scripts docs README.md` sem saída que fale de hoje.
-- [ ] 5.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. **RP-12:** o `revisor` confere que cada tarefa registrou os
+- [x] 5.2 **`revisor`, depois `guardiao-appsec`**, com o checklist inteiro; depois de correção, os dois de novo. **RP-12:** o `revisor` confere que cada tarefa registrou os
       vermelhos. Verificar: o veredito de cada um, com a contagem por severidade; nenhum BLOQUEADO aberto; cada item do checklist dito um a um.
 
 ## 6. Fechamento da change
 
-- [ ] 6.1 **Líder técnico:** a conferência final e o Portão 2 local.
+- [x] 6.1 **Líder técnico:** a conferência final e o Portão 2 local.
       - A `0027` no projeto de teste, por `npm run banco:migrar -- --projeto teste`, só depois da 5.2 e com tudo verde no banco local. Depois disso, ela não se edita.
       - Um comando de cada vez, com código 0 e o contador ao lado do da 1.3: `npm audit`, `npm run verificar`, `npm test`, `npm run build`, `npm run test:banco:local`,
         `npm run banco:rls` e `npx --no-install openspec validate --all --strict`; e os testes de navegador só dos arquivos novos ou tocados.
@@ -87,4 +87,4 @@ visto falhando antes (RP-12) e diz quanto mediu. O que pode mudar em teste exist
 
 Esta change não fecha o grupo. As obrigações do fim do quarto grupo estão no `docs/PLANO-DE-DESENVOLVIMENTO.md`, e quem as copia é a `aviso-semanal-de-dependencias`, que
 fecha. Esta acrescenta a `0027`, depois da `0026`, e o que vai ao Gabriel: os textos do D9, e a linha "Divulgação do edital" do §5.6, que não
-aparece (Q1).
+aparece (Q1), o cronograma tirado do ar, que não fica guardado (Q11), e o sim à mudança do teste `regra-a-r1-identica` (Q7).

@@ -269,7 +269,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   Desde a `inicio-com-agenda-e-noticias` (22/12/2026), a terceira rota que lê o banco: a inicial, `/`, com os três
   próximos eventos, ou os três últimos quando não há nenhum marcado, e as três notícias mais recentes, pela mesma camada, sem coluna, concessão nem migração nova (AS-02,
   AS-10). Cada bloco só existe, e só lê, se a página dele estiver na lista das páginas no ar: com a R2 desligada, a
-  inicial é a da R1 e o banco não é consultado. A leitura pública não repete mais o pedido por conta própria, nas três
+  inicial é a da R1 e o banco não é consultado (desde a `estado-das-inscricoes`, só com o painel também desligado). A leitura pública não repete mais o pedido por conta própria, nas três
   rotas. A inicial espera no máximo 1,5 s (até a `banco-sempre-acordado`, contadas as duas leituras de eventos; desde ela, há uma só); a que passa disso termina depois da resposta, até
   os 5 s de sempre, para a visita seguinte achar os dados, e só registra a linha fixa da camada, sem mensagem do banco (AS-06). O link de
   inscrição segue a regra de `/eventos` (AS-04). A política de conteúdo não muda.
@@ -540,7 +540,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   Desde a `estado-das-inscricoes` (01/01/2027), também fora do ar, a diretoria põe no site as datas do processo seletivo e o link do formulário, e a página abre e fecha as inscrições sozinha:
   - **uma linha só no banco** (migração `0027`, AS-10), com dois lugares, o do site e o do rascunho, cada um com sete campos: todos preenchidos ou todos vazios. Quem visita lê só os sete do site; ninguém cria nem
     apaga a linha; a diretoria altera só os catorze campos; a chave de serviço só lê. O banco também exige a ordem das datas e a forma do link. O verificador passou a 533 fatos, 16 tabelas e 53 políticas;
-  - **três ações** (AS-07, AS-11): salvar, publicar e tirar do ar. A ordem é a guarda, a origem, a versão, os campos e o banco, com a sessão da pessoa. Do pedido de publicar e de tirar do ar sai só a versão
+  - **três ações** (AS-03, AS-11): salvar, publicar e tirar do ar. A ordem é a guarda, a origem, a versão, os campos e o banco, com a sessão da pessoa. Do pedido de publicar e de tirar do ar sai só a versão
     (AS-03): o que vai ao site é o rascunho, lido do banco e conferido de novo. Se algo mudou no meio, nada se grava;
   - **o estado é uma conta, e não um campo:** sai das datas e da hora do servidor, no horário de Brasília, a cada visita. O que se guarda por até 5 minutos é a linha do banco, com o prazo dentro, e por isso uma cópia
     guardada não atrasa o fechamento;
@@ -630,7 +630,7 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - a situação de partida, a versão e a recusa de um processo já terminado valem para o que passa pelo portal. Para quem é da diretoria e fala direto com o banco, valem o papel e as regras do banco: tudo ou nada, a ordem e o link;
   - **sem a confirmação do banco, encurtar o prazo ou tirar do ar pode não valer na visita seguinte,** só na outra. Se o banco gravar mais de 6 segundos depois de o portal desistir, a versão antiga pode ficar por 5 minutos ou mais. Mudança feita direto no banco leva até 5 minutos, e mais uma visita. A tela diz que não recebeu a confirmação e manda conferir;
   - **publicar não se desfaz:** as datas de antes não ficam guardadas, nem quem publicou. O rascunho não tem como ser descartado: fica até outro ser salvo por cima ou até ser publicado;
-  - se a conexão cai ao salvar, ou se outra pessoa mudou o cronograma antes, a tela manda conferir, e o que foi digitado se perde;
+  - se a conexão cai ao salvar, ou se outra pessoa mudou o cronograma antes, a tela manda conferir, e o que foi digitado se perde. Com o serviço de contas fora do ar, a pessoa volta à entrada, nada se grava, e o que foi digitado também se perde;
   - desligar o painel fecha as inscrições no site;
   - a conta usa o calendário de fusos do servidor. Não há horário de verão hoje; se voltar, o servidor precisa estar em dia.
 - **Limites declarados da foto das notícias** (`imagem-das-noticias`):

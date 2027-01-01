@@ -3,7 +3,7 @@
  * as leituras de verdade e o banco falso, nos cinco estados. Como elas ficam na tela é do navegador.
  */
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { desmontarPainelFalso } from '../../../../tests/banco-da-sessao-falso'
 import { DO_SITE, MENSAGEM_DO_BANCO, recusaDoBanco } from '../../../../tests/inscricoes-falsas'
 
@@ -41,6 +41,12 @@ let edital: ReturnType<(typeof import('../../../../tests/edital-falso'))['montar
 let falsas: ReturnType<
   (typeof import('../../../../tests/inscricoes-falsas'))['montarInscricoesFalsas']
 >
+
+/* A primeira carga das duas páginas é lenta: aqui, ela não conta no tempo do primeiro caso. Nada dela passa adiante: cada
+ * caso começa por `resetModules`, e carrega tudo de novo. */
+beforeAll(async () => {
+  await Promise.all([import('./page'), import('./processo-seletivo/page')])
+})
 
 beforeEach(async () => {
   vi.resetModules()

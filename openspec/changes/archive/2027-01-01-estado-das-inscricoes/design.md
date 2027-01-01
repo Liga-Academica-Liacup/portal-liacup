@@ -227,7 +227,7 @@ O diff toca `supabase/`: o checklist é o inteiro (`SEGURANCA.md` §5, passo 1).
 | AS-03, AS-06 | Os campos conferidos no servidor; nenhuma mensagem do banco na tela |
 | AS-04 | O link, nas três conferências do D5; nova aba sem acesso à de origem |
 | AS-05 | Os avisos e os endereços de uma lista fechada |
-| AS-07, AS-11 | As três ações com a guarda, a origem e a versão; a ação enviada à tela errada |
+| AS-03, AS-11 | As três ações com a guarda, a origem e a versão; a ação enviada à tela errada |
 | AS-10 | A `0027`: acesso por linha e por coluna, e a lista nominal |
 | AS-16 | Nenhum dado novo no portal; quem recebe o de quem se inscreve é o formulário da liga |
 

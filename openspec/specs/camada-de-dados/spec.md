@@ -20,7 +20,7 @@ migrações numeradas que rodam em ordem, e NÃO SHALL ser alterados pelo painel
 
 ### Requirement: Toda tabela nasce fechada
 
-Cada uma das 15 tabelas SHALL ter controle de acesso por linha ativo na mesma migração que a cria,
+Cada uma das 16 tabelas SHALL ter controle de acesso por linha ativo na mesma migração que a cria,
 e cada política SHALL ser testada provando que **bloqueia**, não só que permite.
 
 #### Scenario: Suíte de políticas roda
@@ -87,9 +87,8 @@ divergirem do banco, para que "os tipos estão atualizados" seja medição e nã
 ### Requirement: Dado pessoal tem prazo, conteúdo do site não se apaga
 
 Dado pessoal SHALL ser removido em definitivo ao fim do prazo declarado, e conteúdo do site
-SHALL ser arquivado em vez de removido, menos o edital, cujo original é da liga. Nome de pessoa guardado no banco SHALL ser tratado como dado
-pessoal, mesmo numa tabela de conteúdo: quando precisa sair, é removido em definitivo, e não arquivado
-(gestor e Gabriel, 18/12/2026). A foto trocada ou retirada de uma notícia SHALL sair do mesmo jeito, e a notícia continua.
+SHALL ser arquivado em vez de removido, menos o edital, cujo original é da liga, e o cronograma das inscrições, que se escreve de novo a cada processo. Nome de pessoa guardado no banco SHALL ser tratado como dado
+pessoal, mesmo numa tabela de conteúdo: quando precisa sair, é removido em definitivo, e não arquivado. A foto trocada ou retirada de uma notícia SHALL sair do mesmo jeito, e a notícia continua.
 
 #### Scenario: A purga mensal roda
 
@@ -113,6 +112,12 @@ pessoal, mesmo numa tabela de conteúdo: quando precisa sair, é removido em def
 
 - **WHEN** alguém da diretoria troca, tira do ar ou descarta um edital
 - **THEN** o arquivo dele deixa de existir no armazenamento, e o número dele, no banco
+- **AND** nenhum histórico fica guardado
+
+#### Scenario: O cronograma sai
+
+- **WHEN** alguém da diretoria o tira do ar, ou publica outro por cima
+- **THEN** as datas e o link de antes deixam de existir no banco
 - **AND** nenhum histórico fica guardado
 
 ### Requirement: Os testes de política carregam só as variáveis que usam
@@ -388,7 +393,7 @@ porque nome de pessoa é dado pessoal.
 #### Scenario: A contagem
 
 - **WHEN** quem mantém roda a contagem
-- **THEN** a saída traz, para cada projeto, o número de linhas das 15 tabelas, de contas, de baldes e de
+- **THEN** a saída traz, para cada projeto, o número de linhas das 16 tabelas, de contas, de baldes e de
   arquivos guardados
 - **AND** nenhum nome, e-mail, conteúdo nem valor de chave aparece, e nada é alterado
 
@@ -732,7 +737,7 @@ e NÃO SHALL depender de atividade no repositório. O guia do projeto SHALL dize
 
 #### Scenario: Antes do lançamento da R2
 
-- **WHEN** a agenda abre as páginas com a R2 desligada
+- **WHEN** a agenda abre as páginas com a R2 e o painel desligados
 - **THEN** o banco não é consultado, e quem o mantém em uso é a rotina da plataforma do CI
 
 #### Scenario: A agenda aponta para um endereço errado
@@ -986,3 +991,33 @@ fechado, aceitar só PDF até esse tamanho e recusar apagar um arquivo em uso.
 
 - **WHEN** alguém da diretoria tenta apagar ou gravar por cima do arquivo que está no site ou à espera
 - **THEN** o armazenamento recusa, e o arquivo continua
+
+### Requirement: O banco guarda um cronograma no site e um rascunho, e só mostra o do site
+
+O banco SHALL guardar no máximo um cronograma no site e um rascunho, cada um inteiro, com as cinco datas, a hora do fim e o link do formulário, ou vazio. Ele SHALL recusar datas fora de ordem e
+link que não seja de responder a um formulário do Google. Quem visita SHALL ler só o do site. Só a diretoria SHALL alterar, e ninguém SHALL criar nem apagar a linha.
+
+#### Scenario: Quem visita pergunta pelo rascunho
+
+- **WHEN** alguém sem conta pede ao banco qualquer campo do rascunho, ou a versão da linha
+- **THEN** o banco recusa
+
+#### Scenario: Um cronograma pela metade
+
+- **WHEN** uma gravação deixa um dos dois lugares só com parte dos sete dados
+- **THEN** o banco recusa, e nada muda
+
+#### Scenario: Datas fora de ordem ou link de outro lugar
+
+- **WHEN** alguém da diretoria grava, direto no banco, um fim antes do início, ou um link de outro site ou de editar o formulário
+- **THEN** o banco recusa
+
+#### Scenario: Conta sem papel, criar e apagar
+
+- **WHEN** uma conta sem papel da diretoria tenta ler ou alterar, ou alguém da diretoria tenta criar outra linha ou apagar a que existe
+- **THEN** o banco recusa, e nada muda
+
+#### Scenario: A verificação de acesso
+
+- **WHEN** a verificação de acesso compara o banco com a lista escrita
+- **THEN** a tabela está nela, sem sobra nem falta, e um acesso a mais ou a menos a deixa vermelha

@@ -119,7 +119,7 @@ Q6. Onde rodam os testes de navegador novos? As duas partes do painel estão per
 - **Vistos vermelhos, com o defeito plantado numa cópia fora do projeto:** o minuto do fim já fechando; o estado calculado uma vez só; o link na resposta antes da hora; o site não avisado (os três caminhos); a versão antiga aceita; o botão no passo com o resultado passado; publicar sem a guarda; a origem não conferida; a ação aceita na inicial do painel; o banco fora dito como fechado, ou como vazio; a gravação sem resposta dita como feita; a largura fixa de 420 px (rolagem); o campo com 14 px; os botões sem anel.
 - **Não vistos vermelhos:** alvo abaixo de 44 px; `opener` e Referer do link de teste; o corte do `?usp=sharing`; as telas fechadas sem sessão e sem papel (6 conferências).
 - **Comandos:** `test:painel:local` só dos arquivos novos e tocados, em quatro rodadas, código 0 (16 + 13, 88 + 5, 21 e 136 + 7); `npm run verificar` 0; `npm test` 0 (178 arquivos, 7.115 testes); `playwright test` de 6 arquivos do site, **código 1**: 363 passaram, 16 pulados e 7 falharam, todos pela virada do ano (Q7).
-- **Medidas (axe, rolagem, texto cortado, sobreposição, alvo, fonte de campo e foco), nove janelas, Chromium e WebKit:** painel 54 estados × janelas, site 36 e 72; **0 falhas**. Menor alvo: 44 px. Contraste: selo 9,61:1; etapa com data e botão 9,05:1. No CI ficam 27 medidas no painel e 27 no site, no Chromium.
+- **Medidas (axe, rolagem, texto cortado, sobreposição, alvo, fonte de campo e foco), nove janelas, Chromium e WebKit:** painel 54 estados × janelas, site 36 e 72; **0 falhas**. Menor alvo: 44 px. Contraste: selo 9,61:1; etapa com data e botão 9,05:1 (as duas cores de cada um estão em "a correção da Q12"). No CI ficam 27 medidas no painel e 27 no site, no Chromium.
 - **Tempo:** `em-serie` +8 casos e +52 s na máquina; no CI calculado, 6,4 a 7,0 min, e **9,2 na conta mais dura** (o gestor aceitou até 8,8 e disse para não parar por ela; o teto do trabalho é 10). `juntos`: 7,5 a 7,9, sem caso novo.
 - **Achado, mantido:** se a conexão cai ao salvar, a tela manda conferir, e os sete campos digitados se perdem; se o banco recusa com certeza, eles ficam.
 - **Não medido:** leitor de tela de verdade e aparelho físico; no WebKit, duas pessoas, banco fora no painel e pedidos diretos; a tela "Não foi possível conferir" do painel nas nove janelas.
@@ -328,3 +328,147 @@ Q11. A terceira rodada do `revisor` pediu correção, só em specs. Nenhum defei
 - **Teste novo** em `inicial-com-a-r2.test.tsx`: só a leitura das inscrições falha, e os eventos e as notícias aparecem. O código já fazia isso. **Visto vermelho** na cópia fora do projeto, com a agenda escondida nesse caso: 1 falha em 10. No projeto, 10 passam.
 - **Comentário** de `CartoesDasInscricoes.tsx`, **D11** e a **conta do RP-12** (48: 47 mais o da frase solta) corrigidos.
 - **`caminho-inteiro`, o "a conferir" do D10:** rodado agora, código 0, com os mesmos 25 links e 12 telas. Não precisou mudar: o menu do painel não ganhou item.
+
+## revisor · 5.2, quarta rodada: pede correção, só de texto
+
+Nenhum defeito de código, migração ou teste. Quatro pontos: três cenários das specs em vigor que o archive deixaria falsos (a inicial "sem consultar o banco" com a R2 desligada; o mesmo na agenda da hospedagem; e a faixa igual à página em todo estado), e o cronograma que se apaga, fora da lista do Gabriel no PLANO.
+
+## Líder técnico · a correção da quarta rodada
+
+- **Specs:** três MODIFIED novos, dois na `pagina-inicial` e um na `camada-de-dados`, que limitam a frase ao painel também desligado, e a comparação da faixa às inscrições fechadas sem cronograma.
+- **PLANO e `tasks.md`:** o cronograma que não fica guardado entrou na lista do Gabriel, ao lado do edital antigo.
+- **A mesma frase estava em dois documentos,** e foi limitada do mesmo jeito: o `README.md` (a tabela da R2) e o `SEGURANCA.md` §3.
+- **Varridas as 24 specs em vigor** por consulta ao banco, processo seletivo, inscrições, cronograma, datas, contagens e guarda das ações; lido em volta de cada achado. Nenhuma outra frase fica falsa.
+- **O caso do painel ligado com a R2 desligada já tem teste:** `inscricoes-nas-paginas.test.tsx` roda assim, e confere que a inicial faz uma pergunta só, a das inscrições.
+- **O vermelho do teste novo da inicial,** que o `revisor` não achou porque a seção lhe foi vedada, está em "a Q11 e as sugestões da terceira rodada".
+- **Sugestões não feitas,** por não mudarem o que se entrega: o Purpose da `pagina-processo-seletivo`, a citação do `linha-unica.ts` nos padrões, um comentário e um nome de teste.
+
+## revisor · 5.2, quinta passagem: pede correção, uma, baixa, de teste e registro
+
+O contraste medido com as inscrições abertas sai sem as duas cores, e o RP-09 as pede. Nenhum defeito no código nem na migração; nenhuma spec em vigor falsa. Pela regra do gestor, correção de teste para o trabalho: virou a Q12.
+
+## Questão levada ao gestor depois da quinta passagem, literal (2027-01-01 12:08)
+
+Q12. A quinta passagem do `revisor` pediu uma correção, baixa, e ela é de teste. Não há defeito no código nem na migração, e nenhuma spec em vigor ficou falsa. O teste que mede o contraste com as inscrições abertas confere os 4,5:1, mas imprime só o número, e o RP-09 pede também as duas cores.
+
+- (a) Imprimir a cor e a superfície de cada medida, ler os quatro textos da faixa da inicial aberta (hoje, dois: faltam o título e o botão) e copiar a saída para o relatório. Depois, o `revisor` passa **só sobre essa correção**, e o `guardiao-appsec`, sobre a change inteira. Se o `revisor` ainda pedir algo só de texto, de registro ou de sugestão, eu corrijo e sigo; defeito de verdade para. Custo: um arquivo de teste, rodado e visto vermelho.
+- (b) O mesmo, com o `revisor` sobre o diff inteiro outra vez. Custo: uma sexta leitura de 9 mil linhas; as três últimas só acharam texto e registro.
+- Recomendo (a), porque o código já passou inteiro por cinco leituras sem defeito, e o que falta conferir é só a correção.
+
+## Resposta do gestor à Q12 (ponte, 01/01/2027, 12:09), literal
+
+> **Q12 (a), com uma diferença.** O `revisor` passa só sobre o que mudou depois da quinta passagem dele, e o `guardiao-appsec`, sobre a change inteira. A §5 pede passagem nova depois de toda correção, e não diz que precisa ser sobre o diff inteiro. Dê a ele a lista dos arquivos e das linhas que mudaram, a proposta e as specs, sem o relatório anterior.
+>
+> **A diferença: não corrija e siga sem passagem.** O `CLAUDE.md` não dispensa a passagem nem por uma correção de texto. Para isso não travar de novo:
+>
+> - **Sugestão não se aplica mais nesta change.** Fica anotada no `relatorio.md`, e a change seguinte do grupo aproveita as que valerem.
+> - **Correção pedida, só de texto ou de registro:** corrija, e o `revisor` passa outra vez só sobre ela. Está autorizado, sem voltar aqui.
+> - **Defeito em código, migração ou teste:** pare.
+>
+> Com o guardião vale o que já estava dito: correção pedida por ele, e os dois passam de novo, o `revisor` só sobre ela. Achado médio ou maior para.
+>
+> O "Q6 dela" do PLANO entra junto. Na entrega do Portão 2 local, diga em duas linhas o que mais repetiu nas cinco passagens: quero usar isso para encurtar a próxima change.
+
+## Líder técnico · a correção da Q12
+
+- **`tests/painel/telas-das-inscricoes.ts`:** cada medida de contraste sai com a cor e a superfície, e na faixa da inicial aberta se leem os quatro textos. Nenhum limite mudou.
+- **A saída, literal, com as inscrições abertas e encerradas, nas nove janelas (código 0, 13 casos):**
+
+```text
+contraste no site: lidos 117 · diferentes: o selo #4e3260 sobre #f5ead8 9.05, o título da inicial #f5ead8 sobre #82558f 4.84, a frase da inicial #f5ead8 sobre #82558f 4.84, o botão da inicial #4e3260 sobre #f5ead8 9.05, o selo #272e1b sobre #ccdbb2 9.61, a etapa com data #4e3260 sobre #f5ead8 9.05, o botão #4e3260 sobre #f5ead8 9.05 · anéis 18
+```
+
+- **Visto vermelho** na cópia fora do projeto, com o título noutra cor: `#dcc5e8` sobre `#82558f`, 3,62:1, código 1, 1 falha em 13.
+- **PLANO:** "Q6 dela" passou a "Q6 da `edital-como-arquivo`".
+
+## revisor · 5.2, sexta passagem, só sobre a correção da Q12: aprovado
+
+Nenhuma correção pedida; os valores batem com os tokens. **Sugestão anotada, e não aplicada:** imprimir também a superfície do círculo decorativo, que não é o pior caso.
+
+## guardiao-appsec · 5.2, primeira passagem, lista inteira: APROVADO
+
+**Bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 3.** AS-13 não se aplica; o AS-15 na prévia fica para o PR do grupo; os outros, sem achado. Achados:
+
+- **I1 · AS-11 · informativa:** o `SEGURANCA.md` §3 e o D12 punham as três ações sob AS-07, que é "Terceiros". Critério: cada código é o do assunto. **Corrigido:** AS-03 e AS-11.
+- **I2 · AS-12 · informativa:** com o serviço de contas fora ao salvar, a pessoa volta à entrada e perde os sete campos, e o limite não estava escrito. Critério: escrevê-lo, sem afrouxar a guarda. **Corrigido:** limite escrito na §3.
+- **I3 · AS-16 · informativa:** o `DADOS-PESSOAIS.md` não dizia que o dado de quem se inscreve fica fora do portal, nem a quem se pede. Critério: dizê-lo, sem inventar prazo nem base legal. **Corrigido:** §5.
+
+Os três são só texto. Foram corrigidos agora porque a passagem de decisão do guardião já era necessária.
+
+**Pedidos de comando, todos da lista fechada, rodados pelo líder técnico:**
+
+| Pedido | Saída | Código |
+| --- | --- | --- |
+| P1 · `git grep -c -a --untracked -e 'sb_secret_[A-Za-z0-9]' -- 'openspec/changes/estado-das-inscricoes'` | vazia | 1 |
+| P2 · `git grep -c -a --untracked -e 'eyJ[A-Za-z0-9_-]' -- 'openspec/changes/estado-das-inscricoes'` | vazia | 1 |
+| P3 · a busca do link compartilhável da Vercel, na árvore inteira | vazia | 1 |
+| P4 · `npm audit --audit-level=high` | `found 0 vulnerabilities` | 0 |
+
+## revisor · 5.2, sétima passagem, só sobre os três textos: aprovado
+
+Nenhuma correção pedida. **Sugestões anotadas, e não aplicadas:** dizer que a guarda também encerra a sessão quando o serviço de contas não responde; e lembrar, no `DADOS-PESSOAIS.md`, de uma cópia que a liga exporte do formulário.
+
+## guardiao-appsec · 5.2, passagem de decisão, lista inteira: APROVADO
+
+**Bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 2,** as duas sem correção nesta change:
+
+- **I-1 · AS-09:** o sim escrito do Gabriel à Q7 tem de estar transcrito antes do merge do grupo. Já está no PLANO.
+- **I-2 · AS-04:** a regra garante que o link é de um formulário do Google, não que é da liga. Já declarado como limite; a confirmação deixa testar o link.
+
+AS-01 a AS-12, AS-16 e AS-17 sem achado; AS-13 e AS-14 não se aplicam; AS-15 não verificado: só na prévia do PR do grupo.
+
+## Líder técnico · 6.1, começo
+
+- `npm run test:banco:local` 0 (27 arquivos, 1.076 testes, 533 fatos); `npm run build` 0.
+- `npm test`: a primeira vez, **código 1**, 1 falha em 7.133, por tempo (5.394 ms, limite de 5.000); a segunda, 0, com 7.133. Virou a Q13.
+- `npm run banco:migrar -- --projeto teste` 0, a `0027` aplicada. **Fora de ordem:** o líder técnico a mandou antes de ler a falha do `npm test`. A falha não é do banco.
+
+## Questão levada ao gestor no fechamento, literal (2027-01-01 12:32)
+
+Q13. Com as duas aprovações dadas, o `npm test` do fim falhou uma vez: 1 de 7.133, por passar dos 5 segundos. Repetido, passou inteiro. É o primeiro caso de `inscricoes-nas-paginas.test.tsx`, que nasceu nesta change: ele paga sozinho a primeira carga das duas páginas. Sozinho leva 2,6 s; com a suíte inteira, chegou a 5,4. Pode falhar no CI do mesmo jeito.
+
+- (a) Carregar as duas páginas antes do primeiro caso, num `beforeAll`. Medido na cópia: o caso cai de 2,6 s para 0,3. Nenhum caso cortado, nenhum limite mudado. Depois, o `revisor` e o guardião passam, os dois só sobre essas linhas. Custo: poucos minutos.
+- (b) Deixar como está. Custo: um vermelho possível no CI do PR, sem defeito no site.
+- Recomendo (a), porque o conserto é pequeno, e o teste ficaria instável para quem vier depois.
+
+## Resposta do gestor à Q13 (ponte, 01/01/2027, 12:32), literal
+
+> **Q13 (a).** O `beforeAll` carrega as duas páginas, sem cortar caso e sem mudar limite.
+>
+> 1. Confira que a carga de antes não deixa passar nada de um caso para o outro: a hora, as variáveis de ambiente e as respostas falsas continuam de cada caso. Um vermelho basta: o estado errado ainda faz falhar o primeiro e o último caso.
+> 2. Veja se outro arquivo novo desta change tem o mesmo primeiro caso lento. Se tiver, o mesmo conserto, na mesma passagem.
+> 3. `npm test` inteiro duas vezes seguidas, com código 0, e o tempo do caso mais lento dos arquivos tocados.
+> 4. O `revisor` e o `guardiao-appsec` passam só sobre essas linhas, o guardião com a lista inteira de perguntas. O veredito da change inteira continua valendo para o que não mudou.
+>
+> **A `0027` antes da hora:** sem dano. O banco local estava verde, a falha não era dele, e é o projeto de teste. Registre no `relatorio.md`. Daqui em diante, migração e qualquer passo que não se desfaz vão sozinhos, depois de lida a saída do anterior. Confira também que a `0027` aplicada é igual, byte a byte, à do commit.
+>
+> Com as duas aprovações: archive, conferências, commit, push e Portão 2 local, sem voltar aqui.
+
+## Líder técnico · a correção da Q13
+
+- **`inscricoes-nas-paginas.test.tsx`:** as duas páginas carregam num `beforeAll`. Sozinho, o primeiro caso caiu de 2.621 ms para cerca de 300. Nenhum caso cortado, nenhum limite mudado.
+- **Nada passa de um caso para o outro:** cada caso começa por `resetModules`, e recomeça a hora, as variáveis e as respostas falsas. Os 12 passam em três ordens sorteadas.
+- **Vistos vermelhos,** na cópia fora do projeto, já com o `beforeAll`: a página que pergunta duas vezes ao banco (5 falhas, com o primeiro e o último caso) e a hora errada (6 falhas).
+- **Medidos os outros 15 arquivos de teste novos ou tocados da change:** o primeiro caso mais lento é o de `dados.test.ts`, 1,4 s, e ali a carga já está no `beforeEach`, fora do tempo do caso. Nenhum precisou do mesmo conserto.
+- **A `0027` não mudou** desde o commit `24ab477`, antes de ser aplicada (diferença vazia em `supabase/`). `npm run banco:rls` 0 no projeto de teste: 533 fatos iguais aos da lista.
+- **`npm run banco:tipos:check`:** código 1, "acesso recusado ou ausente", como nas changes anteriores: ele lê a produção, que esta máquina não alcança. **Não verificado** aqui; fica para o CI, depois das migrações.
+
+## revisor e guardiao-appsec · 5.2, só sobre a correção da Q13: aprovado e APROVADO
+
+- **`revisor`:** nenhuma correção pedida. Nada passa de um caso para o outro: o que persiste são as bibliotecas e os `vi.mock` já resolvidos, como já era do segundo caso em diante. **Sugestão anotada, e não aplicada:** no comentário, "carrega de novo os módulos do projeto".
+- **`guardiao-appsec`, lista inteira sobre essas linhas:** bloqueante 0 · alta 0 · média 0 · baixa 0 · informativa 0. A carga não fala com banco nem com rede, e nenhuma verificação foi afrouxada.
+
+## Líder técnico · 6.1, conferência final
+
+| Comando | Código | Contadores |
+| --- | --- | --- |
+| `npm test`, duas vezes seguidas, depois da correção | 0 e 0 | 179 arquivos, 7.133 testes, 75 e 77 s |
+| `npm run test:banco:local` | 0 | 27 arquivos, 1.076 testes, 533 fatos |
+| `npm run banco:rls`, no projeto de teste | 0 | 533 fatos iguais aos da lista |
+| `npm run test:painel:local`, só os sete arquivos novos ou tocados que rodam sozinhos | 0 | 133 passaram (119 e 14), 0 sobras |
+| `npm run build` | 0 | antes da Q13, que só mexeu num teste |
+| `npm audit` | 0 | 0 vulnerabilidades |
+
+- **O caso mais lento dos arquivos tocados,** com a suíte inteira: 1,5 s (`telas-das-inscricoes.test.tsx`); em `inscricoes-nas-paginas.test.tsx`, 1,4 e 1,2 s. O limite é 5.
+- **As duas folhas do painel** foram refeitas no código final, com o navegador em português e a frase da Q10.
+- **Não rodou nesta máquina, pela ordem do Gabriel:** o `npx playwright test` inteiro, o `test:painel:local` inteiro, o `test:desempenho` e a comparação dos prints. O CI do PR roda tudo.

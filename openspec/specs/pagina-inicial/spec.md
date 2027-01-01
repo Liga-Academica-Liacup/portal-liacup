@@ -120,12 +120,12 @@ R3 possa assumir esse lugar. Um valor SHALL poder ser escrito como número ou co
 ### Requirement: A inicial mostra a faixa do processo seletivo no estado das inscrições
 
 Com o site publicado, a raiz SHALL mostrar, depois dos números, a faixa do processo seletivo do
-protótipo, com o estado das inscrições lido do mesmo lugar de dados da página do processo seletivo,
-sem nenhum texto de exemplo do protótipo.
+protótipo, com o estado das inscrições tirado da mesma leitura e da mesma conta da página do processo seletivo,
+sem nenhum texto de exemplo do protótipo. Com o painel desligado, ela NÃO SHALL perguntar ao banco pelas inscrições.
 
 #### Scenario: Inscrições fechadas
 
-- **WHEN** alguém abre a raiz com o site publicado e as inscrições estão fechadas
+- **WHEN** alguém abre a raiz com o site publicado, sem cronograma publicado, depois do dia do resultado ou com o painel desligado
 - **THEN** a faixa mostra, nesta ordem, o selo "Inscrições fechadas", o título de seção "Processo
   seletivo", o aviso "As inscrições estão fechadas. Acompanhe a Liga no Instagram @liacup.unb para
   saber quando abre o próximo processo seletivo." e o botão "Quero participar", que leva a
@@ -134,18 +134,35 @@ sem nenhum texto de exemplo do protótipo.
   em nova aba sem dar à página aberta acesso à página de origem nem o endereço de origem, e cujo
   nome acessível diz o destino e contém o texto visível do link
 
+#### Scenario: Inscrições abertas
+
+- **WHEN** alguém abre a raiz com as inscrições abertas até 28/08, às 23h59
+- **THEN** a faixa mostra o selo "Inscrições abertas", o título "Processo seletivo", "Aberto a estudantes de graduação da UnB. Inscrições até 28 de agosto." e o botão "Quero participar"
+- **AND** não aparece o aviso de inscrições fechadas
+- **AND** se a hora do fim não for 23h59, a frase a diz
+
+#### Scenario: Antes do início e depois do fim
+
+- **WHEN** há um cronograma publicado, e as inscrições ainda não abriram, ou terminaram e o dia do resultado não passou
+- **THEN** a faixa mostra "Inscrições fechadas" e o dia em que abrem ou em que terminaram
+
+#### Scenario: Não foi possível conferir
+
+- **WHEN** o painel está ligado, o banco não responde, e não há resposta guardada
+- **THEN** a faixa mostra só o título "Processo seletivo", "Acompanhe a Liga no Instagram @liacup.unb." e o botão "Quero participar", sem selo
+- **AND** não diz que as inscrições estão abertas nem fechadas, nem que não foi possível conferir: isso quem diz é `/processo-seletivo`
+
 #### Scenario: Nada do exemplo do protótipo
 
 - **WHEN** alguém lê a faixa, em qualquer largura
-- **THEN** não aparecem "2026.2", "Inscrições abertas", "28 de agosto", "prova de conhecimentos",
-  "Ver o edital" nem nenhuma data
+- **THEN** não aparecem "2026.2", "prova de conhecimentos" nem "Ver o edital"
+- **AND** sem cronograma publicado, não aparecem "Inscrições abertas", "28 de agosto" nem nenhuma data
 
 #### Scenario: A faixa e a página nunca se contradizem
 
-- **WHEN** quem mantém troca o selo ou o aviso das inscrições no lugar dos dados do processo
-  seletivo
-- **THEN** a faixa da inicial e a página `/processo-seletivo` mostram o mesmo texto novo
-- **AND** nenhuma linha da composição da inicial nem da página do processo seletivo mudou
+- **WHEN** alguém abre a raiz e `/processo-seletivo` no mesmo momento, em cada estado das inscrições
+- **THEN** as duas dizem o mesmo estado e o mesmo dia, e, quando não é possível conferir, nenhuma diz "abertas" nem "fechadas"
+- **AND** quando quem mantém troca o selo ou o aviso de inscrições fechadas no lugar dos dados, as duas mostram o mesmo texto novo, sem mudar a composição
 
 #### Scenario: O botão só leva a página que existe
 
@@ -159,11 +176,12 @@ sem nenhum texto de exemplo do protótipo.
 - **THEN** cada um atinge pelo menos 4,5:1
 - **AND** nenhum texto pequeno fica sobre o lilás da marca `#9B6AAF`
 - **AND** o registro nomeia as duas cores e a superfície de cada medida
+- **AND** isso se mede sempre com as inscrições fechadas e abertas; os outros estados, na change que os mudar
 
 #### Scenario: Teclado, foco e toque na faixa
 
 - **WHEN** alguém percorre a faixa com Tab
-- **THEN** o link do aviso e o botão recebem foco, cada um com o contorno de foco visível sobre a
+- **THEN** o link do aviso, quando há, e o botão recebem foco, cada um com o contorno de foco visível sobre a
   faixa
 - **AND** cada um mostra os estados de repouso, hover, pressionado e foco, e mede pelo menos 44 ×
   44 px
@@ -284,7 +302,7 @@ num cartão clicável em toda a área, sem frase, sem botão e sem dado errado d
 ### Requirement: A inicial não mostra os blocos que a R1 não tem para mostrar
 
 Com a R2 desligada, a raiz SHALL omitir os blocos de agenda e de notícias do protótipo, sem bloco vazio, sem espaço
-reservado, sem aviso de que virão e sem consultar o banco. O bloco de conteúdo educativo SHALL ficar fora, com a R2 ligada ou
+reservado, sem aviso de que virão e sem consultar o banco por eles. O bloco de conteúdo educativo SHALL ficar fora, com a R2 ligada ou
 desligada, até a R5.
 
 #### Scenario: Sem agenda, notícias nem conteúdo educativo
@@ -297,9 +315,10 @@ desligada, até a R5.
 
 #### Scenario: A inicial idêntica com a R2 desligada
 
-- **WHEN** a raiz é aberta com a R2 desligada, com o site publicado e com o site não publicado
+- **WHEN** a raiz é aberta com a R2 e o painel desligados, com o site publicado e com o site não publicado
 - **THEN** ela é igual à de antes desta entrega, no que o leitor de tela recebe e pixel a pixel, em 390 e 1280 px
 - **AND** o banco não é consultado
+- **AND** com o painel ligado e a R2 desligada, a única pergunta ao banco é a das inscrições, e só a faixa pode mudar
 
 #### Scenario: O conteúdo educativo com a R2 ligada
 
@@ -355,7 +374,7 @@ raiz publicada com esses documentos, lendo os documentos, e não uma cópia do t
 
 #### Scenario: A faixa diverge da página do processo seletivo
 
-- **WHEN** o selo ou o aviso da faixa da inicial difere do da página `/processo-seletivo`
+- **WHEN** as inscrições estão fechadas sem cronograma à vista, e o selo ou o aviso da faixa da inicial difere do da página `/processo-seletivo`
 - **THEN** o teste fica vermelho, nomeando as duas páginas e os dois textos
 
 ### Requirement: A inicial completa só aparece com o site publicado
@@ -601,7 +620,7 @@ aparecer. Com itens ou com o banco indisponível, o link SHALL ficar.
 
 ### Requirement: A inicial não espera o banco por mais de um segundo e meio
 
-A raiz SHALL esperar as leituras dos dois blocos ao mesmo tempo, uma de eventos e uma de notícias, por no máximo 1,5 s. Quando uma
+A raiz SHALL esperar as leituras ao mesmo tempo, uma de eventos, uma de notícias e, com o painel ligado, a das inscrições, por no máximo 1,5 s. Quando uma
 delas não chegar nesse tempo, SHALL responder com o bloco dela indisponível. A leitura que ficou para trás SHALL poder terminar
 depois da resposta, para que a visita seguinte já encontre os dados.
 
@@ -631,6 +650,11 @@ depois da resposta, para que a visita seguinte já encontre os dados.
 
 - **WHEN** alguém recarrega a raiz menos de 30 s depois de as duas leituras falharem, sem resposta guardada
 - **THEN** a página chega na hora, com os dois blocos indisponíveis, e o banco não recebe pedido
+
+#### Scenario: Só a leitura das inscrições falha
+
+- **WHEN** o painel está ligado, e só a leitura das inscrições não chega a tempo
+- **THEN** os eventos e as notícias aparecem, e só a faixa do processo seletivo muda: fica sem selo, com o convite ao Instagram
 
 ### Requirement: A inicial com os blocos da R2 chega pronta do servidor
 

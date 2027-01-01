@@ -243,6 +243,10 @@ de 24 horas. Se ninguém mais tentar, o que sobrou espera a tentativa seguinte o
   mais — quem investiga um erro não precisa saber quem estava do outro lado.
 - **Não compartilha dado com terceiros**, com uma exceção necessária e nomeada: o envio de e-mail
   passa pelo serviço do ADR-0002, que vê o e-mail de destino porque é o que entrega a mensagem.
+- **Não recebe nem guarda nada de quem se inscreve no processo seletivo.** O botão "Fazer inscrição"
+  leva ao formulário da liga no Google, e é lá que as respostas ficam. Quem quiser ver, corrigir ou
+  apagar a própria inscrição fala com a liga, e quem atende procura no formulário, não no portal. O
+  prazo e a base legal desse formulário são decisão da liga, e não estão neste documento.
 
 ---
 

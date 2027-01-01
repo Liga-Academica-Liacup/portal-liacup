@@ -1177,16 +1177,17 @@ antes da hora. O site lê a variável a cada visita, como o `SITE_PUBLICADO`.
 **O `SITE_PUBLICADO` continua vencendo.** Com o site não publicado, `/noticias` e `/eventos` levam para
 a raiz como qualquer outro endereço, com a R2 ligada ou desligada.
 
-| Com o site publicado                                              | R2 desligada                                                    | R2 ligada (`true`)                                                               |
-| ----------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `/noticias`, `/eventos`, `/eventos/...`, `/noticias.html` e afins | Página não encontrada (404), igual a um endereço que não existe | `/noticias` e `/eventos` abrem; os outros endereços desta linha continuam em 404 |
-| A página inicial                                                  | Igual à da R1, sem consultar o banco                            | Com os blocos da agenda e das notícias, depois dos números                       |
-| O menu e a coluna "Portal" do rodapé                              | Sem "Notícias" nem "Eventos", como na R1                        | "Notícias" e "Eventos", nessa ordem, logo depois de "Sobre"                      |
-| O `sitemap.xml`                                                   | As seis páginas da R1                                           | As seis, `/noticias` e `/eventos`                                                |
+| Com o site publicado                                              | R2 desligada                                                     | R2 ligada (`true`)                                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `/noticias`, `/eventos`, `/eventos/...`, `/noticias.html` e afins | Página não encontrada (404), igual a um endereço que não existe  | `/noticias` e `/eventos` abrem; os outros endereços desta linha continuam em 404 |
+| A página inicial                                                  | Igual à da R1; só pergunta ao banco com o painel ligado (abaixo) | Com os blocos da agenda e das notícias, depois dos números                       |
+| O menu e a coluna "Portal" do rodapé                              | Sem "Notícias" nem "Eventos", como na R1                         | "Notícias" e "Eventos", nessa ordem, logo depois de "Sobre"                      |
+| O `sitemap.xml`                                                   | As seis páginas da R1                                            | As seis, `/noticias` e `/eventos`                                                |
 
 Com a R2 desligada, as duas páginas nem rodam, então não consultam o banco. Quem decide isso é o
 `src/proxy.ts`, e, se ele falhar, cada página responde 404 por conta própria, antes de ler o banco.
 A página inicial continua no ar, e só monta cada bloco se a página dele estiver na lista das que estão no ar.
+Com o painel ligado, ela pergunta ao banco pelas inscrições do processo seletivo, com a R2 ligada ou não.
 Uma página entra na R2 pela marca `"release": "R2"` dela na lista única
 (`src/lib/utils/paginas-publicas.json`).
 
@@ -1217,7 +1218,7 @@ Como no `SITE_PUBLICADO`, **mudar a variável só vale depois de uma nova implan
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` apontam para o projeto de produção, criar `R2_PUBLICADA` com o
   valor `true` e pedir uma nova implantação.
 - **Voltar atrás:** em _Production_, apagar `R2_PUBLICADA` e pedir uma nova implantação. As duas do
-  banco podem ficar: com a R2 desligada, as páginas não rodam e não leem o banco.
+  banco podem ficar: com a R2 desligada, as duas páginas não rodam e não leem o banco.
 - **Conferir depois:** abra `/noticias` e `/eventos` no endereço. Ligada, as páginas abrem, e a inicial
   mostra os dois blocos; desligada, aparece a página não encontrada, e a inicial fica sem eles.
 

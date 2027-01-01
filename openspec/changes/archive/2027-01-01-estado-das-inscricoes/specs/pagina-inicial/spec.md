@@ -106,3 +106,54 @@ depois da resposta, para que a visita seguinte já encontre os dados.
 
 - **WHEN** o painel está ligado, e só a leitura das inscrições não chega a tempo
 - **THEN** os eventos e as notícias aparecem, e só a faixa do processo seletivo muda: fica sem selo, com o convite ao Instagram
+
+### Requirement: A inicial não mostra os blocos que a R1 não tem para mostrar
+
+Com a R2 desligada, a raiz SHALL omitir os blocos de agenda e de notícias do protótipo, sem bloco vazio, sem espaço
+reservado, sem aviso de que virão e sem consultar o banco por eles. O bloco de conteúdo educativo SHALL ficar fora, com a R2 ligada ou
+desligada, até a R5.
+
+#### Scenario: Sem agenda, notícias nem conteúdo educativo
+
+- **WHEN** alguém lê a raiz inteira com o site publicado e a R2 desligada, em qualquer largura
+- **THEN** não aparecem "Próximos eventos", "Ver agenda completa", "O que anda acontecendo", "Todas
+  as notícias", "Conteúdo educativo", "Cuidados paliativos, explicados sem rodeio" nem "Ler o
+  material"
+- **AND** não aparece a mensagem de quando não há evento futuro, nem nenhuma seção sem conteúdo
+
+#### Scenario: A inicial idêntica com a R2 desligada
+
+- **WHEN** a raiz é aberta com a R2 e o painel desligados, com o site publicado e com o site não publicado
+- **THEN** ela é igual à de antes desta entrega, no que o leitor de tela recebe e pixel a pixel, em 390 e 1280 px
+- **AND** o banco não é consultado
+- **AND** com o painel ligado e a R2 desligada, a única pergunta ao banco é a das inscrições, e só a faixa pode mudar
+
+#### Scenario: O conteúdo educativo com a R2 ligada
+
+- **WHEN** alguém lê a raiz inteira com o site publicado e a R2 ligada
+- **THEN** não aparecem "Conteúdo educativo", "Cuidados paliativos, explicados sem rodeio" nem "Ler o material"
+
+### Requirement: O texto da inicial é o do documento de conteúdo, conferido por teste
+
+Os números SHALL ser os da seção 9 do documento de conteúdo, o aviso o da seção 5.1, o @ e o e-mail
+os da seção 1, e os rótulos os registrados nas regras de tela do projeto. Um teste SHALL comparar a
+raiz publicada com esses documentos, lendo os documentos, e não uma cópia do texto.
+
+#### Scenario: A inicial confere com o documento
+
+- **WHEN** os testes de ponta a ponta rodam com o site publicado
+- **THEN** os quatro números são os da seção 9, o aviso é o da seção 5.1, palavra por palavra, e o
+  @ e o e-mail são os da seção 1
+- **AND** nenhum texto dos blocos novos fica fora do documento e dos rótulos registrados
+- **AND** a saída imprime quantos trechos conferiu e quantos números leu do documento, quatro
+
+#### Scenario: Página e documento divergem
+
+- **WHEN** um número, uma palavra do aviso ou uma letra do @ ou do e-mail da inicial difere do
+  documento
+- **THEN** o teste fica vermelho, nomeando o trecho, o texto esperado e o recebido
+
+#### Scenario: A faixa diverge da página do processo seletivo
+
+- **WHEN** as inscrições estão fechadas sem cronograma à vista, e o selo ou o aviso da faixa da inicial difere do da página `/processo-seletivo`
+- **THEN** o teste fica vermelho, nomeando as duas páginas e os dois textos
