@@ -1,6 +1,6 @@
 # Padrões de código — Portal LIACUP
 
-**Versão 2 · 1º de setembro de 2026 · §§1 e 4 atualizadas em 31/12/2026**
+**Versão 2 · 1º de setembro de 2026 · §1 atualizada em 31/12/2026, e §4, em 01/01/2027**
 Este documento existe porque "bem componentizado" e "boas práticas" são frases que não se verificam. Aqui elas viram regra checável. O `design.md` de toda change segue este arquivo, e o checklist de validação cobra o cumprimento.
 
 O princípio por trás de tudo: **um estudante de saúde, daqui a dois anos, sem nos conhecer, precisa conseguir abrir este código e entender.** Quando uma regra abaixo parecer excessiva, é essa a pergunta que a justifica.
@@ -166,7 +166,7 @@ composição, hierarquia e acabamento; o CI não a automatiza nem a substitui.
 - **Acesso ao banco vive só em `features/X/dados.ts`,** ou num `dados-<assunto>.ts` ao lado, quando ele cresce (`dados-da-foto.ts`). Componente nenhum chama Supabase direto.
 - Regra de negócio vive em `regras.ts`, como função pura, sem banco e sem React — porque assim ela é testável de verdade.
 - **Toda entrada é conferida no servidor, e a tela mostra o erro que ele devolve.** São dois lugares, cada um com a sua parte. O contrato de escrita, `src/lib/supabase/contrato-de-escrita.ts`, diz os campos, os tipos e os tamanhos de cada coleção e é comparado com o banco por teste. O `regras.ts` da feature diz o que só aquela tela pede, como o campo obrigatório e a mensagem de cada campo. A conferência não tem cópia na tela: não há duas regras para divergir. Sem Zod nem outra biblioteca de validação (Q4 (a) da `painel-de-noticias`, gestor, 29/12/2026).
-- **Seção nova do painel usa as peças comuns** (`painel-de-eventos`, 31/12/2026): as telas, de `componentes/padroes`; a busca, a contagem, a situação e a versão, de `lib/utils`; a leitura e a gravação com a sessão, de `lib/supabase/conteudo-do-painel.ts`; publicar, tirar do ar, arquivar e restaurar, de `lib/supabase/mudar-pelo-pedido.ts` (`publicar-eventos`). A feature traz os campos, as regras e os textos dela, e a peça os recebe prontos: nenhuma peça comum sabe de que seção é.
+- **Seção nova do painel usa as peças comuns** (`painel-de-eventos`, 31/12/2026): as telas, de `componentes/padroes`; a busca, a contagem, a situação e a versão, de `lib/utils`; a leitura e a gravação com a sessão, de `lib/supabase/conteudo-do-painel.ts`; publicar, tirar do ar, arquivar e restaurar, de `lib/supabase/mudar-pelo-pedido.ts` (`publicar-eventos`); e a gravação de tabela com uma linha só, como o edital e as inscrições, de `lib/supabase/linha-unica.ts`. A feature traz os campos, as regras e os textos dela, e a peça os recebe prontos: nenhuma peça comum sabe de que seção é.
 - Escrita passa por Server Action ou rota de API, nunca direto do navegador para o banco.
 - Toda consulta traz só as colunas que usa. `select('*')` é preguiça que vira lentidão.
 - **Foto enviada por alguém passa por `src/lib/utils/tratar-foto.ts` antes de ser guardada** (`imagem-das-noticias`, 30/12/2026): o formato conferido pelos bytes, a redução e a cópia nova, sem os dados do aparelho. O original nunca é guardado. O caminho de guardar, trocar e apagar é o `dados-da-foto.ts` da feature, e as duas portas que abrem a foto montam a resposta num lugar só, `resposta-da-foto.ts`.

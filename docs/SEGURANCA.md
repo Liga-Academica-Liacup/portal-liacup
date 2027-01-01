@@ -1,6 +1,6 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.36 · 1º de janeiro de 2027** · change `estado-das-inscricoes`: na §3, o cronograma e as inscrições, da tela do painel ao link do formulário no site, e os limites; sai o limite que dizia que a página continuava fechada ao lado de um edital novo. A versão 3.35, de 31 de dezembro, veio da change `encurtar-os-testes`: na §3 e na §6, três acertos nos textos do edital; e, nas listas de ambiente, o `--arquivo` da suíte do painel, que só existe no banco local. A versão 3.34, do mesmo dia, veio da change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
+**Versão 3.37 · 1º de janeiro de 2027** · change `aviso-semanal-de-dependencias`: na §3, o fluxo semanal que confere os pacotes e os limites; na §5, o comando dele na lista dos processos filhos, e a decisão de ficar com as skills de hoje do OpenSpec. A versão 3.36, do mesmo dia, veio da change `estado-das-inscricoes`: na §3, o cronograma e as inscrições, da tela do painel ao link do formulário no site, e os limites; sai o limite que dizia que a página continuava fechada ao lado de um edital novo. A versão 3.35, de 31 de dezembro, veio da change `encurtar-os-testes`: na §3 e na §6, três acertos nos textos do edital; e, nas listas de ambiente, o `--arquivo` da suíte do painel, que só existe no banco local. A versão 3.34, do mesmo dia, veio da change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
 e os limites; na §7, o PDF de teste. A versão 3.33, do mesmo dia, veio da change `publicar-eventos`: na §3, as quatro ações que mudam a situação do evento, "Revisar e publicar", o tipo, o fim e a observação no site, a saída da
 coluna `imagem_url` e os limites. A versão 3.32, do mesmo dia, veio da change `painel-de-eventos`: na §3, criar e salvar eventos, o destino da guarda que devolve o formulário e os limites; na §6, a busca
 dos eventos, à espera do Gabriel. A versão 3.31, de 30 de dezembro, veio da change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
@@ -550,6 +550,10 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **a inicial também lê as inscrições,** só com o painel ligado, com espera de até 1,5 s. Com o banco fora e sem resposta guardada, nenhuma das duas páginas afirma que estão abertas ou fechadas; com ela, as duas seguem a conta das datas guardadas. Painel desligado: fechadas, e nenhum pedido sai;
   - **o portal não recebe nenhum dado de quem se inscreve** (AS-16): quem recebe é o formulário da liga, no Google;
   - **em produção, a `0027` entra depois da `0026`, e as quatro, da `0024` à `0027`, antes do merge.**
+  Desde a `aviso-semanal-de-dependencias` (01/01/2027), um terceiro fluxo do GitHub Actions, o `Aviso de dependencias`, separado do CI: às segundas-feiras e pelo botão manual, só na `main`, nunca em
+  alteração proposta nem em envio, sem segredo, sem ambiente e sem instalar pacote, com `permissions: contents: read` e as mesmas duas ações presas do CI (AS-09). Ele manda ao registro oficial do npm a
+  lista de pacotes do `package-lock.json`, que já é pública, e recebe os avisos (AS-08). O que volta é dado: só sai o que cabe no formato fixo, e título e mensagem não saem, porque o GitHub leria uma linha com
+  `::` como comando. Três resultados: `SEM AVISO`, verde, e `COM AVISO` e `NAO CONFERIDO`, vermelhos. Nenhuma superfície nova no site.
 - **Pode dar errado:** ação de servidor sem conferir sessão e papel, ou troca de id (AS-11);
   recuperação que revela se o e-mail existe (AS-12); entrada não validada no servidor (AS-03).
 - **Limites declarados:** o `config.toml` descreve o banco local, e o cadastro dos projetos da hospedagem se confere no painel,
@@ -630,9 +634,16 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - a situação de partida, a versão e a recusa de um processo já terminado valem para o que passa pelo portal. Para quem é da diretoria e fala direto com o banco, valem o papel e as regras do banco: tudo ou nada, a ordem e o link;
   - **sem a confirmação do banco, encurtar o prazo ou tirar do ar pode não valer na visita seguinte,** só na outra. Se o banco gravar mais de 6 segundos depois de o portal desistir, a versão antiga pode ficar por 5 minutos ou mais. Mudança feita direto no banco leva até 5 minutos, e mais uma visita. A tela diz que não recebeu a confirmação e manda conferir;
   - **publicar não se desfaz:** as datas de antes não ficam guardadas, nem quem publicou. O rascunho não tem como ser descartado: fica até outro ser salvo por cima ou até ser publicado;
-  - se a conexão cai ao salvar, ou se outra pessoa mudou o cronograma antes, a tela manda conferir, e o que foi digitado se perde. Com o serviço de contas fora do ar, a pessoa volta à entrada, nada se grava, e o que foi digitado também se perde;
+  - se a conexão cai ao salvar, ou se outra pessoa mudou o cronograma antes, a tela manda conferir, e o que foi digitado se perde. Com o serviço de contas fora do ar, a guarda também encerra a sessão: a pessoa volta à entrada, nada se grava, e o que foi digitado também se perde;
   - desligar o painel fecha as inscrições no site;
   - a conta usa o calendário de fusos do servidor. Não há horário de verão hoje; se voltar, o servidor precisa estar em dia.
+- **Limites declarados do aviso semanal dos pacotes** (`aviso-semanal-de-dependencias`):
+  - só vê falha já publicada, e só em pacote do `package-lock.json`. As ações do GitHub, o Node e a instalação global do OpenSpec ficam de fora;
+  - 60 dias sem atividade no repositório desligam a agenda, e nada fica vermelho. O e-mail vai a quem mexeu no fluxo por último, e é igual para os dois vermelhos;
+  - com o serviço do npm fora numa segunda-feira, fica vermelho sem ser falha de segurança. A primeira e a última linha da saída dizem qual é;
+  - "chega ao site" vem das marcas do `package-lock.json`: diz que o site depende do pacote, e não que a falha dá para explorar;
+  - o comando ainda lê a configuração embutida na instalação do npm. Quem pode escrever na pasta em que o Node está instalado poderia pôr ali `omit=dev`, e o resultado seria `SEM AVISO` sem a conferência inteira. No GitHub, a instalação é a que a `actions/setup-node` prepara, na versão do `.nvmrc`;
+  - o resultado só vale com a prova de que a consulta principal do npm respondeu: uma linha que o próprio npm escreve. Se um dia o npm mudar o texto dela, a rotina fica em `NAO CONFERIDO` até ser acertada, e nunca em `SEM AVISO`. A prova diz que a consulta certa foi feita e respondeu, e não que a resposta esteja certa.
 - **Limites declarados da foto das notícias** (`imagem-das-noticias`):
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem o tratamento, só com o tipo WebP declarado, ou apontar a notícia para um arquivo
     que não existe. O balde continua exigindo o tipo e o tamanho;
@@ -1003,9 +1014,9 @@ relatório.
 | `git ls-tree -r --name-only <rev>` | A lista de arquivos de um commit, só os nomes (modo base) |
 | `git check-ignore -v -- '<caminho>'` | Se um arquivo é ignorado, e por qual regra |
 | `npm ls --depth=0` | Dependências diretas instaladas |
-| `npm audit --audit-level=high` | Vulnerabilidade alta ou crítica conhecida (AS-08) |
+| `npm audit --audit-level=high` | Vulnerabilidade alta ou crítica conhecida (AS-08). O fluxo `Aviso de dependencias` confere o mesmo toda semana, na `main`, e não dispensa o comando da change |
 | `npm audit --omit=dev` | Os avisos que chegam à produção, sem as dependências de desenvolvimento (AS-08) |
-| `openspec --version` | A versão do OpenSpec instalada (AS-17). Não prova qual gerou as skills: desde a `atualizar-dependencias`, a instalada é a 2.4.2, e as skills versionadas são da 2.1.0 |
+| `openspec --version` | A versão do OpenSpec instalada (AS-17). Não prova qual gerou as skills: desde a `atualizar-dependencias`, a instalada é a 2.4.2, e as skills versionadas são da 2.1.0. Ficam assim por decisão (Q1 (b) da `aviso-semanal-de-dependencias`, gestor, 01/01/2027), até a próxima troca de versão do OpenSpec |
 | `curl -q -sS -I --max-time 20 --proto =https '<endereço>'` | Cabeçalhos que o site devolve (AS-15); o `-q`, primeiro, ignora o `.curlrc` |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments?sha=<sha>'` | Os deployments de um commit, para achar o da prévia (AS-15; desde a `autonomia-dos-agentes`) |
 | `gh api 'repos/Liga-Academica-Liacup/portal-liacup/deployments/<id>/statuses'` | Os status de um deployment, com o `environment_url` e quem o criou (AS-15) |
@@ -1262,6 +1273,9 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
       `tests/barreiras/banco-acordado.test.mjs:980`, com `env: {}` na `:983`: roda uma cópia da rotina do banco
       acordado numa pasta temporária, com o `fetch` trocado por um que só conta, e confere a parada quando um
       arquivo que o site lê antes do `.env` traz o mesmo nome.
+    - desde a `aviso-semanal-de-dependencias`, `scripts/avisar-dependencias.mjs:58`, sem `shell`, com o `env:` de `scripts/avisar-dependencias/funcoes.mjs:122`: o npm que vem com o Node, numa pasta temporária só com cópia do
+      `package.json` e do `package-lock.json`. O script só entrega os nomes de sistema da lista `NOMES_DO_SISTEMA` daquele arquivo; no Windows, o sistema pode acrescentar alguns dele, e nenhuma chave chega; o `.npmrc` da pessoa, o da máquina e o do projeto não são lidos, só o embutido na instalação do npm; o registro oficial e a pasta do projeto vão no comando, e por isso um projeto numa pasta acima não toma o lugar. A saída de erro do npm é lida para achar a prova da consulta, e nunca impressa. E quatro `spawnSync` do `node` em
+      `tests/barreiras/aviso-de-dependencias.test.mjs`: `:422`, com `env:` na `:425`, que pede a versão do npm, sem rede; `:469`, com um npm falso, que confere a lista; `:501`, com o `env:` da mesma lista, que pergunta ao npm, sem rede, qual é a pasta do projeto; e `:543`, com `env:` na `:544`, com o `spawnSync` do script trocado por um falso;
   - **leitura do arquivo `.env`, e não do ambiente** (desde a `papeis-da-diretoria-no-banco`):
     `scripts/conferir-chaves-do-banco.mjs` e `scripts/nomes-no-banco.mjs` leem o arquivo da raiz e tiram dele
     só as linhas nomeadas em `scripts/projetos-do-banco/funcoes.mjs`. Desde a `papeis-da-diretoria-no-banco-3`,
@@ -1669,7 +1683,8 @@ disco e não na lista do diff, porque um `.npmrc` escondido pelo `.gitignore` ou
 `.git/info/exclude` não aparece na lista, e o próprio `npm config` já leria esse arquivo. Depois,
 que `npm config get registry`
 devolve `https://registry.npmjs.org/`; se não, recusa. O `npm audit` manda a árvore de dependências
-ao registro configurado, e o npm lê o `.npmrc` em todo comando.
+ao registro configurado, e o npm lê o `.npmrc` em todo comando. O `scripts/avisar-dependencias.mjs` manda a
+mesma árvore, que já é pública no repositório, com o registro oficial fixo no comando.
 
 Se o diff da change toca algum `.gitattributes`, de qualquer pasta, a busca de AS-01 nas formas
 de `git grep` **não pode concluir "sem achado"**: um atributo `-diff` ou `binary` faz o `git grep

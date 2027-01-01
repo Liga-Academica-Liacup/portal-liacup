@@ -1,0 +1,65 @@
+# Aviso semanal das falhas de seguranca conhecidas nos pacotes (change
+# aviso-semanal-de-dependencias, D1).
+#
+# O npm audit so rodava quando alguem trabalhava numa change. Com o projeto
+# parado, a falha publicada num pacote nao chegava a ninguem. Este fluxo pergunta
+# ao npm uma vez por semana, e so avisa: nao instala, nao corrige e nao abre
+# alteracao. O site nao sai do ar por causa dele.
+#
+# SEPARADO DO CI, que nao muda. So ha dois gatilhos: a agenda e o botao de
+# execucao manual, sem campo de entrada. Nao roda em alteracao proposta nem em
+# envio para ramo nenhum.
+#
+# SEM SEGREDO, sem ambiente e sem instalar pacote: o script so usa o que vem com
+# o Node, e e chamado pelo `node` direto. O pedido vai so ao registro oficial do
+# npm, com a lista de pacotes, que ja e publica neste repositorio.
+#
+# TRES RESULTADOS, e so o primeiro e verde: SEM AVISO (codigo 0), COM AVISO (1) e
+# NAO CONFERIDO (2), que nao e aviso de seguranca. O e-mail do GitHub e igual para
+# os dois vermelhos: a primeira e a ultima linha da saida dizem qual foi. Ele vai
+# a conta de quem alterou a agenda por ultimo.
+#
+# LIMITE: em repositorio publico, o GitHub desliga a agenda depois de 60 dias sem
+# atividade, e nada fica vermelho.
+#
+# As duas acoes sao as mesmas do CI, presas pelo mesmo commit, com a versao no
+# comentario (LB-17). Nenhuma acao nova. O teste
+# tests/barreiras/aviso-de-dependencias.test.mjs le este arquivo e cobra tudo isto.
+
+name: Aviso de dependencias
+
+on:
+  # Toda segunda-feira, as 10:37 UTC (07:37 em Brasilia). O minuto fica fora do
+  # comeco da hora, quando a fila do GitHub e maior; o horario pode atrasar.
+  schedule:
+    - cron: '37 10 * * 1'
+  workflow_dispatch:
+
+# O token da execucao so le o conteudo, e o job nao amplia (LB-08).
+permissions:
+  contents: read
+
+jobs:
+  # A condicao de ramo vale para a execucao manual a partir de outro ramo.
+  avisar-dependencias:
+    name: Aviso de dependencias
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Nao guarda a credencial da execucao na copia do codigo (LB-08).
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A versao fixada no .nvmrc, sem guardar nada entre execucoes.
+      - name: Preparar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Conferir os pacotes contra os avisos publicados
+        run: node scripts/avisar-dependencias.mjs

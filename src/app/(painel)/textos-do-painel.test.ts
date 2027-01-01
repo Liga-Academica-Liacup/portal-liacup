@@ -5,10 +5,11 @@
  * comparados com o D9 da painel-de-eventos em features/eventos/conteudo.test.ts.
  *
  * O QUE ELE NÃO VÊ: se a cópia daqui é igual às tabelas dos design.md, que ele não lê; os outros textos da
- * feature `entrada`; e a frase escrita direto numa tela dentro de um atributo ou de uma expressão. O último
- * caso só acha a que está solta entre duas marcas do HTML.
+ * feature `entrada`; e a frase escrita numa tela dentro de uma condição, de uma soma ou de uma variável do próprio
+ * componente, ou num atributo que não seja aria-label, title, alt ou placeholder.
  */
 import { globSync, readFileSync } from 'node:fs'
+import ts from 'typescript'
 import { expect, it } from 'vitest'
 import { TEXTOS_DA_ENTRADA } from '@/features/entrada/conteudo'
 import {
@@ -169,6 +170,65 @@ it('a contagem e o limite de cada campo dizem o número', () => {
   expect(ERROS_DOS_CAMPOS.tamanho(200)).toBe('Use até 200 caracteres.')
 })
 
+const ATRIBUTOS_LIDOS = ['aria-label', 'title', 'alt', 'placeholder']
+
+/* O que está escrito à mão num texto ou num modelo de texto, sem as variáveis dele. */
+const escritoEm = (valor: ts.Expression): string => {
+  if (ts.isStringLiteralLike(valor)) return valor.text
+  if (!ts.isTemplateExpression(valor)) return ''
+  return [valor.head, ...valor.templateSpans.map((parte) => parte.literal)]
+    .map((parte) => parte.text)
+    .join(' ')
+}
+
+/* As frases que uma tela escreve direto no HTML: texto do JSX, {'frase'} e os quatro atributos. Sem letra não é frase. */
+const frasesSoltas = (codigo: string): string[] => {
+  const achadas: string[] = []
+  const visitar = (no: ts.Node): void => {
+    let escrito = ''
+    if (ts.isJsxText(no)) escrito = no.text
+    else if (ts.isJsxExpression(no) && no.expression && !ts.isJsxAttribute(no.parent))
+      escrito = escritoEm(no.expression)
+    else if (ts.isJsxAttribute(no) && ATRIBUTOS_LIDOS.includes(no.name.getText())) {
+      const valor = no.initializer
+      const expressao = valor && ts.isJsxExpression(valor) ? valor.expression : valor
+      escrito = expressao ? escritoEm(expressao) : ''
+    }
+    if (/\p{L}/u.test(escrito)) achadas.push(no.getText().trim().replace(/\s+/g, ' '))
+    ts.forEachChild(no, visitar)
+  }
+  visitar(ts.createSourceFile('tela.tsx', codigo, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX))
+  return achadas
+}
+
+it('o achador vê a frase solta em cada forma, e deixa passar o que não tem letra', () => {
+  const formas: [string, string[]][] = [
+    ['<p>Frase solta</p>', ['Frase solta']],
+    ['<p>\n  O edital\n  saiu\n</p>', ['O edital saiu']],
+    ['<p>frase solta</p>', ['frase solta']],
+    ['<p>Faltam {dias} dias</p>', ['Faltam', 'dias']],
+    ['<p>Abra <strong>o link</strong> agora</p>', ['Abra', 'o link', 'agora']],
+    ['<p>Abra o link<br />e confira</p>', ['Abra o link', 'e confira']],
+    ['<p>Abra; confira</p>', ['Abra; confira']],
+    ['<p>Link = formulário</p>', ['Link = formulário']],
+    ["<p>{'Frase solta'}</p>", ["{'Frase solta'}"]],
+    ['<p>{`Faltam ${dias}`}</p>', ['{`Faltam ${dias}`}']],
+    ['<p>{`${dias} dias`}</p>', ['{`${dias} dias`}']],
+    ['<nav aria-label="Seções" />', ['aria-label="Seções"']],
+    ['<a title="Abrir" />', ['title="Abrir"']],
+    ['<img alt="Foto" />', ['alt="Foto"']],
+    ['<input placeholder="Buscar" />', ['placeholder="Buscar"']],
+    ["<a title={'Abrir'} />", ["title={'Abrir'}"]],
+    ['<a title={`Abrir ${nome}`} />', ['title={`Abrir ${nome}`}']],
+    /* Daqui para baixo, o que passa. */
+    ["<p>{textos.x}{' '}{`${textos.x} `}</p>", []],
+    ['<p>{`${dia}/${mes}`} · 2026</p>', []],
+    ['<img alt="" title={textos.x} aria-label={`${a}: ${b}`} placeholder="…" />', []],
+    ['<p className="texto" id={`campo-${id}`}>{/* Comentário. */}</p>', []],
+  ]
+  expect(formas.map(([trecho]) => [trecho, frasesSoltas(trecho)])).toEqual(formas)
+})
+
 it('nenhuma tela do painel escreve frase solta no HTML', () => {
   /* As pastas inteiras, e não uma lista: componente novo entra sozinho. */
   const telas = [
@@ -182,11 +242,13 @@ it('nenhuma tela do painel escreve frase solta no HTML', () => {
     .flatMap((onde) => globSync(onde))
     .filter((arquivo) => !arquivo.endsWith('.test.tsx'))
   expect(telas.length).toBeGreaterThan(25)
-  for (const arquivo of telas) {
-    const semComentario = readFileSync(arquivo, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    /* Texto solto entre duas marcas do HTML. */
-    expect(semComentario.match(/>\s*[A-ZÀ-Ú][a-zà-ú]+[^<>{}=;]*<\//g) ?? [], arquivo).toEqual([])
-  }
+  /* Cada frase achada, com o arquivo dela. */
+  const achadas = telas.flatMap((arquivo) =>
+    frasesSoltas(readFileSync(arquivo, 'utf8')).map(
+      (frase) => `${arquivo.replaceAll('\\', '/')}: ${frase}`
+    )
+  )
+  expect(achadas).toEqual([])
 })
 
 /* Os da moldura valem para todas as seções (change painel-de-eventos, D2). O nome de uma seção é também o título da

@@ -92,7 +92,7 @@ it('são os do D9, sem nenhum a mais nem a menos', () => {
   expect([...new Set(daqui)].sort()).toEqual([...D9].sort())
 })
 
-/* A regra de src/app/(painel)/textos-do-painel.test.ts só vê a frase que começa por palavra de duas letras ou mais. */
+/* A regra de src/app/(painel)/textos-do-painel.test.ts lê também esta pasta, e vê estas frases. */
 it('nenhum componente escreve no HTML frase solta que comece por "A", "O" ou "É"', () => {
   const soltas = (codigo: string) =>
     codigo.replace(/\/\*[\s\S]*?\*\//g, '').match(/>\s*[A-ZÀ-Ú]\s[^<>{}=;]*<\//g) ?? []

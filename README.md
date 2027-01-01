@@ -366,12 +366,17 @@ Estes cinco passos acontecem nas interfaces do GitHub e da Vercel, **nesta ordem
 > aparecem na `main`; se um deles ficar vermelho, a correção é imediata. Na alteração proposta, os
 > três aparecem como pulados, e isso é o esperado.
 >
-> **Há um segundo fluxo, fora do CI: o `Banco acordado`** (`.github/workflows/banco-acordado.yml`,
+> **Há mais dois fluxos, fora do CI. O primeiro é o `Banco acordado`** (`.github/workflows/banco-acordado.yml`,
 > desde a `banco-acordado-e-tipos`). Ele roda todo dia, por agenda, e pelo botão de execução
 > manual, sempre sobre a `main`, no ambiente `chave-publica-da-main`, sem instalar nenhuma
 > dependência. Não roda em alteração proposta nem em push: ali ele não aparece, nem como pulado. O
 > que ele faz, e o que fazer quando fica vermelho, está em
 > [Quando o site fica esquisito num domingo](#quando-o-site-fica-esquisito-num-domingo).
+>
+> O segundo é o `Aviso de dependencias` (`.github/workflows/aviso-de-dependencias.yml`, desde a
+> `aviso-semanal-de-dependencias`). Ele roda às segundas-feiras e pelo botão manual, sempre sobre a
+> `main`, sem ambiente, sem segredo e sem instalar nada. Também não aparece em alteração proposta. Está em
+> [O aviso semanal de segurança dos pacotes](#o-aviso-semanal-de-segurança-dos-pacotes).
 
 **Depois de configurar, teste — e olhe TRES coisas, nao uma.** Crie um branch, quebre alguma coisa
 de proposito, abra uma alteracao proposta e confira:
@@ -400,8 +405,8 @@ Se der para incorporar com o CI vermelho, a protecao nao esta valendo — e todo
 - **Fork:** nenhuma alteracao proposta recebe segredo, venha de fork ou de branch do proprio
   repositorio. A garantia e que cada segredo fica so no seu ambiente (`segredos-da-main`,
   `chave-de-servico-da-main` e `chave-publica-da-main`), que o GitHub so entrega a `main`, e nenhum
-  no nivel do repositorio nem no da organizacao (passo 5 acima). O fluxo `Banco acordado` nao roda
-  em alteracao proposta. O conteudo do
+  no nivel do repositorio nem no da organizacao (passo 5 acima). Os fluxos `Banco acordado` e
+  `Aviso de dependencias` nao rodam em alteracao proposta, e o segundo nao usa segredo nenhum. O conteudo do
   `ci.yml` ajuda, porque o `Verificacoes` nao pede segredo, mas nao basta sozinho: uma alteracao
   proposta pode mudar o arquivo. Uma alteracao vinda de fork roda as mesmas verificacoes que
   qualquer outra.
@@ -495,8 +500,8 @@ delas — e esse resultado só vale contra a mesma versão do CLI. Numa versão 
 `git status` sujo diria "alguém editou à mão" quando, na verdade, a ferramenta mudou.
 
 **Hoje é esse o caso:** as skills versionadas são as da 2.1.0, e a 2.4.2 gera um texto diferente
-(`atualizar-dependencias`, 27/12/2026). A troca vem numa change própria, depois do segundo grupo, e copiar
-o pacote é decisão do Gabriel. Até lá, a demonstração se faz com a 2.1.0, numa cópia fora do repositório.
+(`atualizar-dependencias`, 27/12/2026). **Decidido em 01/01/2027** (`aviso-semanal-de-dependencias`):
+ficam as de hoje, que funcionam com a 2.4.2, e a troca se revê na próxima mudança de versão do OpenSpec. Até lá, a demonstração se faz com a 2.1.0, numa cópia fora do repositório.
 
 ### A barreira do Git
 
@@ -907,18 +912,81 @@ chave, nada é escrito, e a lista fica no arquivo `vercel.json`.
   em teste. Os crons continuam valendo. Quando a Vercel pedir a troca, ela é só de configuração, no
   `vercel.json`; o código do site não muda.
 
+### O aviso semanal de segurança dos pacotes
+
+**Se você recebeu um e-mail do GitHub sobre "Aviso de dependencias", o site continua no ar, e nada
+precisa ser feito no mesmo dia.** O aviso não mexe no site: ele só diz que alguém precisa olhar.
+
+O portal usa pacotes prontos, feitos por outras pessoas. De vez em quando, alguém descobre uma falha
+de segurança num deles e a publica. Toda segunda-feira, às 07:37 de Brasília (o GitHub pode atrasar),
+o fluxo **`Aviso de dependencias`** compara os pacotes do portal com essa lista pública. Ele não usa
+chave nenhuma, não instala nada e não muda nada.
+
+**Como ler, antes de qualquer coisa:**
+
+1. Abra o link do e-mail ou, no GitHub, a aba _Actions_, e, na lista da esquerda, _Aviso de
+   dependencias_. Escolha a execução de cima.
+2. Entre em _Aviso de dependencias_ e no passo _Conferir os pacotes contra os avisos
+   publicados_.
+3. Ache a linha que começa por `===`: ela diz o resultado, e a última linha da saída o repete. O
+   GitHub põe o comando antes dela e, no vermelho, uma linha `Error:` depois. O e-mail é igual nos dois
+   vermelhos, e só ali se vê qual é.
+
+| O resultado     | Cor      | O que quer dizer                                                                                  |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `SEM AVISO`     | Verde    | Nenhuma falha alta ou crítica conhecida. As menores aparecem contadas                             |
+| `COM AVISO`     | Vermelha | Pelo menos um pacote tem uma falha alta ou crítica conhecida                                      |
+| `NAO CONFERIDO` | Vermelha | Não deu para conferir. **Não é aviso de segurança:** em geral, o serviço do npm estava fora do ar |
+
+**Se for `NAO CONFERIDO`:** rode de novo mais tarde, pelo botão _Run workflow_, com a _Branch_ em
+`main`. Precisa de permissão de escrita no repositório. Se continuar por dois dias, peça ajuda a quem cuida
+da parte técnica do portal, hoje o Gabriel, com o link da execução. Se a segunda linha disser "Não há prova
+de que o npm consultou a lista certa de avisos" e isso se repetir, não adianta esperar: o comando precisa
+ser acertado, por uma alteração proposta.
+
+**Se for `COM AVISO`:** mande o link da execução a quem cuida da parte técnica do portal, hoje o
+Gabriel, e peça uma atualização dos pacotes. A saída diz, para cada um:
+
+- **"chega ao site":** o pacote faz parte do que o site usa. Peça para a mesma semana;
+- **"de desenvolvimento, ou opcional no site":** pode fazer parte ou não. Trate como o de cima;
+- **"só de desenvolvimento":** só serve para construir e testar o portal, e quem visita não depende
+  dele. Pode esperar a próxima mudança;
+- **"não deu para saber se chega ao site":** trate como se chegasse ao site;
+- **se já há versão corrigida.** Se ainda não há, não existe o que atualizar: espera-se a correção.
+
+Não atualize pacotes pelo botão do GitHub nem direto na `main`: a atualização é uma alteração proposta,
+com os testes, como qualquer outra.
+
+**Enquanto a correção não entra, o aviso fica vermelho toda segunda-feira. Isso é esperado.** Não
+desligue o fluxo por causa disso: ele volta ao verde sozinho depois da correção.
+
+**O que ele não vê:** falha que ainda ninguém publicou; e o que não é pacote do portal, como as ações
+do GitHub, o Node e os programas instalados na sua máquina.
+
+**Dois limites do GitHub:**
+
+- **60 dias sem atividade no repositório desligam a agenda,** e nada fica vermelho. Depois de um
+  semestre parado, confira: aba _Actions_ › _Aviso de dependencias_ › _Enable workflow_.
+- **O e-mail vai a quem mexeu no fluxo por último,** hoje a conta do Gabriel. Na troca de diretoria, quem
+  assume desativa e reativa o fluxo, como na rotina do banco, acima, e passa a receber.
+
+**Na sua máquina,** é a mesma conferência: `node scripts/avisar-dependencias.mjs`. Ela termina com
+código 0 (`SEM AVISO`), 1 (`COM AVISO`) ou 2 (`NAO CONFERIDO`).
+
 ### Quem recebe cada aviso
 
 | Aviso                                           | Quem manda | Para quem                                     |
 | ----------------------------------------------- | ---------- | --------------------------------------------- |
-| A rotina do GitHub falhou                       | GitHub     | A conta que criou, mudou a agenda ou reativou |
+| A rotina do banco, no GitHub, falhou            | GitHub     | A conta que criou, mudou a agenda ou reativou |
 | O projeto vai pausar, cerca de uma semana antes | Supabase   | O e-mail de quem é dono do projeto            |
 | O projeto pausou                                | Supabase   | O e-mail de quem é dono do projeto            |
-| A rotina do GitHub foi desligada pelos 60 dias  | Ninguém    | Só se vê conferindo a aba _Actions_           |
+| O aviso semanal dos pacotes ficou vermelho      | GitHub     | A conta que criou, mudou a agenda ou reativou |
+| Um dos dois foi desligado pelos 60 dias         | Ninguém    | Só se vê conferindo a aba _Actions_           |
 | A visita da Vercel falhou                       | Ninguém    | Só se vê no painel da Vercel                  |
 
 **Na R5, na passagem de bastão,** os avisos do GitHub e o e-mail do Supabase têm de chegar a uma conta da
-liga, e não a uma pessoa: sem isso, a diretoria seguinte não fica sabendo que o banco vai pausar.
+liga, e não a uma pessoa: sem isso, a diretoria seguinte não fica sabendo que o banco vai pausar, nem que um pacote tem uma falha
+de segurança.
 
 **Qual chave é qual.** Desde 19/12/2026, a chave pública é a **publicável** do Supabase, que começa com
 `sb_publishable_`, e a de serviço é a **secreta**, que começa com `sb_secret_`. As variáveis guardam os

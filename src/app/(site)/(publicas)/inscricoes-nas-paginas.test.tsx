@@ -43,7 +43,7 @@ let falsas: ReturnType<
 >
 
 /* A primeira carga das duas páginas é lenta: aqui, ela não conta no tempo do primeiro caso. Nada dela passa adiante: cada
- * caso começa por `resetModules`, e carrega tudo de novo. */
+ * caso começa por `resetModules`, e carrega de novo os módulos do projeto. */
 beforeAll(async () => {
   await Promise.all([import('./page'), import('./processo-seletivo/page')])
 })
