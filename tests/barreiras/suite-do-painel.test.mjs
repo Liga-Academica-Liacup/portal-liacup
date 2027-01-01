@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
+import { executar as executarNoBancoLocal } from '../../scripts/banco-local/funcoes.mjs'
 import { IDENTIFICADOR_DE_PRODUCAO } from '../../scripts/projetos-do-banco/funcoes.mjs'
 import {
   FORMA_DO_ROTULO,
@@ -34,6 +35,7 @@ import {
   lerDoProjetoDeTeste,
   SAIDA,
 } from '../../scripts/testar-painel/funcoes.mjs'
+import { nomeDaSuite, palavrasDoBancoLocal } from '../../scripts/testar-painel/partes.mjs'
 import { abrirProvas, PREFIXO_DA_PROVA } from '../../scripts/testar-painel/provas.mjs'
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
@@ -118,6 +120,7 @@ async function rodar(opcoes = {}) {
   try {
     codigo = await executar({
       ler,
+      nome: opcoes.nome,
       segredosDaTela: [DA_TELA],
       sortear: () => SAL,
       execucao: 'esta',
@@ -178,6 +181,64 @@ describe('o caminho certo', () => {
     const r = await rodar({ iniciais: Array.from({ length: 450 }, (_, i) => `${i}@x`) })
     expect(r.saida).toContain('antes 450 · depois 450')
     expect(r.contas).toHaveLength(450)
+  })
+})
+
+describe('só alguns arquivos (encurtar-os-testes, D3)', () => {
+  const nome = nomeDaSuite(['a-edital.painel.ts'])
+  it('RP-12: no verde e no vermelho, o resultado diz que foi só uma parte, e nunca o da suíte inteira', async () => {
+    for (const [mudanca, palavra] of [
+      [{}, 'PASSOU'],
+      [{ suite: () => ({ codigo: 1 }) }, 'FALHOU'],
+      [{ construcao: { codigo: 1, saida: '' } }, 'NAO EXECUTADA'],
+    ]) {
+      const { saida } = await rodar({ nome, ...mudanca })
+      expect(saida).toContain(
+        `=== ${palavra} — SÓ UMA PARTE do painel (arquivos: a-edital.painel.ts)`
+      )
+      expect(saida).not.toContain(`${palavra} — suíte do painel`)
+    }
+  })
+
+  /* O script do banco local de verdade, com os programas falsos: é dele a última linha. */
+  const fimDoBancoLocal = (arquivos, codigo) => {
+    const linhas = []
+    const palavras = palavrasDoBancoLocal(arquivos)
+    const estado = JSON.stringify({
+      API_URL: LOCAL.SUPABASE_TESTE_URL,
+      DB_URL: junto('postgres', 'ql://', '127.0.0.1:24322/postgres'),
+      PUBLISHABLE_KEY: PUBLICA,
+      SECRET_KEY: SECRETA,
+    })
+    executarNoBancoLocal({
+      config: 'project_id = "portal-liacup"',
+      seed: null,
+      migracoes: ['0001.sql'],
+      criarPasta: () => 'pasta-falsa',
+      apagarPasta: () => {},
+      rodarCli: () => ({ codigo: 0, saida: estado, erro: '' }),
+      rodarDocker: () => ({ codigo: 0, saida: '1', erro: '' }),
+      etapas: () => [[palavras.etapa, () => ({ codigo, saida: '', erro: '' })]],
+      palavras,
+      imprimir: (linha) => linhas.push(linha),
+    })
+    return linhas
+  }
+  it('RP-12: a última linha, do banco local, também: no verde e no vermelho', () => {
+    const arquivos = ['a-edital.painel.ts', 'foto.sozinho.painel.ts']
+    const parcial = `SÓ UMA PARTE do painel (arquivos: ${arquivos.join(', ')}) no banco local`
+    expect(fimDoBancoLocal(arquivos, 0).at(-1)).toBe(
+      `=== PASSOU — ${parcial}: banco criado, só esses arquivos rodados e banco apagado ===`
+    )
+    expect(fimDoBancoLocal(arquivos, 1).slice(-2)).toEqual([
+      `=== FALHOU — ${parcial} ===`,
+      '  só uma parte do painel terminou com erro (código 1)',
+    ])
+  })
+  it('sem --arquivo, a última linha é a de sempre', () => {
+    expect(fimDoBancoLocal(undefined, 0).at(-1)).toBe(
+      '=== PASSOU — suíte do painel no banco local: banco criado, suíte rodada e banco apagado ==='
+    )
   })
 })
 

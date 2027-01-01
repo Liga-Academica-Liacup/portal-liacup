@@ -9,10 +9,12 @@
  *
  * Os casos de RP-12 estragam o ci.yml de verdade, em memória, e cada um dá vermelho.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { montarAmbiente } from '../../scripts/cli-do-supabase/funcoes.mjs'
 import {
   conferirFluxo,
   conferirPainel,
@@ -26,9 +28,12 @@ import {
 import {
   arquivosDaParte,
   CONFERENCIA_DO_FIM,
+  lerArquivosPedidos,
   lerOpcoes,
+  nomeDaSuite,
   PARTES,
   rodadasDaParte,
+  rodadasDosArquivos,
 } from '../../scripts/testar-painel/partes.mjs'
 import ContarCasos from '../painel/contar-casos.mjs'
 import { CI } from '../valor-de-prova.mjs'
@@ -126,6 +131,121 @@ describe('as rodadas', () => {
   })
 })
 
+describe('só alguns arquivos (encurtar-os-testes, D3)', () => {
+  const EXISTENTES = readdirSync('tests/painel')
+  const TESTES = EXISTENTES.filter((nome) => nome.endsWith('.painel.ts'))
+  const JUNTO = 'noticias.painel.ts'
+  const SOZINHO = 'foto.sozinho.painel.ts'
+  const ler = (...argumentos) => lerArquivosPedidos(argumentos, EXISTENTES)
+  const nomesDe = ({ argumentos }) => argumentos.filter((um) => !um.startsWith('--'))
+  /* Como o Playwright lê o argumento: expressão, sem diferença de maiúscula, no caminho inteiro. */
+  const pegos = (rodada, barra) =>
+    TESTES.filter((nome) =>
+      nomesDe(rodada).some((um) =>
+        new RegExp(um, 'gi').test(['', 'x', 'tests', 'painel', nome].join(barra))
+      )
+    )
+
+  it('sem --arquivo, quem lê é o de sempre; com ele, a lista na ordem pedida', () => {
+    for (const deHoje of [[], ['--local'], ['--local', '--parte=juntos'], ['--x']])
+      expect(ler(...deHoje)).toBeNull()
+    for (const [opcao, modo] of [
+      ['--local', 'local'],
+      ['--no-banco-local', 'no-banco-local'],
+    ])
+      expect(ler(opcao, `--arquivo=${SOZINHO}`, `--arquivo=${JUNTO}`)).toEqual({
+        modo,
+        arquivos: [SOZINHO, JUNTO],
+      })
+  })
+  it.each([
+    ['no projeto de teste', [`--arquivo=${JUNTO}`], 'só existe no banco local'],
+    ['com --parte', ['--local', '--parte=juntos', `--arquivo=${JUNTO}`], 'outra opção: --parte'],
+    ['com outra opção', ['--local', `--arquivo=${JUNTO}`, '--grep=x'], 'outra opção: --grep'],
+    ['vazio', ['--local', '--arquivo='], 'falta o nome'],
+    ['sem o igual', ['--local', '--arquivo'], 'falta o nome'],
+    ['com pasta', ['--local', `--arquivo=tests/painel/${JUNTO}`], 'sem pasta'],
+    ['com pasta do Windows', ['--local', `--arquivo=painel\\${JUNTO}`], 'sem pasta'],
+    ['que não existe', ['--local', '--arquivo=x.painel.ts'], 'não há este arquivo'],
+    ['incompleto', ['--local', '--arquivo=noticias'], 'não há este arquivo'],
+    ['que não é de teste', ['--local', '--arquivo=apoio.ts'], 'não há este arquivo'],
+    ['repetido', ['--local', `--arquivo=${JUNTO}`, `--arquivo=${JUNTO}`], 'repetido'],
+    ['a conferência do fim', ['--local', `--arquivo=${CONFERENCIA_DO_FIM}`], 'já entra em todo'],
+  ])('RP-12, %s: recusado, com o motivo', (_caso, argumentos, motivo) => {
+    const lido = ler(...argumentos)
+    expect(Object.keys(lido)).toEqual(['recusa'])
+    expect(lido.recusa).toContain(motivo)
+  })
+  /* Pela opção interna: se a recusa sumisse, o comando pararia adiante sem subir banco nem compilar. */
+  it('RP-12: o comando recusado sai com 2, diz o motivo e não começa nada', () => {
+    const r = spawnSync(
+      process.execPath,
+      ['scripts/testar-painel.mjs', '--no-banco-local', '--arquivo=x.painel.ts'],
+      { encoding: 'utf8', env: montarAmbiente(process.env) }
+    )
+    expect(r.status).toBe(2)
+    expect(r.stdout).toContain('Pedido recusado, e nada rodou: não há este arquivo de teste')
+    expect(r.stdout).not.toContain('=== ')
+  })
+  /* `http:` sem as barras: a conferência aceita, porque é a própria máquina, e a biblioteca do banco lança. Sem pedido. */
+  it('RP-12: o erro não previsto também diz que era só uma parte', () => {
+    const acrescentar = {
+      SUPABASE_TESTE_URL: 'http:127.0.0.1',
+      SUPABASE_TESTE_ANON_KEY: 'x',
+      SUPABASE_TESTE_SERVICE_ROLE_KEY: 'x',
+    }
+    const r = spawnSync(
+      process.execPath,
+      ['scripts/testar-painel.mjs', '--no-banco-local', `--arquivo=${JUNTO}`],
+      { encoding: 'utf8', env: montarAmbiente(process.env, { acrescentar }) }
+    )
+    expect(r.status).toBe(2)
+    expect(r.stdout).toContain('parou por um erro que ele não previu')
+    expect(r.stdout).toContain(`=== NAO EXECUTADA — ${nomeDaSuite([JUNTO])} ===`)
+  })
+  it('cada nome pega só o próprio arquivo, nos dois tipos de barra', () => {
+    expect(TESTES.length).toBeGreaterThan(5)
+    for (const nome of TESTES.filter((um) => um !== CONFERENCIA_DO_FIM))
+      for (const barra of ['/', '\\'])
+        expect(
+          rodadasDosArquivos([nome]).flatMap((rodada) => pegos(rodada, barra)),
+          nome
+        ).toEqual([nome, CONFERENCIA_DO_FIM])
+  })
+  it('os juntos primeiro, os sozinhos depois, sem puxar os outros e sem gravar números', () => {
+    const rodadas = rodadasDosArquivos([SOZINHO, 'navegadores.painel.ts', JUNTO])
+    expect(rodadas.map((rodada) => pegos(rodada, '/'))).toEqual([
+      ['navegadores.painel.ts', JUNTO],
+      [SOZINHO, CONFERENCIA_DO_FIM],
+    ])
+    const opcoes = rodadas.map(({ argumentos }) => argumentos.filter((um) => um.startsWith('--')))
+    expect(opcoes).toEqual([
+      ['--project=painel-chromium', '--project=painel-webkit-390', '--no-deps'],
+      ['--project=painel-sozinho', '--no-deps'],
+    ])
+    for (const rodada of rodadas) expect(Object.keys(rodada)).toEqual(['argumentos'])
+  })
+  it('a conferência do fim entra em todo pedido, e é a última dos sozinhos pelo nome', () => {
+    for (const pedidos of [[JUNTO], [SOZINHO], [JUNTO, SOZINHO]])
+      expect(pegos(rodadasDosArquivos(pedidos).at(-1), '/')).toContain(CONFERENCIA_DO_FIM)
+    expect(rodadasDosArquivos([JUNTO])).toHaveLength(2)
+    expect(rodadasDosArquivos([SOZINHO])).toHaveLength(1)
+    const sozinhos = TESTES.filter((nome) => nome.endsWith('.sozinho.painel.ts'))
+    expect(sozinhos.sort().at(-1)).toBe(CONFERENCIA_DO_FIM)
+  })
+  it('o nome na saída diz que foi só uma parte, e quais arquivos', () => {
+    expect(nomeDaSuite(undefined)).toBe('suíte do painel')
+    expect(nomeDaSuite([JUNTO, SOZINHO])).toBe(
+      `SÓ UMA PARTE do painel (arquivos: ${JUNTO}, ${SOZINHO})`
+    )
+  })
+  it('a lista de arquivos posta por fora não chega à suíte', () => {
+    expect(montarAmbiente({ ...process.env, ARQUIVOS_DO_PAINEL: JUNTO })).not.toHaveProperty(
+      'ARQUIVOS_DO_PAINEL'
+    )
+  })
+})
+
 describe('o desenho (RP-12)', () => {
   it('projeto em nenhuma parte, em duas, ou que não existe: vermelho', () => {
     const novo = [...configuracao.projects, { name: 'painel-novo' }]
@@ -149,7 +269,13 @@ describe('o desenho (RP-12)', () => {
     expect(conferir(trocar('--parte=em-serie', '--parte=x'))).toContain('a parte x não existe')
   })
   it('a suíte inteira num job, com filtro ou com a falha perdoada: vermelho', () => {
-    for (const resto of ['', ' -- --parte=juntos --grep=x', ' -- --parte=juntos || true'])
+    for (const resto of [
+      '',
+      ' -- --parte=juntos --grep=x',
+      ' -- --parte=juntos || true',
+      ' -- --arquivo=a-edital.painel.ts',
+      ' -- --parte=juntos --arquivo=a-edital.painel.ts',
+    ])
       expect(
         conferir(trocar(JUNTOS, `        run: npm run test:painel:local${resto}\n`)).join()
       ).toContain('comando que não sei ler no job banco-e-painel')

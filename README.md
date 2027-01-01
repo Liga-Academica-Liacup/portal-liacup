@@ -85,10 +85,20 @@ npm run test:painel:local -- --parte=em-serie
 São duas partes, uma depois da outra, como no GitHub: num comando só, a suíte encosta no limite de 10 minutos e pode falhar no
 encerramento.
 
-Cada uma sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
+Para rodar só alguns arquivos dessa suíte, diga o nome inteiro de cada um, sem pasta:
+
+```bash
+npm run test:painel:local -- --arquivo=a-edital.painel.ts --arquivo=foto.sozinho.painel.ts
+```
+
+A conferência de que nada ficou no banco roda por último, se os testes que rodam juntos passarem. Nome errado ou repetido, `--parte` junto e o `--arquivo` no
+`npm run test:painel` são recusados, com código 2, antes de qualquer coisa rodar. **Verde aqui não é verde da suíte:** a última linha diz que foi só uma parte, e quem
+roda tudo é o GitHub, no pedido de mudança. Enquanto ela roda, não rode o `npm run verificar`, que leria a cópia do site que ela apaga.
+
+Cada execução do `npm run test:painel:local` sobe um banco na sua máquina, com o Docker, compila uma cópia do site, cria contas com senha sorteada, entra, erra, sai e
 apaga tudo no fim. `npm run test:painel` faz o mesmo no projeto de **teste**, com as chaves de teste do `.env`; entre duas
-execuções dela, espere um minuto, porque o serviço de contas recusa quem pede demais. As duas recusam o endereço de
-produção antes de qualquer pedido, e nenhuma grava print, vídeo nem o que foi digitado.
+execuções dela, espere um minuto, porque o serviço de contas recusa quem pede demais. Os dois comandos recusam o endereço de
+produção antes de qualquer pedido, e nenhum grava print, vídeo nem o que foi digitado.
 
 ## Todos os comandos
 

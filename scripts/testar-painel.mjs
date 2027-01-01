@@ -11,6 +11,11 @@
  * encosta no limite de 10 minutos (edital-como-arquivo, Q5). No CI, cada job roda uma,
  * e grava os números para o Verificacoes somar. As partes estão em ./testar-painel/partes.mjs.
  *
+ * SÓ ALGUNS ARQUIVOS (encurtar-os-testes, D3): `npm run test:painel:local -- --arquivo=a-edital.painel.ts`, com
+ * quantos `--arquivo` se quiser e o nome inteiro, sem pasta. Só no banco local, sem `--parte`, e nunca no CI.
+ * Pedido que não vale para com o código 2, antes do banco e da compilação. A conferência do fim roda por último, se os
+ * que rodam juntos passarem. VERDE AQUI NÃO É VERDE DA SUÍTE: a saída diz que foi só uma parte, e o CI roda tudo.
+ *
  * Para quem não programa: abre o site de verdade num navegador, entra, erra a senha, sai, e confere
  * que quem não deve entrar não entra. As contas nascem e morrem na execução, com senha sorteada.
  *
@@ -52,12 +57,21 @@ import {
 } from './cli-do-supabase/funcoes.mjs'
 import { abrirContas } from './testar-painel/contas.mjs'
 import { executar, lerDaMaquina, lerDoProjetoDeTeste, SAIDA } from './testar-painel/funcoes.mjs'
-import { lerOpcoes, rodadasDaParte } from './testar-painel/partes.mjs'
+import {
+  lerArquivosPedidos,
+  lerOpcoes,
+  nomeDaSuite,
+  palavrasDoBancoLocal,
+  rodadasDaParte,
+  rodadasDosArquivos,
+} from './testar-painel/partes.mjs'
 import { abrirProvas } from './testar-painel/provas.mjs'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /* A opção interna é a segunda metade do modo local: o banco já está de pé. */
-const { modo, parte } = lerOpcoes(process.argv.slice(2))
+const argumentos = process.argv.slice(2)
+const { modo, parte, arquivos, recusa } =
+  lerArquivosPedidos(argumentos, readdirSync(join(RAIZ, 'tests/painel'))) ?? lerOpcoes(argumentos)
 const local = modo !== 'teste'
 
 const PASTA = join(RAIZ, 'out', local ? 'painel-local' : 'painel-teste')
@@ -117,7 +131,7 @@ const restos = []
 /* As rodadas, uma depois da outra. A primeira que falha para, e é dela o código. */
 async function rodarSuite(opcoes) {
   let suite = { codigo: null }
-  for (const rodada of rodadasDaParte(parte)) {
+  for (const rodada of arquivos ? rodadasDosArquivos(arquivos) : rodadasDaParte(parte)) {
     suite = await rodarPlaywright(opcoes, rodada)
     restos.push(...listarRestos())
     if (suite.codigo !== 0) break
@@ -136,6 +150,8 @@ function rodarPlaywright({ acesso, sal, execucao, dizer: dizerInteira }, { argum
     SUITE_DO_PAINEL_PORTA: local ? '3100' : '3110',
     SUITE_DO_PAINEL_EXECUCAO: execucao,
     ...(grava && { CONTAGEM_DO_PAINEL: join(RAIZ, grava) }),
+    /* Só nasce aqui: o ambiente é montado por lista, e uma posta por fora não passa. */
+    ...(arquivos && { ARQUIVOS_DO_PAINEL: arquivos.join(',') }),
   }
   const playwright = join(RAIZ, 'node_modules/@playwright/test/cli.js')
   return new Promise((pronto) => {
@@ -184,6 +200,7 @@ const listarRestos = () =>
 
 const rodarNoProjeto = () =>
   executar({
+    nome: nomeDaSuite(arquivos),
     ler: () => (local ? lerDaMaquina(process.env) : lerDoProjetoDeTeste(lerArquivos(RAIZ))),
     segredosDaTela: lerCredencialDoPrototipo(
       readFileSync(join(RAIZ, 'prototipo/Portal-LIACUP.html'), 'utf8')
@@ -203,6 +220,7 @@ const rodarNoProjeto = () =>
 /* O banco local sobe, roda a segunda metade deste comando e é apagado, com sucesso ou com falha. */
 function rodarComBancoLocal() {
   iniciarConstrucao()
+  const palavras = palavrasDoBancoLocal(arquivos)
   return executarNoBancoLocal({
     config: readFileSync(join(RAIZ, 'supabase/config.toml'), 'utf8'),
     /* O painel não lê dado nenhum do banco: só as contas e a contagem de tentativas. */
@@ -215,7 +233,7 @@ function rodarComBancoLocal() {
       rodarPrograma('docker', argumentos, { pasta: RAIZ, env, entrada }),
     etapas: (_opcoes, variaveis) => [
       [
-        'a suíte do painel',
+        palavras.etapa,
         () =>
           rodarPrograma(
             process.execPath,
@@ -223,16 +241,13 @@ function rodarComBancoLocal() {
               join(RAIZ, 'scripts/testar-painel.mjs'),
               '--no-banco-local',
               ...(parte ? [`--parte=${parte}`] : []),
+              ...(arquivos ?? []).map((nome) => `--arquivo=${nome}`),
             ],
             { pasta: RAIZ, env: montarAmbiente(process.env, { acrescentar: variaveis }) }
           ),
       ],
     ],
-    palavras: {
-      titulo: 'suíte do painel no banco local',
-      semProva: 'nada foi provado sobre o painel',
-      passou: 'banco criado, suíte rodada e banco apagado',
-    },
+    palavras,
     imprimir,
   })
 }
@@ -242,14 +257,15 @@ process.on('SIGINT', () => {})
 
 try {
   if (modo === undefined) {
+    if (recusa) imprimir(`Pedido recusado, e nada rodou: ${recusa}`)
     imprimir(
-      'Uso: npm run test:painel, ou npm run test:painel:local. Inteira, a local em duas vezes, com -- --parte=<nome>.'
+      'Uso: npm run test:painel, ou npm run test:painel:local. Inteira, a local em duas vezes, com -- --parte=<nome>; só alguns arquivos, com -- --arquivo=<nome>.painel.ts.'
     )
     process.exitCode = SAIDA.NAO_EXECUTADA
   } else process.exitCode = modo === 'local' ? rodarComBancoLocal() : await rodarNoProjeto()
 } catch {
   // A mensagem do erro não é mostrada: ela pode citar uma chave.
-  imprimir('=== NAO EXECUTADA — suíte do painel ===')
+  imprimir(`=== NAO EXECUTADA — ${nomeDaSuite(arquivos)} ===`)
   imprimir('  O comando parou por um erro que ele não previu. Nada foi provado sobre o painel.')
   process.exitCode = SAIDA.NAO_EXECUTADA
 } finally {

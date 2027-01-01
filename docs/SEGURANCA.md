@@ -1,6 +1,6 @@
 # Segurança do Portal LIACUP
 
-**Versão 3.34 · 31 de dezembro de 2026** · change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
+**Versão 3.35 · 31 de dezembro de 2026** · change `encurtar-os-testes`: na §3 e na §6, três acertos nos textos do edital; e, nas listas de ambiente, o `--arquivo` da suíte do painel, que só existe no banco local. A versão 3.34, do mesmo dia, veio da change `edital-como-arquivo`: na §3, o edital em PDF, do envio pelo painel às duas portas que o baixam, a conferência do arquivo, a nona exceção da guarda
 e os limites; na §7, o PDF de teste. A versão 3.33, do mesmo dia, veio da change `publicar-eventos`: na §3, as quatro ações que mudam a situação do evento, "Revisar e publicar", o tipo, o fim e a observação no site, a saída da
 coluna `imagem_url` e os limites. A versão 3.32, do mesmo dia, veio da change `painel-de-eventos`: na §3, criar e salvar eventos, o destino da guarda que devolve o formulário e os limites; na §6, a busca
 dos eventos, à espera do Gabriel. A versão 3.31, de 30 de dezembro, veio da change `imagem-das-noticias`: na §3, a foto das notícias, do envio pelo painel às duas portas que a abrem,
@@ -520,8 +520,9 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - **uma linha só no banco** (migração `0026`, AS-10), com dois lugares, o do site e o da espera. Quem visita lê só o do site; ninguém cria nem apaga a linha; a diretoria altera seis
     campos. O armazenamento `editais` é fechado, só aceita PDF de até 3.670.016 bytes, ninguém grava por cima, e não se apaga o arquivo que a linha ainda usa. O verificador passou a
     506 fatos, 15 tabelas e 2 armazenamentos. A chave de serviço só lê a linha, para a contagem;
-  - **quatro ações** (AS-11): enviar, publicar, tirar do ar e descartar. A ordem é a guarda, a origem, os campos, a versão e o banco, com a sessão da pessoa. A versão e a situação de
-    partida vão no comando que grava, e a ação que não vale para o estado de agora não faz nada;
+  - **quatro ações** (AS-11): enviar, publicar, tirar do ar e descartar. A ordem é a guarda, a origem, os campos, a versão e o banco, com a sessão da pessoa. A situação de
+    partida é conferida na leitura da versão que a pessoa viu, e a mesma versão vai no comando que grava: se algo mudou no meio, nada se grava. A ação que não vale para o estado de
+    agora não faz nada;
   - **o PDF é conferido pelo conteúdo, só no servidor** (AS-14). O nome e o tipo que o navegador declara não são lidos. É recusado o que está vazio, passa do peso, não começa como PDF,
     está cortado, tem senha ou proteção, ou traz programa, formulário para enviar ou arquivo dentro: `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/EmbeddedFiles`, `/RichMedia`,
     `/SubmitForm`, `/ImportData` e `/XFA`, também com o nome em código e dentro das partes comprimidas que guardam objetos. Nenhuma dependência nova. O teto é de 1.000 partes e 16 MiB
@@ -588,17 +589,17 @@ merge da `autonomia-dos-agentes` (a primeira foi do Gabriel, em 18/12/2026, Q15)
   - quem está com a página aberta, e as cópias já feitas por outros, não mudam;
   - "Este evento mudou" não diz quem mudou, e pode ser a própria pessoa.
 - **Limites declarados do edital** (`edital-como-arquivo`). Valem os de publicar, acima, no que é comum, e:
-  - **a conferência não é um antivírus.** Ela não procura no conteúdo comprimido das páginas e das imagens; não alcança um objeto escondido ali e apontado pelo índice, nem ações fora da
-    lista. Quem envia é a diretoria, e o arquivo desce como anexo, e não abre dentro do site;
-  - **um PDF feito de propósito ainda pode passar com programa,** porque a conferência não lê a descrição de cada parte como um leitor de PDF lê; à espera do Gabriel (§6);
+  - **a conferência não é um antivírus.** Ela não procura no conteúdo das páginas, das imagens e das outras partes comuns; não alcança um objeto escrito ali e apontado pelo índice, nem ações fora da
+    lista: são as formas (3) e (4) da §6. Quem envia é a diretoria, e o arquivo desce como anexo, e não abre dentro do site;
+  - **um PDF feito de propósito ainda pode passar com programa,** pelas formas acima e porque a conferência não lê a descrição de cada parte como um leitor de PDF lê, que são as formas (1) e (2) da §6; à espera do Gabriel;
   - **ela pode recusar um PDF bom:** com um sinal de dúvida na escrita, como um texto que não acaba; com arquivo anexado, com campo de formulário que envia, ou com uma forma rara de compressão nas partes que guardam objetos. A frase diz como sair;
   - ela não vê **dado pessoal** no texto nem nas propriedades do arquivo. A tela e o README avisam (AS-16; `DADOS-PESSOAIS.md`, 1.8);
   - quem é da diretoria e fala direto com o Supabase pode guardar um arquivo sem essa conferência, só com o tipo PDF declarado e no peso;
   - **o endereço antigo ainda pode abrir por cerca de 2 minutos:** 60 segundos na memória do servidor e mais 60 na cópia da Vercel. A primeira foi medida no servidor local; a segunda é conta,
     e só se mede na prévia. Quem já baixou e os buscadores ficam com a cópia;
   - **tirar, trocar e descartar não têm volta.** Se o apagar falha, a tela diz, e o arquivo sobra, fechado para quem visita, até a próxima mudança do edital: enviar, publicar, tirar do ar
-    ou descartar, com o arquivo já com mais de 24 horas. Sem outra mudança, fica, e o README diz como quem cuida do Supabase o apaga. A tela não diz que um arquivo ficou em
-    quatro casos (§6): ao enviar por cima do que está à espera; quando a resposta do armazenamento se perde; quando o envio é recusado e o apagar dele falha; e quando a resposta do banco se perde, em qualquer dos quatro passos. Por isso o README manda conferir no
+    ou descartar, com o arquivo já com mais de 24 horas. Sem outra mudança, fica, e o README diz como quem cuida do Supabase o apaga. Há casos em que a tela não diz
+    que um arquivo ficou, todos na §6. Por isso o README manda conferir no
     mesmo dia sempre que um arquivo com dado de alguém tiver sido enviado, tenha a tela dito o que for;
   - não fica registrado quem publicou;
   - **a cota:** cada servidor lê o arquivo uma vez e pergunta ao banco no máximo uma vez por segundo, também com endereços inventados: 600 pedidos com 6.000 endereços inventados deram 1 leitura e
@@ -1133,7 +1134,7 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
     desde a `entrar-no-painel`, no site, `src/lib/utils/painel-publicado.ts` (os dois interruptores) e, desde a `painel-em-subdominio`, `src/lib/utils/lado-do-pedido.ts:33` (`VERCEL_ENV`, que a Vercel escreve, e que só diz se é uma prévia); no CI,
     `scripts/conferir-partes-do-ci.mjs:39` (`NEEDS`, o resultado e a contagem dos outros jobs) e `:48` e `:49` (`GITHUB_OUTPUT`, o arquivo
     onde a contagem é gravada), nenhum deles segredo; e, na suíte do painel, `playwright.painel.config.ts:18` a `:43`, `tests/painel/apoio.ts`,
-    `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI)
+    `tests/painel/contar-casos.mjs:18` (`CONTAGEM_DO_PAINEL`, o arquivo onde os números da parte são gravados, só no CI), `tests/painel/ultima-conferencia.sozinho.painel.ts` (`ARQUIVOS_DO_PAINEL`, os nomes dos arquivos pedidos com `--arquivo`)
     e `tests/painel/iniciar-site.mjs:18`, que leem a pasta, as portas, o projeto de teste e o sal sorteado que o
     `scripts/testar-painel.mjs` lhes entrega;
   - **ambiente repassado inteiro:** `scripts/iniciar-servidor.mjs:39`, ao `next start`, sem
@@ -1195,9 +1196,9 @@ uso, o redirecionamento para outro host não estava barrado, e as buscas deram v
   - **o que a `entrar-no-painel` acrescentou** (26/12/2026):
     - ambiente repassado inteiro, sem imprimi-lo: `scripts/construir-com-banco-falso.mjs:23`, o `next build` do job `Desempenho`, com
       `env:` na `:26` (o endereço e a chave de mentira do banco falso, o valor de prova e os três interruptores por cima); e
-      `tests/barreiras/suite-do-painel.test.mjs:354`, com `env:` na `:360`;
-    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:76`, `:141` (com `env:` na `:146`), `:214` e `:219`, e
-      `scripts/testar-painel/construir.mjs:41`; e o Docker chamado de dentro dela e da suíte do banco
+      `tests/barreiras/suite-do-painel.test.mjs:415`, com `env:` na `:421`;
+    - ambiente por lista (`montarAmbiente`): `scripts/testar-painel.mjs:80`, `:158` (com `env:` na `:163`), `:231`, `:233` e `:246`,
+      `scripts/testar-painel/construir.mjs:41` e, desde a `encurtar-os-testes`, `tests/barreiras/partes-do-painel.test.mjs:181` (com `env:` na `:184`) e `:197` (com `env:` na `:200`, e duas chaves inventadas), que só chamam o comando para o ver recusar e parar; e o Docker chamado de dentro dela e da suíte do banco
       (`tests/banco/sessao-encerrada.test.ts`), `tests/painel/rodar-docker.mjs:11`, que passa pela
       `scripts/cli-do-supabase/funcoes.mjs:89`. Só o Playwright da suíte do painel recebe a chave de serviço, que é a do banco local ou a do projeto de
       **teste**; o endereço de produção é recusado antes de qualquer pedido;
@@ -1698,16 +1699,16 @@ correção foi auditada. Bloqueante confirmado e explorável hoje em produção 
 **À espera, e não aceito:** o mesmo risco do texto da busca no endereço, na busca dos **eventos**, da `painel-de-eventos` (AS-16, baixa). O gestor pergunta ao Gabriel no fim do
 grupo, antes do PR, se o aceite de cima vale para as duas. Se ele não confirmar, a busca dos eventos sai antes do PR (Q9 (a), gestor, 31/12/2026).
 
-**À espera, e não aceito:** o PDF do edital que fica guardado sem a tela avisar, da `edital-como-arquivo` (G-2 da segunda passagem do guardião, 31/12/2026; AS-16, baixa). São quatro casos, todos com uma falha do
-banco, do armazenamento ou da rede no meio: (1) alguém envia outro por cima do que está à espera, e o de antes não é apagado; (2) o armazenamento guarda o arquivo novo, mas a resposta se perde, e a tela diz só que não
-foi possível; (3) o envio é recusado, porque outra pessoa mudou antes, e o arquivo novo não é apagado; (4) o banco grava, mas a resposta se perde, ao enviar, publicar, tirar do ar ou descartar: na dúvida, o portal não apaga nada, e a tela só pede para conferir a situação. Quem tira do ar o edital com o
+**À espera, e não aceito:** o PDF do edital que fica guardado sem a tela avisar, da `edital-como-arquivo` (G-2 da segunda passagem do guardião, 31/12/2026; AS-16, baixa). São cinco casos, todos com uma falha do
+banco, do armazenamento, da rede ou do servidor no meio: (1) alguém envia outro por cima do que está à espera, e o de antes não é apagado; (2) o armazenamento guarda o arquivo novo, mas a resposta se perde, e a tela diz só que não
+foi possível; (3) o banco recusa a gravação do envio, porque outra pessoa mudou antes, a sessão acabou ou por outro motivo, e o arquivo novo não é apagado; (4) o banco grava, mas a resposta se perde, ao enviar, publicar, tirar do ar ou descartar: na dúvida, o portal não apaga nada, e a tela só pede para conferir a situação; (5) o servidor é interrompido entre guardar o arquivo e gravar a linha, ou entre gravar e apagar. Quem tira do ar o edital com o
 nome de alguém vê que ele saiu do site, e o arquivo continua guardado. **O que pode acontecer:** um PDF com dado de alguém continua guardado até a próxima mudança
 do edital feita mais de 24 horas depois. **Quem o alcança:** só quem tem conta da diretoria ou o painel do Supabase; quem visita, não. O README manda conferir no mesmo dia. O gestor pergunta ao Gabriel no fim
 do grupo, antes do PR; sem a resposta, o grupo não vai à `main`.
 
-**À espera, e não aceito:** um PDF feito de propósito pode passar pela conferência com um programa dentro, da `edital-como-arquivo` (AS-14, baixa; achado do `dev-dados` e da terceira passagem do guardião, 31/12/2026). A conferência não lê a descrição de cada parte como um leitor de PDF lê, e pode se enganar. As formas conhecidas, sem promessa de que sejam todas: (1) numa parte que guarda
-objetos, a posição de um deles aponta para dentro de um texto; (2) a conferência toma por comprimida uma parte que não é, e olha só o pedaço inofensivo do começo. Acontece quando a palavra da compressão está num texto, num comentário, numa descrição interna ou logo depois de um nome sem valor. **O que pode acontecer:** quem visita baixa um PDF com programa, que só roda se o
-leitor de PDF da pessoa abrir essas formas e permitir programa; nenhum leitor foi testado. **Quem conseguiria:** quem fizer o arquivo de propósito e convencer a diretoria a publicá-lo. O arquivo desce como anexo, e não abre
+**À espera, e não aceito:** um PDF feito de propósito pode passar pela conferência com um programa, ou com outra ordem ao leitor de PDF, dentro, da `edital-como-arquivo` (AS-14, baixa; achado do `dev-dados` e da terceira passagem do guardião, 31/12/2026). A conferência procura uma lista de nomes, não olha dentro de tudo, não lê a descrição de cada parte como um leitor de PDF lê, e pode se enganar. As formas conhecidas, sem promessa de que sejam todas: (1) numa parte que guarda
+objetos, a posição de um deles aponta para dentro de um texto; (2) a conferência toma por comprimida uma parte que não é, e olha só o pedaço inofensivo do começo. Acontece quando a palavra da compressão está num texto, num comentário, numa descrição interna ou logo depois de um nome sem valor; (3) o programa está num objeto escrito dentro do conteúdo de uma parte comum, como a de uma página ou imagem, que a conferência não examina, e o índice do PDF aponta para ele: aqui não há engano nenhum, e é provável que leitores comuns sigam o índice; (4) a ordem é de um tipo que não está na lista de nomes procurados (§3). **O que pode acontecer:** quem visita baixa um PDF com programa ou com uma ordem dessas, que só roda se o
+leitor de PDF da pessoa abrir essas formas e permitir; nenhum leitor foi testado. **Quem conseguiria:** quem fizer o arquivo de propósito e convencer a diretoria a publicá-lo. O arquivo desce como anexo, e não abre
 dentro do site. O gestor pergunta ao Gabriel no fim do grupo, antes do PR; sem a resposta, o grupo não vai à `main`.
 
 ### Saíram da lista

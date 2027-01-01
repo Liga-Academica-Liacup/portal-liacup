@@ -146,6 +146,19 @@ describe('sem JavaScript, e enquanto ele não chega', () => {
     expect(renderToString(pagina(50))).toMatch(/class="[^"]*esperando/)
   })
 
+  /* A classe da lista no HTML do servidor: é ela que liga a animação de 10 segundos. */
+  const classeNoServidor = (quantas: number) =>
+    renderToString(pagina(quantas)).match(/<div class="([^"]*)"><ul [^>]*class="[^"]*grade/)?.[1]
+
+  it.each([1, 11, 12])('com %i, nada está escondido, e a espera nem começa', (quantas) => {
+    expect(classeNoServidor(quantas)).toMatch(/lista/)
+    expect(classeNoServidor(quantas)).not.toMatch(/esperando|pronta/)
+  })
+
+  it.each([13, 50])('com %i, a espera começa com a página', (quantas) => {
+    expect(classeNoServidor(quantas)).toMatch(/esperando/)
+  })
+
   it.each([
     ['com as outras escondidas, assume e desliga a espera', 'none', /pronta/],
     ['com todas já à vista, deixa como está', 'flex', /esperando/],

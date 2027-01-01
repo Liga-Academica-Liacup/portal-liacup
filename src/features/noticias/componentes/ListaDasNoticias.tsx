@@ -10,7 +10,7 @@
  *
  * SE O JAVASCRIPT NÃO CARREGA, ninguém fica preso em 12: passados 10 segundos, o CSS mostra todas e tira o botão. A
  * `prontidao` é o que desliga essa espera. Se ele chega depois dela, a lista fica inteira, porque esconder de novo
- * tiraria da tela o que a pessoa está lendo.
+ * tiraria da tela o que a pessoa está lendo. Com 12 ou menos nada está escondido, e a espera nem começa.
  *
  * Quem usa dá uma `key` por categoria: trocar de categoria volta a 12.
  */
@@ -34,6 +34,7 @@ export function ListaDasNoticias({ children: cartoes, textos }: PropsDaLista) {
   const [prontidao, setProntidao] = useState<'esperando' | 'pronta'>('esperando')
   const lista = useRef<HTMLUListElement | null>(null)
   const haMais = quantas < cartoes.length
+  const passaDeUmaVez = cartoes.length > POR_VEZ
 
   const assumir = useCallback((elemento: HTMLUListElement | null) => {
     lista.current = elemento
@@ -58,7 +59,7 @@ export function ListaDasNoticias({ children: cartoes, textos }: PropsDaLista) {
   }
 
   return (
-    <div className={`${estilos.lista} ${estilos[prontidao]}`}>
+    <div className={passaDeUmaVez ? `${estilos.lista} ${estilos[prontidao]}` : estilos.lista}>
       {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit tira o papel da lista sem marcador */}
       <ul role="list" ref={assumir} className={estilos.grade}>
         {cartoes.map((cartao, posicao) => (
@@ -78,7 +79,7 @@ export function ListaDasNoticias({ children: cartoes, textos }: PropsDaLista) {
         </div>
       ) : null}
       {/* Vazio até o primeiro toque, e continua depois que o botão some, para o último aviso ser ouvido. */}
-      {cartoes.length > POR_VEZ ? (
+      {passaDeUmaVez ? (
         <p role="status" className={estilos.soParaLeitorDeTela}>
           {quantas > POR_VEZ
             ? textos.aviso.replace('{quantas}', String(Math.min(quantas, cartoes.length)))

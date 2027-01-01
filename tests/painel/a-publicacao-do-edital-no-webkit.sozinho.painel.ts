@@ -1,7 +1,7 @@
 import { devices } from '@playwright/test'
 import { PREVIA_COM_R2, R2_LIGADA } from '../../playwright.painel.config'
 import { levarPorFora } from '../pedido-fora-do-navegador'
-import { soNoBancoLocal, test } from './apoio-do-edital'
+import { esperarOSiteSemEdital, soNoBancoLocal, test } from './apoio-do-edital'
 import { levarOEditalAoSite } from './caminho-do-edital'
 
 /*
@@ -25,6 +25,7 @@ for (const [nome, lugar, javaScriptEnabled] of [
         test.slow()
         const visita = await abrirOutro({ endereco: cenario.novoEndereco() })
         await levarPorFora(page, lugar.origem)
+        await esperarOSiteSemEdital(visita, lugar.origemDoSite)
         await levarOEditalAoSite(page, visita, cenario, edital, lugar, javaScriptEnabled)
       }
     )

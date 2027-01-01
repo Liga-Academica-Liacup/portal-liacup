@@ -51,10 +51,10 @@ export function lerDaMaquina(ambiente) {
   return { acesso, faltas, segredos: [acesso.publica, acesso.secreta].filter(Boolean) }
 }
 
-/** A suíte inteira num projeto. Devolve o código de saída. */
+/** A suíte num projeto; `nome` é como as linhas de resultado a chamam. Devolve o código de saída. */
 export async function executar(opcoes) {
   const { ler, abrirContas, abrirProvas } = opcoes
-  const { iniciarConstrucao, esperarConstrucao, rodarSuite } = opcoes
+  const { iniciarConstrucao, esperarConstrucao, rodarSuite, nome = 'suíte do painel' } = opcoes
   const { acesso, faltas, segredos } = ler()
   const sal = opcoes.sortear()
   const dizer = criarImpressora(opcoes.imprimir, [
@@ -64,7 +64,7 @@ export async function executar(opcoes) {
     ...(opcoes.segredosDaTela ?? []),
   ])
   const naoExecutada = (motivos) => {
-    dizer('=== NAO EXECUTADA — suíte do painel ===')
+    dizer(`=== NAO EXECUTADA — ${nome} ===`)
     motivos.forEach((motivo) => dizer(`  ${motivo}`))
     dizer('  A suíte NÃO rodou: nada foi provado sobre o painel.')
     return SAIDA.NAO_EXECUTADA
@@ -149,10 +149,10 @@ export async function executar(opcoes) {
   if (restos.length > 0) falhas.push(`o Playwright gravou: ${[...new Set(restos)].join(', ')}`)
 
   if (falhas.length > 0) {
-    dizer(`=== FALHOU — suíte do painel · ${acesso.rotulo} ===`)
+    dizer(`=== FALHOU — ${nome} · ${acesso.rotulo} ===`)
     falhas.forEach((falha) => dizer(`  ${falha}`))
     return SAIDA.FALHOU
   }
-  dizer(`=== PASSOU — suíte do painel · ${acesso.rotulo} ===`)
+  dizer(`=== PASSOU — ${nome} · ${acesso.rotulo} ===`)
   return SAIDA.PASSOU
 }

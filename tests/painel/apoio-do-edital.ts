@@ -16,6 +16,7 @@ import {
   AVISOS_DO_EDITAL,
   TEXTOS_DA_CONFIRMACAO,
   TEXTOS_DA_TELA,
+  TEXTOS_NO_SITE,
 } from '../../src/features/edital/conteudo'
 import {
   CAMPOS_DO_ENVIO,
@@ -37,6 +38,7 @@ import {
   test as daSuite,
   type Cenario,
 } from './apoio'
+import { adiantarORelogio } from './apoio-da-foto'
 import { avisoCom } from './apoio-das-noticias'
 
 export const BALDE_DOS_EDITAIS = EDITAIS
@@ -180,6 +182,27 @@ export const test = daSuite.extend<{ edital: LinhaEArquivos }>({
   },
 })
 export const soNoBancoLocal = NA_HOSPEDAGEM ? test.skip : test
+
+/**
+ * Espera o site largar o edital de outro arquivo de teste (encurtar-os-testes, D5). Quem esvazia a linha é o apoio, direto no
+ * banco, e o site não é avisado: a resposta guardada, com um edital, vale por 5 minutos. Aqui o relógio dos servidores passa
+ * deles, e as visitas se repetem, porque a primeira ainda recebe a resposta velha enquanto a nova é buscada. Só num teste que
+ * roda sozinho: o relógio é do servidor inteiro.
+ */
+export async function esperarOSiteSemEdital(visita: Page, origemDoSite: string) {
+  await adiantarORelogio(301_000)
+  await expect(async () => {
+    await visita.goto(origemDoSite + EDITAL)
+    const principal = visita.getByRole('main')
+    await expect(principal.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 2_000 })
+    const texto = (await principal.innerText()).replace(/\s+/g, ' ')
+    expect(texto.includes(TEXTOS_NO_SITE.indisponivel), 'o site não leu o banco').toBe(false)
+    expect(
+      await principal.getByRole('link', { name: /Baixar o edital/ }).count(),
+      'o site ainda mostra um edital que já saiu do banco'
+    ).toBe(0)
+  }).toPass({ timeout: 10_000 })
+}
 
 /* ---------- A TELA -------------------------------------------------------------------------- */
 

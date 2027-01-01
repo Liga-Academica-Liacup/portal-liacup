@@ -35,8 +35,13 @@ test('no fim da suíte: no projeto de teste, nenhum link pedido para e-mail com 
   )
   expect(criadas, 'contas criadas').toBeGreaterThan(0)
   expect(conferidas, 'toda conta criada foi conferida').toBe(criadas)
-  /* O que daria um falso 0: no banco local, os testes pedem, e a mesma contagem tem de os ver. */
+  /*
+   * O que daria um falso 0: no banco local, os testes pedem, e a mesma contagem tem de os ver. Só com alguns arquivos
+   * (encurtar-os-testes, D3) pode não haver pedido nenhum. A variável nasce no scripts/testar-painel.mjs, e só nesse modo.
+   */
   if (NA_HOSPEDAGEM) expect(pedidos, 'links pedidos').toBe(0)
+  else if (pedidos === 0 && process.env.ARQUIVOS_DO_PAINEL)
+    console.log('se a contagem vê os pedidos de link, não conferido: só alguns arquivos')
   else expect(pedidos, 'a contagem não vê os pedidos').toBeGreaterThan(0)
 })
 
